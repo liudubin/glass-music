@@ -620,7 +620,7 @@ final class PlayerManager: NSObject, ObservableObject {
             let fallback = try? await NetEaseAPI.shared.songURLInfo(ids: [song.id], level: "standard")
             info = fallback?[song.id]
         }
-        BeansLogger.shared.log("网易云解析：\(song.name) 音质=\(quality.level) 官方URL=\(info?.url == nil ? "无" : "有") 试听=\(info?.freeTrial == true ? "是" : "否")", level: .debug)
+        BeansLogger.shared.log("网易云解析：\(song.name) 音质=\(quality.level) 登录=\(NetEaseAPI.shared.isLoggedIn ? "是" : "否") 官方URL=\(info?.url == nil ? "无" : "有") 试听=\(info?.freeTrial == true ? "是" : "否")", level: .debug)
         // 试听片段 / 无 URL 一律不直接播放，交给第三方解锁，避免"只能试听"
         if let u = info?.url, info?.freeTrial != true {
             urlString = u
