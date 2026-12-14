@@ -1214,7 +1214,7 @@ struct SettingsView: View {
                     .background {
                         BeansGlass(shape: RoundedRectangle(cornerRadius: 22, style: .continuous))
                     }
-                    .transition(.opacity.combined(with: .move(edge: .top)))
+                    .transition(.opacity)
             }
         }
     }
@@ -2122,7 +2122,7 @@ struct SettingsView: View {
                                 BeansGlass(shape: RoundedRectangle(cornerRadius: 22, style: .continuous))
             }
             .beansCardShadow(radius: 9, y: 3)
-            .transition(.opacity.combined(with: .move(edge: .top)))
+            .transition(.opacity)
             .task(id: thirdPartyAudioQualityOptionsSignature) {
                 normalizeThirdPartyAudioQualitySelection()
             }
