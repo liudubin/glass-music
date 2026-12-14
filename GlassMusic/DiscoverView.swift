@@ -272,9 +272,12 @@ struct DiscoverView: View {
 
     /// 顶部问候区：大标题 + 刷新按钮
     private var header: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack(alignment: .center, spacing: 12) {
-                // 左上角头像：点击打开账号面板
+        HStack(alignment: .center, spacing: 12) {
+            // 左上角：平台切换图标
+            platformMenuButton
+            Spacer()
+            HStack(spacing: 10) {
+                // 右上角头像：点击打开账号面板
                 Button {
                     BeansHaptics.tap()
                     showAccountHub = true
@@ -302,77 +305,21 @@ struct DiscoverView: View {
                 .buttonStyle(GlassPressButtonStyle(scale: 0.92))
                 .accessibilityIdentifier("home-avatar")
 
-                VStack(alignment: .leading, spacing: 6) {
-                    VStack(alignment: .leading, spacing: 2) {
-                        ForEach(Array(greetingLines.enumerated()), id: \.offset) { index, line in
-                            HStack(alignment: .firstTextBaseline, spacing: 8) {
-                                Group {
-                                    if homeGreetingText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-                                        Text(LocalizedStringKey(line))
-                                    } else {
-                                        Text(verbatim: line)
-                                    }
-                                }
-                                .font(BeansFont.greetingFont(isNativeClean ? max(42, greetingLineSize(index)) : greetingLineSize(index), .bold))
-                                .foregroundStyle(greetingLineStyle(index))
-                                .overlay(alignment: .bottomLeading) {
-                                    if homeGreetingUnderline {
-                                        Rectangle()
-                                            .fill(greetingLineColor(index))
-                                            .frame(height: 1.5)
-                                            .offset(y: 2)
-                                    }
-                                }
-                                .shadow(
-                                    color: homeGreetingGlowEnabled
-                                        ? greetingLineColor(index).opacity(min(1, 0.75 * homeGreetingGlowIntensity))
-                                        : .clear,
-                                    radius: homeGreetingGlowEnabled ? 8 + 28 * homeGreetingGlowIntensity : 0
-                                )
-                                .shadow(
-                                    color: homeGreetingGlowEnabled
-                                        ? greetingLineColor(index).opacity(min(1, 0.95 * homeGreetingGlowIntensity))
-                                        : .clear,
-                                    radius: homeGreetingGlowEnabled ? 2 + 10 * homeGreetingGlowIntensity : 0
-                                )
-                                .fixedSize(horizontal: false, vertical: true)
-                                .offset(y: greetingLineOffsetY(index))
-                            }
-                        }
-                    }
-                    if !homeHideUsername {
-                        Group {
-                            if let nickname = auth.user?.nickname, !nickname.isEmpty {
-                                Text(nickname)
-                            } else {
-                                Text(LocalizedStringKey("发现好音乐"))
-                            }
-                        }
-                        .font(BeansFont.appFont(13))
-                        .foregroundStyle(Color.beansComment)
-                        .fixedSize(horizontal: false, vertical: true)
+                if !homeHeaderHideSort {
+                    GlassIconButton(systemName: "arrow.up.arrow.down") {
+                        BeansHaptics.tap()
+                        showSectionSort = true
                     }
                 }
-                Spacer()
-                HStack(spacing: 10) {
-                    platformMenuButton
-                    if !homeHeaderHideSort {
-                        GlassIconButton(systemName: "arrow.up.arrow.down") {
-                            BeansHaptics.tap()
-                            showSectionSort = true
-                        }
-                    }
-                    if !homeHeaderHideRefresh {
-                        GlassIconButton(systemName: "arrow.clockwise") {
-                            BeansHaptics.tap()
-                            Task { await load(force: true) }
-                        }
+                if !homeHeaderHideRefresh {
+                    GlassIconButton(systemName: "arrow.clockwise") {
+                        BeansHaptics.tap()
+                        Task { await load(force: true) }
                     }
                 }
             }
         }
         .padding(.top, isNativeClean ? 4 : 8)
-        .frame(minHeight: homeGreetingHeight > 0 ? homeGreetingHeight : nil, alignment: .top)
     }
 
     private var avatarPlaceholder: some View {
