@@ -167,6 +167,7 @@ struct WallpaperImage: View {
 
 struct BeansGlass<S: Shape>: View {
     @AppStorage("beans.uiStyle") private var uiStyleRaw = BeansUIStyle.liquid.rawValue
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
 
     let shape: S
     var forceLiquid = false
@@ -181,7 +182,11 @@ struct BeansGlass<S: Shape>: View {
 
     var body: some View {
         if isLiquid {
-            if #available(iOS 26, *) {
+            if reduceTransparency {
+                // 系统「降低透明度」：玻璃退化为不透明底色，保证文字对比度
+                shape
+                    .fill(Color.beansGlassFill.opacity(0.96))
+            } else if #available(iOS 26, *) {
                 GlassEffectContainer {
                     shape
                         .fill(.clear)
@@ -189,7 +194,7 @@ struct BeansGlass<S: Shape>: View {
                 }
             } else {
                 shape
-                    .fill(.ultraThinMaterial)
+                    .fill(reduceTransparency ? Color.beansGlassFill.opacity(0.96) : .ultraThinMaterial)
             }
         } else {
             switch uiStyle {
@@ -228,6 +233,7 @@ struct BeansSurface<S: Shape>: View {
 struct GlassCard<Content: View>: View {
     var cornerRadius: CGFloat = 24
     @AppStorage("beans.uiStyle") private var uiStyleRaw = BeansUIStyle.liquid.rawValue
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @ViewBuilder var content: () -> Content
 
     private var uiStyle: BeansUIStyle {
@@ -251,7 +257,13 @@ struct GlassCard<Content: View>: View {
     }
 
     var body: some View {
-        if isLiquid {
+        if isLiquid, reduceTransparency {
+            content()
+                .padding(resolvedPadding)
+                .background(RoundedRectangle(cornerRadius: resolvedCornerRadius, style: .continuous).fill(Color.beansGlassFill.opacity(0.96)))
+                .clipShape(RoundedRectangle(cornerRadius: resolvedCornerRadius, style: .continuous))
+                .beansCardShadow(radius: 9, y: 3)
+        } else if isLiquid {
             if #available(iOS 26, *) {
                 GlassEffectContainer {
                     content()

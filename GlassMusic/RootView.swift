@@ -149,6 +149,11 @@ struct RootView: View {
         .overlay(alignment: .bottom) {
             ToastView(center: ToastCenter.shared)
         }
+        .overlay(alignment: .topTrailing) {
+            DebugFPSOverlay()
+                .padding(.top, 60)
+                .padding(.trailing, 12)
+        }
         .onAppear {
             // 启动已完成：标记本次启动正常（供下次启动检测闪退）
             CrashReporter.shared.markLaunchCompleted()

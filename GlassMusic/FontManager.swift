@@ -134,25 +134,36 @@ enum FontManager {
 
 /// 全局字体快捷入口：已上传字体时全局使用自定义字体，否则回退系统字体（支持 design 回退）
 enum BeansFont {
+    static let scaleKey = "beans.fontScale"
+
+    /// 全局字号缩放（0.85 ~ 1.3），在动态字体之外由用户自行调节
+    static var scale: CGFloat {
+        let raw = UserDefaults.standard.double(forKey: scaleKey)
+        guard raw > 0 else { return 1 }
+        return min(1.3, max(0.85, CGFloat(raw)))
+    }
+
     static func appFont(_ size: CGFloat, _ weight: Font.Weight = .regular, _ design: Font.Design = .default) -> Font {
+        let scaled = size * scale
         if let name = FontManager.installedFontName {
-            return .custom(name, size: size)
+            return .custom(name, size: scaled)
         }
-        return .system(size: size, weight: weight, design: design)
+        return .system(size: scaled, weight: weight, design: design)
     }
 
     static func greetingFont(_ size: CGFloat, _ weight: Font.Weight = .regular) -> Font {
         if let name = FontManager.greetingFontName {
-            return .custom(name, size: size)
+            return .custom(name, size: size * scale)
         }
         return appFont(size, weight)
     }
 
     /// UIKit 版字体（UITextField 等 SwiftUI 不覆盖的控件用）
     static func appUIFont(_ size: CGFloat, _ weight: UIFont.Weight = .regular) -> UIFont {
+        let scaled = size * scale
         if let name = FontManager.installedFontName {
-            return UIFont(name: name, size: size) ?? .systemFont(ofSize: size, weight: weight)
+            return UIFont(name: name, size: scaled) ?? .systemFont(ofSize: scaled, weight: weight)
         }
-        return .systemFont(ofSize: size, weight: weight)
+        return .systemFont(ofSize: scaled, weight: weight)
     }
 }

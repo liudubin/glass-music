@@ -773,6 +773,10 @@ struct SettingsView: View {
     @State private var wallpaperAppearanceTarget: BeansWallpaperAppearance = .light
     @State private var showFontImporter = false
     @State private var showGreetingFontImporter = false
+    /// 全局字号缩放（0.85 ~ 1.3）
+    @AppStorage(BeansFont.scaleKey) private var fontScale = 1.0
+    /// DEBUG：显示帧率浮层
+    @AppStorage("beans.debugFPS") private var debugFPSOverlay = false
     @State private var backupDoc: BackupDocument?
     @State private var showExportBackup = false
     @State private var showRestorePicker = false
@@ -1035,6 +1039,7 @@ struct SettingsView: View {
                         equalizerSection
                         backupSection
                         logSection
+                        debugSection
                         footerNote
                     }
                     .padding(.horizontal, 16)
@@ -1815,6 +1820,30 @@ struct SettingsView: View {
                     .buttonStyle(.plain)
                     Spacer()
                 }
+
+                // 全局字号缩放
+                VStack(alignment: .leading, spacing: 6) {
+                    HStack {
+                        Image(systemName: "textformat.size")
+                            .font(.system(size: 14))
+                            .foregroundStyle(Color.beansAmber)
+                            .frame(width: 28)
+                        Text("字号")
+                            .font(BeansFont.appFont(15))
+                            .foregroundStyle(Color.beansLabel)
+                        Spacer()
+                        Text(String(format: "%.0f%%", BeansFont.scale * 100))
+                            .font(BeansFont.appFont(12))
+                            .monospacedDigit()
+                            .foregroundStyle(Color.beansComment)
+                    }
+                    Slider(value: $fontScale, in: 0.85...1.3, step: 0.05)
+                        .tint(Color.beansAmber)
+                        .accessibilityIdentifier("font-scale-slider")
+                    Text("示例：液态玻璃里的音乐 Glass Music 123")
+                        .font(BeansFont.appFont(13))
+                        .foregroundStyle(Color.beansComment)
+                }
             }
             .padding(16)
             .background {
@@ -2488,6 +2517,30 @@ struct SettingsView: View {
             }
         }
         .buttonStyle(GlassPressButtonStyle(scale: 0.95))
+    }
+
+    /// DEBUG 构建：帧率浮层开关（验证 120Hz 用）
+    @ViewBuilder
+    private var debugSection: some View {
+        #if DEBUG
+        VStack(alignment: .leading, spacing: 10) {
+            Text("调试")
+                .font(BeansFont.appFont(15, .semibold))
+                .foregroundStyle(Color.beansLabel)
+            Toggle("显示帧率浮层（右上角）", isOn: $debugFPSOverlay)
+                .font(BeansFont.appFont(13))
+            Text("动画进行中显示 110 以上即表示已跑到 120Hz；设备上限见浮层第二行。")
+                .font(BeansFont.appFont(11))
+                .foregroundStyle(Color.beansComment)
+        }
+        .padding(16)
+        .background {
+            BeansGlass(shape: RoundedRectangle(cornerRadius: 20, style: .continuous))
+        }
+        .beansCardShadow(radius: 8, y: 3)
+        #else
+        EmptyView()
+        #endif
     }
 
     private var footerNote: some View {

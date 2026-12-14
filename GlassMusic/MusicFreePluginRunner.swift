@@ -50,7 +50,7 @@ final class MusicFreePluginRuntime {
         guard !host.isStuck else { return nil }
 
         let encodedSource = JSONSerializationHelper.string(from: source.script ?? "")
-        guard let meta = host.evaluate(MusicFreeRuntimeBootstrap.compileExpression(encodedSource))?.toObject() as? [String: Any],
+        guard let meta = host.evaluate(MusicFreeRuntimeBootstrap.compileExpression(encodedSource: encodedSource))?.toObject() as? [String: Any],
               let platform = meta["platform"] as? String, !platform.isEmpty else {
             BeansLogger.shared.log("MusicFree 插件无有效 platform：\(pluginID) \(host.lastError ?? "")", level: .debug)
             return nil
@@ -100,9 +100,9 @@ final class MusicFreePluginRuntime {
 
     func lyric(item: [String: Any], timeout: TimeInterval = JSPluginHost.evaluationTimeout) throws -> [String: Any]? {
         let result = try call("getLyric", arguments: [item], timeout: timeout)
-        guard let raw = result else { return nil }
-        if let dict = raw as? [String: Any] { return dict }
-        if let text = raw as? String { return ["rawLrc": text] }
+        if result is NSNull { return nil }
+        if let dict = result as? [String: Any] { return dict }
+        if let text = result as? String { return ["rawLrc": text] }
         return nil
     }
 
