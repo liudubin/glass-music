@@ -1,0 +1,33 @@
+# SwiftLint：只报告、不阻断（CI 中 continue-on-error）。
+# 先关掉对既有大文件噪音过大的规则，后续逐步收紧。
+disabled_rules:
+  - line_length
+  - file_length
+  - type_body_length
+  - function_body_length
+  - function_parameter_count
+  - cyclomatic_complexity
+  - identifier_name
+  - type_name
+  - nesting
+  - large_tuple
+  - todo
+  - trailing_comma
+  - unused_closure_parameter
+  - redundant_string_enum_value
+  - strict_fileprivate
+  - private_over_fileprivate
+  - opening_brace
+
+opt_in_rules:
+  - empty_count
+  - closure_spacing
+
+analyzer_rules: []
+
+excluded:
+  - build
+  - .build
+  - "**/*.generated.swift"
+
+reporter: "xcode"

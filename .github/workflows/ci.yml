@@ -1,0 +1,136 @@
+name: CI
+
+# 每次 push / PR：在 GitHub 的 macOS 26 机器（Xcode 26.6）上生成工程、编译、跑单元测试与 UI 冒烟测试。
+# 不需要任何签名材料：模拟器构建全部 CODE_SIGNING_ALLOWED=NO。
+
+on:
+  push:
+    branches: ["**"]
+    tags-ignore: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  XCODE_APP: /Applications/Xcode_26.6.app
+  PROJECT: GlassMusic.xcodeproj
+  SCHEME: GlassMusic
+
+jobs:
+  build-test:
+    name: Build & Test (Xcode 26.6)
+    runs-on: macos-26
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Select Xcode 26.6
+        run: |
+          sudo xcode-select -s "$XCODE_APP"
+          xcodebuild -version
+          swift --version 2>&1 | head -2
+
+      - name: Install XcodeGen
+        run: |
+          HOMEBREW_NO_REQUIRE_TAP_TRUST=1 brew install xcodegen
+          xcodegen --version
+
+      - name: Generate Xcode project
+        run: xcodegen generate
+
+      - name: Pick simulator (iPhone 17 Pro, latest iOS)
+        id: sim
+        run: |
+          xcrun simctl list devices available -j > simulators.json
+          python3 - <<'PY' | tee -a "$GITHUB_OUTPUT"
+          import json, re
+          devices = json.load(open('simulators.json'))['devices']
+          def version(runtime):
+              m = re.search(r'iOS-(\d+)-(\d+)', runtime)
+              return (int(m.group(1)), int(m.group(2))) if m else (0, 0)
+          candidates = []
+          for runtime, items in devices.items():
+              if '.iOS-' not in runtime:
+                  continue
+              for item in items:
+                  if item.get('isAvailable') and item['name'] == 'iPhone 17 Pro':
+                      candidates.append((version(runtime), item))
+          if not candidates:
+              # 没有 iPhone 17 Pro 时退回任意可用 iPhone
+              for runtime, items in devices.items():
+                  if '.iOS-' not in runtime:
+                      continue
+                  for item in items:
+                      if item.get('isAvailable') and item['name'].startswith('iPhone'):
+                          candidates.append((version(runtime), item))
+          candidates.sort(key=lambda pair: pair[0], reverse=True)
+          chosen = candidates[0][1]
+          print('udid=%s' % chosen['udid'])
+          print('name=%s' % chosen['name'])
+          PY
+
+      - name: Build for testing (simulator)
+        run: |
+          set -o pipefail
+          mkdir -p logs
+          xcodebuild build-for-testing \
+            -project "$PROJECT" \
+            -scheme "$SCHEME" \
+            -configuration Debug \
+            -destination "platform=iOS Simulator,id=${{ steps.sim.outputs.udid }}" \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            2>&1 | tee logs/xcodebuild-build.log | xcbeautify
+
+      - name: Unit tests + UI smoke test (simulator)
+        run: |
+          set -o pipefail
+          xcodebuild test-without-building \
+            -project "$PROJECT" \
+            -scheme "$SCHEME" \
+            -configuration Debug \
+            -destination "platform=iOS Simulator,id=${{ steps.sim.outputs.udid }}" \
+            -derivedDataPath build \
+            -resultBundlePath build/Test.xcresult \
+            -only-testing:GlassMusicTests \
+            -only-testing:GlassMusicUITests/SmokeTests \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            2>&1 | tee logs/xcodebuild-test.log | xcbeautify
+
+      - name: SwiftLint (report only)
+        continue-on-error: true
+        run: swiftlint lint --config .swiftlint.yml --quiet || true
+
+      - name: Summarize failures
+        if: failure()
+        run: |
+          {
+            echo "## 失败摘要"
+            echo
+            echo '```'
+          grep -E "error:|Test Case .* failed|Executed .* tests|BUILD FAILED|TEST FAILED|\*\* .* FAILED \*\*" logs/*.log | sort -u | head -n 80 || true
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload logs, app and test results
+        if: always()
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: ci-${{ github.run_number }}-${{ github.sha }}
+          path: |
+            logs/
+            build/Test.xcresult
+            build/Build/Products/Debug-iphonesimulator/GlassMusic.app
+          if-no-files-found: warn
+          retention-days: 7

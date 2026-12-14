@@ -1,0 +1,92 @@
+name: GlassMusic
+
+options:
+  deploymentTarget:
+    iOS: "15.0"
+  createIntermediateGroups: true
+
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    MARKETING_VERSION: "1.0.0"
+    CURRENT_PROJECT_VERSION: "1"
+
+targets:
+  GlassMusic:
+    type: application
+    platform: iOS
+    sources: [GlassMusic]
+    resources:
+      - GlassMusic/en.lproj
+      - GlassMusic/zh-Hans.lproj
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.liudubin.glassmusic
+        TARGETED_DEVICE_FAMILY: "1"
+        SWIFT_OBJC_BRIDGING_HEADER: GlassMusic/GlassMusic-Bridging-Header.h
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+    info:
+      path: GlassMusic/Info.plist
+      properties:
+        CFBundleDisplayName: Glass Music
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        UIBackgroundModes: [audio]
+        UILaunchScreen:
+          UIImageName: LaunchBackground
+          UIColorName: LaunchBackgroundColor
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+        UIFileSharingEnabled: true
+        LSSupportsOpeningDocumentsInPlace: true
+        CADisableMinimumFrameDurationOnPhone: true
+        ITSAppUsesNonExemptEncryption: false
+        NSAppTransportSecurity:
+          NSAllowsArbitraryLoads: true
+
+  GlassMusicTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources: [Tests/GlassMusicTests]
+    dependencies:
+      - target: GlassMusic
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.liudubin.glassmusic.tests
+        TEST_HOST: $(BUILT_PRODUCTS_DIR)/GlassMusic.app/GlassMusic
+        BUNDLE_LOADER: $(TEST_HOST)
+    info:
+      path: Tests/GlassMusicTests/Info.plist
+      properties: {}
+
+  GlassMusicUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [Tests/GlassMusicUITests]
+    dependencies:
+      - target: GlassMusic
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.liudubin.glassmusic.uitests
+        TEST_TARGET_NAME: GlassMusic
+    info:
+      path: Tests/GlassMusicUITests/Info.plist
+      properties: {}
+
+schemes:
+  GlassMusic:
+    build:
+      targets:
+        GlassMusic: all
+        GlassMusicTests: [test]
+        GlassMusicUITests: [test]
+    run:
+      config: Debug
+    test:
+      config: Debug
+      gatherCoverageData: false
+      targets:
+        - GlassMusicTests
+        - GlassMusicUITests
+    archive:
+      config: Release

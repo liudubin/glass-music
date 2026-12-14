@@ -1,0 +1,27 @@
+# Xcode
+*.xcodeproj/
+build/
+DerivedData/
+*.xcresult/
+*.ipa
+*.app/
+*.dSYM/
+
+# CI 与本地脚本产物
+ci-logs/
+ci-builds/
+logs/
+simulators.json
+version.txt
+build.txt
+
+# 系统
+.DS_Store
+
+# 临时文件
+work/
+_*.swift
+_*.py
+_*.ps1
+_*.js
+_*.txt
