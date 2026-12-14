@@ -1,12 +1,10 @@
 name: Screenshots
 
-# main 分支 push / 手动：在模拟器里以演示模式跑截图套件（亮色 + 暗色），
+# 手动触发：在模拟器里以演示模式跑截图套件（亮色 + 暗色），
 # 图片发布到 Release（ci-latest），不依赖 Artifact 配额。
+# 不再随每次 push 自动运行，避免长时间占用 macOS runner 拖慢 CI。
 
 on:
-  push:
-    branches: [main]
-    tags-ignore: ["v*"]
   workflow_dispatch:
 
 permissions:

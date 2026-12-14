@@ -208,7 +208,6 @@ struct ProfileView: View {
                 .environmentObject(theme)
                 .environmentObject(auth)
                 .environmentObject(player)
-                .ignoresSafeArea(.all)
         }
         .sheet(isPresented: $showSectionSort) {
             SectionOrderSheet(
