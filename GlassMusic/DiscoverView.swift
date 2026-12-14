@@ -402,17 +402,23 @@ struct DiscoverView: View {
                 }
             }
         } label: {
-            HStack(spacing: 5) {
+            ZStack {
                 if let imageName = source.brandImageName {
-                    Image(imageName).resizable().scaledToFit().frame(width: 17, height: 17)
+                    Image(imageName)
+                        .resizable()
+                        .scaledToFill()
                 } else {
-                    Image(systemName: source.icon).font(.system(size: 13, weight: .semibold))
+                    Circle().fill(Color.beansGlassFill)
+                    Image(systemName: source.icon)
+                        .font(.system(size: 20, weight: .semibold))
+                        .foregroundStyle(isNativeClean ? Color.primary : Color.beansLabel)
                 }
-                Image(systemName: "chevron.down").font(.system(size: 9, weight: .bold))
             }
-            .foregroundStyle(isNativeClean ? Color.primary : Color.beansLabel)
             .frame(width: 44, height: 44)
-            .background { BeansSurface(shape: Circle()) }
+            .clipShape(Circle())
+            .overlay {
+                Circle().strokeBorder(Color.white.opacity(0.14), lineWidth: 0.8)
+            }
         }
         .accessibilityIdentifier("home-platform-menu")
     }
