@@ -1,0 +1,10 @@
+# 统一使用 LF，避免 Windows 上的 CRLF 进入仓库破坏 CI 脚本与 heredoc。
+* text=auto eol=lf
+
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ipa binary
+*.p12 binary
+*.mobileprovision binary
