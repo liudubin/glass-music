@@ -1464,20 +1464,16 @@ struct QQTopListDetailView: View {
                 } else {
                     List {
                         Section {
-                            HStack(spacing: 12) {
-                                GlassButton(title: "播放全部", systemName: "play.fill", prominent: true) {
-                                    guard !filteredTracks.isEmpty else { return }
-                                    BeansHaptics.tap()
-                                    player.play(songs: filteredTracks, startAt: 0)
-                                }
-                                GlassButton(title: "随机播放", systemName: "shuffle") {
-                                    guard !filteredTracks.isEmpty else { return }
-                                    BeansHaptics.tap()
-                                    player.play(songs: filteredTracks, startAt: Int.random(in: 0..<filteredTracks.count))
-                                }
+                            VStack(spacing: 0) {
+                                MediaHeroHeader(coverURL: tracks.first?.coverURL, title: beansChartName(name), subtitle: beansPlatformName(.qq), count: tracks.count)
+                                    .padding(.horizontal, 16)
+                                MediaActionBar(songs: filteredTracks)
+                                MediaDetailDivider()
+                                MediaSearchField(text: $searchText)
                             }
                             .listRowBackground(Color.clear)
-                            .padding(.vertical, 8)
+                            .listRowSeparator(.hidden)
+                            .listRowInsets(EdgeInsets())
                         }
                         Section {
                             ForEach(Array(filteredTracks.enumerated()), id: \.element.identityKey) { index, song in
@@ -1496,7 +1492,6 @@ struct QQTopListDetailView: View {
             }
             .navigationTitle(beansChartName(name))
             .navigationBarTitleDisplayMode(.inline)
-            .searchable(text: $searchText, placement: .navigationBarDrawer(displayMode: .always), prompt: beansLocalized("搜索榜单歌曲", "Search chart songs"))
         .task { await load() }
     }
 
@@ -1573,20 +1568,16 @@ struct QQPlaylistSongsSheet: View {
                 } else {
                     List {
                         Section {
-                            HStack(spacing: 12) {
-                                GlassButton(title: "播放全部", systemName: "play.fill", prominent: true) {
-                                    guard !filteredTracks.isEmpty else { return }
-                                    BeansHaptics.tap()
-                                    player.play(songs: filteredTracks, startAt: 0)
-                                }
-                                GlassButton(title: "随机播放", systemName: "shuffle") {
-                                    guard !filteredTracks.isEmpty else { return }
-                                    BeansHaptics.tap()
-                                    player.play(songs: filteredTracks, startAt: Int.random(in: 0..<filteredTracks.count))
-                                }
+                            VStack(spacing: 0) {
+                                MediaHeroHeader(coverURL: playlist.coverURL, title: playlist.name, subtitle: beansPlatformName(.qq), count: tracks.count)
+                                    .padding(.horizontal, 16)
+                                MediaActionBar(songs: filteredTracks)
+                                MediaDetailDivider()
+                                MediaSearchField(text: $searchText)
                             }
                             .listRowBackground(Color.clear)
-                            .padding(.vertical, 8)
+                            .listRowSeparator(.hidden)
+                            .listRowInsets(EdgeInsets())
                         }
                         Section {
                             ForEach(Array(filteredTracks.enumerated()), id: \.element.identityKey) { index, song in
@@ -1605,7 +1596,6 @@ struct QQPlaylistSongsSheet: View {
             }
             .navigationTitle(playlist.name)
             .navigationBarTitleDisplayMode(.inline)
-            .searchable(text: $searchText, placement: .navigationBarDrawer(displayMode: .always), prompt: beansLocalized("搜索歌单内歌曲", "Search playlist songs"))
         .task { await load() }
     }
 
@@ -1653,20 +1643,23 @@ struct DailySongsSheet: View {
                 } else {
                     List {
                     Section {
-                        HStack(spacing: 12) {
-                            GlassButton(title: "播放全部", systemName: "play.fill", prominent: true) {
-                                guard !filteredSongs.isEmpty else { return }
-                                BeansHaptics.tap()
-                                player.play(songs: filteredSongs, startAt: 0)
-                            }
-                            GlassButton(title: "随机播放", systemName: "shuffle") {
-                                guard !filteredSongs.isEmpty else { return }
-                                BeansHaptics.tap()
-                                player.play(songs: filteredSongs, startAt: Int.random(in: 0..<filteredSongs.count))
-                            }
+                        VStack(spacing: 0) {
+                            MediaHeroHeader(coverURL: songs.first?.coverURL, title: "今日推荐", subtitle: beansPlatformName(.netease), count: songs.count)
+                                .padding(.horizontal, 16)
+                            MediaActionBar(songs: filteredSongs)
+                            Text(beansLocalized("根据你听歌偏好，每天为你整理一组推荐歌曲。", "A fresh set of songs picked for your taste, every day."))
+                                .font(BeansFont.appFont(12))
+                                .foregroundStyle(Color.beansComment)
+                                .multilineTextAlignment(.center)
+                                .frame(maxWidth: .infinity)
+                                .padding(.horizontal, 24)
+                                .padding(.top, 14)
+                            MediaDetailDivider()
+                            MediaSearchField(text: $searchText)
                         }
                         .listRowBackground(Color.clear)
-                        .padding(.vertical, 8)
+                        .listRowSeparator(.hidden)
+                        .listRowInsets(EdgeInsets())
                     }
                     Section {
                         ForEach(Array(filteredSongs.enumerated()), id: \.element.identityKey) { index, song in
@@ -1686,7 +1679,6 @@ struct DailySongsSheet: View {
             }
             .navigationTitle("今日推荐")
             .navigationBarTitleDisplayMode(.inline)
-            .searchable(text: $searchText, placement: .navigationBarDrawer(displayMode: .always), prompt: beansLocalized("搜索每日推荐", "Search daily recommendations"))
     }
 
     private var filteredSongs: [Song] {
@@ -1729,22 +1721,17 @@ struct TopListDetailView: View {
                     }
                 } else {
                     List {
-                        header
                         Section {
-                            HStack(spacing: 12) {
-                                GlassButton(title: "播放全部", systemName: "play.fill", prominent: true) {
-                                    guard !filteredTracks.isEmpty else { return }
-                                    BeansHaptics.tap()
-                                    player.play(songs: filteredTracks, startAt: 0)
-                                }
-                                GlassButton(title: "随机播放", systemName: "shuffle") {
-                                    guard !filteredTracks.isEmpty else { return }
-                                    BeansHaptics.tap()
-                                    player.play(songs: filteredTracks, startAt: Int.random(in: 0..<filteredTracks.count))
-                                }
+                            VStack(spacing: 0) {
+                                MediaHeroHeader(coverURL: topList.coverURL, title: beansChartName(topList.name), subtitle: beansPlatformName(.netease), count: tracks.count)
+                                    .padding(.horizontal, 16)
+                                MediaActionBar(songs: filteredTracks)
+                                MediaDetailDivider()
+                                MediaSearchField(text: $searchText)
                             }
                             .listRowBackground(Color.clear)
-                            .padding(.vertical, 8)
+                            .listRowSeparator(.hidden)
+                            .listRowInsets(EdgeInsets())
                         }
                         Section {
                             ForEach(Array(filteredTracks.enumerated()), id: \.element.identityKey) { index, song in
@@ -1763,7 +1750,6 @@ struct TopListDetailView: View {
             }
             .navigationTitle(beansChartName(topList.name))
             .navigationBarTitleDisplayMode(.inline)
-            .searchable(text: $searchText, placement: .navigationBarDrawer(displayMode: .always), prompt: beansLocalized("搜索榜单歌曲", "Search chart songs"))
         .task { await load() }
     }
 
@@ -1871,22 +1857,17 @@ struct KugouTopListDetailView: View {
                     EmptyStateView(icon: "music.note.list", text: beansLocalized("该排行榜暂无歌曲", "This chart has no songs yet"))
                 } else {
                     List {
-                        header
                         Section {
-                            HStack(spacing: 12) {
-                                GlassButton(title: "播放全部", systemName: "play.fill", prominent: true) {
-                                    guard !filteredTracks.isEmpty else { return }
-                                    BeansHaptics.tap()
-                                    player.play(songs: filteredTracks, startAt: 0)
-                                }
-                                GlassButton(title: "随机播放", systemName: "shuffle") {
-                                    guard !filteredTracks.isEmpty else { return }
-                                    BeansHaptics.tap()
-                                    player.play(songs: filteredTracks, startAt: Int.random(in: 0..<filteredTracks.count))
-                                }
+                            VStack(spacing: 0) {
+                                MediaHeroHeader(coverURL: topList.coverURL, title: beansChartName(topList.name), subtitle: beansPlatformName(.kugou), count: tracks.count)
+                                    .padding(.horizontal, 16)
+                                MediaActionBar(songs: filteredTracks)
+                                MediaDetailDivider()
+                                MediaSearchField(text: $searchText)
                             }
                             .listRowBackground(Color.clear)
-                            .padding(.vertical, 8)
+                            .listRowSeparator(.hidden)
+                            .listRowInsets(EdgeInsets())
                         }
                         Section {
                             ForEach(Array(filteredTracks.enumerated()), id: \.element.identityKey) { index, song in
@@ -1905,7 +1886,6 @@ struct KugouTopListDetailView: View {
             }
             .navigationTitle(beansChartName(topList.name))
             .navigationBarTitleDisplayMode(.inline)
-            .searchable(text: $searchText, placement: .navigationBarDrawer(displayMode: .always), prompt: beansLocalized("搜索榜单歌曲", "Search chart songs"))
         .task { await load() }
     }
 
