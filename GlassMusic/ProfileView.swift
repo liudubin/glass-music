@@ -206,6 +206,7 @@ struct ProfileView: View {
         .fullScreenCover(isPresented: $showSettings) {
             SettingsView()
                 .environmentObject(theme)
+                .environmentObject(auth)
                 .environmentObject(player)
                 .ignoresSafeArea(.all)
         }
@@ -794,6 +795,14 @@ struct SettingsView: View {
     @State private var backupMessage: String?
     /// 日志
     @State private var showLogViewer = false
+    @EnvironmentObject private var auth: AuthStore
+    @State private var showAccountHubSheet = false
+    @State private var settingsQuery = ""
+    @State private var wallpaperExpanded = false
+    @State private var sourceQualityExpanded = false
+    @AppStorage("beans.playback.sourceMode") private var playbackSourceModeRaw = "auto"
+    @AppStorage("beans.playback.qualityByNetwork") private var playbackQualityByNetwork = false
+    @AppStorage("beans.playback.crossPlatformFallback") private var crossPlatformFallback = true
 
     private var themeMode: BeansThemeMode {
         BeansThemeMode(rawValue: themeModeRaw) ?? .system
@@ -1033,34 +1042,143 @@ struct SettingsView: View {
     }
 
     var body: some View {
-        BeansNavigationStack {
-            ZStack {
-                GlassBackdrop(customColor: theme.backgroundSyncAll ? theme.customBackground : nil)
-                ScrollView {
-                    LazyVStack(alignment: .leading, spacing: 16) {
-                        themeSection
-                        playbackSection
-                        equalizerSection
-                        backupSection
-                        logSection
-                        debugSection
-                        footerNote
+        ZStack {
+            GlassBackdrop(customColor: theme.backgroundSyncAll ? theme.customBackground : nil)
+            ScrollView {
+                VStack(alignment: .leading, spacing: 18) {
+                    SettingsTopBar(title: "设置") {
+                        dismiss()
                     }
-                    .padding(.horizontal, 16)
-                    .padding(.top, 8)
-                    .padding(.bottom, 40)
-                    .frame(maxWidth: 860)
-                    .frame(maxWidth: .infinity)
+                    SettingsSearchField(text: $settingsQuery)
+
+                    SettingsGroupCard(title: "账号与平台") {
+                        SettingsActionRow(icon: "person.crop.circle.badge.checkmark", title: "账号登录") {
+                            showAccountHubSheet = true
+                        }
+                        SettingsRowDivider()
+                        SettingsActionRow(icon: "checklist", title: "平台显示", chevron: platformExpanded ? .up : .down) {
+                            BeansHaptics.select()
+                            withAnimation(.spring(response: 0.42, dampingFraction: 0.86)) {
+                                platformExpanded.toggle()
+                            }
+                        }
+                        if platformExpanded {
+                            SettingsRowDivider()
+                            PlatformPreferencePicker()
+                                .padding(.horizontal, 14)
+                                .padding(.bottom, 14)
+                                .transition(.opacity)
+                        }
+                    }
+
+                    SettingsGroupCard(title: "外观与界面") {
+                        SettingsActionRow(icon: "paintpalette.fill", title: "主题模式", chevron: appearanceExpanded ? .up : .down) {
+                            BeansHaptics.select()
+                            withAnimation(.spring(response: 0.42, dampingFraction: 0.86)) {
+                                appearanceExpanded.toggle()
+                            }
+                        }
+                        if appearanceExpanded {
+                            SettingsRowDivider()
+                            themeModePanelContent
+                                .padding(.horizontal, 16)
+                                .padding(.vertical, 14)
+                                .transition(.opacity)
+                        }
+                        SettingsRowDivider()
+                        SettingsActionRow(icon: "wand.and.stars", title: "动态壁纸", chevron: wallpaperExpanded ? .up : .down) {
+                            BeansHaptics.select()
+                            withAnimation(.spring(response: 0.42, dampingFraction: 0.86)) {
+                                wallpaperExpanded.toggle()
+                            }
+                        }
+                        if wallpaperExpanded {
+                            SettingsRowDivider()
+                            wallpaperPanelContent
+                                .padding(.horizontal, 16)
+                                .padding(.vertical, 14)
+                                .transition(.opacity)
+                        }
+                        SettingsRowDivider()
+                        SettingsToggleRow(icon: "speedometer", title: "高刷新率", subtitle: "最高 120 Hz", isOn: $enableHighRefresh)
+                    }
+
+                    SettingsGroupCard(title: "播放与音效") {
+                        SettingsActionRow(icon: "waveform", title: "音源与音质", subtitle: "统一音质", chevron: sourceQualityExpanded ? .up : .down) {
+                            BeansHaptics.select()
+                            withAnimation(.spring(response: 0.42, dampingFraction: 0.86)) {
+                                sourceQualityExpanded.toggle()
+                            }
+                        }
+                        if sourceQualityExpanded {
+                            SettingsRowDivider()
+                            sourceQualityPanel
+                                .padding(.horizontal, 16)
+                                .padding(.vertical, 14)
+                                .transition(.opacity)
+                        }
+                        SettingsRowDivider()
+                        SettingsActionRow(icon: "play.circle.fill", title: "播放设置", chevron: playbackExpanded ? .up : .down) {
+                            BeansHaptics.select()
+                            withAnimation(.spring(response: 0.42, dampingFraction: 0.86)) {
+                                playbackExpanded.toggle()
+                            }
+                        }
+                        if playbackExpanded {
+                            SettingsRowDivider()
+                            playbackSettingsPanel
+                                .padding(.horizontal, 16)
+                                .padding(.vertical, 14)
+                                .transition(.opacity)
+                        }
+                        SettingsRowDivider()
+                        SettingsActionRow(icon: "slider.horizontal.3", title: "均衡器", trailingText: equalizer.isEnabled ? "已开启" : "已关闭") {
+                            showEqualizer = true
+                        }
+                    }
+
+                    SettingsGroupCard(title: "数据管理") {
+                        SettingsActionRow(icon: "externaldrive.fill", title: "备份与恢复", chevron: backupExpanded ? .up : .down) {
+                            BeansHaptics.select()
+                            withAnimation(.spring(response: 0.42, dampingFraction: 0.86)) {
+                                backupExpanded.toggle()
+                            }
+                        }
+                        if backupExpanded {
+                            SettingsRowDivider()
+                            backupSettingsPanel
+                                .padding(.horizontal, 14)
+                                .padding(.vertical, 14)
+                                .transition(.opacity)
+                        }
+                    }
+
+                    SettingsGroupCard(title: "关于与支持") {
+                        SettingsActionRow(icon: "doc.text.magnifyingglass", title: "查看日志") {
+                            showLogViewer = true
+                        }
+                        SettingsRowDivider()
+                        SettingsActionRow(icon: "trash", title: "清空日志", chevron: .none) {
+                            BeansLogger.shared.clear()
+                            ToastCenter.shared.show("日志已清空")
+                        }
+                        #if DEBUG
+                        SettingsRowDivider()
+                        SettingsToggleRow(icon: "speedometer", title: "显示帧率浮层", subtitle: "右上角显示实时帧率", isOn: $debugFPSOverlay)
+                        #endif
+                        SettingsRowDivider()
+                        SettingsActionRow(icon: "info.circle.fill", title: "版本", trailingText: "1.0.0", chevron: .none) {}
+                    }
+
+                    footerNote
                 }
-                .beansScrollIndicatorsHidden()
+                .padding(.horizontal, 16)
+                .padding(.top, 8)
+                .padding(.bottom, 40)
+                .frame(maxWidth: 860)
+                .frame(maxWidth: .infinity)
             }
-            .navigationTitle("设置")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("完成") { dismiss() }
-                }
-            }
+            .beansScrollIndicatorsHidden()
         }
         .preferredColorScheme(themeMode.colorScheme)
         .onAppear {
@@ -1112,6 +1230,11 @@ struct SettingsView: View {
             EqualizerSettingsView()
                 .environmentObject(theme)
         }
+        .sheet(isPresented: $showAccountHubSheet) {
+            AccountHubSheet()
+                .environmentObject(auth)
+                .environmentObject(theme)
+        }
         .fullScreenCover(isPresented: $showRestorePicker) {
             BackupDocumentPicker { url in
                 handleBackupImport(url)
@@ -1135,14 +1258,6 @@ struct SettingsView: View {
         .onDisappear {
             settingsVisible = false
             homeRenderingPaused = false
-        }
-    }
-
-    /// 主题相关设置统一归组，避免平台和排行榜外观选项散落在设置页。
-    private var themeSection: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            appearanceSection
-            platformSection
         }
     }
 
@@ -1220,40 +1335,9 @@ struct SettingsView: View {
     }
 
     /// 外观设置（原「我的」页外观折叠内容）
-    private var appearanceSection: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            // 外观设置行：点击展开 / 收起全部外观设置
-            Button {
-                BeansHaptics.select()
-                withAnimation(.spring(response: 0.42, dampingFraction: 0.86)) {
-                    appearanceExpanded.toggle()
-                }
-            } label: {
-                HStack(spacing: 12) {
-                    Image(systemName: "paintpalette.fill")
-                        .font(.system(size: 14))
-                        .foregroundStyle(Color.beansAmber)
-                        .frame(width: 28)
-                    Text("主题模式")
-                        .font(BeansFont.appFont(15))
-                        .foregroundStyle(Color.beansLabel)
-                    Spacer()
-                    Image(systemName: appearanceExpanded ? "chevron.up" : "chevron.down")
-                        .font(.system(size: 11, weight: .semibold))
-                        .foregroundStyle(Color.beansComment.opacity(0.6))
-                }
-                .padding(.horizontal, 14)
-                .padding(.vertical, 13)
-                .background {
-                                        BeansGlass(shape: RoundedRectangle(cornerRadius: 18, style: .continuous))
-                }
-                .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(GlassPressButtonStyle(scale: 0.98))
+    private var themeModePanelContent: some View {
+        VStack(alignment: .leading, spacing: 14) {
 
-            if appearanceExpanded {
-            VStack(alignment: .leading, spacing: 14) {
                 Picker("主题模式", selection: $themeModeRaw) {
                     ForEach(BeansThemeMode.allCases) { mode in
                         Text(LocalizedStringKey(mode.title)).tag(mode.rawValue)
@@ -1370,7 +1454,11 @@ struct SettingsView: View {
                 }
 
                     Divider().overlay(Color.beansComment.opacity(0.15))
+        }
+    }
 
+    private var wallpaperPanelContent: some View {
+        VStack(alignment: .leading, spacing: 14) {
                     HStack {
                         Image(systemName: "photo.fill")
                             .font(.system(size: 14))
@@ -1854,14 +1942,7 @@ struct SettingsView: View {
                         .font(BeansFont.appFont(13))
                         .foregroundStyle(Color.beansComment)
                 }
-            }
-            .padding(16)
-            .background {
-                        BeansGlass(shape: RoundedRectangle(cornerRadius: 22, style: .continuous))
-        }
-            .beansCardShadow(radius: 9, y: 3)
-            }
-        }
+                    }
     }
 
     /// 播放与歌词设置。
@@ -2551,6 +2632,217 @@ struct SettingsView: View {
         #else
         EmptyView()
         #endif
+    }
+
+    private var playbackSourceModeHint: String {
+        switch playbackSourceModeRaw {
+        case "official": return "仅使用平台官方地址。"
+        case "thirdParty": return "优先使用已启用的第三方音源，失败后回退官方。"
+        default: return "优先官方、失败后尝试已启用音源"
+        }
+    }
+
+    private var sourceQualityPanel: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            VStack(alignment: .leading, spacing: 8) {
+                Text("播放来源")
+                    .font(BeansFont.appFont(14, .semibold))
+                    .foregroundStyle(Color.beansLabel)
+                Picker("播放来源", selection: $playbackSourceModeRaw) {
+                    Text("自动").tag("auto")
+                    Text("官方").tag("official")
+                    Text("第三方").tag("thirdParty")
+                }
+                .pickerStyle(.segmented)
+                Text(playbackSourceModeHint)
+                    .font(BeansFont.appFont(11))
+                    .foregroundStyle(Color.beansComment)
+            }
+
+            Toggle(isOn: $playbackQualityByNetwork) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("按网络类型选择音质")
+                        .font(BeansFont.appFont(14, .medium))
+                        .foregroundStyle(Color.beansLabel)
+                    Text("Wi-Fi 使用所选音质，移动网络自动降低音质。")
+                        .font(BeansFont.appFont(11))
+                        .foregroundStyle(Color.beansComment)
+                }
+            }
+            .tint(Color.beansAmber)
+
+            playbackQualitySection
+
+            VStack(alignment: .leading, spacing: 8) {
+                HStack(spacing: 9) {
+                    Image(systemName: "waveform")
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundStyle(Color.beansAmber)
+                        .frame(width: 22)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(thirdPartyAudioQualityTitle)
+                            .font(BeansFont.appFont(14, .semibold))
+                            .foregroundStyle(Color.beansLabel)
+                        Text(thirdPartyAudioQualityHint)
+                            .font(BeansFont.appFont(10))
+                            .foregroundStyle(Color.beansComment)
+                    }
+                    Spacer()
+                }
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 8) {
+                        ForEach(thirdPartyAudioQualityOptions) { quality in
+                            let selected = thirdPartyAudioQualitySelection.wrappedValue == quality
+                            Button {
+                                thirdPartyAudioQualitySelection.wrappedValue = quality
+                                BeansHaptics.select()
+                            } label: {
+                                HStack(spacing: 5) {
+                                    Text(quality.displayName)
+                                    if selected {
+                                        Image(systemName: "checkmark")
+                                            .font(.system(size: 9, weight: .bold))
+                                    }
+                                }
+                                .font(BeansFont.appFont(12, selected ? .semibold : .medium))
+                                .foregroundStyle(selected ? Color.beansAmber : Color.beansLabel)
+                                .padding(.horizontal, 12)
+                                .frame(height: 31)
+                                .background {
+                                    Capsule()
+                                        .fill(selected ? Color.beansAmber.opacity(0.14) : Color.beansLabel.opacity(0.055))
+                                }
+                                .overlay {
+                                    Capsule()
+                                        .strokeBorder(selected ? Color.beansAmber.opacity(0.42) : Color.beansLabel.opacity(0.08), lineWidth: 0.8)
+                                }
+                            }
+                            .buttonStyle(.plain)
+                        }
+                    }
+                    .padding(.horizontal, 1)
+                }
+            }
+            .task(id: thirdPartyAudioQualityOptionsSignature) {
+                normalizeThirdPartyAudioQualitySelection()
+            }
+
+            Toggle(isOn: $crossPlatformFallback) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("播放失败时切换平台")
+                        .font(BeansFont.appFont(14, .medium))
+                        .foregroundStyle(Color.beansLabel)
+                    Text("当前平台及其音源失败后，会匹配其它平台的同一歌曲并交给已启用音源解析。")
+                        .font(BeansFont.appFont(11))
+                        .foregroundStyle(Color.beansComment)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            .tint(Color.beansAmber)
+
+            Button {
+                BeansHaptics.tap()
+                showSourceManager = true
+            } label: {
+                HStack(spacing: 14) {
+                    Image(systemName: "shippingbox.fill")
+                        .font(.system(size: 16))
+                        .foregroundStyle(Color.beansAmber)
+                        .frame(width: 30)
+                    Text("管理 / 导入音源")
+                        .font(BeansFont.appFont(15, .semibold))
+                        .foregroundStyle(Color.beansLabel)
+                    Spacer()
+                    Text("\(customSourceCount) 个")
+                        .font(BeansFont.appFont(12))
+                        .foregroundStyle(Color.beansComment)
+                    Image(systemName: "chevron.right")
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundStyle(Color.beansComment.opacity(0.7))
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+        }
+    }
+
+    private var playbackSettingsPanel: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            Toggle(isOn: $mixesWithOthers) {
+                Text("与其他音频同时播放")
+                    .font(BeansFont.appFont(14, .medium))
+                    .foregroundStyle(Color.beansLabel)
+            }
+            .tint(Color.beansAmber)
+            .onChange(of: mixesWithOthers) { value in
+                PlayerManager.applyAudioMixPreference(value)
+            }
+
+            Divider().overlay(Color.beansComment.opacity(0.15))
+
+            Toggle(isOn: $autoResumeLastPlayback) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("启动时自动播放上次歌曲")
+                        .font(BeansFont.appFont(14, .medium))
+                        .foregroundStyle(Color.beansLabel)
+                    Text("打开软件后自动恢复上次未播放完的歌曲")
+                        .font(BeansFont.appFont(11))
+                        .foregroundStyle(Color.beansComment)
+                }
+            }
+            .tint(Color.beansAmber)
+
+            Divider().overlay(Color.beansComment.opacity(0.15))
+
+            Toggle(isOn: $hapticsEnabled) {
+                Text("触感反馈")
+                    .font(BeansFont.appFont(14, .medium))
+                    .foregroundStyle(Color.beansLabel)
+            }
+            .tint(Color.beansAmber)
+
+            Divider().overlay(Color.beansComment.opacity(0.15))
+
+            Toggle(isOn: $showThirdPartyVIPNotice) {
+                Text("第三方播放会员歌提醒")
+                    .font(BeansFont.appFont(14, .medium))
+                    .foregroundStyle(Color.beansLabel)
+            }
+            .tint(Color.beansAmber)
+        }
+    }
+
+    private var backupSettingsPanel: some View {
+        VStack(spacing: 12) {
+            Toggle("备份登录信息", isOn: $backupIncludeAccounts)
+                .tint(Color.beansAmber)
+                .font(BeansFont.appFont(13))
+            Divider().opacity(0.35)
+            Toggle("备份壁纸图片", isOn: $backupIncludeWallpapers)
+                .tint(Color.beansAmber)
+                .font(BeansFont.appFont(13))
+            Divider().opacity(0.35)
+            Text("默认不带账号登录信息；关闭壁纸后只备份普通设置，不写入壁纸图片数据")
+                .font(BeansFont.appFont(11))
+                .foregroundStyle(Color.beansComment)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            HStack(spacing: 10) {
+                backupActionButton(icon: "square.and.arrow.up", title: "导出备份") {
+                    BeansHaptics.tap()
+                    exportBackup(includeAccounts: backupIncludeAccounts, includeWallpapers: backupIncludeWallpapers)
+                }
+                backupActionButton(icon: "square.and.arrow.down", title: "导入恢复") {
+                    BeansHaptics.tap()
+                    showRestorePicker = true
+                }
+            }
+            if let backupMessage {
+                Text(backupMessage)
+                    .font(BeansFont.appFont(11))
+                    .foregroundStyle(Color.beansComment)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+        }
     }
 
     private var footerNote: some View {

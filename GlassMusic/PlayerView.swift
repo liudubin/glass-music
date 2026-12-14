@@ -65,7 +65,7 @@ struct PlayerView: View {
     @AppStorage("beans.playerButtonStyle") private var playerButtonStyleRaw = BeansPlayerButtonStyle.glass.rawValue
     @AppStorage("beans.lyricTranslation") private var lyricTranslation = true
     /// 进度条样式：0 流光 / 1 辉光 / 2 极光 / 3 波浪
-    @AppStorage("beans.progressBarStyle") private var progressBarStyle = 0
+    @AppStorage("beans.progressBarStyle") private var progressBarStyle = 3
     /// 进度条单独强调色；空值时跟随播放控件颜色
     @AppStorage("beans.progressAccentHex") private var progressAccentHex = ""
     /// 播放器布局自由调整：开关 + 各组件 x/y/z 数据 + 当前选中组件
@@ -111,7 +111,7 @@ struct PlayerView: View {
     @AppStorage("beans.albumTextGradient") private var albumTextGradient = false
     @AppStorage("beans.albumTextGlow") private var albumTextGlow = false
     @AppStorage("beans.albumTextGlowIntensity") private var albumTextGlowIntensity = 1.0
-    @AppStorage("beans.coverPlayerStyle") private var coverPlayerStyleRaw = BeansCoverPlayerStyle.appleMusic.rawValue
+    @AppStorage("beans.coverPlayerStyle") private var coverPlayerStyleRaw = BeansCoverPlayerStyle.classic.rawValue
     @AppStorage("beans.appleMusic.showVolume") private var appleShowVolume = false
     @AppStorage("beans.appleMusic.primaryHex") private var applePrimaryHex = ""
     @AppStorage("beans.appleMusic.secondaryHex") private var appleSecondaryHex = ""
@@ -758,7 +758,7 @@ struct PlayerView: View {
                 BeansHaptics.tap()
                 closePlayer()
             } label: {
-                Image(systemName: "chevron.down")
+                Image(systemName: "chevron.left")
                     .font(.system(size: 15, weight: .semibold))
                     .foregroundStyle(playerButtonText)
                     .frame(width: 38, height: 38)
@@ -810,6 +810,22 @@ struct PlayerView: View {
                     .frame(width: 38, height: 38)
                     .background {
                         playerButtonSurface(size: 38, active: localLibrary.containsSong(song))
+                    }
+                    .clipShape(Circle())
+            }
+            .buttonStyle(GlassPressButtonStyle())
+            .modifier(Layoutable(part: .topFavorite, enabled: false, data: $layoutData))
+
+            Button {
+                BeansHaptics.tap()
+                showNativeMoreActions = true
+            } label: {
+                Image(systemName: "ellipsis")
+                    .font(.system(size: 15, weight: .semibold))
+                    .foregroundStyle(playerButtonText)
+                    .frame(width: 38, height: 38)
+                    .background {
+                        playerButtonSurface(size: 38)
                     }
                     .clipShape(Circle())
             }
@@ -2276,15 +2292,15 @@ struct PlayerView: View {
     }
 
     private var secondaryPlayerButtonSize: CGFloat {
-        playerButtonStyle == .appleMusic ? 42 : 30
+        playerButtonStyle == .appleMusic ? 42 : 40
     }
 
     private var deckPlayerButtonSize: CGFloat {
-        playerButtonStyle == .appleMusic ? 46 : 34
+        playerButtonStyle == .appleMusic ? 46 : 40
     }
 
     private var primaryPlayerButtonSize: CGFloat {
-        playerButtonStyle == .appleMusic ? 62 : 56
+        playerButtonStyle == .appleMusic ? 62 : 64
     }
 
     @ViewBuilder
@@ -3677,7 +3693,7 @@ struct PlayerSettingsSheet: View {
     @AppStorage("beans.playerMainIconColorHex") private var playerMainIconColorHex = ""
     @AppStorage("beans.playerSecondaryIconColorHex") private var playerSecondaryIconColorHex = ""
     @AppStorage("beans.playerPrimaryButtonColorHex") private var playerPrimaryButtonColorHex = ""
-    @AppStorage("beans.progressBarStyle") private var progressBarStyle = 0
+    @AppStorage("beans.progressBarStyle") private var progressBarStyle = 3
     @AppStorage("beans.progressAccentHex") private var progressAccentHex = ""
     @AppStorage("beans.playback.autoSkipOnFailure") private var autoSkipOnFailure = true
     @AppStorage("beans.lyricFontSize") private var fontSize = 17
@@ -3718,7 +3734,7 @@ struct PlayerSettingsSheet: View {
     @AppStorage("beans.albumTextGradient") private var albumTextGradient = false
     @AppStorage("beans.albumTextGlow") private var albumTextGlow = false
     @AppStorage("beans.albumTextGlowIntensity") private var albumTextGlowIntensity = 1.0
-    @AppStorage("beans.coverPlayerStyle") private var coverPlayerStyleRaw = BeansCoverPlayerStyle.appleMusic.rawValue
+    @AppStorage("beans.coverPlayerStyle") private var coverPlayerStyleRaw = BeansCoverPlayerStyle.classic.rawValue
     @AppStorage("beans.appleMusic.showLyricPreview") private var appleShowLyricPreview = true
     @Environment(\.dismiss) private var dismiss
     @AppStorage("beans.playerSettings.playbackExpanded") private var playbackExpanded = false

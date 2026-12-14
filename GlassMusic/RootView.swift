@@ -157,14 +157,10 @@ struct RootView: View {
         .onAppear {
             // 启动已完成：标记本次启动正常（供下次启动检测闪退）
             CrashReporter.shared.markLaunchCompleted()
-            enableHighRefresh = true
-            HighRefreshKeeper.shared.configure(enabled: true)
+            HighRefreshKeeper.shared.configure(enabled: enableHighRefresh)
         }
-        .onChange(of: enableHighRefresh) { _ in
-            if !enableHighRefresh {
-                enableHighRefresh = true
-            }
-            HighRefreshKeeper.shared.configure(enabled: true)
+        .onChange(of: enableHighRefresh) { newValue in
+            HighRefreshKeeper.shared.configure(enabled: newValue)
         }
     }
 

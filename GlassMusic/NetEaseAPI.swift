@@ -273,10 +273,38 @@ final class NetEaseAPI {
         return tracks.compactMap(Song.init(json:))
     }
 
-    func songURLs(ids: [Int], level: String = "standard") async throws -> [Int: String] {
+    /// 请求歌曲播放地址：优先 weapi（网页接口，稳定），失败或被风控时再试 eapi。
+    /// 实测部分网络环境下 eapi 会返回 code=-460（“检测到您的网络环境存在风险”），而 weapi 正常。
+    private func songURLData(ids: [Int], level: String) async -> [[String: Any]] {
         let idsString = "[" + ids.map(String.init).joined(separator: ",") + "]"
-        let json = try await request("/api/song/enhance/player/url/v1", payload: ["ids": idsString, "level": level, "encodeType": "flac"], crypto: "eapi")
-        let data = json["data"] as? [[String: Any]] ?? []
+        let payload: [String: Any] = ["ids": idsString, "level": level, "encodeType": "flac"]
+        do {
+            let json = try await request("/api/song/enhance/player/url/v1", payload: payload, crypto: "weapi")
+            let code = json["code"] as? Int ?? -9999
+            let data = json["data"] as? [[String: Any]] ?? []
+            if !data.isEmpty {
+                return data
+            }
+            BeansLogger.shared.log("网易云歌曲地址 weapi 返回空 data：code=\(code) msg=\(json["msg"] ?? json["message"] ?? "无") level=\(level)", level: .warn)
+        } catch {
+            BeansLogger.shared.log("网易云歌曲地址 weapi 失败：\(error.localizedDescription) level=\(level)", level: .warn)
+        }
+        do {
+            let json = try await request("/api/song/enhance/player/url/v1", payload: payload, crypto: "eapi")
+            let code = json["code"] as? Int ?? -9999
+            let data = json["data"] as? [[String: Any]] ?? []
+            if data.isEmpty {
+                BeansLogger.shared.log("网易云歌曲地址 eapi 返回空 data：code=\(code) msg=\(json["msg"] ?? json["message"] ?? "无") level=\(level)", level: .warn)
+            }
+            return data
+        } catch {
+            BeansLogger.shared.log("网易云歌曲地址请求失败：\(error.localizedDescription) level=\(level)", level: .error)
+            return []
+        }
+    }
+
+    func songURLs(ids: [Int], level: String = "standard") async throws -> [Int: String] {
+        let data = await songURLData(ids: ids, level: level)
         var result: [Int: String] = [:]
         for item in data {
             if let id = item["id"] as? Int, let url = item["url"] as? String, !url.isEmpty {
@@ -294,31 +322,20 @@ final class NetEaseAPI {
     }
 
     func songURLInfo(ids: [Int], level: String = "standard") async throws -> [Int: SongURLInfo] {
-        let idsString = "[" + ids.map(String.init).joined(separator: ",") + "]"
-        do {
-            let json = try await request("/api/song/enhance/player/url/v1", payload: ["ids": idsString, "level": level, "encodeType": "flac"], crypto: "eapi")
-            let code = json["code"] as? Int ?? -9999
-            let data = json["data"] as? [[String: Any]] ?? []
-            if data.isEmpty {
-                BeansLogger.shared.log("网易云歌曲地址接口返回空 data：code=\(code) msg=\(json["msg"] ?? "无") level=\(level)", level: .warn)
+        let data = await songURLData(ids: ids, level: level)
+        var result: [Int: SongURLInfo] = [:]
+        for item in data {
+            guard let id = item["id"] as? Int else { continue }
+            let rawURL = item["url"] as? String
+            let url = (rawURL?.isEmpty ?? true) ? nil : rawURL
+            let freeTrial = (item["freeTrialInfo"] as? [String: Any]) != nil
+            if url == nil {
+                let itemCode = item["code"] as? Int ?? 0
+                BeansLogger.shared.log("网易云歌曲无地址：id=\(id) code=\(itemCode) level=\(level)", level: .warn)
             }
-            var result: [Int: SongURLInfo] = [:]
-            for item in data {
-                guard let id = item["id"] as? Int else { continue }
-                let rawURL = item["url"] as? String
-                let url = (rawURL?.isEmpty ?? true) ? nil : rawURL
-                let freeTrial = (item["freeTrialInfo"] as? [String: Any]) != nil
-                if url == nil {
-                    let itemCode = item["code"] as? Int ?? 0
-                    BeansLogger.shared.log("网易云歌曲无地址：id=\(id) code=\(itemCode) level=\(level)", level: .warn)
-                }
-                result[id] = SongURLInfo(url: url, freeTrial: freeTrial)
-            }
-            return result
-        } catch {
-            BeansLogger.shared.log("网易云歌曲地址请求失败：\(error.localizedDescription)", level: .error)
-            throw error
+            result[id] = SongURLInfo(url: url, freeTrial: freeTrial)
         }
+        return result
     }
 
     // MARK: - 歌词

@@ -496,11 +496,21 @@ final class PlayerManager: NSObject, ObservableObject {
             var qqOfficialBR: String?
             var attemptedQQOfficialBRs: [String] = []
             // 官方地址失败后，使用已启用的自定义音源兜底。
-            let enableUnblock = externalSourcesEnabled
+            let sourceMode = PlaybackPreferences.sourceMode
+            let enableUnblock = externalSourcesEnabled && sourceMode != .official
+            let preferThirdParty = sourceMode == .thirdParty && externalSourcesEnabled
             let strictUnlock = shouldLockOfficialOnly(song)
-            let quality = (forceKugouStandard && song.source == .kugou) ? .standard : BeansAudioQuality.current
+            let quality: BeansAudioQuality
+            if forceKugouStandard && song.source == .kugou {
+                quality = .standard
+            } else if PlaybackPreferences.qualityByNetwork && NetworkMonitor.shared.isExpensive {
+                // 按网络类型选择音质：移动网络（按流量计费）自动降级
+                quality = .higher
+            } else {
+                quality = BeansAudioQuality.current
+            }
             let thirdPartyQuality = ThirdPartyAudioQuality.current
-            BeansLogger.shared.log("▶ 开始播放：\(song.name) - \(song.artists)｜平台=\(song.source.rawValue) id=\(song.id) 音质=\(quality.level) 第三方音质=\(thirdPartyQuality.rawValue) 自定义音源=\(enableUnblock ? "开" : "关") 官方受限=\(strictUnlock ? "是" : "否")", level: .info)
+            BeansLogger.shared.log("▶ 开始播放：\(song.name) - \(song.artists)｜平台=\(song.source.rawValue) id=\(song.id) 音质=\(quality.level) 第三方音质=\(thirdPartyQuality.rawValue) 自定义音源=\(enableUnblock ? "开" : "关") 播放来源=\(sourceMode.rawValue) 官方受限=\(strictUnlock ? "是" : "否")", level: .info)
             if DemoMode.isEnabled, let demoURL = DemoMode.playbackURL(for: song) {
                 // UI 测试 / 截图模式：演示歌曲直接播放包内音频，不请求平台接口
                 urlString = demoURL.absoluteString
@@ -515,25 +525,26 @@ final class PlayerManager: NSObject, ObservableObject {
                     }
                 }
             } else if song.source == .kugou {
-                urlString = try? await KugouMusicAPI.shared.songURL(song: song, quality: quality)
-                if urlString == nil {
+                if preferThirdParty {
                     resolvedThirdParty = await kugouFallback(
                         song: song,
                         thirdPartyQuality: thirdPartyQuality,
                         enableUnblock: enableUnblock
                     )
                 }
+                if resolvedThirdParty == nil {
+                    urlString = try? await KugouMusicAPI.shared.songURL(song: song, quality: quality)
+                    if urlString == nil {
+                        resolvedThirdParty = await kugouFallback(
+                            song: song,
+                            thirdPartyQuality: thirdPartyQuality,
+                            enableUnblock: enableUnblock
+                        )
+                    }
+                }
             } else if song.source == .qq, let mid = song.qqMid {
                 // QQ 官方地址失败后只走 QQ 第三方音源，不跨平台匹配同名歌曲。
-                let officialResult = try? await QQMusicAPI.shared.songURLResult(
-                    songmid: mid,
-                    mediaMid: song.qqMediaMid,
-                    quality: quality
-                )
-                urlString = officialResult?.url
-                qqOfficialBR = officialResult?.br
-                attemptedQQOfficialBRs = officialResult?.attemptedBRs ?? []
-                if urlString == nil {
+                if preferThirdParty {
                     (urlString, resolvedThirdParty) = await qqFallback(
                         song: song,
                         quality: quality,
@@ -542,13 +553,33 @@ final class PlayerManager: NSObject, ObservableObject {
                         strict: strictUnlock
                     )
                 }
+                if urlString == nil && resolvedThirdParty == nil {
+                    let officialResult = try? await QQMusicAPI.shared.songURLResult(
+                        songmid: mid,
+                        mediaMid: song.qqMediaMid,
+                        quality: quality
+                    )
+                    urlString = officialResult?.url
+                    qqOfficialBR = officialResult?.br
+                    attemptedQQOfficialBRs = officialResult?.attemptedBRs ?? []
+                    if urlString == nil {
+                        (urlString, resolvedThirdParty) = await qqFallback(
+                            song: song,
+                            quality: quality,
+                            thirdPartyQuality: thirdPartyQuality,
+                            enableUnblock: enableUnblock,
+                            strict: strictUnlock
+                        )
+                    }
+                }
             } else {
                 (urlString, resolvedThirdParty) = await neteaseResolve(
                     song: song,
                     quality: quality,
                     thirdPartyQuality: thirdPartyQuality,
                     enableUnblock: enableUnblock,
-                    strict: strictUnlock
+                    strict: strictUnlock,
+                    preferThirdParty: preferThirdParty
                 )
             }
             if let resolved = resolvedThirdParty {
@@ -609,10 +640,26 @@ final class PlayerManager: NSObject, ObservableObject {
         quality: BeansAudioQuality,
         thirdPartyQuality: ThirdPartyAudioQuality = .current,
         enableUnblock: Bool,
-        strict: Bool = false
+        strict: Bool = false,
+        preferThirdParty: Bool = false
     ) async -> (String?, UnblockService.Resolved?) {
         var urlString: String?
         var resolved: UnblockService.Resolved?
+        // 播放来源 = 第三方：先尝试已启用音源
+        if preferThirdParty, enableUnblock {
+            resolved = await UnblockService.resolve(
+                name: song.name,
+                artists: song.artists,
+                neteaseID: song.id,
+                songSource: .netease,
+                quality: thirdPartyQuality,
+                strict: strict
+            )
+            if resolved != nil {
+                BeansLogger.shared.log("网易云解析：\(song.name) 第三方优先=命中", level: .debug)
+                return (nil, resolved)
+            }
+        }
         let infos = try? await NetEaseAPI.shared.songURLInfo(ids: [song.id], level: quality.level)
         var info = infos?[song.id]
         if (info?.url == nil || info?.freeTrial == true), quality != .standard {
@@ -694,7 +741,8 @@ final class PlayerManager: NSObject, ObservableObject {
         }
 
         let strict = shouldLockOfficialOnly(song)
-        if let matched = await matchNetEaseSong(
+        if PlaybackPreferences.crossPlatformFallback,
+           let matched = await matchNetEaseSong(
             name: song.name,
             artists: song.artists,
             durationMS: Int(song.duration * 1000),
