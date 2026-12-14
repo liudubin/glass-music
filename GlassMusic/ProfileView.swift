@@ -760,6 +760,7 @@ struct SettingsView: View {
     @AppStorage("beans.homeGreetingGradientEndHex") private var homeGreetingGradientEndHex = ""
     @AppStorage("beans.homeGreetingFont") private var homeGreetingFontName = ""
     @AppStorage("beans.pauseHomeRendering") private var homeRenderingPaused = false
+    @State private var settingsVisible = false
     @AppStorage("beans.homeHideUsername") private var homeHideUsername = false
     @AppStorage("beans.homeHeaderHideSort") private var homeHeaderHideSort = false
     @AppStorage("beans.homeHeaderHideRefresh") private var homeHeaderHideRefresh = true
@@ -1125,12 +1126,14 @@ struct SettingsView: View {
         }
         .onAppear {
             // 等弹出动画结束后再暂停主页渲染，避免过渡期间触发大范围重绘
+            settingsVisible = true
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) {
-                guard showSettings else { return }
+                guard settingsVisible else { return }
                 homeRenderingPaused = true
             }
         }
         .onDisappear {
+            settingsVisible = false
             homeRenderingPaused = false
         }
     }
