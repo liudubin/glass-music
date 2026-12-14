@@ -33,10 +33,23 @@ struct StoredAccount: Codable, Identifiable, Hashable {
         self.addedAt = addedAt
     }
 
+    func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(id, forKey: .id)
+        try c.encode(platform.rawValue, forKey: .platform)
+        try c.encode(nickname, forKey: .nickname)
+        try c.encodeIfPresent(avatarURL, forKey: .avatarURL)
+        try c.encodeIfPresent(vipBadge, forKey: .vipBadge)
+        try c.encode(accountKey, forKey: .accountKey)
+        try c.encode(credentials, forKey: .credentials)
+        try c.encode(addedAt, forKey: .addedAt)
+    }
+
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         id = try c.decodeIfPresent(UUID.self, forKey: .id) ?? UUID()
-        platform = (try? c.decode(SearchProvider.self, forKey: .platform)) ?? .netease
+        let rawPlatform = try c.decodeIfPresent(String.self, forKey: .platform) ?? SearchProvider.netease.rawValue
+        platform = SearchProvider(rawValue: rawPlatform) ?? .netease
         nickname = try c.decodeIfPresent(String.self, forKey: .nickname) ?? ""
         avatarURL = try c.decodeIfPresent(URL.self, forKey: .avatarURL)
         vipBadge = try c.decodeIfPresent(String.self, forKey: .vipBadge)
