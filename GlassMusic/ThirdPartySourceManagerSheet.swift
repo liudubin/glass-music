@@ -76,7 +76,7 @@ struct ThirdPartySourceManagerSheet: View {
                     Text(beansLocalized("导入与管理", "Import & Manage"))
                         .font(BeansFont.appFont(18, .bold))
                         .foregroundStyle(Color.beansLabel)
-                    Text(beansLocalized("支持本地文件、远程 URL 和粘贴文本。", "Supports local files, remote URLs, and pasted text."))
+                    Text(beansLocalized("支持本地文件、远程 URL 和粘贴文本；自动识别 MusicFree 插件、LX 脚本与 HTTP 订阅。", "Supports local files, remote URLs, and pasted text; auto-detects MusicFree plugins, LX scripts and HTTP subscriptions."))
                         .font(BeansFont.appFont(12))
                         .foregroundStyle(Color.beansComment)
                     Text(beansLocalized("也支持 LX Music / BakaMusic 风格的 JS 音源脚本。", "Also supports LX Music / BakaMusic style JS source scripts."))

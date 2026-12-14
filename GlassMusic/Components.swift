@@ -194,7 +194,7 @@ struct BeansGlass<S: Shape>: View {
                 }
             } else {
                 shape
-                    .fill(reduceTransparency ? Color.beansGlassFill.opacity(0.96) : .ultraThinMaterial)
+                    .fill(.ultraThinMaterial)
             }
         } else {
             switch uiStyle {
