@@ -115,7 +115,24 @@ jobs:
             if [ -z "$(ls -A "shots/$APPEARANCE" 2>/dev/null)" ]; then
               mkdir -p "export-$APPEARANCE"
               xcrun xcresulttool export attachments --path "build/Shots-$APPEARANCE.xcresult" --output-path "export-$APPEARANCE" || true
-              find "export-$APPEARANCE" -name '*.png' -exec cp {} "shots/$APPEARANCE/" \; || true
+              python3 - "export-$APPEARANCE" "shots/$APPEARANCE" <<'PY' || true
+          import json, os, shutil, sys
+          src, dst = sys.argv[1], sys.argv[2]
+          manifest = os.path.join(src, "manifest.json")
+          os.makedirs(dst, exist_ok=True)
+          if os.path.exists(manifest):
+              for test in json.load(open(manifest)):
+                  for att in test.get("attachments", []):
+                      name = att.get("suggestedHumanReadableName") or att.get("exportedFileName")
+                      base = name.split("_")[0]
+                      if not base.endswith(".png"):
+                          base += ".png"
+                      shutil.copy(os.path.join(src, att["exportedFileName"]), os.path.join(dst, base))
+          else:
+              for f in os.listdir(src):
+                  if f.endswith(".png"):
+                      shutil.copy(os.path.join(src, f), os.path.join(dst, f))
+          PY
             fi
           done
           ls -la shots/light shots/dark
