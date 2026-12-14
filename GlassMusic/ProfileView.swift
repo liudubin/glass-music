@@ -960,6 +960,16 @@ struct SettingsView: View {
     @AppStorage("beans.playback.sourceMode") private var playbackSourceModeRaw = "auto"
     @AppStorage("beans.playback.qualityByNetwork") private var playbackQualityByNetwork = false
     @AppStorage("beans.playback.crossPlatformFallback") private var crossPlatformFallback = true
+    @State private var showChangelog = false
+    @State private var cacheExpanded = false
+    @State private var disclaimerExpanded = false
+    @State private var runtimeExpanded = false
+    @State private var cacheSizeBytes: Int64 = 0
+    @State private var checkingUpdate = false
+    @State private var showUpdateAlert = false
+    @State private var updateAlertTitle = ""
+    @State private var updateAlertMessage = ""
+    @State private var updateAlertURL: URL?
 
     private var themeMode: BeansThemeMode {
         BeansThemeMode(rawValue: themeModeRaw) ?? .system
@@ -1198,6 +1208,32 @@ struct SettingsView: View {
         }
     }
 
+    private func runUpdateCheck() {
+        guard !checkingUpdate else { return }
+        checkingUpdate = true
+        Task {
+            let result = await UpdateChecker.checkNow()
+            await MainActor.run {
+                checkingUpdate = false
+                switch result {
+                case .update(let info):
+                    updateAlertTitle = "发现新版本"
+                    updateAlertMessage = "v\(info.version) 已发布，是否前往下载？"
+                    updateAlertURL = info.htmlURL
+                case .upToDate:
+                    updateAlertTitle = "已是最新版本"
+                    updateAlertMessage = "当前版本 v\(UpdateChecker.currentVersion) 已是最新。"
+                    updateAlertURL = nil
+                case .failed:
+                    updateAlertTitle = "检查更新失败"
+                    updateAlertMessage = "请检查网络连接后重试。"
+                    updateAlertURL = UpdateChecker.releasePageURL
+                }
+                showUpdateAlert = true
+            }
+        }
+    }
+
     private var settingsQueryTrimmed: String {
         settingsQuery.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
     }
@@ -1220,13 +1256,20 @@ struct SettingsView: View {
         let showPlaybackRow = settingsMatches("播放设置", "触感", "同时播放", "自动播放", "会员歌", "提醒", "恢复上次")
         let showEqualizerRow = settingsMatches("均衡器", "EQ", "音效")
         let showBackupRow = settingsMatches("备份与恢复", "备份", "恢复", "导出", "导入")
-        let showLogRow = settingsMatches("查看日志", "日志")
-        let showClearLogRow = settingsMatches("清空日志", "清空", "删除日志")
+        let showChangelogRow = settingsMatches("更新日志", "更新", "日志", "版本")
+        let showUpdateRow = settingsMatches("检查更新", "更新")
+        let showFeedbackRow = settingsMatches("问题反馈", "反馈", "问题")
+        let showDiagnosticsRow = settingsMatches("诊断与日志", "诊断", "日志")
+        let showCacheRow = settingsMatches("缓存清理", "缓存", "清理", "空间")
+        let showDisclaimerRow = settingsMatches("免责声明", "免责", "声明", "版权")
+        let showRuntimeRow = settingsMatches("运行环境", "运行", "环境", "设备", "系统", "版本")
         let showFPSRow = settingsMatches("显示帧率浮层", "帧率浮层", "FPS", "调试")
         let showVersionRow = settingsMatches("版本", "关于", "版本号")
         let hasAnyMatch = showAccountRow || showPlatformRow || showThemeRow || showWallpaperRow
             || showRefreshRow || showSourceRow || showPlaybackRow || showEqualizerRow
-            || showBackupRow || showLogRow || showClearLogRow || showFPSRow || showVersionRow
+            || showBackupRow || showChangelogRow || showUpdateRow || showFeedbackRow
+            || showDiagnosticsRow || showCacheRow || showDisclaimerRow || showRuntimeRow
+            || showFPSRow || showVersionRow
 
         ZStack {
             GlassBackdrop(customColor: theme.backgroundSyncAll ? theme.customBackground : nil)
@@ -1373,36 +1416,122 @@ struct SettingsView: View {
                         }
                     }
 
-                    if showLogRow || showClearLogRow || showFPSRow || showVersionRow {
+                    if showChangelogRow || showUpdateRow || showFeedbackRow || showDiagnosticsRow || showCacheRow || showDisclaimerRow || showRuntimeRow || showFPSRow || showVersionRow {
                         SettingsGroupCard(title: "关于与支持") {
-                            if showLogRow {
-                                SettingsActionRow(icon: "doc.text.magnifyingglass", title: "查看日志") {
+                            if showChangelogRow {
+                                SettingsActionRow(icon: "clock.arrow.circlepath", title: "更新日志", trailingText: "v\(Bundle.main.infoDictionary?[\"CFBundleShortVersionString\"] as? String ?? \"2.0.3\")") {
+                                    showChangelog = true
+                                }
+                            }
+                            if showChangelogRow && (showUpdateRow || showFeedbackRow || showDiagnosticsRow || showCacheRow || showDisclaimerRow || showRuntimeRow || showFPSRow || showVersionRow) {
+                                SettingsRowDivider()
+                            }
+                            if showUpdateRow {
+                                SettingsActionRow(icon: "checkmark.circle.fill", title: checkingUpdate ? "正在检查…" : "检查更新") {
+                                    runUpdateCheck()
+                                }
+                            }
+                            if showUpdateRow && (showFeedbackRow || showDiagnosticsRow || showCacheRow || showDisclaimerRow || showRuntimeRow || showFPSRow || showVersionRow) {
+                                SettingsRowDivider()
+                            }
+                            if showFeedbackRow {
+                                SettingsActionRow(icon: "text.bubble.fill", title: "问题反馈") {
+                                    if let url = URL(string: "https://github.com/liudubin/glass-music/issues") {
+                                        UIApplication.shared.open(url)
+                                    }
+                                }
+                            }
+                            if showFeedbackRow && (showDiagnosticsRow || showCacheRow || showDisclaimerRow || showRuntimeRow || showFPSRow || showVersionRow) {
+                                SettingsRowDivider()
+                            }
+                            if showDiagnosticsRow {
+                                SettingsActionRow(icon: "stethoscope", title: "诊断与日志") {
                                     showLogViewer = true
                                 }
                             }
-                            if showLogRow && (showClearLogRow || showFPSRow || showVersionRow) {
+                            if showDiagnosticsRow && (showCacheRow || showDisclaimerRow || showRuntimeRow || showFPSRow || showVersionRow) {
                                 SettingsRowDivider()
                             }
-                            if showClearLogRow {
-                                SettingsActionRow(icon: "trash", title: "清空日志", chevron: .none) {
-                                    BeansLogger.shared.clear()
-                                    ToastCenter.shared.show("日志已清空")
+                            if showCacheRow {
+                                SettingsActionRow(icon: "externaldrive.fill", title: "缓存清理", trailingText: AppCacheManager.formatted(cacheSizeBytes), chevron: cacheExpanded ? .up : .down) {
+                                    BeansHaptics.select()
+                                    if !cacheExpanded {
+                                        cacheSizeBytes = AppCacheManager.totalSize()
+                                    }
+                                    withAnimation(.spring(response: 0.42, dampingFraction: 0.86)) {
+                                        cacheExpanded.toggle()
+                                    }
+                                }
+                                if cacheExpanded || isSearchingSettings {
+                                    SettingsRowDivider()
+                                    VStack(alignment: .leading, spacing: 10) {
+                                        Text("清理网络请求、图片解码、详情/主页数据与临时文件缓存，不会删除账号、歌单和本地音乐。")
+                                            .font(BeansFont.appFont(11.5))
+                                            .foregroundStyle(Color.beansComment)
+                                            .fixedSize(horizontal: false, vertical: true)
+                                        Button {
+                                            BeansHaptics.medium()
+                                            cacheSizeBytes = AppCacheManager.clear()
+                                            ToastCenter.shared.show("缓存已清理")
+                                        } label: {
+                                            Label("清理缓存", systemImage: "trash")
+                                                .font(BeansFont.appFont(14, .semibold))
+                                                .foregroundStyle(Color.beansLabel)
+                                                .frame(maxWidth: .infinity)
+                                                .padding(.vertical, 11)
+                                                .background { BeansGlass(shape: RoundedRectangle(cornerRadius: 14, style: .continuous)) }
+                                        }
+                                        .buttonStyle(GlassPressButtonStyle(scale: 0.96))
+                                    }
+                                    .padding(.horizontal, 14)
+                                    .padding(.bottom, 14)
+                                    .transition(.opacity)
                                 }
                             }
-                            if showClearLogRow && (showFPSRow || showVersionRow) {
+                            if showCacheRow && (showDisclaimerRow || showRuntimeRow || showFPSRow || showVersionRow) {
                                 SettingsRowDivider()
+                            }
+                            if showDisclaimerRow {
+                                SettingsActionRow(icon: "exclamationmark.triangle.fill", title: "免责声明", chevron: disclaimerExpanded ? .up : .down) {
+                                    BeansHaptics.select()
+                                    withAnimation(.spring(response: 0.42, dampingFraction: 0.86)) {
+                                        disclaimerExpanded.toggle()
+                                    }
+                                }
+                                if disclaimerExpanded || isSearchingSettings {
+                                    SettingsRowDivider()
+                                    DisclaimerText()
+                                        .padding(.horizontal, 14)
+                                        .padding(.bottom, 14)
+                                        .transition(.opacity)
+                                }
+                            }
+                            if showDisclaimerRow && (showRuntimeRow || showFPSRow || showVersionRow) {
+                                SettingsRowDivider()
+                            }
+                            if showRuntimeRow {
+                                SettingsActionRow(icon: "iphone", title: "运行环境", chevron: runtimeExpanded ? .up : .down) {
+                                    BeansHaptics.select()
+                                    withAnimation(.spring(response: 0.42, dampingFraction: 0.86)) {
+                                        runtimeExpanded.toggle()
+                                    }
+                                }
+                                if runtimeExpanded || isSearchingSettings {
+                                    SettingsRowDivider()
+                                    RuntimeEnvironmentRows()
+                                        .padding(.horizontal, 14)
+                                        .padding(.bottom, 14)
+                                        .transition(.opacity)
+                                }
                             }
                             #if DEBUG
                             if showFPSRow {
+                                if showRuntimeRow || showDisclaimerRow || showCacheRow || showDiagnosticsRow || showFeedbackRow || showUpdateRow || showChangelogRow || showVersionRow {
+                                    SettingsRowDivider()
+                                }
                                 SettingsToggleRow(icon: "speedometer", title: "显示帧率浮层", subtitle: "右上角显示实时帧率", isOn: $debugFPSOverlay)
                             }
                             #endif
-                            if showFPSRow && showVersionRow {
-                                SettingsRowDivider()
-                            }
-                            if showVersionRow {
-                                SettingsActionRow(icon: "info.circle.fill", title: "版本", trailingText: Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.0.3", chevron: .none) {}
-                            }
                         }
                     }
 
@@ -1476,6 +1605,18 @@ struct SettingsView: View {
                 .environmentObject(auth)
                 .environmentObject(theme)
         }
+        .sheet(isPresented: $showChangelog) {
+            ChangelogSheet()
+                .environmentObject(theme)
+        }
+        .alert(updateAlertTitle, isPresented: $showUpdateAlert) {
+            if let url = updateAlertURL {
+                Button("前往下载") { UIApplication.shared.open(url) }
+            }
+            Button("好的", role: .cancel) {}
+        } message: {
+            Text(updateAlertMessage)
+        }
         .fullScreenCover(isPresented: $showRestorePicker) {
             BackupDocumentPicker { url in
                 handleBackupImport(url)
@@ -1491,6 +1632,7 @@ struct SettingsView: View {
         .onAppear {
             // 等弹出动画结束后再暂停主页渲染，避免过渡期间触发大范围重绘
             settingsVisible = true
+            cacheSizeBytes = AppCacheManager.totalSize()
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) {
                 guard settingsVisible else { return }
                 homeRenderingPaused = true

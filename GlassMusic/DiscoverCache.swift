@@ -38,6 +38,11 @@ final class DiscoverCache {
         store[source.rawValue] = snapshot
     }
 
+    /// 清空主页数据缓存
+    func clear() {
+        store.removeAll()
+    }
+
     /// 缓存是否仍然新鲜：每日推荐单独放宽到 6 小时，其余按 1 小时
     func isFresh(_ snapshot: Snapshot) -> Bool {
         let age = Date().timeIntervalSince(snapshot.savedAt)

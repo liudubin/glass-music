@@ -46,6 +46,14 @@ final class DetailSongsCache {
         now.timeIntervalSince(entry.savedAt) < ttl
     }
 
+    /// 清空全部详情缓存
+    func clear() {
+        lock.lock()
+        entries = [:]
+        lock.unlock()
+        defaults.removeObject(forKey: storageKey)
+    }
+
     private func persistAsync(_ value: [String: Entry]) {
         persistenceQueue.async { [defaults, storageKey] in
             guard let data = try? JSONEncoder().encode(value) else { return }

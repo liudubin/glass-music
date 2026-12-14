@@ -6,10 +6,12 @@ enum SettingsChevron {
 
 /// 设置页顶栏：左侧玻璃圆形返回键 + 居中标题
 struct SettingsTopBar: View {
+    @AppStorage(BeansFont.scaleKey) private var rowFontScale = 1.0
     let title: String
     let onBack: () -> Void
 
     var body: some View {
+        let _ = rowFontScale
         ZStack {
             Text(LocalizedStringKey(title))
                 .font(BeansFont.appFont(20, .bold))
@@ -36,9 +38,11 @@ struct SettingsTopBar: View {
 
 /// 搜索设置输入框
 struct SettingsSearchField: View {
+    @AppStorage(BeansFont.scaleKey) private var rowFontScale = 1.0
     @Binding var text: String
 
     var body: some View {
+        let _ = rowFontScale
         HStack(spacing: 10) {
             Image(systemName: "magnifyingglass")
                 .font(.system(size: 17, weight: .semibold))
@@ -67,6 +71,7 @@ struct SettingsSearchField: View {
 
 /// 设置分组卡片：上方小标题 + 玻璃圆角卡片
 struct SettingsGroupCard<Content: View>: View {
+    @AppStorage(BeansFont.scaleKey) private var rowFontScale = 1.0
     let title: String
     let content: Content
 
@@ -76,6 +81,7 @@ struct SettingsGroupCard<Content: View>: View {
     }
 
     var body: some View {
+        let _ = rowFontScale
         VStack(alignment: .leading, spacing: 8) {
             Text(LocalizedStringKey(title))
                 .font(BeansFont.appFont(13, .semibold))
@@ -106,6 +112,7 @@ struct SettingsRowDivider: View {
 
 /// 可点击 / 展开的设置行
 struct SettingsActionRow: View {
+    @AppStorage(BeansFont.scaleKey) private var rowFontScale = 1.0
     let icon: String
     let title: String
     var subtitle: String? = nil
@@ -114,6 +121,7 @@ struct SettingsActionRow: View {
     var action: () -> Void = {}
 
     var body: some View {
+        let _ = rowFontScale
         Button(action: action) {
             HStack(spacing: 14) {
                 Image(systemName: icon)
@@ -163,12 +171,14 @@ struct SettingsActionRow: View {
 
 /// 带开关的设置行
 struct SettingsToggleRow: View {
+    @AppStorage(BeansFont.scaleKey) private var rowFontScale = 1.0
     let icon: String
     let title: String
     var subtitle: String? = nil
     @Binding var isOn: Bool
 
     var body: some View {
+        let _ = rowFontScale
         HStack(spacing: 14) {
             Image(systemName: icon)
                 .font(.system(size: 18, weight: .medium))

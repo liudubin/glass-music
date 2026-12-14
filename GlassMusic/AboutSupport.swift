@@ -1,0 +1,350 @@
+import SwiftUI
+import UIKit
+
+// MARK: - 更新日志
+
+struct VersionLog: Identifiable {
+    let id: String
+    let version: String
+    let title: String
+    let features: [String]
+    let fixes: [String]
+}
+
+enum ChangelogStore {
+    static var currentVersion: String {
+        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.0.3"
+    }
+
+    static let logs: [VersionLog] = [
+        VersionLog(
+            id: "2.0.3",
+            version: "2.0.3",
+            title: "界面重做与播放修复",
+            features: [
+                "全新「我的」界面：个人卡片、听歌时长、音乐收藏、自定义字体入口",
+                "设置页重新分组；设置搜索可用；新增音源与音质、播放来源、按网络选择音质",
+                "支持导入多个自定义字体并随时切换，可调节全局字号",
+                "今日推荐 / 榜单详情页改版：全宽封面、渐隐深色、透明顶栏 + 头像",
+                "主页、音乐库、搜索的平台切换浮层改为显示各平台 Logo",
+                "新增更新日志、检查更新、问题反馈、诊断与日志、缓存清理、免责声明、运行环境"
+            ],
+            fixes: [
+                "修复网易云歌曲播放失败（eapi 被风控返回 -460，改用 weapi）",
+                "修复锁屏与灵动岛不显示正在播放控件和封面",
+                "修复歌曲列表行距过大、深色详情页歌名看不清",
+                "修复播放器设置展开动画过快、设置搜索失效",
+                "修复高刷新率开关无法关闭、自定义强调色未覆盖页面标题"
+            ]
+        ),
+        VersionLog(
+            id: "2.0.0",
+            version: "2.0.0",
+            title: "多平台与自定义",
+            features: [
+                "支持网易云音乐 / QQ 音乐 / 酷狗音乐多账号同时登录与切换",
+                "支持 MusicFree 插件、LX 音源与 HTTP 订阅音源导入",
+                "支持自定义壁纸、字体、字号、播放器布局",
+                "120Hz 高刷新率优化"
+            ],
+            fixes: []
+        )
+    ]
+
+    static var latest: VersionLog? { logs.first }
+}
+
+struct ChangelogSheet: View {
+    @EnvironmentObject private var theme: ThemeStore
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        BeansNavigationStack {
+            ZStack {
+                GlassBackdrop(customColor: theme.backgroundSyncAll ? theme.customBackground : nil)
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 16) {
+                        ForEach(ChangelogStore.logs) { log in
+                            VStack(alignment: .leading, spacing: 10) {
+                                HStack(spacing: 8) {
+                                    Text("v\(log.version)")
+                                        .font(BeansFont.appFont(18, .bold))
+                                        .foregroundStyle(Color.beansAmber)
+                                    Text(LocalizedStringKey(log.title))
+                                        .font(BeansFont.appFont(14, .semibold))
+                                        .foregroundStyle(Color.beansLabel)
+                                    Spacer(minLength: 0)
+                                }
+                                if !log.features.isEmpty {
+                                    ForEach(log.features, id: \.self) { item in
+                                        HStack(alignment: .top, spacing: 6) {
+                                            Text("·")
+                                            Text(LocalizedStringKey(item))
+                                        }
+                                        .font(BeansFont.appFont(13))
+                                        .foregroundStyle(Color.beansSecondary)
+                                        .fixedSize(horizontal: false, vertical: true)
+                                    }
+                                }
+                                if !log.fixes.isEmpty {
+                                    ForEach(log.fixes, id: \.self) { item in
+                                        HStack(alignment: .top, spacing: 6) {
+                                            Image(systemName: "checkmark.circle.fill")
+                                                .font(.system(size: 10))
+                                                .foregroundStyle(Color.beansAmber.opacity(0.8))
+                                                .padding(.top, 3)
+                                            Text(LocalizedStringKey(item))
+                                                .fixedSize(horizontal: false, vertical: true)
+                                        }
+                                        .font(BeansFont.appFont(12.5))
+                                        .foregroundStyle(Color.beansComment)
+                                    }
+                                }
+                            }
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .padding(16)
+                            .background { BeansGlass(shape: RoundedRectangle(cornerRadius: 22, style: .continuous)) }
+                        }
+                    }
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 12)
+                }
+                .beansScrollIndicatorsHidden()
+            }
+            .navigationTitle("更新日志")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("完成") { dismiss() }
+                }
+            }
+        }
+    }
+}
+
+// MARK: - 检查更新
+
+struct UpdateChecker {
+    static let repoPath = "liudubin/glass-music"
+    static let releasePageURL = URL(string: "https://github.com/\(repoPath)/releases")!
+    private static let releasesAPI = URL(string: "https://api.github.com/repos/\(repoPath)/releases?per_page=20")!
+
+    struct ReleaseInfo {
+        let version: String
+        let name: String
+        let body: String
+        let htmlURL: URL
+    }
+
+    enum CheckResult {
+        case update(ReleaseInfo)
+        case upToDate
+        case failed
+    }
+
+    static var currentVersion: String {
+        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.0.3"
+    }
+
+    static func checkNow() async -> CheckResult {
+        do {
+            let release = try await fetchLatestVersionedRelease()
+            return isNewer(release.version, than: currentVersion) ? .update(release) : .upToDate
+        } catch {
+            return .failed
+        }
+    }
+
+    static func fetchLatestVersionedRelease() async throws -> ReleaseInfo {
+        var request = URLRequest(url: releasesAPI)
+        request.timeoutInterval = 15
+        request.setValue("GlassMusic/\(currentVersion)", forHTTPHeaderField: "User-Agent")
+        request.setValue("application/vnd.github+json", forHTTPHeaderField: "Accept")
+        let (data, response) = try await URLSession.shared.data(for: request)
+        guard let http = response as? HTTPURLResponse, http.statusCode == 200 else {
+            throw URLError(.badServerResponse)
+        }
+        guard let list = try JSONSerialization.jsonObject(with: data) as? [[String: Any]] else {
+            throw URLError(.cannotParseResponse)
+        }
+        // 只考虑语义化版本 tag（v1.2.3 这种），跳过 ci-latest 等滚动构建
+        var candidates: [(String, ReleaseInfo)] = []
+        for json in list {
+            if (json["draft"] as? Bool) == true { continue }
+            guard let tag = json["tag_name"] as? String else { continue }
+            let version = normalizedVersion(tag)
+            guard !version.isEmpty else { continue }
+            let html = (json["html_url"] as? String).flatMap(URL.init(string:)) ?? releasePageURL
+            let info = ReleaseInfo(
+                version: version,
+                name: json["name"] as? String ?? tag,
+                body: json["body"] as? String ?? "",
+                htmlURL: html
+            )
+            candidates.append((version, info))
+        }
+        guard let best = candidates.max(by: { isNewer($1.0, than: $0.0) }) else {
+            throw URLError(.cannotParseResponse)
+        }
+        return best.1
+    }
+
+    static func normalizedVersion(_ tag: String) -> String {
+        var s = tag.trimmingCharacters(in: .whitespacesAndNewlines)
+        if s.hasPrefix("v") || s.hasPrefix("V") { s.removeFirst() }
+        let parts = s.split(separator: ".")
+        guard !parts.isEmpty, parts.allSatisfy({ Int($0) != nil }) else { return "" }
+        return s
+    }
+
+    static func isNewer(_ a: String, than b: String) -> Bool {
+        let av = a.split(separator: ".").compactMap { Int($0) }
+        let bv = b.split(separator: ".").compactMap { Int($0) }
+        let count = max(av.count, bv.count)
+        for i in 0..<count {
+            let x = i < av.count ? av[i] : 0
+            let y = i < bv.count ? bv[i] : 0
+            if x != y { return x > y }
+        }
+        return false
+    }
+}
+
+// MARK: - 缓存清理
+
+enum AppCacheManager {
+    static func totalSize() -> Int64 {
+        var total: Int64 = 0
+        let fm = FileManager.default
+        total += Int64(URLCache.shared.currentDiskUsage) + Int64(URLCache.shared.currentMemoryUsage)
+        if let caches = fm.urls(for: .cachesDirectory, in: .userDomainMask).first {
+            total += directorySize(caches)
+        }
+        total += directorySize(fm.temporaryDirectory)
+        // 详情缓存保存在 UserDefaults
+        if let data = UserDefaults.standard.data(forKey: "beans.detailSongsCache.v1") {
+            total += Int64(data.count)
+        }
+        return total
+    }
+
+    @discardableResult
+    static func clear() -> Int64 {
+        URLCache.shared.removeAllCachedResponses()
+        BeansImageFileCache.removeAll()
+        DetailSongsCache.shared.clear()
+        DiscoverCache.shared.clear()
+        let fm = FileManager.default
+        if let caches = fm.urls(for: .cachesDirectory, in: .userDomainMask).first {
+            removeContents(of: caches)
+        }
+        removeContents(of: fm.temporaryDirectory)
+        return totalSize()
+    }
+
+    static func formatted(_ bytes: Int64) -> String {
+        ByteCountFormatter.string(fromByteCount: max(0, bytes), countStyle: .file)
+    }
+
+    private static func directorySize(_ url: URL) -> Int64 {
+        let fm = FileManager.default
+        guard let enumerator = fm.enumerator(
+            at: url,
+            includingPropertiesForKeys: [.fileSizeKey, .isRegularFileKey],
+            options: [.skipsHiddenFiles]
+        ) else { return 0 }
+        var total: Int64 = 0
+        for case let fileURL as URL in enumerator {
+            guard let values = try? fileURL.resourceValues(forKeys: [.fileSizeKey, .isRegularFileKey]),
+                  values.isRegularFile == true,
+                  let size = values.fileSize else { continue }
+            total += Int64(size)
+        }
+        return total
+    }
+
+    private static func removeContents(of url: URL) {
+        let fm = FileManager.default
+        guard let items = try? fm.contentsOfDirectory(at: url, includingPropertiesForKeys: nil) else { return }
+        for item in items {
+            try? fm.removeItem(at: item)
+        }
+    }
+}
+
+// MARK: - 免责声明 & 运行环境
+
+struct DisclaimerText: View {
+    @AppStorage("beans.language") private var languageRaw = AppLanguage.chinese.rawValue
+    private var isEnglish: Bool { languageRaw == AppLanguage.english.rawValue }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text(isEnglish ? "· Glass Music is for personal learning and research only. Commercial and illegal use is prohibited." : "· Glass Music 只用作个人学习研究，禁止用于商业及非法用途，如产生法律纠纷与本人无关。")
+            Text(isEnglish ? "· Music APIs come from open-source GitHub projects. This app does not store audio. Please support official music services." : "· 音乐 API 来自于 GitHub 开源项目（非官方版 API），本软件不提供任何音频存储服务，如需下载音频，请支持正版！")
+            Text(isEnglish ? "· Music copyrights belong to their respective platforms. Glass Music assumes no related legal liability." : "· 音乐版权归各网站所有，本站不承担任何法律责任和连带责任。")
+        }
+        .font(BeansFont.appFont(12.5))
+        .foregroundStyle(Color.beansSecondary)
+        .fixedSize(horizontal: false, vertical: true)
+    }
+}
+
+struct RuntimeEnvironmentRows: View {
+    @AppStorage("beans.language") private var languageRaw = AppLanguage.chinese.rawValue
+    @AppStorage("beans.uiStyle") private var uiStyleRaw = BeansUIStyle.liquid.rawValue
+    @AppStorage("beans.themeMode") private var themeModeRaw = BeansThemeMode.system.rawValue
+
+    private var isEnglish: Bool { languageRaw == AppLanguage.english.rawValue }
+
+    private var deviceModel: String {
+        var systemInfo = utsname()
+        uname(&systemInfo)
+        let machineMirror = Mirror(reflecting: systemInfo.machine)
+        return machineMirror.children.reduce("") { identifier, element in
+            guard let value = element.value as? Int8, value != 0 else { return identifier }
+            return identifier + String(UnicodeScalar(UInt8(value)))
+        }
+    }
+
+    private var appVersion: String {
+        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.0.3"
+    }
+
+    private var buildNumber: String {
+        Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "-"
+    }
+
+    private var uiStyleTitle: String {
+        (BeansUIStyle(rawValue: uiStyleRaw) ?? .liquid).title
+    }
+
+    private var themeModeTitle: String {
+        (BeansThemeMode(rawValue: themeModeRaw) ?? .system).title
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            row("应用版本", "v\(appVersion) (\(buildNumber))")
+            row("设备型号", deviceModel)
+            row("系统版本", "iOS \(UIDevice.current.systemVersion)")
+            row("系统语言", isEnglish ? "English" : "简体中文")
+            row("界面样式", uiStyleTitle)
+            row("主题模式", themeModeTitle)
+            row("最高帧率", "\(max(UIScreen.main.maximumFramesPerSecond, 60)) Hz")
+        }
+    }
+
+    private func row(_ title: String, _ value: String) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 12) {
+            Text(title)
+                .font(BeansFont.appFont(12.5))
+                .foregroundStyle(Color.beansComment)
+            Spacer(minLength: 8)
+            Text(value)
+                .font(BeansFont.appFont(12.5, .medium))
+                .foregroundStyle(Color.beansLabel)
+                .multilineTextAlignment(.trailing)
+        }
+    }
+}
