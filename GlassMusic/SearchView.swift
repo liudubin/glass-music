@@ -96,6 +96,7 @@ struct SearchView: View {
     @State private var keyword = ""
     @AppStorage("beans.search.provider") private var providerRaw = SearchProvider.netease.rawValue
     @State private var provider: SearchProvider = .netease
+    @State private var showSearchProviderSwitcher = false
     @ObservedObject private var platformPrefs = PlatformPreferenceStore.shared
     private var searchProviders: [SearchProvider] { platformPrefs.enabledSearchProviders }
     /// 已加载热门搜索的 provider（避免切 tab 反复加载）
@@ -212,16 +213,12 @@ struct SearchView: View {
         HStack(alignment: .center, spacing: 10) {
             Text("搜索")
                 .font(BeansFont.appFont(32, .bold))
-                .foregroundStyle(Color.beansLabel)
+                .foregroundStyle(Color.beansAmber)
             Spacer(minLength: 0)
-            Menu {
-                ForEach(searchProviders) { candidate in
-                    Button {
-                        BeansHaptics.tap()
-                        provider = candidate
-                    } label: {
-                        Label(LocalizedStringKey(candidate.rawValue), systemImage: candidate == provider ? "checkmark" : candidate.icon)
-                    }
+            Button {
+                BeansHaptics.tap()
+                withAnimation(.spring(response: 0.32, dampingFraction: 0.88)) {
+                    showSearchProviderSwitcher.toggle()
                 }
             } label: {
                 HStack(spacing: 6) {
@@ -237,6 +234,7 @@ struct SearchView: View {
                     Text(LocalizedStringKey(provider.rawValue))
                     Image(systemName: "chevron.down")
                         .font(.system(size: 9, weight: .bold))
+                        .rotationEffect(.degrees(showSearchProviderSwitcher ? 180 : 0))
                 }
                 .font(BeansFont.appFont(12, .semibold))
                 .foregroundStyle(Color.beansComment)
@@ -244,7 +242,75 @@ struct SearchView: View {
                 .padding(.vertical, 6)
                 .background { BeansGlass(shape: Capsule()) }
             }
+            .buttonStyle(.plain)
             .disabled(searchProviders.count < 2)
+            .overlay(alignment: .topTrailing) {
+                if showSearchProviderSwitcher {
+                    searchProviderSwitcherPanel
+                        .offset(y: 40)
+                        .transition(.opacity.combined(with: .scale(scale: 0.92, anchor: .topTrailing)))
+                        .zIndex(60)
+                }
+            }
+        }
+        .zIndex(10)
+    }
+
+    /// 平台切换浮层：每一项显示各自平台 Logo
+    private var searchProviderSwitcherPanel: some View {
+        VStack(spacing: 0) {
+            ForEach(searchProviders) { candidate in
+                Button {
+                    BeansHaptics.tap()
+                    provider = candidate
+                    withAnimation(.spring(response: 0.28, dampingFraction: 0.9)) {
+                        showSearchProviderSwitcher = false
+                    }
+                } label: {
+                    HStack(spacing: 10) {
+                        searchProviderLogo(candidate)
+                            .frame(width: 26, height: 26)
+                            .clipShape(Circle())
+                        Text(LocalizedStringKey(candidate.rawValue))
+                            .font(BeansFont.appFont(14, .semibold))
+                            .foregroundStyle(Color.beansLabel)
+                        Spacer(minLength: 6)
+                        if candidate == provider {
+                            Image(systemName: "checkmark")
+                                .font(.system(size: 12, weight: .bold))
+                                .foregroundStyle(Color.beansAmber)
+                        }
+                    }
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 9)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+            }
+        }
+        .padding(.vertical, 4)
+        .frame(width: 168)
+        .background {
+            BeansGlass(shape: RoundedRectangle(cornerRadius: 18, style: .continuous))
+        }
+        .overlay {
+            RoundedRectangle(cornerRadius: 18, style: .continuous)
+                .strokeBorder(Color.white.opacity(0.14), lineWidth: 0.8)
+        }
+        .beansCardShadow(radius: 14, y: 6)
+    }
+
+    @ViewBuilder
+    private func searchProviderLogo(_ candidate: SearchProvider) -> some View {
+        if let imageName = candidate.brandImageName {
+            Image(imageName)
+                .resizable()
+                .scaledToFill()
+        } else {
+            Circle().fill(Color.beansGlassFill)
+            Image(systemName: candidate.icon)
+                .font(.system(size: 13, weight: .semibold))
+                .foregroundStyle(Color.beansLabel)
         }
     }
 

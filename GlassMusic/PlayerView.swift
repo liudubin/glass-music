@@ -4053,7 +4053,7 @@ struct PlayerSettingsSheet: View {
         VStack(alignment: .leading, spacing: 9) {
             if let isExpanded {
                 Button {
-                    withAnimation(.easeOut(duration: 0.16)) {
+                    withAnimation(.spring(response: 0.42, dampingFraction: 0.86)) {
                         isExpanded.wrappedValue.toggle()
                     }
                     BeansHaptics.select()

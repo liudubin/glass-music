@@ -297,7 +297,8 @@ struct ProfileView: View {
                 Spacer(minLength: 0)
             }
 
-            if hasVisibleAccountLogin {
+            if (platformPrefs.isEnabled(SearchProvider.qq) && qqAuth.isLoggedIn)
+                || (platformPrefs.isEnabled(SearchProvider.kugou) && kugouAuth.isLoggedIn) {
                 platformStatusRow
             }
         }
@@ -1197,7 +1198,36 @@ struct SettingsView: View {
         }
     }
 
+    private var settingsQueryTrimmed: String {
+        settingsQuery.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+    }
+
+    private var isSearchingSettings: Bool { !settingsQueryTrimmed.isEmpty }
+
+    private func settingsMatches(_ keywords: String...) -> Bool {
+        let q = settingsQueryTrimmed
+        guard !q.isEmpty else { return true }
+        return keywords.contains { $0.lowercased().contains(q) }
+    }
+
     var body: some View {
+        let showAccountRow = settingsMatches("账号登录", "账号", "登录", "网易云", "QQ", "酷狗")
+        let showPlatformRow = settingsMatches("平台显示", "平台", "显示")
+        let showThemeRow = settingsMatches("主题模式", "主题", "界面", "语言", "UI 样式", "样式", "强调色", "主题色", "底栏", "VIP 图标")
+        let showWallpaperRow = settingsMatches("动态壁纸", "壁纸", "背景", "字体", "问候", "文字颜色", "主文字", "注释", "字号", "模糊", "渐变", "逐行", "上传字体")
+        let showRefreshRow = settingsMatches("高刷新率", "刷新率", "120", "Hz", "帧率")
+        let showSourceRow = settingsMatches("音源与音质", "音源", "音质", "播放来源", "网络", "第三方", "导入音源", "统一音质", "播放失败", "切换平台", "官方", "播放音质", "管理")
+        let showPlaybackRow = settingsMatches("播放设置", "触感", "同时播放", "自动播放", "会员歌", "提醒", "恢复上次")
+        let showEqualizerRow = settingsMatches("均衡器", "EQ", "音效")
+        let showBackupRow = settingsMatches("备份与恢复", "备份", "恢复", "导出", "导入")
+        let showLogRow = settingsMatches("查看日志", "日志")
+        let showClearLogRow = settingsMatches("清空日志", "清空", "删除日志")
+        let showFPSRow = settingsMatches("显示帧率浮层", "帧率浮层", "FPS", "调试")
+        let showVersionRow = settingsMatches("版本", "关于", "版本号")
+        let hasAnyMatch = showAccountRow || showPlatformRow || showThemeRow || showWallpaperRow
+            || showRefreshRow || showSourceRow || showPlaybackRow || showEqualizerRow
+            || showBackupRow || showLogRow || showClearLogRow || showFPSRow || showVersionRow
+
         ZStack {
             GlassBackdrop(customColor: theme.backgroundSyncAll ? theme.customBackground : nil)
             ScrollView {
@@ -1207,123 +1237,178 @@ struct SettingsView: View {
                     }
                     SettingsSearchField(text: $settingsQuery)
 
-                    SettingsGroupCard(title: "账号与平台") {
-                        SettingsActionRow(icon: "person.crop.circle.badge.checkmark", title: "账号登录") {
-                            showAccountHubSheet = true
-                        }
-                        SettingsRowDivider()
-                        SettingsActionRow(icon: "checklist", title: "平台显示", chevron: platformExpanded ? .up : .down) {
-                            BeansHaptics.select()
-                            withAnimation(.spring(response: 0.42, dampingFraction: 0.86)) {
-                                platformExpanded.toggle()
+                    if showAccountRow || showPlatformRow {
+                        SettingsGroupCard(title: "账号与平台") {
+                            if showAccountRow {
+                                SettingsActionRow(icon: "person.crop.circle.badge.checkmark", title: "账号登录") {
+                                    showAccountHubSheet = true
+                                }
                             }
-                        }
-                        if platformExpanded {
-                            SettingsRowDivider()
-                            PlatformPreferencePicker()
-                                .padding(.horizontal, 14)
-                                .padding(.bottom, 14)
-                                .transition(.opacity)
+                            if showAccountRow && showPlatformRow {
+                                SettingsRowDivider()
+                            }
+                            if showPlatformRow {
+                                SettingsActionRow(icon: "checklist", title: "平台显示", chevron: (platformExpanded || isSearchingSettings) ? .up : .down) {
+                                    BeansHaptics.select()
+                                    withAnimation(.spring(response: 0.42, dampingFraction: 0.86)) {
+                                        platformExpanded.toggle()
+                                    }
+                                }
+                                if platformExpanded || isSearchingSettings {
+                                    SettingsRowDivider()
+                                    PlatformPreferencePicker()
+                                        .padding(.horizontal, 14)
+                                        .padding(.bottom, 14)
+                                        .transition(.opacity)
+                                }
+                            }
                         }
                     }
 
-                    SettingsGroupCard(title: "外观与界面") {
-                        SettingsActionRow(icon: "paintpalette.fill", title: "主题模式", chevron: appearanceExpanded ? .up : .down) {
-                            BeansHaptics.select()
-                            withAnimation(.spring(response: 0.42, dampingFraction: 0.86)) {
-                                appearanceExpanded.toggle()
+                    if showThemeRow || showWallpaperRow || showRefreshRow {
+                        SettingsGroupCard(title: "外观与界面") {
+                            if showThemeRow {
+                                SettingsActionRow(icon: "paintpalette.fill", title: "主题模式", chevron: (appearanceExpanded || isSearchingSettings) ? .up : .down) {
+                                    BeansHaptics.select()
+                                    withAnimation(.spring(response: 0.42, dampingFraction: 0.86)) {
+                                        appearanceExpanded.toggle()
+                                    }
+                                }
+                                if appearanceExpanded || isSearchingSettings {
+                                    SettingsRowDivider()
+                                    themeModePanelContent
+                                        .padding(.horizontal, 16)
+                                        .padding(.vertical, 14)
+                                        .transition(.opacity)
+                                }
                             }
-                        }
-                        if appearanceExpanded {
-                            SettingsRowDivider()
-                            themeModePanelContent
-                                .padding(.horizontal, 16)
-                                .padding(.vertical, 14)
-                                .transition(.opacity)
-                        }
-                        SettingsRowDivider()
-                        SettingsActionRow(icon: "wand.and.stars", title: "动态壁纸", chevron: wallpaperExpanded ? .up : .down) {
-                            BeansHaptics.select()
-                            withAnimation(.spring(response: 0.42, dampingFraction: 0.86)) {
-                                wallpaperExpanded.toggle()
+                            if showThemeRow && (showWallpaperRow || showRefreshRow) {
+                                SettingsRowDivider()
                             }
-                        }
-                        if wallpaperExpanded {
-                            SettingsRowDivider()
-                            wallpaperPanelContent
-                                .padding(.horizontal, 16)
-                                .padding(.vertical, 14)
-                                .transition(.opacity)
-                        }
-                        SettingsRowDivider()
-                        SettingsToggleRow(icon: "speedometer", title: "高刷新率", subtitle: "最高 120 Hz", isOn: $enableHighRefresh)
-                    }
-
-                    SettingsGroupCard(title: "播放与音效") {
-                        SettingsActionRow(icon: "waveform", title: "音源与音质", subtitle: "统一音质", chevron: sourceQualityExpanded ? .up : .down) {
-                            BeansHaptics.select()
-                            withAnimation(.spring(response: 0.42, dampingFraction: 0.86)) {
-                                sourceQualityExpanded.toggle()
+                            if showWallpaperRow {
+                                SettingsActionRow(icon: "wand.and.stars", title: "动态壁纸", chevron: (wallpaperExpanded || isSearchingSettings) ? .up : .down) {
+                                    BeansHaptics.select()
+                                    withAnimation(.spring(response: 0.42, dampingFraction: 0.86)) {
+                                        wallpaperExpanded.toggle()
+                                    }
+                                }
+                                if wallpaperExpanded || isSearchingSettings {
+                                    SettingsRowDivider()
+                                    wallpaperPanelContent
+                                        .padding(.horizontal, 16)
+                                        .padding(.vertical, 14)
+                                        .transition(.opacity)
+                                }
                             }
-                        }
-                        if sourceQualityExpanded {
-                            SettingsRowDivider()
-                            sourceQualityPanel
-                                .padding(.horizontal, 16)
-                                .padding(.vertical, 14)
-                                .transition(.opacity)
-                        }
-                        SettingsRowDivider()
-                        SettingsActionRow(icon: "play.circle.fill", title: "播放设置", chevron: playbackExpanded ? .up : .down) {
-                            BeansHaptics.select()
-                            withAnimation(.spring(response: 0.42, dampingFraction: 0.86)) {
-                                playbackExpanded.toggle()
+                            if showWallpaperRow && showRefreshRow {
+                                SettingsRowDivider()
                             }
-                        }
-                        if playbackExpanded {
-                            SettingsRowDivider()
-                            playbackSettingsPanel
-                                .padding(.horizontal, 16)
-                                .padding(.vertical, 14)
-                                .transition(.opacity)
-                        }
-                        SettingsRowDivider()
-                        SettingsActionRow(icon: "slider.horizontal.3", title: "均衡器", trailingText: equalizer.isEnabled ? "已开启" : "已关闭") {
-                            showEqualizer = true
+                            if showRefreshRow {
+                                SettingsToggleRow(icon: "speedometer", title: "高刷新率", subtitle: "最高 120 Hz", isOn: $enableHighRefresh)
+                            }
                         }
                     }
 
-                    SettingsGroupCard(title: "数据管理") {
-                        SettingsActionRow(icon: "externaldrive.fill", title: "备份与恢复", chevron: backupExpanded ? .up : .down) {
-                            BeansHaptics.select()
-                            withAnimation(.spring(response: 0.42, dampingFraction: 0.86)) {
-                                backupExpanded.toggle()
+                    if showSourceRow || showPlaybackRow || showEqualizerRow {
+                        SettingsGroupCard(title: "播放与音效") {
+                            if showSourceRow {
+                                SettingsActionRow(icon: "waveform", title: "音源与音质", subtitle: "统一音质", chevron: (sourceQualityExpanded || isSearchingSettings) ? .up : .down) {
+                                    BeansHaptics.select()
+                                    withAnimation(.spring(response: 0.42, dampingFraction: 0.86)) {
+                                        sourceQualityExpanded.toggle()
+                                    }
+                                }
+                                if sourceQualityExpanded || isSearchingSettings {
+                                    SettingsRowDivider()
+                                    sourceQualityPanel
+                                        .padding(.horizontal, 16)
+                                        .padding(.vertical, 14)
+                                        .transition(.opacity)
+                                }
                             }
-                        }
-                        if backupExpanded {
-                            SettingsRowDivider()
-                            backupSettingsPanel
-                                .padding(.horizontal, 14)
-                                .padding(.vertical, 14)
-                                .transition(.opacity)
+                            if showSourceRow && (showPlaybackRow || showEqualizerRow) {
+                                SettingsRowDivider()
+                            }
+                            if showPlaybackRow {
+                                SettingsActionRow(icon: "play.circle.fill", title: "播放设置", chevron: (playbackExpanded || isSearchingSettings) ? .up : .down) {
+                                    BeansHaptics.select()
+                                    withAnimation(.spring(response: 0.42, dampingFraction: 0.86)) {
+                                        playbackExpanded.toggle()
+                                    }
+                                }
+                                if playbackExpanded || isSearchingSettings {
+                                    SettingsRowDivider()
+                                    playbackSettingsPanel
+                                        .padding(.horizontal, 16)
+                                        .padding(.vertical, 14)
+                                        .transition(.opacity)
+                                }
+                            }
+                            if showPlaybackRow && showEqualizerRow {
+                                SettingsRowDivider()
+                            }
+                            if showEqualizerRow {
+                                SettingsActionRow(icon: "slider.horizontal.3", title: "均衡器", trailingText: equalizer.isEnabled ? "已开启" : "已关闭") {
+                                    showEqualizer = true
+                                }
+                            }
                         }
                     }
 
-                    SettingsGroupCard(title: "关于与支持") {
-                        SettingsActionRow(icon: "doc.text.magnifyingglass", title: "查看日志") {
-                            showLogViewer = true
+                    if showBackupRow {
+                        SettingsGroupCard(title: "数据管理") {
+                            SettingsActionRow(icon: "externaldrive.fill", title: "备份与恢复", chevron: (backupExpanded || isSearchingSettings) ? .up : .down) {
+                                BeansHaptics.select()
+                                withAnimation(.spring(response: 0.42, dampingFraction: 0.86)) {
+                                    backupExpanded.toggle()
+                                }
+                            }
+                            if backupExpanded || isSearchingSettings {
+                                SettingsRowDivider()
+                                backupSettingsPanel
+                                    .padding(.horizontal, 14)
+                                    .padding(.vertical, 14)
+                                    .transition(.opacity)
+                            }
                         }
-                        SettingsRowDivider()
-                        SettingsActionRow(icon: "trash", title: "清空日志", chevron: .none) {
-                            BeansLogger.shared.clear()
-                            ToastCenter.shared.show("日志已清空")
+                    }
+
+                    if showLogRow || showClearLogRow || showFPSRow || showVersionRow {
+                        SettingsGroupCard(title: "关于与支持") {
+                            if showLogRow {
+                                SettingsActionRow(icon: "doc.text.magnifyingglass", title: "查看日志") {
+                                    showLogViewer = true
+                                }
+                            }
+                            if showLogRow && (showClearLogRow || showFPSRow || showVersionRow) {
+                                SettingsRowDivider()
+                            }
+                            if showClearLogRow {
+                                SettingsActionRow(icon: "trash", title: "清空日志", chevron: .none) {
+                                    BeansLogger.shared.clear()
+                                    ToastCenter.shared.show("日志已清空")
+                                }
+                            }
+                            if showClearLogRow && (showFPSRow || showVersionRow) {
+                                SettingsRowDivider()
+                            }
+                            #if DEBUG
+                            if showFPSRow {
+                                SettingsToggleRow(icon: "speedometer", title: "显示帧率浮层", subtitle: "右上角显示实时帧率", isOn: $debugFPSOverlay)
+                            }
+                            #endif
+                            if showFPSRow && showVersionRow {
+                                SettingsRowDivider()
+                            }
+                            if showVersionRow {
+                                SettingsActionRow(icon: "info.circle.fill", title: "版本", trailingText: Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.0.3", chevron: .none) {}
+                            }
                         }
-                        #if DEBUG
-                        SettingsRowDivider()
-                        SettingsToggleRow(icon: "speedometer", title: "显示帧率浮层", subtitle: "右上角显示实时帧率", isOn: $debugFPSOverlay)
-                        #endif
-                        SettingsRowDivider()
-                        SettingsActionRow(icon: "info.circle.fill", title: "版本", trailingText: Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.0.3", chevron: .none) {}
+                    }
+
+                    if isSearchingSettings && !hasAnyMatch {
+                        EmptyStateView(icon: "magnifyingglass", text: "没有找到相关设置")
+                            .padding(.top, 24)
                     }
 
                     footerNote

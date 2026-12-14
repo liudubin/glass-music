@@ -70,6 +70,7 @@ struct LibraryView: View {
     @State private var pendingDelete: Playlist?
     @State private var showDeleteConfirm = false
     @State private var source: LibraryProvider = .netease
+    @State private var showLibrarySwitcher = false
     @AppStorage("beans.homeHeaderHideSort") private var hideSortButton = false
     @AppStorage(PlatformPreferenceStore.hidePickerKey) private var hidePlatformPicker = false
     @State private var qqPlaylists: [Playlist] = []
@@ -299,6 +300,7 @@ struct LibraryView: View {
                 }
             }
         }
+        .zIndex(10)
         .padding(.top, 8)
     }
 
@@ -338,27 +340,90 @@ struct LibraryView: View {
     }
 
     private var libraryTitleButton: some View {
-        Menu {
-            ForEach(libraryProviders) { candidate in
-                Button {
-                    BeansHaptics.tap()
-                    source = candidate
-                } label: {
-                    Label(LocalizedStringKey(candidate.rawValue), systemImage: candidate == source ? "checkmark" : candidate.icon)
-                }
+        Button {
+            BeansHaptics.tap()
+            withAnimation(.spring(response: 0.32, dampingFraction: 0.88)) {
+                showLibrarySwitcher.toggle()
             }
         } label: {
             HStack(spacing: 8) {
                 Text("音乐库")
                     .font(BeansFont.appFont(isNativeClean ? 34 : 30, .bold))
-                    .foregroundStyle(Color.beansLabel)
+                    .foregroundStyle(Color.beansAmber)
                 Image(systemName: "chevron.down")
                     .font(.system(size: 11, weight: .bold))
                     .foregroundStyle(Color.beansComment.opacity(0.7))
+                    .rotationEffect(.degrees(showLibrarySwitcher ? 180 : 0))
             }
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .overlay(alignment: .topLeading) {
+            if showLibrarySwitcher {
+                librarySwitcherPanel
+                    .offset(y: 44)
+                    .transition(.opacity.combined(with: .scale(scale: 0.92, anchor: .topLeading)))
+                    .zIndex(60)
+            }
+        }
+    }
+
+    /// 平台切换浮层：每一项显示各自平台 Logo
+    private var librarySwitcherPanel: some View {
+        VStack(spacing: 0) {
+            ForEach(libraryProviders) { provider in
+                Button {
+                    BeansHaptics.select()
+                    source = provider
+                    withAnimation(.spring(response: 0.28, dampingFraction: 0.9)) {
+                        showLibrarySwitcher = false
+                    }
+                } label: {
+                    HStack(spacing: 10) {
+                        libraryProviderLogo(provider)
+                            .frame(width: 26, height: 26)
+                            .clipShape(Circle())
+                        Text(LocalizedStringKey(provider.rawValue))
+                            .font(BeansFont.appFont(14, .semibold))
+                            .foregroundStyle(Color.beansLabel)
+                        Spacer(minLength: 6)
+                        if provider == source {
+                            Image(systemName: "checkmark")
+                                .font(.system(size: 12, weight: .bold))
+                                .foregroundStyle(Color.beansAmber)
+                        }
+                    }
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 9)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+            }
+        }
+        .padding(.vertical, 4)
+        .frame(width: 168)
+        .background {
+            BeansGlass(shape: RoundedRectangle(cornerRadius: 18, style: .continuous))
+        }
+        .overlay {
+            RoundedRectangle(cornerRadius: 18, style: .continuous)
+                .strokeBorder(Color.white.opacity(0.14), lineWidth: 0.8)
+        }
+        .beansCardShadow(radius: 14, y: 6)
+    }
+
+    @ViewBuilder
+    private func libraryProviderLogo(_ provider: LibraryProvider) -> some View {
+        if let imageName = provider.brandImageName {
+            Image(imageName)
+                .resizable()
+                .scaledToFill()
+        } else {
+            Circle().fill(Color.beansGlassFill)
+            Image(systemName: provider.icon)
+                .font(.system(size: 13, weight: .semibold))
+                .foregroundStyle(Color.beansLabel)
+        }
     }
 
 
