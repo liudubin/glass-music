@@ -15,11 +15,13 @@ struct NetEaseWebLoginPanel: View {
     @State private var pageLoaded = false
     @State private var syncing = false
     @State private var message = ""
+    @State private var lastToken = ""
+    private let pollTimer = Timer.publish(every: 1.5, on: .main, in: .common).autoconnect()
 
     var body: some View {
         let _ = theme.accent
         VStack(spacing: 10) {
-            Text("在下方网页中完成网易云登录，完成后手动点击下方「同步登录状态」")
+            Text("在下方电脑版网页中登录网易云音乐（扫码 / 手机号 / 邮箱均可），登录成功后自动同步；也可手动点击「同步登录状态」")
                 .font(BeansFont.appFont(12))
                 .foregroundStyle(Color.beansComment)
                 .multilineTextAlignment(.center)
@@ -67,6 +69,14 @@ struct NetEaseWebLoginPanel: View {
             .disabled(syncing)
             .padding(.horizontal, 20)
             .padding(.bottom, 12)
+        }
+        .onReceive(pollTimer) { _ in
+            guard pageLoaded, !syncing else { return }
+            readCookies { dict in
+                guard let token = dict["MUSIC_U"], !token.isEmpty, token != lastToken else { return }
+                lastToken = token
+                syncNow()
+            }
         }
     }
 

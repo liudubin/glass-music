@@ -431,7 +431,8 @@ private struct SourceRow: View {
                             await MainActor.run {
                                 testing = false
                                 BeansHaptics.success()
-                                ToastCenter.shared.show(error.map { "测试失败：\()" } ?? "\"\(plugin.name)\" 可用")
+                                let failureMessage = error.map { "测试失败：\($0)" }
+                                ToastCenter.shared.show(failureMessage ?? "「\(plugin.name)」 可用")
                             }
                         }
                     } label: {

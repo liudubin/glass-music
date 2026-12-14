@@ -43,7 +43,8 @@ struct LoginView: View {
 
                 switch mode {
                 case .web:
-                    NetEaseWebLoginPanel { dismiss() }
+                    // 面板登录成功后会自行 dismiss 本 sheet
+                    NetEaseWebLoginPanel {}
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                 case .qr:
                     qrBody
