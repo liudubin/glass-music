@@ -102,7 +102,8 @@ struct ProfileView: View {
                 }
                 GlassIconButton(systemName: "gearshape.fill", forceLiquid: true) {
                     BeansHaptics.tap()
-                    homeRenderingPaused = true
+                    // 不要在这里切换 homeRenderingPaused：与 presentation 同一事务会让主页内容整体卸载，吞掉弹出动画。
+                    // 暂停由 SettingsView 的 onAppear / onDisappear 负责。
                     showSettings = true
                 }
                 .accessibilityIdentifier("profile-settings-button")
@@ -126,7 +127,6 @@ struct ProfileView: View {
                 }
                 GlassIconButton(systemName: "gearshape", forceLiquid: true) {
                     BeansHaptics.tap()
-                    homeRenderingPaused = true
                     showSettings = true
                 }
                 .accessibilityIdentifier("profile-settings-button")
@@ -1124,7 +1124,11 @@ struct SettingsView: View {
             Button("取消", role: .cancel) {}
         }
         .onAppear {
-            homeRenderingPaused = true
+            // 等弹出动画结束后再暂停主页渲染，避免过渡期间触发大范围重绘
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) {
+                guard showSettings else { return }
+                homeRenderingPaused = true
+            }
         }
         .onDisappear {
             homeRenderingPaused = false
