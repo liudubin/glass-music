@@ -33,6 +33,8 @@ struct BeansApp: App {
             "beans.playback.autoResumeLast": false,
             "beans.playback.autoSkipOnFailure": true
         ])
+        // UI 测试 / 截图模式：注入本地演示数据（不联网、不登录）
+        DemoMode.install()
     }
 
     var body: some Scene {

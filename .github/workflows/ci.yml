@@ -102,6 +102,7 @@ jobs:
             -resultBundlePath build/Test.xcresult \
             -only-testing:GlassMusicTests \
             -only-testing:GlassMusicUITests/SmokeTests \
+            -only-testing:GlassMusicUITests/DemoFlowTests \
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGNING_REQUIRED=NO \
             CODE_SIGN_IDENTITY="" \

@@ -499,7 +499,10 @@ final class PlayerManager: NSObject, ObservableObject {
             let quality = (forceKugouStandard && song.source == .kugou) ? .standard : BeansAudioQuality.current
             let thirdPartyQuality = ThirdPartyAudioQuality.current
             BeansLogger.shared.log("▶ 开始播放：\(song.name) - \(song.artists)｜平台=\(song.source.rawValue) id=\(song.id) 音质=\(quality.level) 第三方音质=\(thirdPartyQuality.rawValue) 自定义音源=\(enableUnblock ? "开" : "关") 官方受限=\(strictUnlock ? "是" : "否")", level: .info)
-            if song.source == .kugou {
+            if DemoMode.isEnabled, let demoURL = DemoMode.playbackURL(for: song) {
+                // UI 测试 / 截图模式：演示歌曲直接播放包内音频，不请求平台接口
+                urlString = demoURL.absoluteString
+            } else if song.source == .kugou {
                 urlString = try? await KugouMusicAPI.shared.songURL(song: song, quality: quality)
                 if urlString == nil {
                     resolvedThirdParty = await kugouFallback(

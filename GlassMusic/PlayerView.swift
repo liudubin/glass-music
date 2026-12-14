@@ -2921,6 +2921,10 @@ struct PlayerView: View {
             guard self.song?.identityKey == identity else { return }
             self.lyrics = parsed
         }
+        if DemoMode.isEnabled, DemoMode.isDemoSong(song) {
+            apply(DemoMode.lyrics(for: song))
+            return
+        }
         if song.source == .kugou, let hash = song.kugouHash {
             let raw = await KugouMusicAPI.shared.lyric(hash: hash, duration: song.duration)
             apply(LyricParser.parse(raw))

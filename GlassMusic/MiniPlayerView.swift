@@ -153,6 +153,7 @@ struct MiniPlayerView: View {
         .buttonStyle(GlassPressButtonStyle(scale: 0.97))
         .transitionSource(in: transitionNamespace)
         .padding(.horizontal, presentation.showsCardSurface ? 12 : 0)
+        .accessibilityIdentifier("mini-player")
         .task(id: player.currentSong?.identityKey) {
             await loadMiniLyrics()
         }
@@ -162,6 +163,10 @@ struct MiniPlayerView: View {
         miniLyrics = []
         guard let song = player.currentSong else { return }
         let identity = song.identityKey
+        if DemoMode.isEnabled, DemoMode.isDemoSong(song) {
+            miniLyrics = DemoMode.lyrics(for: song)
+            return
+        }
         var raw: String?
         if song.source == .kugou, let hash = song.kugouHash {
             raw = await KugouMusicAPI.shared.lyric(hash: hash, duration: song.duration)

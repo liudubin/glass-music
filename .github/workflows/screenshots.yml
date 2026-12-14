@@ -1,0 +1,156 @@
+name: Screenshots
+
+# main 分支 push / 手动：在模拟器里以演示模式跑截图套件（亮色 + 暗色），
+# 图片发布到 Release（ci-latest），不依赖 Artifact 配额。
+
+on:
+  push:
+    branches: [main]
+    tags-ignore: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: screenshots-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  XCODE_APP: /Applications/Xcode_26.6.app
+  PROJECT: GlassMusic.xcodeproj
+  SCHEME: GlassMusic
+
+jobs:
+  screenshots:
+    name: Screenshots (iOS Simulator)
+    runs-on: macos-26
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Select Xcode 26.6
+        run: |
+          sudo xcode-select -s "$XCODE_APP"
+          xcodebuild -version
+
+      - name: Install XcodeGen
+        run: |
+          HOMEBREW_NO_REQUIRE_TAP_TRUST=1 brew install xcodegen
+          xcodegen --version
+
+      - name: Generate Xcode project
+        run: xcodegen generate
+
+      - name: Pick simulator (iPhone 17 Pro, latest iOS)
+        id: sim
+        run: |
+          xcrun simctl list devices available -j > simulators.json
+          python3 - <<'PY' | tee -a "$GITHUB_OUTPUT"
+          import json, re
+          devices = json.load(open('simulators.json'))['devices']
+          def version(runtime):
+              m = re.search(r'iOS-(\d+)-(\d+)', runtime)
+              return (int(m.group(1)), int(m.group(2))) if m else (0, 0)
+          candidates = []
+          for runtime, items in devices.items():
+              if '.iOS-' not in runtime:
+                  continue
+              for item in items:
+                  if item.get('isAvailable') and item['name'] == 'iPhone 17 Pro':
+                      candidates.append((version(runtime), item))
+          if not candidates:
+              for runtime, items in devices.items():
+                  if '.iOS-' not in runtime:
+                      continue
+                  for item in items:
+                      if item.get('isAvailable') and item['name'].startswith('iPhone'):
+                          candidates.append((version(runtime), item))
+          candidates.sort(key=lambda pair: pair[0], reverse=True)
+          chosen = candidates[0][1]
+          print('udid=%s' % chosen['udid'])
+          print('name=%s' % chosen['name'])
+          PY
+
+      - name: Build UI tests (simulator)
+        run: |
+          set -o pipefail
+          mkdir -p logs
+          xcodebuild build-for-testing \
+            -project "$PROJECT" \
+            -scheme "$SCHEME" \
+            -configuration Debug \
+            -destination "platform=iOS Simulator,id=${{ steps.sim.outputs.udid }}" \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            2>&1 | tee logs/xcodebuild-build.log | xcbeautify
+
+      - name: Boot simulator
+        run: |
+          xcrun simctl boot "${{ steps.sim.outputs.udid }}" || true
+          xcrun simctl bootstatus "${{ steps.sim.outputs.udid }}" -b
+
+      - name: Capture screenshots (light + dark)
+        run: |
+          set -o pipefail
+          for APPEARANCE in light dark; do
+            xcrun simctl ui "${{ steps.sim.outputs.udid }}" appearance "$APPEARANCE"
+            mkdir -p "shots/$APPEARANCE"
+            xcodebuild test-without-building \
+              -project "$PROJECT" \
+              -scheme "$SCHEME" \
+              -configuration Debug \
+              -destination "platform=iOS Simulator,id=${{ steps.sim.outputs.udid }}" \
+              -derivedDataPath build \
+              -resultBundlePath "build/Shots-$APPEARANCE.xcresult" \
+              -only-testing:GlassMusicUITests/ScreenshotTests \
+              TEST_RUNNER_SCREENSHOT_DIR="$PWD/shots/$APPEARANCE" \
+              CODE_SIGNING_ALLOWED=NO \
+              CODE_SIGNING_REQUIRED=NO \
+              CODE_SIGN_IDENTITY="" \
+              2>&1 | tee "logs/xcodebuild-shots-$APPEARANCE.log" | xcbeautify
+            # 测试进程没写出文件时，从 xcresult 导出附件兜底
+            if [ -z "$(ls -A "shots/$APPEARANCE" 2>/dev/null)" ]; then
+              mkdir -p "export-$APPEARANCE"
+              xcrun xcresulttool export attachments --path "build/Shots-$APPEARANCE.xcresult" --output-path "export-$APPEARANCE" || true
+              find "export-$APPEARANCE" -name '*.png' -exec cp {} "shots/$APPEARANCE/" \; || true
+            fi
+          done
+          ls -la shots/light shots/dark
+
+      - name: Rename with appearance suffix and collect
+        run: |
+          mkdir -p shots/all
+          for APPEARANCE in light dark; do
+            for f in shots/$APPEARANCE/*.png; do
+              [ -f "$f" ] || continue
+              base=$(basename "$f" .png)
+              cp "$f" "shots/all/${base}-${APPEARANCE}.png"
+            done
+          done
+          ls -la shots/all
+
+      - name: Publish screenshots to Release
+        uses: softprops/action-gh-release@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          tag_name: ci-latest
+          name: CI 最新构建
+          prerelease: true
+          files: shots/all/*.png
+          update_release_body: false
+          update_release_name: false
+          update_release_assets: true
+
+      - name: Upload raw outputs (best effort)
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: screenshots-${{ github.run_number }}
+          path: |
+            shots/
+            logs/
+          retention-days: 7

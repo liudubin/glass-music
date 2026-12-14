@@ -159,5 +159,6 @@ struct SongCell: View {
         .offset(y: appeared ? 0 : 8)
         .animation(.easeOut(duration: 0.28), value: appeared)
         .onAppear { appeared = true }
+        .accessibilityIdentifier("song-\(song.identityKey)")
     }
 }
