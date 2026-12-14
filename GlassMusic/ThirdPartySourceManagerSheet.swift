@@ -356,6 +356,12 @@ private struct SourceRow: View {
     let onMoveUp: () -> Void
     let onMoveDown: () -> Void
     let onToggle: (Bool) -> Void
+    @ObservedObject private var pluginManager = MusicFreePluginManager.shared
+    @State private var testing = false
+
+    private var isMusicFree: Bool {
+        source.kind.lowercased() == MusicFreePluginManager.kind
+    }
 
     private var subtitle: String {
         let platform = source.headers["source"].map { ThirdPartySourcePlatform(code: $0).title } ?? ""
@@ -394,6 +400,12 @@ private struct SourceRow: View {
                         .foregroundStyle(Color.beansComment)
                         .lineLimit(2)
                         .minimumScaleFactor(0.8)
+                    if isMusicFree, let error = pluginManager.lastErrors[source.id] {
+                        Text("最近错误：\(error)")
+                            .font(BeansFont.appFont(10))
+                            .foregroundStyle(Color.red.opacity(0.85))
+                            .lineLimit(2)
+                    }
                 }
                 Spacer()
                 Toggle("", isOn: Binding(get: { source.enabled }, set: onToggle))
@@ -409,6 +421,33 @@ private struct SourceRow: View {
                         .foregroundStyle(Color.beansAmber)
                 }
                 .buttonStyle(GlassPressButtonStyle(scale: 0.96))
+
+                if isMusicFree {
+                    Button {
+                        testing = true
+                        let plugin = source
+                        Task {
+                            let error = await MusicFreePluginManager.shared.test(plugin: plugin)
+                            await MainActor.run {
+                                testing = false
+                                BeansHaptics.success()
+                                ToastCenter.shared.show(error.map { "测试失败：\()" } ?? "\"\(plugin.name)\" 可用")
+                            }
+                        }
+                    } label: {
+                        HStack(spacing: 4) {
+                            if testing {
+                                ProgressView().controlSize(.small)
+                            } else {
+                                Image(systemName: "bolt.horizontal")
+                            }
+                            Text("测试")
+                        }
+                        .foregroundStyle(Color.beansAmber)
+                    }
+                    .buttonStyle(GlassPressButtonStyle(scale: 0.96))
+                    .disabled(testing)
+                }
 
                 Button {
                     onMoveUp()

@@ -105,6 +105,7 @@ struct ProfileView: View {
                     homeRenderingPaused = true
                     showSettings = true
                 }
+                .accessibilityIdentifier("profile-settings-button")
             }
         }
         .padding(.top, 8)
@@ -128,6 +129,7 @@ struct ProfileView: View {
                     homeRenderingPaused = true
                     showSettings = true
                 }
+                .accessibilityIdentifier("profile-settings-button")
             }
             Text(LocalizedStringKey(accountStatusLine))
                 .font(BeansFont.appFont(12, .medium))
@@ -266,6 +268,7 @@ struct ProfileView: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
+            .accessibilityIdentifier("profile-account-card")
 
             if (platformPrefs.isEnabled(SearchProvider.netease) && auth.isLoggedIn)
                 || (platformPrefs.isEnabled(SearchProvider.qq) && qqAuth.isLoggedIn)
