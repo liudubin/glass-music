@@ -163,6 +163,10 @@ final class PlayerManager: NSObject, ObservableObject {
         loadHistory()
         loadPlayCounts()
         restorePersistedPlaybackState()
+        // 提前注册锁屏 / 灵动岛远程控制，确保没有开始播放时也能响应系统播放控件
+        DispatchQueue.main.async { [weak self] in
+            self?.setupRemoteCommands()
+        }
         equalizerSettingsObserver = NotificationCenter.default.addObserver(
             forName: BeansEqualizer.settingsDidChange,
             object: BeansEqualizer.shared,
@@ -1115,6 +1119,14 @@ final class PlayerManager: NSObject, ObservableObject {
             guard let self else { return }
             self.performOnMain { [weak self] in
                 guard let self, self.player === player else { return }
+                let controlStatus = player.timeControlStatus
+                if controlStatus == .playing, !self.isPlaying {
+                    self.isPlaying = true
+                    self.updateNowPlaying()
+                } else if controlStatus == .paused, self.isPlaying {
+                    self.isPlaying = false
+                    self.updateNowPlaying()
+                }
                 if player.timeControlStatus == .waitingToPlayAtSpecifiedRate {
                     self.isBuffering = true
                     self.playbackStallWorkItem?.cancel()
@@ -1613,6 +1625,7 @@ final class PlayerManager: NSObject, ObservableObject {
             guard !mixesWithOthers else { return }
             player?.pause()
             isPlaying = false
+            updateNowPlaying()
         case .ended:
             // 中断结束后系统可能停用了音频会话，重新激活避免无声
             sessionConfigured = false
@@ -1702,7 +1715,18 @@ final class PlayerManager: NSObject, ObservableObject {
     // MARK: - 系统正在播放
 
     private func updateNowPlaying() {
-        guard let song = currentSong else { return }
+        if !Thread.isMainThread {
+            DispatchQueue.main.async { [weak self] in self?.updateNowPlaying() }
+            return
+        }
+        let center = MPNowPlayingInfoCenter.default()
+        guard let song = currentSong else {
+            center.nowPlayingInfo = nil
+            center.playbackState = .stopped
+            return
+        }
+        // iOS 13+ 需要显式声明播放状态，锁屏 / 灵动岛的播放按钮才会与 App 同步
+        center.playbackState = isPlaying ? .playing : .paused
         var info: [String: Any] = [
             MPMediaItemPropertyTitle: song.name,
             MPMediaItemPropertyArtist: song.artists,
@@ -1710,6 +1734,8 @@ final class PlayerManager: NSObject, ObservableObject {
             MPMediaItemPropertyPlaybackDuration: max(duration, song.duration),
             MPNowPlayingInfoPropertyElapsedPlaybackTime: progress,
             MPNowPlayingInfoPropertyPlaybackRate: isPlaying ? rate : 0.0,
+            MPNowPlayingInfoPropertyDefaultPlaybackRate: 1.0,
+            MPNowPlayingInfoPropertyMediaType: MPNowPlayingInfoMediaType.audio.rawValue,
         ]
         if let artworkURL = song.coverURL {
             let artworkKey = song.identityKey + "|" + artworkURL.absoluteString
@@ -1729,7 +1755,7 @@ final class PlayerManager: NSObject, ObservableObject {
         } else {
             lastNowPlayingArtworkKey = nil
         }
-        MPNowPlayingInfoCenter.default().nowPlayingInfo = info
+        center.nowPlayingInfo = info
     }
 
     private func setupRemoteCommands() {

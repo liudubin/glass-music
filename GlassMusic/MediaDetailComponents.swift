@@ -224,4 +224,75 @@ extension View {
             self
         }
     }
+
+    /// 完全隐藏系统导航栏（详情页改用自定义透明顶栏）
+    @ViewBuilder
+    func hideSystemNavigationBar() -> some View {
+        if #available(iOS 16.0, *) {
+            self.toolbar(.hidden, for: .navigationBar)
+        } else {
+            self.navigationBarHidden(true)
+        }
+    }
+}
+
+/// 详情页透明顶栏：左侧返回、右侧头像
+struct MediaDetailTopBar: View {
+    let avatarURL: URL?
+    let onBack: () -> Void
+    let onAvatar: () -> Void
+
+    var body: some View {
+        HStack {
+            Button(action: onBack) {
+                Image(systemName: "chevron.left")
+                    .font(.system(size: 16, weight: .semibold))
+                    .foregroundStyle(.white)
+                    .frame(width: 42, height: 42)
+                    .background {
+                        ZStack {
+                            Circle().fill(.ultraThinMaterial)
+                            Circle().fill(Color.black.opacity(0.22))
+                        }
+                    }
+                    .overlay {
+                        Circle().strokeBorder(Color.white.opacity(0.18), lineWidth: 0.8)
+                    }
+            }
+            .buttonStyle(GlassPressButtonStyle(scale: 0.92))
+            .accessibilityIdentifier("detail-back")
+
+            Spacer()
+
+            Button(action: onAvatar) {
+                ZStack {
+                    Circle().fill(Color.black.opacity(0.22))
+                    if let avatarURL {
+                        AsyncImage(url: avatarURL) { phase in
+                            if case .success(let image) = phase {
+                                image.resizable().scaledToFill()
+                            } else {
+                                avatarPlaceholderIcon
+                            }
+                        }
+                        .clipShape(Circle())
+                    } else {
+                        avatarPlaceholderIcon
+                    }
+                }
+                .frame(width: 42, height: 42)
+                .overlay {
+                    Circle().strokeBorder(Color.white.opacity(0.18), lineWidth: 0.8)
+                }
+            }
+            .buttonStyle(GlassPressButtonStyle(scale: 0.92))
+            .accessibilityIdentifier("detail-avatar")
+        }
+    }
+
+    private var avatarPlaceholderIcon: some View {
+        Image(systemName: "person.crop.circle.fill")
+            .font(.system(size: 26))
+            .foregroundStyle(.white.opacity(0.85))
+    }
 }

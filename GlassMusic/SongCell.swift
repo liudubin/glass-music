@@ -15,6 +15,8 @@ struct SongCell: View {
     var glassRow = false
     /// 需要整体玻璃容器时，单行保持纯净背景
     var suppressNativeCleanRowGlass = false
+    /// 深色页面（今日推荐 / 榜单详情）上强制使用浅色文字，避免自定义壁纸/主文字色导致看不清歌名
+    var forceLightText = false
     var playbackContext: [Song] = []
     var playbackIndex: Int?
     var onTap: (() -> Void)?
@@ -40,7 +42,7 @@ struct SongCell: View {
                 HStack(spacing: 6) {
                     Text(song.name)
                         .font(BeansFont.appFont(15, isCurrent ? .semibold : .regular))
-                        .foregroundStyle(isCurrent ? Color.beansAmber : Color.beansLabel)
+                        .foregroundStyle(isCurrent ? Color.beansAmber : (forceLightText ? Color.white : Color.beansLabel))
                         .lineLimit(1)
                         .truncationMode(.tail)
                         .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
@@ -56,7 +58,7 @@ struct SongCell: View {
                 .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
                 Text(song.artists.isEmpty ? song.album : song.artists)
                     .font(BeansFont.appFont(12))
-                    .foregroundStyle(Color.beansComment)
+                    .foregroundStyle(forceLightText ? Color.white.opacity(0.68) : Color.beansComment)
                     .lineLimit(1)
                     .truncationMode(.tail)
                     .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
@@ -68,7 +70,7 @@ struct SongCell: View {
             } else {
                 Text(song.formattedDuration)
                     .font(BeansFont.appFont(12, .regular, .monospaced))
-                    .foregroundStyle(Color.beansComment)
+                    .foregroundStyle(forceLightText ? Color.white.opacity(0.62) : Color.beansComment)
             }
         }
         .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)

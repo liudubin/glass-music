@@ -25,6 +25,7 @@ struct DiscoverView: View {
     @State private var legacyRoute: DiscoverRoute?
     @State private var recommendationActionLoading: String?
     @State private var showHomePlatformMenu = false
+    @State private var showPlatformSwitcher = false
     @State private var showSectionSort = false
     @State private var showAccountHub = false
     @ObservedObject private var kugouAuth = KugouMusicAuth.shared
@@ -337,16 +338,12 @@ struct DiscoverView: View {
         }
     }
 
-    /// 平台切换图标：点击在图标位置弹出菜单（替代原来的长按推荐 + 底部弹窗）
+    /// 平台切换图标：点击在图标位置弹出平台 Logo 菜单
     private var platformMenuButton: some View {
-        Menu {
-            ForEach(homeProviders) { provider in
-                Button {
-                    BeansHaptics.select()
-                    if source != provider { homeSourceRaw = provider.rawValue }
-                } label: {
-                    Label(LocalizedStringKey(provider.rawValue), systemImage: source == provider ? "checkmark" : provider.icon)
-                }
+        Button {
+            BeansHaptics.select()
+            withAnimation(.spring(response: 0.32, dampingFraction: 0.88)) {
+                showPlatformSwitcher.toggle()
             }
         } label: {
             ZStack {
@@ -367,7 +364,74 @@ struct DiscoverView: View {
                 Circle().strokeBorder(Color.white.opacity(0.14), lineWidth: 0.8)
             }
         }
+        .buttonStyle(GlassPressButtonStyle(scale: 0.92))
+        .overlay(alignment: .topLeading) {
+            if showPlatformSwitcher {
+                platformSwitcherPanel
+                    .offset(y: 52)
+                    .transition(.opacity.combined(with: .scale(scale: 0.92, anchor: .topLeading)))
+                    .zIndex(60)
+            }
+        }
         .accessibilityIdentifier("home-platform-menu")
+    }
+
+    /// 平台切换浮层：每一项显示各自平台 Logo
+    private var platformSwitcherPanel: some View {
+        VStack(spacing: 0) {
+            ForEach(homeProviders) { provider in
+                Button {
+                    BeansHaptics.select()
+                    if source != provider { homeSourceRaw = provider.rawValue }
+                    withAnimation(.spring(response: 0.28, dampingFraction: 0.9)) {
+                        showPlatformSwitcher = false
+                    }
+                } label: {
+                    HStack(spacing: 10) {
+                        platformLogo(provider)
+                            .frame(width: 28, height: 28)
+                            .clipShape(Circle())
+                        Text(LocalizedStringKey(provider.rawValue))
+                            .font(BeansFont.appFont(14, .semibold))
+                            .foregroundStyle(Color.beansLabel)
+                        Spacer(minLength: 6)
+                        if provider == source {
+                            Image(systemName: "checkmark")
+                                .font(.system(size: 12, weight: .bold))
+                                .foregroundStyle(Color.beansAmber)
+                        }
+                    }
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 9)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+            }
+        }
+        .padding(.vertical, 4)
+        .frame(width: 172)
+        .background {
+            BeansGlass(shape: RoundedRectangle(cornerRadius: 18, style: .continuous))
+        }
+        .overlay {
+            RoundedRectangle(cornerRadius: 18, style: .continuous)
+                .strokeBorder(Color.white.opacity(0.14), lineWidth: 0.8)
+        }
+        .beansCardShadow(radius: 14, y: 6)
+    }
+
+    @ViewBuilder
+    private func platformLogo(_ provider: SearchProvider) -> some View {
+        if let imageName = provider.brandImageName {
+            Image(imageName)
+                .resizable()
+                .scaledToFill()
+        } else {
+            Circle().fill(Color.beansGlassFill)
+            Image(systemName: provider.icon)
+                .font(.system(size: 14, weight: .semibold))
+                .foregroundStyle(Color.beansLabel)
+        }
     }
 
     /// 平台选择（网易云 / QQ音乐 / 酷狗音乐，样式与搜索页一致）
@@ -1387,6 +1451,7 @@ struct DiscoverView: View {
 // MARK: - QQ 峰尖榜详情
 
 struct QQTopListDetailView: View {
+    @Environment(\.dismiss) private var dismiss
     @EnvironmentObject private var player: PlayerManager
     @EnvironmentObject private var auth: AuthStore
     @EnvironmentObject private var theme: ThemeStore
@@ -1397,6 +1462,7 @@ struct QQTopListDetailView: View {
     @State private var loading = true
     @State private var errorMessage: String?
     @State private var searchText = ""
+    @State private var showAccountHub = false
 
     init(topID: Int, name: String) {
         self.topID = topID
@@ -1421,28 +1487,35 @@ struct QQTopListDetailView: View {
                             MediaActionBar(songs: filteredTracks)
                             MediaDetailDivider()
                             MediaSearchField(text: $searchText)
+                            Color.clear.frame(height: 12)
                             ForEach(Array(filteredTracks.enumerated()), id: \.element.identityKey) { index, song in
-                                SongCell(song: song) {
+                                SongCell(song: song, forceLightText: true) {
                                     BeansHaptics.tap()
                                     player.play(songs: filteredTracks, startAt: index)
                                 }
                                 .padding(.horizontal, 16)
                                 .padding(.vertical, 2)
                             }
-                            .padding(.top, 12)
-                            .padding(.bottom, 120)
                         }
+                        .padding(.bottom, 120)
                     }
                     .beansScrollIndicatorsHidden()
                     .ignoresSafeArea(edges: .top)
                 }
             }
             }
-            .navigationTitle(beansChartName(name))
-            .navigationBarTitleDisplayMode(.inline)
-            .navigationTitle("")
             .preferredColorScheme(.dark)
-            .hideNavigationBarBackground()
+            .hideSystemNavigationBar()
+            .overlay(alignment: .top) {
+                MediaDetailTopBar(avatarURL: detailAvatarURL, onBack: { dismiss() }, onAvatar: { showAccountHub = true })
+                    .padding(.horizontal, 16)
+                    .padding(.top, 6)
+            }
+            .sheet(isPresented: $showAccountHub) {
+                AccountHubSheet()
+                    .environmentObject(auth)
+                    .environmentObject(theme)
+            }
         .task { await load() }
     }
 
@@ -1490,11 +1563,16 @@ struct QQTopListDetailView: View {
             loading = false
         }
     }
+
+    private var detailAvatarURL: URL? {
+        auth.user?.avatarURL ?? KugouMusicAuth.shared.avatarURL
+    }
 }
 
 // MARK: - QQ 歌单内歌曲
 
 struct QQPlaylistSongsSheet: View {
+    @Environment(\.dismiss) private var dismiss
     @EnvironmentObject private var player: PlayerManager
     @EnvironmentObject private var auth: AuthStore
     @EnvironmentObject private var theme: ThemeStore
@@ -1504,6 +1582,7 @@ struct QQPlaylistSongsSheet: View {
     @State private var loading = true
     @State private var errorMessage: String?
     @State private var searchText = ""
+    @State private var showAccountHub = false
 
     var body: some View {
         let _ = theme.accent
@@ -1523,28 +1602,35 @@ struct QQPlaylistSongsSheet: View {
                             MediaActionBar(songs: filteredTracks)
                             MediaDetailDivider()
                             MediaSearchField(text: $searchText)
+                            Color.clear.frame(height: 12)
                             ForEach(Array(filteredTracks.enumerated()), id: \.element.identityKey) { index, song in
-                                SongCell(song: song) {
+                                SongCell(song: song, forceLightText: true) {
                                     BeansHaptics.tap()
                                     player.play(songs: filteredTracks, startAt: index)
                                 }
                                 .padding(.horizontal, 16)
                                 .padding(.vertical, 2)
                             }
-                            .padding(.top, 12)
-                            .padding(.bottom, 120)
                         }
+                        .padding(.bottom, 120)
                     }
                     .beansScrollIndicatorsHidden()
                     .ignoresSafeArea(edges: .top)
                 }
             }
             }
-            .navigationTitle(playlist.name)
-            .navigationBarTitleDisplayMode(.inline)
-            .navigationTitle("")
             .preferredColorScheme(.dark)
-            .hideNavigationBarBackground()
+            .hideSystemNavigationBar()
+            .overlay(alignment: .top) {
+                MediaDetailTopBar(avatarURL: detailAvatarURL, onBack: { dismiss() }, onAvatar: { showAccountHub = true })
+                    .padding(.horizontal, 16)
+                    .padding(.top, 6)
+            }
+            .sheet(isPresented: $showAccountHub) {
+                AccountHubSheet()
+                    .environmentObject(auth)
+                    .environmentObject(theme)
+            }
         .task { await load() }
     }
 
@@ -1570,17 +1656,23 @@ struct QQPlaylistSongsSheet: View {
             loading = false
         }
     }
+
+    private var detailAvatarURL: URL? {
+        auth.user?.avatarURL ?? KugouMusicAuth.shared.avatarURL
+    }
 }
 
 // MARK: - 每日推荐全部歌曲
 
 struct DailySongsSheet: View {
+    @Environment(\.dismiss) private var dismiss
     @EnvironmentObject private var player: PlayerManager
     @EnvironmentObject private var auth: AuthStore
     @EnvironmentObject private var theme: ThemeStore
 
     let songs: [Song]
     @State private var searchText = ""
+    @State private var showAccountHub = false
 
     var body: some View {
         let _ = theme.accent
@@ -1597,28 +1689,35 @@ struct DailySongsSheet: View {
                             MediaDetailDescription(text: beansLocalized("根据你听歌偏好，每天为你整理一组推荐歌曲。", "A fresh set of songs picked for your taste, every day."))
                             MediaDetailDivider()
                             MediaSearchField(text: $searchText)
+                            Color.clear.frame(height: 12)
                             ForEach(Array(filteredSongs.enumerated()), id: \.element.identityKey) { index, song in
-                                SongCell(song: song) {
+                                SongCell(song: song, forceLightText: true) {
                                     BeansHaptics.tap()
                                     player.play(songs: filteredSongs, startAt: index)
                                 }
                                 .padding(.horizontal, 16)
                                 .padding(.vertical, 2)
                             }
-                            .padding(.top, 12)
-                            .padding(.bottom, 120)
                         }
+                        .padding(.bottom, 120)
                     }
                     .beansScrollIndicatorsHidden()
                     .ignoresSafeArea(edges: .top)
                 }
             }
             }
-            .navigationTitle("今日推荐")
-            .navigationBarTitleDisplayMode(.inline)
-            .navigationTitle("")
             .preferredColorScheme(.dark)
-            .hideNavigationBarBackground()
+            .hideSystemNavigationBar()
+            .overlay(alignment: .top) {
+                MediaDetailTopBar(avatarURL: detailAvatarURL, onBack: { dismiss() }, onAvatar: { showAccountHub = true })
+                    .padding(.horizontal, 16)
+                    .padding(.top, 6)
+            }
+            .sheet(isPresented: $showAccountHub) {
+                AccountHubSheet()
+                    .environmentObject(auth)
+                    .environmentObject(theme)
+            }
     }
 
     private var filteredSongs: [Song] {
@@ -1630,10 +1729,15 @@ struct DailySongsSheet: View {
                 || song.album.lowercased().contains(kw)
         }
     }
+
+    private var detailAvatarURL: URL? {
+        auth.user?.avatarURL ?? KugouMusicAuth.shared.avatarURL
+    }
 }
 // MARK: - 排行榜详情
 
 struct TopListDetailView: View {
+    @Environment(\.dismiss) private var dismiss
     @EnvironmentObject private var player: PlayerManager
     @EnvironmentObject private var theme: ThemeStore
     @EnvironmentObject private var auth: AuthStore
@@ -1643,6 +1747,7 @@ struct TopListDetailView: View {
     @State private var loading = true
     @State private var errorMessage: String?
     @State private var searchText = ""
+    @State private var showAccountHub = false
 
     init(topList: TopList) {
         self.topList = topList
@@ -1666,28 +1771,35 @@ struct TopListDetailView: View {
                             MediaActionBar(songs: filteredTracks)
                             MediaDetailDivider()
                             MediaSearchField(text: $searchText)
+                            Color.clear.frame(height: 12)
                             ForEach(Array(filteredTracks.enumerated()), id: \.element.identityKey) { index, song in
-                                SongCell(song: song) {
+                                SongCell(song: song, forceLightText: true) {
                                     BeansHaptics.tap()
                                     player.play(songs: filteredTracks, startAt: index)
                                 }
                                 .padding(.horizontal, 16)
                                 .padding(.vertical, 2)
                             }
-                            .padding(.top, 12)
-                            .padding(.bottom, 120)
                         }
+                        .padding(.bottom, 120)
                     }
                     .beansScrollIndicatorsHidden()
                     .ignoresSafeArea(edges: .top)
                 }
             }
             }
-            .navigationTitle(beansChartName(topList.name))
-            .navigationBarTitleDisplayMode(.inline)
-            .navigationTitle("")
             .preferredColorScheme(.dark)
-            .hideNavigationBarBackground()
+            .hideSystemNavigationBar()
+            .overlay(alignment: .top) {
+                MediaDetailTopBar(avatarURL: detailAvatarURL, onBack: { dismiss() }, onAvatar: { showAccountHub = true })
+                    .padding(.horizontal, 16)
+                    .padding(.top, 6)
+            }
+            .sheet(isPresented: $showAccountHub) {
+                AccountHubSheet()
+                    .environmentObject(auth)
+                    .environmentObject(theme)
+            }
         .task { await load() }
     }
 
@@ -1761,11 +1873,16 @@ struct TopListDetailView: View {
             loading = false
         }
     }
+
+    private var detailAvatarURL: URL? {
+        auth.user?.avatarURL ?? KugouMusicAuth.shared.avatarURL
+    }
 }
 
 // MARK: - 酷狗排行榜详情
 
 struct KugouTopListDetailView: View {
+    @EnvironmentObject private var auth: AuthStore
     @EnvironmentObject private var player: PlayerManager
     @EnvironmentObject private var theme: ThemeStore
     @Environment(\.dismiss) private var dismiss
@@ -1775,6 +1892,7 @@ struct KugouTopListDetailView: View {
     @State private var loading = true
     @State private var errorMessage: String?
     @State private var searchText = ""
+    @State private var showAccountHub = false
 
     init(topList: KugouTopInfo) {
         self.topList = topList
@@ -1800,28 +1918,35 @@ struct KugouTopListDetailView: View {
                             MediaActionBar(songs: filteredTracks)
                             MediaDetailDivider()
                             MediaSearchField(text: $searchText)
+                            Color.clear.frame(height: 12)
                             ForEach(Array(filteredTracks.enumerated()), id: \.element.identityKey) { index, song in
-                                SongCell(song: song) {
+                                SongCell(song: song, forceLightText: true) {
                                     BeansHaptics.tap()
                                     player.play(songs: filteredTracks, startAt: index)
                                 }
                                 .padding(.horizontal, 16)
                                 .padding(.vertical, 2)
                             }
-                            .padding(.top, 12)
-                            .padding(.bottom, 120)
                         }
+                        .padding(.bottom, 120)
                     }
                     .beansScrollIndicatorsHidden()
                     .ignoresSafeArea(edges: .top)
                 }
             }
             }
-            .navigationTitle(beansChartName(topList.name))
-            .navigationBarTitleDisplayMode(.inline)
-            .navigationTitle("")
             .preferredColorScheme(.dark)
-            .hideNavigationBarBackground()
+            .hideSystemNavigationBar()
+            .overlay(alignment: .top) {
+                MediaDetailTopBar(avatarURL: detailAvatarURL, onBack: { dismiss() }, onAvatar: { showAccountHub = true })
+                    .padding(.horizontal, 16)
+                    .padding(.top, 6)
+            }
+            .sheet(isPresented: $showAccountHub) {
+                AccountHubSheet()
+                    .environmentObject(auth)
+                    .environmentObject(theme)
+            }
         .task { await load() }
     }
 
@@ -1897,6 +2022,10 @@ struct KugouTopListDetailView: View {
             }
             loading = false
         }
+    }
+
+    private var detailAvatarURL: URL? {
+        auth.user?.avatarURL ?? KugouMusicAuth.shared.avatarURL
     }
 }
 
