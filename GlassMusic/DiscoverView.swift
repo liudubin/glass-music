@@ -414,7 +414,6 @@ struct DiscoverView: View {
             .frame(width: 44, height: 44)
             .background { BeansSurface(shape: Circle()) }
         }
-        .menuOrder(.fixed)
         .accessibilityIdentifier("home-platform-menu")
     }
 
