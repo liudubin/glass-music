@@ -154,3 +154,37 @@ jobs:
             shots/
             logs/
           retention-days: 7
+
+      # 结果回写到 ci-status 分支（api.github.com 不可达时也能通过 git fetch 看到结论）
+      - name: Publish status to ci-status branch
+        if: always()
+        continue-on-error: true
+        run: |
+          set -eu
+          OUT="$RUNNER_TEMP/ci-status"
+          rm -rf "$OUT" && mkdir -p "$OUT"
+          cat > "$OUT/status.json" <<EOF
+          {"workflow": "Screenshots", "run_number": ${{ github.run_number }}, "sha": "${{ github.sha }}", "conclusion": "${{ job.status }}", "run_id": "${{ github.run_id }}", "finished_at": "$(date -u +%Y-%m-%dT%H:%M:%SZ)"}
+          EOF
+          {
+            echo "# Screenshots #${{ github.run_number }} — ${{ job.status }}"
+            echo
+            echo "提交：${{ github.sha }}"
+            echo "截图：${{ github.server_url }}/${{ github.repository }}/releases/tag/ci-latest"
+            echo
+            echo "## 已生成"
+            ls -1 shots/all 2>/dev/null || echo "（无）"
+            echo
+            echo "## 失败摘要"
+            echo '```'
+            grep -hE "error:|Test Case .* failed|##\[error\]" logs/*.log 2>/dev/null | sed 's#/Users/runner/work/glass-music/glass-music/##' | sort -u | head -n 80 || true
+            echo '```'
+          } > "$OUT/summary.md"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -q --orphan ci-status
+          git rm -rf --cached . -q
+          export GIT_WORK_TREE="$OUT"
+          git add -A
+          git commit -q -m "ci-status: Screenshots #${{ github.run_number }} ${{ job.status }}" || true
+          git push origin ci-status/screenshots --force
