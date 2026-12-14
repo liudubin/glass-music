@@ -72,7 +72,7 @@ final class MusicFreePluginTests: XCTestCase {
         let source = try XCTUnwrap(runtime.mediaSource(item: item, quality: "high"))
         XCTAssertEqual(source["url"] as? String, "https://example.com/high.mp3")
         XCTAssertEqual((source["headers"] as? [String: String])?["Referer"], "https://example.com/")
-        XCTAssertNil(try runtime.mediaSource(item: ["id": "other"], quality: "high"))
+        XCTAssertNil(try runtime.mediaSource(item: ["id": "other"] as [String: Any], quality: "high"))
 
         let lyric = try XCTUnwrap(runtime.lyric(item: item))
         let lines = LyricParser.parse(lyric["rawLrc"] as? String ?? "", translationRaw: lyric["translation"] as? String)
