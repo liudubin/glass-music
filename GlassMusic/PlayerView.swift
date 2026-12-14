@@ -777,7 +777,7 @@ struct PlayerView: View {
                     .font(BeansFont.appFont(12, .semibold))
                     .foregroundStyle(palette.secondary)
                     .lineLimit(1)
-                Text(song?.album ?? "Glass Music")
+                Text(headerSubtitle)
                     .font(BeansFont.appFont(10))
                     .foregroundStyle(palette.secondary.opacity(0.85))
                     .lineLimit(1)
@@ -2160,6 +2160,13 @@ struct PlayerView: View {
         guard let song else { return "" }
         let parts = [song.artists, song.album].filter { !$0.isEmpty }
         return parts.isEmpty ? "未知歌曲" : parts.joined(separator: " · ")
+    }
+
+    /// 顶栏中间标题：有专辑名显示专辑，没有则退回歌名，避免第二行空白
+    private var headerSubtitle: String {
+        guard let song else { return "Glass Music" }
+        let album = song.album.trimmingCharacters(in: .whitespacesAndNewlines)
+        return album.isEmpty ? song.name : album
     }
 
     // MARK: - 进度区块（可点按 / 拖动的进度条 + 当前时间 / 总时长 + ±15 秒）
