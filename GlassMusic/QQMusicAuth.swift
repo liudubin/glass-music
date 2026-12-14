@@ -169,6 +169,7 @@ final class QQMusicAuth: ObservableObject {
         updatePublishedState {
             NotificationCenter.default.post(name: .beansQQLoginDidUpdate, object: nil)
         }
+        AccountStore.shared.captureQQ(credentials: dict, nickname: resolvedNickname)
         // 登录成功后异步刷新会员标识与真实昵称（失败静默降级）
         Task { await self.fetchVIPStatus() }
         Task { await self.fetchProfile() }
@@ -528,6 +529,7 @@ final class QQMusicAuth: ObservableObject {
             if let nick = Self.extractNickname(obj), !nick.isEmpty, nick != nickname {
                 nickname = nick
                 defaults.set(nick, forKey: nickKey)
+                AccountStore.shared.updateProfile(platform: .qq, accountKey: nil, nickname: nick, avatarURL: nil, vipBadge: vipBadge)
                 return
             }
             // 资料接口拿不到昵称时，用 ptlogin 下发的 ptnick_* Cookie 兜底
@@ -537,6 +539,7 @@ final class QQMusicAuth: ObservableObject {
                 if nick != nickname {
                     nickname = nick
                     defaults.set(nick, forKey: nickKey)
+                    AccountStore.shared.updateProfile(platform: .qq, accountKey: nil, nickname: nick, avatarURL: nil, vipBadge: vipBadge)
                 }
             }
         } catch {

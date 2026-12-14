@@ -47,6 +47,7 @@ final class AuthStore: ObservableObject {
         if let data = try? JSONEncoder().encode(account) {
             defaults.set(data, forKey: userKey)
         }
+        AccountStore.shared.captureNetEase(user: account)
         NotificationCenter.default.post(name: .beansNeteaseLoginDidUpdate, object: nil)
     }
 

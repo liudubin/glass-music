@@ -61,6 +61,7 @@ final class KugouMusicAuth: ObservableObject {
         next["avatar"] = avatar
         next["vipType"] = "\(vipType)"
         save(next)
+        AccountStore.shared.captureKugou(credentials: next, nickname: nickname, avatar: avatar, vipType: vipType)
     }
 
     func saveDeviceDFID(_ dfid: String) {
@@ -68,6 +69,13 @@ final class KugouMusicAuth: ObservableObject {
         guard auth["dfid"] != dfid else { return }
         var next = auth
         next["dfid"] = dfid
+        save(next)
+    }
+
+    /// 多账号切换：把已保存的整份登录态（含设备标识）写回
+    func restore(_ value: [String: String]) {
+        var next = value
+        _ = Self.ensureDevice(&next)
         save(next)
     }
 

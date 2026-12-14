@@ -110,6 +110,43 @@ final class KugouMusicAPI {
         return .success(nick.isEmpty ? "酷狗音乐用户 \(userId)" : nick)
     }
 
+    /// 电脑版网页登录：用网页 Cookie 里的 token 解析账号信息（uid / 昵称 / 头像 / 会员）。
+    /// 先走登录网关按 token 查用户信息，失败时退回 Cookie 自带的 userid。
+    func webUserInfo(token: String, key: String, cookies: [String: String]) async -> (userId: String, nickname: String, avatar: String, vipType: Int)? {
+        let cookieUser = ["userid", "user_id", "kg_userid", "KUGOU_USERID"]
+            .compactMap { cookies[$0] }
+            .joined()
+            .filter(\.isNumber)
+        let cookieNick = ["nick", "kg_nick", "nickname", "uname"].compactMap { cookies[$0] }.first ?? ""
+        if let response = try? await gatewayRequest(
+            "/v2/get_userinfo",
+            baseURL: loginBase,
+            signType: .web,
+            params: [
+                "appid": appid,
+                "srcappid": qrSrcAppid,
+                "plat": "4",
+                "token": token,
+                "key": key,
+            ],
+            headers: [
+                "User-Agent": Self.browserUA,
+                "x-router": "login-user.kugou.com",
+            ]
+        ) {
+            let json = response.json
+            let userId = Self.deepString(json, names: ["userid", "user_id", "uid", "kugooid", "kugouid"]).filter(\.isNumber)
+            let nick = Self.deepString(json, names: ["nickname", "nick", "username", "user_name", "uname"])
+            let avatar = Self.deepString(json, names: ["avatar", "pic", "img", "headpic", "user_pic", "userpic"])
+            let vip = Self.deepInt(json, names: ["vip_type", "vipType", "viptype", "isvip", "is_vip", "vip"])
+            if !userId.isEmpty {
+                return (userId, nick.isEmpty ? cookieNick : nick, avatar, vip)
+            }
+        }
+        guard !cookieUser.isEmpty else { return nil }
+        return (cookieUser, cookieNick, "", 0)
+    }
+
     func userPlaylists() async throws -> [Playlist] {
         let auth = KugouMusicAuth.shared
         guard auth.isLoggedIn else { return [] }

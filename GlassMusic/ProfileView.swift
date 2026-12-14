@@ -469,9 +469,21 @@ struct AccountHubSheet: View {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 14) {
                         SectionHeader(title: "账号")
-                        if platformPrefs.isEnabled(SearchProvider.netease) { neteaseCard }
-                        if platformPrefs.isEnabled(SearchProvider.qq) { qqCard }
-                        if platformPrefs.isEnabled(SearchProvider.kugou) { kugouCard }
+                        if platformPrefs.isEnabled(SearchProvider.netease) {
+                            neteaseCard
+                            SavedAccountsSection(platform: .netease)
+                                .environmentObject(auth)
+                        }
+                        if platformPrefs.isEnabled(SearchProvider.qq) {
+                            qqCard
+                            SavedAccountsSection(platform: .qq)
+                                .environmentObject(auth)
+                        }
+                        if platformPrefs.isEnabled(SearchProvider.kugou) {
+                            kugouCard
+                            SavedAccountsSection(platform: .kugou)
+                                .environmentObject(auth)
+                        }
                         Text(isEnglish ? "Sign in to \(displayPlatformSummary) to sync playlists and improve playback availability" : "\(platformPrefs.summaryText) 登录后可同步歌单并提升可播成功率")
                             .font(BeansFont.appFont(11))
                             .foregroundStyle(Color.beansComment)
@@ -499,10 +511,11 @@ struct AccountHubSheet: View {
                 .environmentObject(theme)
         }
         .sheet(isPresented: $showKugouLogin) {
-            KugouLoginSheet()
+            KugouWebLoginSheet()
                 .environmentObject(theme)
         }
         .confirmationDialog("退出网易云登录？", isPresented: $confirmNeteaseLogout, titleVisibility: .visible) {
+            Button("添加其他账号") { showNeteaseLogin = true }
             Button("退出登录", role: .destructive) {
                 auth.logout()
                 WebLoginDataCleaner.clearNetEase()
@@ -511,6 +524,7 @@ struct AccountHubSheet: View {
             Button("取消", role: .cancel) {}
         }
         .confirmationDialog("退出 QQ 音乐？", isPresented: $confirmQQLogout, titleVisibility: .visible) {
+            Button("添加其他账号") { showQQLogin = true }
             Button("退出登录", role: .destructive) {
                 qqAuth.logout()
                 WebLoginDataCleaner.clearQQMusic()
@@ -519,6 +533,7 @@ struct AccountHubSheet: View {
             Button("取消", role: .cancel) {}
         }
         .confirmationDialog("退出酷狗音乐？", isPresented: $confirmKugouLogout, titleVisibility: .visible) {
+            Button("添加其他账号") { showKugouLogin = true }
             Button("退出登录", role: .destructive) {
                 kugouAuth.logout()
                 WebLoginDataCleaner.clearKugou()

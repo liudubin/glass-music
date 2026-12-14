@@ -16,65 +16,77 @@ struct LoginView: View {
     @State private var key: String?
     @State private var status: QRStatus = .loading
     @State private var timer: Timer?
-    @State private var showWebLogin = false
     @Environment(\.dismiss) private var dismiss
+
+    /// 登录方式：电脑版网页登录为默认（扫码 / 手机号 / 邮箱均可），扫码登录作为备选
+    enum LoginMode: String, CaseIterable, Identifiable {
+        case web = "网页登录"
+        case qr = "扫码登录"
+        var id: String { rawValue }
+    }
+
+    @State private var mode: LoginMode = .web
 
     var body: some View {
         let _ = theme.accent
         ZStack {
             GlassBackdrop(customColor: theme.backgroundSyncAll ? theme.customBackground : nil)
             VStack(spacing: 22) {
-                Spacer()
-                Image(systemName: "beats.headphones")
-                    .font(.system(size: 54, weight: .light))
-                    .foregroundStyle(LinearGradient.beansAccent)
-                Text("Glass Music")
-                    .font(BeansFont.appFont(34, .bold))
-                    .foregroundStyle(Color.beansLabel)
-                Text("登录网易云音乐，同步你的歌单")
-                    .font(BeansFont.appFont(14))
-                    .foregroundStyle(Color.beansComment)
-
-                qrArea
-                    .frame(width: 250, height: 250)
-                    .padding(18)
-                    .background { BeansSurface(shape: RoundedRectangle(cornerRadius: 30, style: .continuous)) }
-                    .clipShape(RoundedRectangle(cornerRadius: 30, style: .continuous))
-                    .shadow(color: .black.opacity(0.2), radius: 20, y: 10)
-
-                statusView
-
-                Button {
-                    BeansHaptics.tap()
-                    showWebLogin = true
-                } label: {
-                    Label("网页登录", systemImage: "globe")
-                        .font(BeansFont.appFont(13, .medium))
-                        .foregroundStyle(Color.beansAmber)
-                }
-                .buttonStyle(GlassPressButtonStyle(scale: 0.94))
-
-                Spacer()
-            }
-            .padding(.horizontal, 28)
-        }
-        .onAppear { startLogin() }
-        .onDisappear { timer?.invalidate() }
-        .sheet(isPresented: $showWebLogin) {
-            BeansNavigationStack {
-                NetEaseWebLoginPanel {
-                    dismiss()
-                }
-                .environmentObject(auth)
-                .environmentObject(theme)
-                .toolbar {
-                    ToolbarItem(placement: .confirmationAction) {
-                        Button("完成") { showWebLogin = false }
+                Picker("登录方式", selection: $mode) {
+                    ForEach(LoginMode.allCases) { m in
+                        Text(m.rawValue).tag(m)
                     }
                 }
+                .pickerStyle(.segmented)
+                .padding(.horizontal, 28)
+                .padding(.top, 24)
+
+                switch mode {
+                case .web:
+                    NetEaseWebLoginPanel { dismiss() }
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                case .qr:
+                    qrBody
+                }
             }
-            .modifier(BeansSheetModifier(detents: [.large]))
         }
+        .onAppear { if mode == .qr { startLogin() } }
+        .onChange(of: mode) { newMode in
+            if newMode == .qr {
+                startLogin()
+            } else {
+                timer?.invalidate()
+            }
+        }
+        .onDisappear { timer?.invalidate() }
+    }
+
+    /// 扫码登录界面
+    private var qrBody: some View {
+        VStack(spacing: 22) {
+            Spacer()
+            Image(systemName: "beats.headphones")
+                .font(.system(size: 54, weight: .light))
+                .foregroundStyle(LinearGradient.beansAccent)
+            Text("Glass Music")
+                .font(BeansFont.appFont(34, .bold))
+                .foregroundStyle(Color.beansLabel)
+            Text("登录网易云音乐，同步你的歌单")
+                .font(BeansFont.appFont(14))
+                .foregroundStyle(Color.beansComment)
+
+            qrArea
+                .frame(width: 250, height: 250)
+                .padding(18)
+                .background { BeansSurface(shape: RoundedRectangle(cornerRadius: 30, style: .continuous)) }
+                .clipShape(RoundedRectangle(cornerRadius: 30, style: .continuous))
+                .shadow(color: .black.opacity(0.2), radius: 20, y: 10)
+
+            statusView
+
+            Spacer()
+        }
+        .padding(.horizontal, 28)
     }
 
     @ViewBuilder

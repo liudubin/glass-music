@@ -111,6 +111,11 @@ final class NetEaseAPI {
         UserDefaults.standard.removeObject(forKey: cookiesKey)
     }
 
+    /// 当前登录态 Cookie 快照（多账号保存用）
+    func currentCookies() -> [String: String] {
+        storedCookies
+    }
+
     /// 应用内网页登录：将 WKWebView 中 music.163.com 的 Cookie 合并进登录态并持久化
     func importWebCookies(_ cookies: [String: String]) {
         var changed = false
