@@ -1725,9 +1725,8 @@ final class PlayerManager: NSObject, ObservableObject {
             center.playbackState = .stopped
             return
         }
-        // iOS 13+ 需要显式声明播放状态，锁屏 / 灵动岛的播放按钮才会与 App 同步
-        center.playbackState = isPlaying ? .playing : .paused
-        var info: [String: Any] = [            MPMediaItemPropertyTitle: song.name,
+        var info: [String: Any] = [
+            MPMediaItemPropertyTitle: song.name,
             MPMediaItemPropertyArtist: song.artists,
             MPMediaItemPropertyAlbumTitle: song.album,
             MPMediaItemPropertyPlaybackDuration: max(duration, song.duration),
@@ -1736,27 +1735,84 @@ final class PlayerManager: NSObject, ObservableObject {
             MPNowPlayingInfoPropertyDefaultPlaybackRate: 1.0,
             MPNowPlayingInfoPropertyMediaType: MPNowPlayingInfoMediaType.audio.rawValue,
         ]
-        if let artworkURL = song.coverURL {
-            let artworkKey = song.identityKey + "|" + artworkURL.absoluteString
-            if let cached = Self.nowPlayingArtworkCache.object(forKey: artworkURL as NSURL) {
-                info[MPMediaItemPropertyArtwork] = MPMediaItemArtwork(boundsSize: cached.size) { _ in cached }
-            } else if lastNowPlayingArtworkKey != artworkKey {
-                lastNowPlayingArtworkKey = artworkKey
-                Task {
-                    if let data = try? Data(contentsOf: artworkURL), let image = UIImage(data: data) {
-                        Self.nowPlayingArtworkCache.setObject(image, forKey: artworkURL as NSURL)
-                        var updated = MPNowPlayingInfoCenter.default().nowPlayingInfo ?? [:]
-                        updated[MPMediaItemPropertyArtwork] = MPMediaItemArtwork(boundsSize: image.size) { _ in image }
-                        MPNowPlayingInfoCenter.default().nowPlayingInfo = updated
-                    }
-                }
-            }
+        // 封面：已缓存直接使用；否则先放兜底图标（保证锁屏 / 灵动岛始终有图标），后台下载后再替换
+        if let artworkURL = song.coverURL,
+           let cached = Self.nowPlayingArtworkCache.object(forKey: artworkURL as NSURL) {
+            info[MPMediaItemPropertyArtwork] = MPMediaItemArtwork(boundsSize: cached.size) { _ in cached }
         } else {
-            lastNowPlayingArtworkKey = nil
+            info[MPMediaItemPropertyArtwork] = MPMediaItemArtwork(boundsSize: Self.fallbackNowPlayingArtwork.size) { _ in Self.fallbackNowPlayingArtwork }
         }
         center.nowPlayingInfo = info
+        // iOS 13+ 需要显式声明播放状态，锁屏 / 灵动岛的播放按钮才会与 App 同步
         center.playbackState = isPlaying ? .playing : .paused
+
+        if let artworkURL = song.coverURL,
+           Self.nowPlayingArtworkCache.object(forKey: artworkURL as NSURL) == nil {
+            let requestKey = song.identityKey + "|" + artworkURL.absoluteString
+            if lastNowPlayingArtworkKey != requestKey {
+                lastNowPlayingArtworkKey = requestKey
+                loadNowPlayingArtwork(url: artworkURL, requestKey: requestKey, songKey: song.identityKey)
+            }
+        } else if song.coverURL == nil {
+            lastNowPlayingArtworkKey = nil
+        }
     }
+
+    /// 异步下载封面并在主线程刷新系统正在播放信息；失败会清空标记以便下次重试
+    private func loadNowPlayingArtwork(url: URL, requestKey: String, songKey: String) {
+        var request = URLRequest(url: url)
+        request.timeoutInterval = 12
+        request.setValue("Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15", forHTTPHeaderField: "User-Agent")
+        URLSession.shared.dataTask(with: request) { [weak self] data, _, _ in
+            guard let data, let image = UIImage(data: data) else {
+                DispatchQueue.main.async { [weak self] in
+                    guard let self, self.lastNowPlayingArtworkKey == requestKey else { return }
+                    self.lastNowPlayingArtworkKey = nil
+                }
+                return
+            }
+            Self.nowPlayingArtworkCache.setObject(image, forKey: url as NSURL)
+            DispatchQueue.main.async { [weak self] in
+                guard let self, self.currentSong?.identityKey == songKey else { return }
+                let center = MPNowPlayingInfoCenter.default()
+                var updated = center.nowPlayingInfo ?? [:]
+                updated[MPMediaItemPropertyArtwork] = MPMediaItemArtwork(boundsSize: image.size) { _ in image }
+                center.nowPlayingInfo = updated
+                center.playbackState = self.isPlaying ? .playing : .paused
+            }
+        }.resume()
+    }
+
+    /// 兜底封面：渐变色块 + 音符，无封面或封面尚在下载时锁屏 / 灵动岛也有图标
+    private static let fallbackNowPlayingArtwork: UIImage = {
+        let size = CGSize(width: 512, height: 512)
+        let renderer = UIGraphicsImageRenderer(size: size)
+        return renderer.image { ctx in
+            let colors = [
+                UIColor(red: 0.32, green: 0.36, blue: 0.68, alpha: 1).cgColor,
+                UIColor(red: 0.66, green: 0.32, blue: 0.52, alpha: 1).cgColor,
+            ] as CFArray
+            if let space = CGColorSpace(name: CGColorSpace.sRGB),
+               let gradient = CGGradient(colorsSpace: space, colors: colors, locations: [0, 1]) {
+                ctx.cgContext.drawLinearGradient(
+                    gradient,
+                    start: .zero,
+                    end: CGPoint(x: size.width, y: size.height),
+                    options: []
+                )
+            }
+            let note = "♪" as NSString
+            let attrs: [NSAttributedString.Key: Any] = [
+                .font: UIFont.systemFont(ofSize: 260, weight: .light),
+                .foregroundColor: UIColor.white.withAlphaComponent(0.85),
+            ]
+            let noteSize = note.size(withAttributes: attrs)
+            note.draw(
+                at: CGPoint(x: (size.width - noteSize.width) / 2, y: (size.height - noteSize.height) / 2),
+                withAttributes: attrs
+            )
+        }
+    }()
 
     /// 供 App 生命周期调用：回到前台/进入后台时刷新系统正在播放信息
     func refreshNowPlaying() {
