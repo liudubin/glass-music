@@ -3,7 +3,12 @@ import JavaScriptCore
 
 // MARK: - 回调桥（JS → Swift），结果一律用 JSON 字符串传递，避免任意对象跨边界
 
-final class JSPluginDoneBridge: NSObject {
+@objc protocol JSPluginDoneExports: JSExport {
+    func resolve(_ json: String?)
+    func reject(_ message: String)
+}
+
+final class JSPluginDoneBridge: NSObject, JSPluginDoneExports {
     var onResolve: ((String?) -> Void)?
     var onReject: ((String) -> Void)?
 
