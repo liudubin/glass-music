@@ -56,6 +56,8 @@ final class PlayerManager: NSObject, ObservableObject {
     @Published var loadFailed = false
     /// 切歌代次：防止旧歌的 URL 解析任务覆盖新歌（快速切歌时）
     private var loadGeneration = 0
+    /// 第三方插件歌曲播放地址所需的请求头（每次解析时重置）
+    private var pluginPlaybackHeaders: [String: String] = [:]
     let clock = PlaybackClock()
     var progress: Double = 0 {
         didSet { clock.update(progress: progress) }
@@ -502,6 +504,16 @@ final class PlayerManager: NSObject, ObservableObject {
             if DemoMode.isEnabled, let demoURL = DemoMode.playbackURL(for: song) {
                 // UI 测试 / 截图模式：演示歌曲直接播放包内音频，不请求平台接口
                 urlString = demoURL.absoluteString
+            } else if song.source == .plugin {
+                // MusicFree 插件歌曲：向插件要播放地址（含可选 headers / UA）
+                pluginPlaybackHeaders = [:]
+                if let source = await MusicFreePluginManager.shared.mediaSource(for: song, quality: quality) {
+                    urlString = source["url"] as? String
+                    pluginPlaybackHeaders = source["headers"] as? [String: String] ?? [:]
+                    if let ua = source["userAgent"] as? String, !ua.isEmpty {
+                        pluginPlaybackHeaders["User-Agent"] = ua
+                    }
+                }
             } else if song.source == .kugou {
                 urlString = try? await KugouMusicAPI.shared.songURL(song: song, quality: quality)
                 if urlString == nil {
@@ -999,6 +1011,13 @@ final class PlayerManager: NSObject, ObservableObject {
                 "AVURLAssetHTTPHeaderFieldsKey": playbackHeaders
             ])
             item = AVPlayerItem(asset: asset)
+        } else if currentSong?.source == .plugin, !pluginPlaybackHeaders.isEmpty {
+            // 第三方插件提供的地址可能需要 Referer / Cookie / UA
+            playbackHeaders = pluginPlaybackHeaders
+            let asset = AVURLAsset(url: url, options: [
+                "AVURLAssetHTTPHeaderFieldsKey": playbackHeaders
+            ])
+            item = AVPlayerItem(asset: asset)
         } else {
             item = AVPlayerItem(url: url)
         }
@@ -1234,6 +1253,8 @@ final class PlayerManager: NSObject, ObservableObject {
         excludedHosts: Set<String> = []
     ) async -> UnblockService.Resolved? {
         switch song.source {
+        case .plugin:
+            return nil
         case .netease:
             return await UnblockService.resolve(
                 name: song.name,
@@ -1429,6 +1450,8 @@ final class PlayerManager: NSObject, ObservableObject {
 
     private func hasMembership(for source: SongSource) -> Bool {
         switch source {
+        case .plugin:
+            return false
         case .qq:
             return QQMusicAuth.shared.vipBadge != nil
         case .kugou:

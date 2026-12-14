@@ -2780,6 +2780,8 @@ struct PlayerView: View {
     /// 各平台歌曲链接（网易云 / QQ音乐 / 酷狗音乐）
     private func shareURL(for song: Song) -> URL? {
         switch song.source {
+        case .plugin:
+            return nil
         case .netease:
             return URL(string: "https://music.163.com/#/song?id=\(song.id)")
         case .qq:
@@ -2923,6 +2925,12 @@ struct PlayerView: View {
         }
         if DemoMode.isEnabled, DemoMode.isDemoSong(song) {
             apply(DemoMode.lyrics(for: song))
+            return
+        }
+        if song.source == .plugin {
+            if let raw = await MusicFreePluginManager.shared.lyric(for: song) {
+                apply(LyricParser.parse((raw["rawLrc"] as? String) ?? "", translationRaw: raw["translation"] as? String))
+            }
             return
         }
         if song.source == .kugou, let hash = song.kugouHash {

@@ -112,6 +112,7 @@ enum ThirdPartyAudioQuality: String, CaseIterable, Identifiable, Sendable {
         case .netease: return supported(providerCode: "wy")
         case .qq: return supported(providerCode: "tx")
         case .kugou: return supported(providerCode: "kg")
+        case .plugin: return allCases
         }
     }
 
@@ -138,11 +139,13 @@ enum ThirdPartyAudioQuality: String, CaseIterable, Identifiable, Sendable {
     }
 }
 
-/// 歌曲来源（网易云 / QQ音乐 / 酷狗音乐）
+/// 歌曲来源（网易云 / QQ音乐 / 酷狗音乐 / 第三方插件）
 enum SongSource: String, Codable, Sendable {
     case netease
     case qq
     case kugou
+    /// 导入的 MusicFree 插件歌曲（pluginID / pluginRawJSON 携带插件侧信息）
+    case plugin
 
     /// 兼容旧版本地收藏：未知或已下线来源统一回退为网易云
     init(from decoder: Decoder) throws {
@@ -158,7 +161,7 @@ struct Song: Identifiable, Hashable, Codable {
     let album: String
     let coverURL: URL?
     let duration: TimeInterval
-    /// 歌曲来源（网易云 / QQ音乐）
+    /// 歌曲来源（网易云 / QQ音乐 / 酷狗 / 第三方插件）
     let source: SongSource
     /// QQ 音乐 songmid（source == .qq 时用于获取播放地址与歌词）
     let qqMid: String?
@@ -171,6 +174,10 @@ struct Song: Identifiable, Hashable, Codable {
     let kugouQualityHashes: [String: String]?
     /// 付费/VIP 标记（网易云：0 免费、1 VIP、4 付费单曲；QQ：0 免费、非 0 付费）
     let fee: Int
+    /// 第三方插件歌曲：所属插件 id、插件内歌曲 id、插件返回的原始 JSON（调用 getMediaSource / getLyric 时原样回传）
+    let pluginID: String?
+    let pluginItemID: String?
+    let pluginRawJSON: String?
 
     var formattedDuration: String {
         let total = max(0, Int(duration))
@@ -182,8 +189,15 @@ struct Song: Identifiable, Hashable, Codable {
         switch source {
         case .qq: return "qq-\(id)"
         case .kugou: return "kugou-\(id)"
+        case .plugin: return "plugin-\(pluginID ?? "0")-\(id)"
         case .netease: return "netease-\(id)"
         }
+    }
+
+    /// 插件返回的原始音乐项（用于回传给插件）
+    var pluginItem: [String: Any]? {
+        guard let pluginRawJSON, let data = pluginRawJSON.data(using: .utf8) else { return nil }
+        return (try? JSONSerialization.jsonObject(with: data)) as? [String: Any]
     }
 
     /// 是否为 VIP / 付费歌曲（用于列表与播放器角标）
@@ -197,10 +211,12 @@ struct Song: Identifiable, Hashable, Codable {
             return fee != 0
         case .kugou:
             return fee != 0
+        case .plugin:
+            return false
         }
     }
 
-    init(id: Int, name: String, artists: String, album: String, coverURL: URL?, duration: TimeInterval, source: SongSource = .netease, qqMid: String? = nil, qqMediaMid: String? = nil, kugouHash: String? = nil, kugouAlbumAudioId: String? = nil, kugouAlbumId: String? = nil, kugouQualityHashes: [String: String]? = nil, fee: Int = 0) {
+    init(id: Int, name: String, artists: String, album: String, coverURL: URL?, duration: TimeInterval, source: SongSource = .netease, qqMid: String? = nil, qqMediaMid: String? = nil, kugouHash: String? = nil, kugouAlbumAudioId: String? = nil, kugouAlbumId: String? = nil, kugouQualityHashes: [String: String]? = nil, fee: Int = 0, pluginID: String? = nil, pluginItemID: String? = nil, pluginRawJSON: String? = nil) {
         self.id = id
         self.name = name
         self.artists = artists
@@ -215,6 +231,54 @@ struct Song: Identifiable, Hashable, Codable {
         self.kugouAlbumId = kugouAlbumId
         self.kugouQualityHashes = kugouQualityHashes
         self.fee = fee
+        self.pluginID = pluginID
+        self.pluginItemID = pluginItemID
+        self.pluginRawJSON = pluginRawJSON
+    }
+
+    /// 由 MusicFree 插件返回的 MusicItem 构造
+    init?(pluginItem: [String: Any], pluginID: String, pluginName: String) {
+        let itemID = String(describing: pluginItem["id"] ?? "")
+        guard !itemID.isEmpty, itemID != "<null>" else { return nil }
+        let title = (pluginItem["title"] as? String) ?? (pluginItem["name"] as? String) ?? ""
+        guard !title.isEmpty else { return nil }
+        let artist: String
+        if let list = pluginItem["artist"] as? [String] {
+            artist = list.joined(separator: " / ")
+        } else {
+            artist = (pluginItem["artist"] as? String) ?? ""
+        }
+        let album = (pluginItem["album"] as? String) ?? ""
+        let artwork = (pluginItem["artwork"] as? String) ?? (pluginItem["cover"] as? String) ?? ""
+        var duration = (pluginItem["duration"] as? NSNumber)?.doubleValue ?? 0
+        if duration > 10_000 { duration /= 1000 } // 个别插件给毫秒
+        let raw = JSONSerializationHelper.string(from: pluginItem)
+        guard let rawData = raw.data(using: .utf8),
+              let object = try? JSONSerialization.jsonObject(with: rawData) as? [String: Any] else { return nil }
+        var normalized = object
+        normalized["platform"] = pluginName
+        self.init(
+            id: Song.stableHash("\(pluginID)|\(itemID)"),
+            name: title,
+            artists: artist,
+            album: album,
+            coverURL: URL(string: artwork),
+            duration: duration,
+            source: .plugin,
+            pluginID: pluginID,
+            pluginItemID: itemID,
+            pluginRawJSON: JSONSerializationHelper.string(from: normalized)
+        )
+    }
+
+    /// 稳定的 64 位 FNV-1a 哈希（跨进程一致），用作插件歌曲的整数 id
+    static func stableHash(_ text: String) -> Int {
+        var hash: UInt64 = 0xcbf2_9ce4_8422_2325
+        for byte in text.utf8 {
+            hash ^= UInt64(byte)
+            hash = hash &* 0x0000_0100_0000_01B3
+        }
+        return Int(truncatingIfNeeded: hash)
     }
 
     init?(json: [String: Any]) {
@@ -245,9 +309,12 @@ struct Song: Identifiable, Hashable, Codable {
         kugouAlbumId = nil
         kugouQualityHashes = nil
         fee = json["fee"] as? Int ?? 0
+        pluginID = nil
+        pluginItemID = nil
+        pluginRawJSON = nil
     }
 
-    private enum CodingKeys: String, CodingKey { case id, name, artists, album, coverURL, duration, source, qqMid, qqMediaMid, kugouHash, kugouAlbumAudioId, kugouAlbumId, kugouQualityHashes, fee }
+    private enum CodingKeys: String, CodingKey { case id, name, artists, album, coverURL, duration, source, qqMid, qqMediaMid, kugouHash, kugouAlbumAudioId, kugouAlbumId, kugouQualityHashes, fee, pluginID, pluginItemID, pluginRawJSON }
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -265,6 +332,9 @@ struct Song: Identifiable, Hashable, Codable {
         kugouAlbumId = try c.decodeIfPresent(String.self, forKey: .kugouAlbumId)
         kugouQualityHashes = try c.decodeIfPresent([String: String].self, forKey: .kugouQualityHashes)
         fee = try c.decodeIfPresent(Int.self, forKey: .fee) ?? 0
+        pluginID = try c.decodeIfPresent(String.self, forKey: .pluginID)
+        pluginItemID = try c.decodeIfPresent(String.self, forKey: .pluginItemID)
+        pluginRawJSON = try c.decodeIfPresent(String.self, forKey: .pluginRawJSON)
     }
 
     func encode(to encoder: Encoder) throws {
@@ -283,6 +353,9 @@ struct Song: Identifiable, Hashable, Codable {
         try c.encodeIfPresent(kugouAlbumId, forKey: .kugouAlbumId)
         try c.encodeIfPresent(kugouQualityHashes, forKey: .kugouQualityHashes)
         try c.encode(fee, forKey: .fee)
+        try c.encodeIfPresent(pluginID, forKey: .pluginID)
+        try c.encodeIfPresent(pluginItemID, forKey: .pluginItemID)
+        try c.encodeIfPresent(pluginRawJSON, forKey: .pluginRawJSON)
     }
 }
 

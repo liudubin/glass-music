@@ -42,6 +42,8 @@ enum UnblockService {
         let sources = UnblockSourceStore.shared.sources
             .filter { source in
                 guard source.enabled else { return false }
+                // MusicFree 插件是独立音源（搜索 + 播放），不参与播放地址兜底解析
+                guard source.kind.lowercased() != MusicFreePluginManager.kind else { return false }
                 return isScriptSource(source)
                     || canUse(source: source, songSource: songSource, neteaseID: neteaseID, qqMid: qqMid, kugouID: kugouID)
             }
@@ -464,7 +466,7 @@ enum UnblockService {
         let sourceDefault = ThirdPartyAudioQuality(sourceValue: source.quality)
         let platformDefault: ThirdPartyAudioQuality = {
             switch songSource {
-            case .netease, .qq, .kugou:
+            case .netease, .qq, .kugou, .plugin:
                 return .kb320
             }
         }()
@@ -587,6 +589,7 @@ enum UnblockService {
         case .netease: return "wy"
         case .qq: return "tx"
         case .kugou: return "kg"
+        case .plugin: return ""
         }
     }
 

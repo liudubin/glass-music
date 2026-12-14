@@ -29,6 +29,8 @@ struct PlaylistView: View {
 
     private var cacheAccountID: String {
         switch playlist.source {
+        case .plugin:
+            return ""
         case .netease:
             return "\(auth.user?.uid ?? 0)"
         case .qq:

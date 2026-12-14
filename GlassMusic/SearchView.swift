@@ -113,6 +113,10 @@ struct SearchView: View {
     @ObservedObject private var historyStore = SearchHistoryStore.shared
     @State private var debounceTask: Task<Void, Never>?
     @State private var searchTask: Task<Void, Never>?
+    /// 第三方 MusicFree 插件搜索结果（与平台结果一起展示）
+    @State private var pluginResults: [MusicFreePluginManager.SearchResult] = []
+    @State private var pluginSearching = false
+    @State private var pluginTask: Task<Void, Never>?
     /// UIKit 输入框控制器（提交拼音、收起键盘等由它统一处理）
     @State private var searchController = SearchFieldController()
 
@@ -538,51 +542,59 @@ struct SearchView: View {
 
     private var songResultsArea: some View {
         Group {
-            if let errorMessage, songResults.isEmpty {
+            let pluginSongs = pluginResults.flatMap(\.songs)
+            if let errorMessage, songResults.isEmpty, pluginSongs.isEmpty {
                 ErrorStateView(message: errorMessage) { submitSearch() }
-            } else if searching && songResults.isEmpty {
+            } else if searching && songResults.isEmpty && pluginSongs.isEmpty && !pluginSearching {
                 LoadingStateView()
-            } else if songResults.isEmpty {
-                EmptyStateView(icon: "music.note", text: "\(provider.rawValue)未找到相关歌曲")
+            } else if songResults.isEmpty && pluginSongs.isEmpty {
+                if pluginSearching {
+                    LoadingStateView()
+                } else {
+                    EmptyStateView(icon: "music.note", text: "\(provider.rawValue)未找到相关歌曲")
+                }
             } else {
                 ScrollView {
                     LazyVStack(spacing: 8) {
-                        HStack(spacing: 8) {
-                            Text(beansLocalized("找到 \(songResults.count) 首 · \(provider.rawValue)", "Found \(songResults.count) songs · \(beansPlatformName(provider))"))
-                                .font(BeansFont.appFont(12))
-                                .foregroundStyle(Color.beansComment)
-                                .lineLimit(1)
-                                .minimumScaleFactor(0.72)
-                                .truncationMode(.tail)
-                                .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
-                                .layoutPriority(1)
-                            Button {
-                                BeansHaptics.tap()
-                                player.play(songs: songResults, startAt: 0)
-                            } label: {
-                                Label("播放全部", systemImage: "play.fill")
-                                    .font(BeansFont.appFont(12, .semibold))
-                                    .foregroundStyle(Color.beansAmber)
-                                    .padding(.horizontal, 10)
-                                    .padding(.vertical, 5)
-                            .background { BeansSurface(shape: Capsule()) }
+                        if !songResults.isEmpty {
+                            HStack(spacing: 8) {
+                                Text(beansLocalized("找到 \(songResults.count) 首 · \(provider.rawValue)", "Found \(songResults.count) songs · \(beansPlatformName(provider))"))
+                                    .font(BeansFont.appFont(12))
+                                    .foregroundStyle(Color.beansComment)
+                                    .lineLimit(1)
+                                    .minimumScaleFactor(0.72)
+                                    .truncationMode(.tail)
+                                    .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
+                                    .layoutPriority(1)
+                                Button {
+                                    BeansHaptics.tap()
+                                    player.play(songs: songResults, startAt: 0)
+                                } label: {
+                                    Label("播放全部", systemImage: "play.fill")
+                                        .font(BeansFont.appFont(12, .semibold))
+                                        .foregroundStyle(Color.beansAmber)
+                                        .padding(.horizontal, 10)
+                                        .padding(.vertical, 5)
+                                        .background { BeansSurface(shape: Capsule()) }
+                                }
+                                .buttonStyle(.plain)
+                                .fixedSize(horizontal: true, vertical: false)
                             }
-                            .buttonStyle(.plain)
-                            .fixedSize(horizontal: true, vertical: false)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .padding(.vertical, 8)
+                            ForEach(Array(songResults.enumerated()), id: \.element.identityKey) { index, song in
+                                SongCell(song: song, suppressNativeCleanRowGlass: isNativeClean) {
+                                    BeansHaptics.tap()
+                                    player.play(songs: songResults, startAt: index)
+                                }
+                                .padding(.horizontal, 6)
+                                .padding(.vertical, 2)
+                                .background {
+                                    BeansSurface(shape: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                                }
+                            }
                         }
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(.vertical, 8)
-                        ForEach(Array(songResults.enumerated()), id: \.element.identityKey) { index, song in
-                            SongCell(song: song, suppressNativeCleanRowGlass: isNativeClean) {
-                                BeansHaptics.tap()
-                                player.play(songs: songResults, startAt: index)
-                            }
-                            .padding(.horizontal, 6)
-                            .padding(.vertical, 2)
-                            .background {
-                                BeansSurface(shape: RoundedRectangle(cornerRadius: 14, style: .continuous))
-                            }
-                        }
+                        pluginResultsSections
                     }
                     .padding(.horizontal, 20)
                     .padding(.top, 4)
@@ -596,8 +608,63 @@ struct SearchView: View {
                         .controlSize(.small)
                         .tint(Color.beansAmber)
                         .padding(.top, 10)
-                        .opacity(searching ? 1 : 0)
+                        .opacity(searching || pluginSearching ? 1 : 0)
                 }
+            }
+        }
+    }
+
+    /// 第三方 MusicFree 插件的搜索结果（按插件分组，追加在平台结果之后）
+    @ViewBuilder
+    private var pluginResultsSections: some View {
+        ForEach(pluginResults) { result in
+            let songs = result.songs
+            if !songs.isEmpty {
+                HStack(spacing: 6) {
+                    Image(systemName: "puzzlepiece.fill")
+                        .font(.system(size: 11))
+                        .foregroundStyle(Color.beansAmber)
+                    Text("\(result.plugin.name) · \(songs.count) 首")
+                        .font(BeansFont.appFont(12, .semibold))
+                        .foregroundStyle(Color.beansComment)
+                        .lineLimit(1)
+                    Spacer()
+                    Button {
+                        BeansHaptics.tap()
+                        player.play(songs: songs, startAt: 0)
+                    } label: {
+                        Label("播放全部", systemImage: "play.fill")
+                            .font(BeansFont.appFont(12, .semibold))
+                            .foregroundStyle(Color.beansAmber)
+                            .padding(.horizontal, 10)
+                            .padding(.vertical, 5)
+                            .background { BeansSurface(shape: Capsule()) }
+                    }
+                    .buttonStyle(.plain)
+                    .fixedSize()
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.top, 14)
+                .padding(.vertical, 8)
+                .accessibilityIdentifier("plugin-results-\(result.plugin.id)")
+
+                ForEach(Array(songs.enumerated()), id: \.element.identityKey) { index, song in
+                    SongCell(song: song, suppressNativeCleanRowGlass: isNativeClean) {
+                        BeansHaptics.tap()
+                        player.play(songs: songs, startAt: index)
+                    }
+                    .padding(.horizontal, 6)
+                    .padding(.vertical, 2)
+                    .background {
+                        BeansSurface(shape: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                    }
+                }
+            } else if let error = result.error, pluginResults.count == 1 {
+                Text("\(result.plugin.name)：\(error)")
+                    .font(BeansFont.appFont(11))
+                    .foregroundStyle(Color.beansComment)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.vertical, 8)
             }
         }
     }
@@ -787,8 +854,23 @@ struct SearchView: View {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return }
         searchTask?.cancel()
+        pluginTask?.cancel()
         let selectedProvider = provider
         let selectedType = resultType
+        // 第三方插件与平台并行搜索（只对歌曲类型）
+        if selectedType == .song {
+            pluginTask = Task {
+                await MainActor.run { pluginSearching = true }
+                let results = await MusicFreePluginManager.shared.search(query: trimmed, page: 1, type: "music")
+                guard !Task.isCancelled else { return }
+                await MainActor.run {
+                    pluginResults = results
+                    pluginSearching = false
+                }
+            }
+        } else {
+            pluginResults = []
+        }
         searchTask = Task {
             await MainActor.run {
                 searching = true
@@ -951,6 +1033,8 @@ struct AlbumDetailView: View {
         do {
             let result: [Song]
             switch album.source {
+            case .plugin:
+                result = []
             case .netease:
                 guard let id = Int(album.id.replacingOccurrences(of: "netease-", with: "")) else {
                     throw NSError(domain: "BeansAlbum", code: 1, userInfo: [NSLocalizedDescriptionKey: "专辑 ID 无效"])

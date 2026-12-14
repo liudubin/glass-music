@@ -31,7 +31,7 @@ final class ScreenshotTests: XCTestCase {
             UITestSupport.snapshot(app, name: "05-demo-playlist", test: self)
             let song = UITestSupport.element(app, "song-netease--1")
             if song.waitForExistence(timeout: 10) {
-                song.tap()
+                song.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
                 let miniPlayer = app.buttons["mini-player"].firstMatch
                 if miniPlayer.waitForExistence(timeout: 20) {
                     miniPlayer.tap()

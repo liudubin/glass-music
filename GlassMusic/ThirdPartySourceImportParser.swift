@@ -26,6 +26,10 @@ enum ThirdPartySourceImportParser {
         if let jsonSources = parseJSON(trimmed, fallbackName: fallbackName), !jsonSources.isEmpty {
             return unique(jsonSources)
         }
+        // MusicFree 插件：导出 getMediaSource / search 等方法（先于 LX 判断，二者特征不同）
+        if let plugin = parseMusicFreePlugin(trimmed, fallbackName: fallbackName) {
+            return [plugin]
+        }
         // A full LX script can contain SERVER_SCRIPT_CONFIG or module.exports.
         // Keep the executable script instead of importing only its embedded API config.
         if isLXScript(trimmed),
@@ -278,6 +282,52 @@ enum ThirdPartySourceImportParser {
             "lx.request"
         ]
         return markers.contains { text.contains($0) }
+    }
+
+    // MARK: - MusicFree 插件
+
+    /// MusicFree 插件特征：module.exports / export default 导出含 getMediaSource / search 等方法的对象
+    static func isMusicFreePlugin(_ text: String) -> Bool {
+        guard !isLXScript(text) else { return false }
+        let methodMarkers = ["getMediaSource", "getLyric", "getMusicSheetInfo", "getAlbumInfo", "importMusicSheet", "getTopLists", "getRecommendSheetsByTag"]
+        let hasMethod = methodMarkers.contains { text.contains($0) }
+        let hasExport = text.contains("module.exports") || text.contains("export default")
+        return hasMethod && (hasExport || text.contains("async function search") || text.contains("function search"))
+    }
+
+    private static func parseMusicFreePlugin(_ text: String, fallbackName: String?) -> ThirdPartySource? {
+        guard isMusicFreePlugin(text) else { return nil }
+        let name = extractHeaderName(text) ?? fallbackName ?? "MusicFree 插件"
+        var headers = extractLooseHeaders(from: text)
+        // 插件声明的 srcUrl / version 写入 headers，管理页「更新」与展示用
+        let patterns: [(String, String)] = [
+            ("srcUrl", #"(?m)^\s*srcUrl\s*[:=]\s*['"]([^'"]+)['"]"#),
+            ("version", #"(?m)^\s*version\s*[:=]\s*['"]([^'"]+)['"]"#),
+            ("platform", #"(?m)^\s*platform\s*[:=]\s*['"]([^'"]+)['"]"#),
+        ]
+        for (key, pattern) in patterns {
+            if headers[key] == nil, let value = firstCapture(pattern, in: text) {
+                headers[key] = value
+            }
+        }
+        return ThirdPartySource(
+            name: headers["platform"] ?? name,
+            kind: MusicFreePluginManager.kind,
+            template: "",
+            urlPath: "url",
+            headers: headers,
+            quality: "320k",
+            script: text,
+            enabled: true
+        )
+    }
+
+    private static func firstCapture(_ pattern: String, in text: String) -> String? {
+        guard let regex = try? NSRegularExpression(pattern: pattern),
+              let match = regex.firstMatch(in: text, range: NSRange(text.startIndex..., in: text)),
+              match.numberOfRanges > 1,
+              let range = Range(match.range(at: 1), in: text) else { return nil }
+        return String(text[range])
     }
 
     private static func extractHeaderName(_ text: String) -> String? {

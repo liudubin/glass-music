@@ -359,13 +359,20 @@ private struct SourceRow: View {
 
     private var subtitle: String {
         let platform = source.headers["source"].map { ThirdPartySourcePlatform(code: $0).title } ?? ""
-        let kind = source.script?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false
-            ? beansLocalized("脚本", "Script")
-            : source.kind.uppercased()
+        let isMusicFree = source.kind.lowercased() == MusicFreePluginManager.kind
+        let kind: String
+        if isMusicFree {
+            let version = source.headers["version"] ?? ""
+            kind = version.isEmpty ? "MusicFree" : "MusicFree \(version)"
+        } else if source.script?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false {
+            kind = beansLocalized("脚本", "Script")
+        } else {
+            kind = source.kind.uppercased()
+        }
         let path = source.script?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false ? "" : source.urlPath
         let parts = [
             kind,
-            source.quality,
+            isMusicFree ? "" : source.quality,
             platform,
             path
         ].filter { !$0.isEmpty }

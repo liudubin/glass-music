@@ -167,6 +167,12 @@ struct MiniPlayerView: View {
             miniLyrics = DemoMode.lyrics(for: song)
             return
         }
+        if song.source == .plugin {
+            if let raw = await MusicFreePluginManager.shared.lyric(for: song) {
+                miniLyrics = LyricParser.parse((raw["rawLrc"] as? String) ?? "", translationRaw: raw["translation"] as? String)
+            }
+            return
+        }
         var raw: String?
         if song.source == .kugou, let hash = song.kugouHash {
             raw = await KugouMusicAPI.shared.lyric(hash: hash, duration: song.duration)
