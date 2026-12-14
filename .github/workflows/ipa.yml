@@ -73,13 +73,6 @@ jobs:
           codesign -d --entitlements :- Payload/GlassMusic.app 2>&1 || true
           ls -la "$IPA"
 
-      - name: Upload artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: GlassMusic-${{ github.run_number }}-unsigned-ipa
-          path: ${{ steps.package.outputs.ipa }}
-          retention-days: 14
-
       - name: Publish to Release
         uses: softprops/action-gh-release@v2
         env:
@@ -101,3 +94,12 @@ jobs:
           update_release_body: true
           update_release_name: true
           update_release_assets: true
+
+      # Artifact 只是备用下载入口：账号 Artifact 配额满了也不影响 Release 发布。
+      - name: Upload artifact (best effort)
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: GlassMusic-${{ github.run_number }}-unsigned-ipa
+          path: ${{ steps.package.outputs.ipa }}
+          retention-days: 7

@@ -430,6 +430,7 @@ struct ProfileView: View {
             .frame(maxWidth: .infinity)
             .padding(.top, 2)
     }
+}
 
 // MARK: - 统一账号登录面板（网易云 + QQ 音乐整合）
 
