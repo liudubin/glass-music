@@ -320,6 +320,7 @@ struct DiscoverView: View {
                 }
             }
         }
+        .zIndex(10)
         .padding(.top, isNativeClean ? 4 : 8)
     }
 
