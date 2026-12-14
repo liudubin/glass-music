@@ -1,8 +1,17 @@
 import SwiftUI
+import UIKit
 
-// MARK: - 榜单 / 今日推荐详情页共用组件（大图头 + 操作栏 + 内联搜索）
+// MARK: - 榜单 / 今日推荐详情页（深色大图版式：全宽方图 + 渐隐 + 深色整页）
 
-/// 大图头：封面 + 底部渐隐 + 居中标题 / 副标题 / 曲数
+/// 深色整页背景
+struct MediaDetailBackground: View {
+    var body: some View {
+        Color(red: 0.07, green: 0.07, blue: 0.08)
+            .ignoresSafeArea()
+    }
+}
+
+/// 大图头：全宽正方形封面 + 从下部渐隐到页面底色 + 居中标题 / 平台 / 曲数
 struct MediaHeroHeader: View {
     let coverURL: URL?
     let title: String
@@ -12,33 +21,40 @@ struct MediaHeroHeader: View {
     var body: some View {
         ZStack(alignment: .bottom) {
             coverLayer
+                .frame(maxWidth: .infinity)
+                .frame(height: UIScreen.main.bounds.width)
+                .clipped()
+
             LinearGradient(
                 stops: [
-                    .init(color: .black.opacity(0.62), location: 0),
-                    .init(color: .black.opacity(0.14), location: 0.5),
-                    .init(color: .clear, location: 1),
+                    .init(color: .black.opacity(0.0), location: 0.40),
+                    .init(color: .black.opacity(0.55), location: 0.72),
+                    .init(color: Color(red: 0.07, green: 0.07, blue: 0.08), location: 1.0),
                 ],
-                startPoint: .bottom, endPoint: .top
+                startPoint: .top, endPoint: .bottom
             )
-            VStack(spacing: 7) {
+            .frame(maxWidth: .infinity)
+            .frame(height: UIScreen.main.bounds.width)
+
+            VStack(spacing: 6) {
                 Text(title)
-                    .font(.system(size: 26, weight: .bold))
+                    .font(.system(size: 30, weight: .bold))
                     .lineLimit(1)
-                    .minimumScaleFactor(0.6)
-                Text("\(subtitle) · \(count) 首")
-                    .font(.system(size: 13, weight: .medium))
-                    .foregroundStyle(.white.opacity(0.82))
+                    .minimumScaleFactor(0.55)
+                Text(subtitle)
+                    .font(.system(size: 15, weight: .medium))
+                    .foregroundStyle(.white.opacity(0.88))
+                Text("\(count) 首")
+                    .font(.system(size: 12))
+                    .foregroundStyle(.white.opacity(0.6))
             }
             .foregroundStyle(.white)
             .multilineTextAlignment(.center)
-            .shadow(color: .black.opacity(0.4), radius: 6, y: 1)
             .padding(.horizontal, 24)
-            .padding(.bottom, 20)
+            .padding(.bottom, 16)
+            .shadow(color: .black.opacity(0.45), radius: 8, y: 2)
         }
         .frame(maxWidth: .infinity)
-        .frame(height: 220)
-        .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
-        .contentShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
     }
 
     @ViewBuilder
@@ -51,8 +67,6 @@ struct MediaHeroHeader: View {
                     placeholder
                 }
             }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .clipped()
         } else {
             placeholder
         }
@@ -65,19 +79,19 @@ struct MediaHeroHeader: View {
         )
         .overlay {
             Image(systemName: "music.note")
-                .font(.system(size: 80, weight: .light))
-                .foregroundStyle(.white.opacity(0.32))
+                .font(.system(size: 96, weight: .light))
+                .foregroundStyle(.white.opacity(0.30))
         }
     }
 }
 
-/// 操作栏：随机（圆）+ 播放（胶囊）+ 下载（圆）
+/// 操作栏：随机（圆）+ 播放（白色胶囊）+ 下载（圆）
 struct MediaActionBar: View {
     @EnvironmentObject private var player: PlayerManager
     let songs: [Song]
 
     var body: some View {
-        HStack(spacing: 22) {
+        HStack(spacing: 26) {
             roundButton(systemName: "shuffle") {
                 guard !songs.isEmpty else { return }
                 BeansHaptics.tap()
@@ -88,12 +102,15 @@ struct MediaActionBar: View {
                 BeansHaptics.tap()
                 player.play(songs: songs, startAt: 0)
             } label: {
-                Label("播放", systemImage: "play.fill")
-                    .font(BeansFont.appFont(15, .semibold))
-                    .foregroundStyle(.white)
-                    .padding(.horizontal, 30)
-                    .padding(.vertical, 12)
-                    .background(Capsule().fill(Color.beansAmber))
+                HStack(spacing: 8) {
+                    Image(systemName: "play.fill")
+                        .font(.system(size: 14, weight: .bold))
+                    Text("播放")
+                        .font(.system(size: 16, weight: .semibold))
+                }
+                .foregroundStyle(.black)
+                .frame(width: 176, height: 50)
+                .background(Capsule().fill(.white))
             }
             .buttonStyle(GlassPressButtonStyle(scale: 0.96))
             roundButton(systemName: "arrow.down") {
@@ -101,16 +118,17 @@ struct MediaActionBar: View {
             }
         }
         .frame(maxWidth: .infinity)
-        .padding(.top, 16)
+        .padding(.top, 18)
     }
 
     private func roundButton(systemName: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Image(systemName: systemName)
                 .font(.system(size: 17, weight: .semibold))
-                .foregroundStyle(Color.beansLabel)
-                .frame(width: 46, height: 46)
-                .background { BeansSurface(shape: Circle()) }
+                .foregroundStyle(.white)
+                .frame(width: 48, height: 48)
+                .background(Circle().fill(Color.white.opacity(0.14)))
+                .overlay(Circle().strokeBorder(Color.white.opacity(0.10), lineWidth: 0.6))
         }
         .buttonStyle(GlassPressButtonStyle(scale: 0.92))
     }
@@ -133,18 +151,33 @@ struct MediaActionBar: View {
     }
 }
 
-/// 内联搜索框：放大镜 + 输入 + 星标（清空按钮）
+/// 简介（左对齐）
+struct MediaDetailDescription: View {
+    let text: String
+
+    var body: some View {
+        Text(text)
+            .font(.system(size: 13))
+            .foregroundStyle(.white.opacity(0.75))
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, 16)
+            .padding(.top, 16)
+    }
+}
+
+/// 内联搜索行：放大镜 + 输入 + 星标（清空按钮）
 struct MediaSearchField: View {
     @Binding var text: String
 
     var body: some View {
         HStack(spacing: 10) {
             Image(systemName: "magnifyingglass")
-                .font(.system(size: 15))
-                .foregroundStyle(Color.beansComment)
+                .font(.system(size: 16))
+                .foregroundStyle(.white.opacity(0.55))
             TextField(beansLocalized("搜索歌曲", "Search songs"), text: $text)
-                .font(BeansFont.appFont(14))
-                .foregroundStyle(Color.beansLabel)
+                .font(.system(size: 15))
+                .foregroundStyle(.white)
+                .tint(.white)
                 .autocorrectionDisabled()
                 .textInputAutocapitalization(.never)
             if !text.isEmpty {
@@ -152,19 +185,19 @@ struct MediaSearchField: View {
                     text = ""
                 } label: {
                     Image(systemName: "xmark.circle.fill")
-                        .font(.system(size: 14))
-                        .foregroundStyle(Color.beansComment)
+                        .font(.system(size: 15))
+                        .foregroundStyle(.white.opacity(0.5))
                 }
                 .buttonStyle(.plain)
             } else {
                 Image(systemName: "star")
-                    .font(.system(size: 14))
-                    .foregroundStyle(Color.beansAmber)
+                    .font(.system(size: 15))
+                    .foregroundStyle(.white.opacity(0.85))
             }
         }
-        .padding(.horizontal, 14)
-        .padding(.vertical, 11)
-        .background { BeansSurface(shape: Capsule()) }
+        .padding(.horizontal, 16)
+        .frame(height: 46)
+        .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Color.white.opacity(0.06)))
         .padding(.horizontal, 16)
         .padding(.top, 14)
     }
@@ -174,9 +207,21 @@ struct MediaSearchField: View {
 struct MediaDetailDivider: View {
     var body: some View {
         Rectangle()
-            .fill(Color.beansLabel.opacity(0.10))
+            .fill(Color.white.opacity(0.12))
             .frame(height: 1)
             .padding(.horizontal, 16)
             .padding(.top, 16)
+    }
+}
+
+extension View {
+    /// iOS 16+：隐藏导航栏背景（让封面延伸到状态栏下方）
+    @ViewBuilder
+    func hideNavigationBarBackground() -> some View {
+        if #available(iOS 16.0, *) {
+            self.toolbarBackground(.hidden, for: .navigationBar)
+        } else {
+            self
+        }
     }
 }

@@ -1459,7 +1459,7 @@ struct QQTopListDetailView: View {
     var body: some View {
         let _ = theme.accent
         ZStack {
-                GlassBackdrop(customColor: theme.backgroundSyncAll ? theme.customBackground : nil)
+                MediaDetailBackground()
                 Group {
                 if loading {
                     LoadingStateView()
@@ -1468,36 +1468,34 @@ struct QQTopListDetailView: View {
                         Task { await load() }
                     }
                 } else {
-                    List {
-                        Section {
-                            VStack(spacing: 0) {
-                                MediaHeroHeader(coverURL: tracks.first?.coverURL, title: beansChartName(name), subtitle: beansPlatformName(.qq), count: tracks.count)
-                                    .padding(.horizontal, 16)
-                                MediaActionBar(songs: filteredTracks)
-                                MediaDetailDivider()
-                                MediaSearchField(text: $searchText)
-                            }
-                            .listRowBackground(Color.clear)
-                            .listRowSeparator(.hidden)
-                            .listRowInsets(EdgeInsets())
-                        }
-                        Section {
+                    ScrollView {
+                        LazyVStack(spacing: 0) {
+                            MediaHeroHeader(coverURL: tracks.first?.coverURL, title: beansChartName(name), subtitle: beansPlatformName(.qq), count: tracks.count)
+                            MediaActionBar(songs: filteredTracks)
+                            MediaDetailDivider()
+                            MediaSearchField(text: $searchText)
                             ForEach(Array(filteredTracks.enumerated()), id: \.element.identityKey) { index, song in
-                                SongCell(song: song, glassRow: true) {
+                                SongCell(song: song) {
+                                    BeansHaptics.tap()
                                     player.play(songs: filteredTracks, startAt: index)
                                 }
-                                .listRowBackground(Color.clear)
-                                .listRowSeparator(.hidden)
+                                .padding(.horizontal, 16)
+                                .padding(.vertical, 2)
                             }
+                            .padding(.top, 12)
+                            .padding(.bottom, 120)
                         }
                     }
-                    .beansScrollContentBackgroundHidden()
-                    .listStyle(.plain)
+                    .beansScrollIndicatorsHidden()
+                    .ignoresSafeArea(edges: .top)
                 }
             }
             }
             .navigationTitle(beansChartName(name))
             .navigationBarTitleDisplayMode(.inline)
+            .navigationTitle("")
+            .preferredColorScheme(.dark)
+            .hideNavigationBarBackground()
         .task { await load() }
     }
 
@@ -1563,7 +1561,7 @@ struct QQPlaylistSongsSheet: View {
     var body: some View {
         let _ = theme.accent
         ZStack {
-                GlassBackdrop(customColor: theme.backgroundSyncAll ? theme.customBackground : nil)
+                MediaDetailBackground()
                 Group {
                 if loading {
                     LoadingStateView()
@@ -1572,36 +1570,34 @@ struct QQPlaylistSongsSheet: View {
                         Task { await load() }
                     }
                 } else {
-                    List {
-                        Section {
-                            VStack(spacing: 0) {
-                                MediaHeroHeader(coverURL: playlist.coverURL, title: playlist.name, subtitle: beansPlatformName(.qq), count: tracks.count)
-                                    .padding(.horizontal, 16)
-                                MediaActionBar(songs: filteredTracks)
-                                MediaDetailDivider()
-                                MediaSearchField(text: $searchText)
-                            }
-                            .listRowBackground(Color.clear)
-                            .listRowSeparator(.hidden)
-                            .listRowInsets(EdgeInsets())
-                        }
-                        Section {
+                    ScrollView {
+                        LazyVStack(spacing: 0) {
+                            MediaHeroHeader(coverURL: playlist.coverURL, title: playlist.name, subtitle: beansPlatformName(.qq), count: tracks.count)
+                            MediaActionBar(songs: filteredTracks)
+                            MediaDetailDivider()
+                            MediaSearchField(text: $searchText)
                             ForEach(Array(filteredTracks.enumerated()), id: \.element.identityKey) { index, song in
-                                SongCell(song: song, glassRow: true) {
+                                SongCell(song: song) {
+                                    BeansHaptics.tap()
                                     player.play(songs: filteredTracks, startAt: index)
                                 }
-                                .listRowBackground(Color.clear)
-                                .listRowSeparator(.hidden)
+                                .padding(.horizontal, 16)
+                                .padding(.vertical, 2)
                             }
+                            .padding(.top, 12)
+                            .padding(.bottom, 120)
                         }
                     }
-                    .beansScrollContentBackgroundHidden()
-                    .listStyle(.plain)
+                    .beansScrollIndicatorsHidden()
+                    .ignoresSafeArea(edges: .top)
                 }
             }
             }
             .navigationTitle(playlist.name)
             .navigationBarTitleDisplayMode(.inline)
+            .navigationTitle("")
+            .preferredColorScheme(.dark)
+            .hideNavigationBarBackground()
         .task { await load() }
     }
 
@@ -1642,49 +1638,40 @@ struct DailySongsSheet: View {
     var body: some View {
         let _ = theme.accent
         ZStack {
-                GlassBackdrop(customColor: theme.backgroundSyncAll ? theme.customBackground : nil)
+                MediaDetailBackground()
                 Group {
                 if songs.isEmpty {
                     EmptyStateView(icon: "sparkles", text: "今日推荐加载中，下拉刷新试试")
                 } else {
-                    List {
-                    Section {
-                        VStack(spacing: 0) {
+                    ScrollView {
+                        LazyVStack(spacing: 0) {
                             MediaHeroHeader(coverURL: songs.first?.coverURL, title: "今日推荐", subtitle: beansPlatformName(.netease), count: songs.count)
-                                .padding(.horizontal, 16)
                             MediaActionBar(songs: filteredSongs)
-                            Text(beansLocalized("根据你听歌偏好，每天为你整理一组推荐歌曲。", "A fresh set of songs picked for your taste, every day."))
-                                .font(BeansFont.appFont(12))
-                                .foregroundStyle(Color.beansComment)
-                                .multilineTextAlignment(.center)
-                                .frame(maxWidth: .infinity)
-                                .padding(.horizontal, 24)
-                                .padding(.top, 14)
+                            MediaDetailDescription(text: beansLocalized("根据你听歌偏好，每天为你整理一组推荐歌曲。", "A fresh set of songs picked for your taste, every day."))
                             MediaDetailDivider()
                             MediaSearchField(text: $searchText)
-                        }
-                        .listRowBackground(Color.clear)
-                        .listRowSeparator(.hidden)
-                        .listRowInsets(EdgeInsets())
-                    }
-                    Section {
-                        ForEach(Array(filteredSongs.enumerated()), id: \.element.identityKey) { index, song in
-                            SongCell(song: song, glassRow: true) {
-                                BeansHaptics.tap()
-                                player.play(songs: filteredSongs, startAt: index)
+                            ForEach(Array(filteredSongs.enumerated()), id: \.element.identityKey) { index, song in
+                                SongCell(song: song) {
+                                    BeansHaptics.tap()
+                                    player.play(songs: filteredSongs, startAt: index)
+                                }
+                                .padding(.horizontal, 16)
+                                .padding(.vertical, 2)
                             }
-                            .listRowBackground(Color.clear)
-                            .listRowSeparator(.hidden)
+                            .padding(.top, 12)
+                            .padding(.bottom, 120)
                         }
                     }
-                }
-                .beansScrollContentBackgroundHidden()
-                .listStyle(.plain)
+                    .beansScrollIndicatorsHidden()
+                    .ignoresSafeArea(edges: .top)
                 }
             }
             }
             .navigationTitle("今日推荐")
             .navigationBarTitleDisplayMode(.inline)
+            .navigationTitle("")
+            .preferredColorScheme(.dark)
+            .hideNavigationBarBackground()
     }
 
     private var filteredSongs: [Song] {
@@ -1717,7 +1704,7 @@ struct TopListDetailView: View {
     var body: some View {
         let _ = theme.accent
         ZStack {
-                GlassBackdrop(customColor: theme.backgroundSyncAll ? theme.customBackground : nil)
+                MediaDetailBackground()
                 Group {
                 if loading {
                     LoadingStateView()
@@ -1726,36 +1713,34 @@ struct TopListDetailView: View {
                         Task { await load() }
                     }
                 } else {
-                    List {
-                        Section {
-                            VStack(spacing: 0) {
-                                MediaHeroHeader(coverURL: topList.coverURL, title: beansChartName(topList.name), subtitle: beansPlatformName(.netease), count: tracks.count)
-                                    .padding(.horizontal, 16)
-                                MediaActionBar(songs: filteredTracks)
-                                MediaDetailDivider()
-                                MediaSearchField(text: $searchText)
-                            }
-                            .listRowBackground(Color.clear)
-                            .listRowSeparator(.hidden)
-                            .listRowInsets(EdgeInsets())
-                        }
-                        Section {
+                    ScrollView {
+                        LazyVStack(spacing: 0) {
+                            MediaHeroHeader(coverURL: topList.coverURL, title: beansChartName(topList.name), subtitle: beansPlatformName(.netease), count: tracks.count)
+                            MediaActionBar(songs: filteredTracks)
+                            MediaDetailDivider()
+                            MediaSearchField(text: $searchText)
                             ForEach(Array(filteredTracks.enumerated()), id: \.element.identityKey) { index, song in
-                                SongCell(song: song, glassRow: true) {
+                                SongCell(song: song) {
+                                    BeansHaptics.tap()
                                     player.play(songs: filteredTracks, startAt: index)
                                 }
-                                .listRowBackground(Color.clear)
-                                .listRowSeparator(.hidden)
+                                .padding(.horizontal, 16)
+                                .padding(.vertical, 2)
                             }
+                            .padding(.top, 12)
+                            .padding(.bottom, 120)
                         }
                     }
-                    .beansScrollContentBackgroundHidden()
-                    .listStyle(.plain)
+                    .beansScrollIndicatorsHidden()
+                    .ignoresSafeArea(edges: .top)
                 }
             }
             }
             .navigationTitle(beansChartName(topList.name))
             .navigationBarTitleDisplayMode(.inline)
+            .navigationTitle("")
+            .preferredColorScheme(.dark)
+            .hideNavigationBarBackground()
         .task { await load() }
     }
 
@@ -1851,7 +1836,7 @@ struct KugouTopListDetailView: View {
     var body: some View {
         let _ = theme.accent
         ZStack {
-                GlassBackdrop(customColor: theme.backgroundSyncAll ? theme.customBackground : nil)
+                MediaDetailBackground()
                 Group {
                 if loading {
                     LoadingStateView()
@@ -1862,36 +1847,34 @@ struct KugouTopListDetailView: View {
                 } else if tracks.isEmpty {
                     EmptyStateView(icon: "music.note.list", text: beansLocalized("该排行榜暂无歌曲", "This chart has no songs yet"))
                 } else {
-                    List {
-                        Section {
-                            VStack(spacing: 0) {
-                                MediaHeroHeader(coverURL: topList.coverURL, title: beansChartName(topList.name), subtitle: beansPlatformName(.kugou), count: tracks.count)
-                                    .padding(.horizontal, 16)
-                                MediaActionBar(songs: filteredTracks)
-                                MediaDetailDivider()
-                                MediaSearchField(text: $searchText)
-                            }
-                            .listRowBackground(Color.clear)
-                            .listRowSeparator(.hidden)
-                            .listRowInsets(EdgeInsets())
-                        }
-                        Section {
+                    ScrollView {
+                        LazyVStack(spacing: 0) {
+                            MediaHeroHeader(coverURL: topList.coverURL, title: beansChartName(topList.name), subtitle: beansPlatformName(.kugou), count: tracks.count)
+                            MediaActionBar(songs: filteredTracks)
+                            MediaDetailDivider()
+                            MediaSearchField(text: $searchText)
                             ForEach(Array(filteredTracks.enumerated()), id: \.element.identityKey) { index, song in
-                                SongCell(song: song, glassRow: true) {
+                                SongCell(song: song) {
+                                    BeansHaptics.tap()
                                     player.play(songs: filteredTracks, startAt: index)
                                 }
-                                .listRowBackground(Color.clear)
-                                .listRowSeparator(.hidden)
+                                .padding(.horizontal, 16)
+                                .padding(.vertical, 2)
                             }
+                            .padding(.top, 12)
+                            .padding(.bottom, 120)
                         }
                     }
-                    .beansScrollContentBackgroundHidden()
-                    .listStyle(.plain)
+                    .beansScrollIndicatorsHidden()
+                    .ignoresSafeArea(edges: .top)
                 }
             }
             }
             .navigationTitle(beansChartName(topList.name))
             .navigationBarTitleDisplayMode(.inline)
+            .navigationTitle("")
+            .preferredColorScheme(.dark)
+            .hideNavigationBarBackground()
         .task { await load() }
     }
 
