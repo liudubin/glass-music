@@ -1180,7 +1180,7 @@ struct SettingsView: View {
         VStack(alignment: .leading, spacing: 12) {
             Button {
                 BeansHaptics.select()
-                withAnimation(.easeInOut(duration: 0.22)) {
+                withAnimation(.spring(response: 0.42, dampingFraction: 0.86)) {
                     platformExpanded.toggle()
                 }
             } label: {
@@ -1225,7 +1225,7 @@ struct SettingsView: View {
             // 外观设置行：点击展开 / 收起全部外观设置
             Button {
                 BeansHaptics.select()
-                withAnimation(.easeInOut(duration: 0.25)) {
+                withAnimation(.spring(response: 0.42, dampingFraction: 0.86)) {
                     appearanceExpanded.toggle()
                 }
             } label: {
@@ -1905,7 +1905,7 @@ struct SettingsView: View {
         VStack(alignment: .leading, spacing: 12) {
             Button {
                 BeansHaptics.select()
-                withAnimation(.easeInOut(duration: 0.22)) {
+                withAnimation(.spring(response: 0.42, dampingFraction: 0.86)) {
                     playbackExpanded.toggle()
                 }
             } label: {
@@ -2134,7 +2134,7 @@ struct SettingsView: View {
         VStack(alignment: .leading, spacing: 12) {
             Button {
                 BeansHaptics.select()
-                withAnimation(.easeInOut(duration: 0.22)) {
+                withAnimation(.spring(response: 0.42, dampingFraction: 0.86)) {
                     backupExpanded.toggle()
                 }
             } label: {

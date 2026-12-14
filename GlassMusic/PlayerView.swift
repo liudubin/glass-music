@@ -772,25 +772,29 @@ struct PlayerView: View {
 
             Spacer(minLength: 0)
 
-            Button {
+            VStack(spacing: 2) {
+                Text(LocalizedStringKey(player.isBuffering ? "加载中…" : (player.isPlaying ? "正在播放" : "已暂停")))
+                    .font(BeansFont.appFont(12, .semibold))
+                    .foregroundStyle(palette.secondary)
+                    .lineLimit(1)
+                Text(song?.album ?? "Glass Music")
+                    .font(BeansFont.appFont(10))
+                    .foregroundStyle(palette.secondary.opacity(0.85))
+                    .lineLimit(1)
+                    .truncationMode(.tail)
+            }
+            .frame(minWidth: 118, maxWidth: 190)
+            .contentShape(Rectangle())
+            .onTapGesture {
                 BeansHaptics.tap()
                 showNativeMoreActions = true
-            } label: {
-                VStack(spacing: 2) {
-                    Text(LocalizedStringKey(player.isBuffering ? "加载中…" : (player.isPlaying ? "正在播放" : "已暂停")))
-                        .font(BeansFont.appFont(12, .semibold))
-                        .foregroundStyle(palette.secondary)
-                        .lineLimit(1)
-                    Text(song?.album ?? "Glass Music")
-                        .font(BeansFont.appFont(10))
-                        .foregroundStyle(palette.secondary.opacity(0.85))
-                        .lineLimit(1)
-                        .truncationMode(.tail)
-                }
-                .frame(minWidth: 118, maxWidth: 190)
-                .contentShape(Rectangle())
             }
-            .buttonStyle(GlassPressButtonStyle(scale: 0.98))
+            .onLongPressGesture(minimumDuration: 0.5) {
+                BeansHaptics.medium()
+                withAnimation(.spring(response: 0.3, dampingFraction: 0.86)) {
+                    showMoreActions = true
+                }
+            }
             .modifier(Layoutable(part: .topTitle, enabled: layoutMode, data: $layoutData))
 
             Spacer(minLength: 0)

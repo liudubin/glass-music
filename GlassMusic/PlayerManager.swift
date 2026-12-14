@@ -570,10 +570,18 @@ final class PlayerManager: NSObject, ObservableObject {
                     guard generation == self.loadGeneration else { return }
                     self.isBuffering = false
                     self.loadFailed = true
-                    let failureMessage = beansLocalized(
-                        "播放失败，当前音源暂时无法响应，请稍后重试或切换其他歌曲",
-                        "Playback failed. The current source did not respond. Please try again or switch songs."
-                    )
+                    let failureMessage: String
+                    if song.isVIP {
+                        failureMessage = beansLocalized(
+                            "播放失败：这是 VIP / 版权歌曲。请到「我的 → 设置 → 第三方音源」导入一个音源，或使用会员账号",
+                            "Playback failed: this is a VIP/copyright track. Import a third-party source (Settings → Sources) or use a premium account."
+                        )
+                    } else {
+                        failureMessage = beansLocalized(
+                            "播放失败，当前音源暂时无法响应，请稍后重试或切换其他歌曲",
+                            "Playback failed. The current source did not respond. Please try again or switch songs."
+                        )
+                    }
                     BeansLogger.shared.log("播放失败：\(song.name) - \(failureMessage)｜音质=\(quality.level)", level: .error)
                     self.finishUnrecoverablePlaybackFailure(
                         song: song,
