@@ -1,10 +1,35 @@
 import SwiftUI
+import UIKit
 import CoreText
 
 /// 全局字体管理：把用户上传的 ttf/otf 复制到 Documents/Fonts 并动态注册，App 重启后自动重新注册
 enum FontManager {
     static let storedFontNameKey = "beans.globalFont"
     static let storedGreetingFontNameKey = "beans.homeGreetingFont"
+
+    /// 已导入的自定义字体记录
+    struct CustomFontRecord: Codable, Identifiable, Hashable {
+        var id: String { postScriptName }
+        let postScriptName: String
+        let displayName: String
+        let fileName: String
+    }
+
+    private static let recordsKey = "beans.customFonts.v1"
+
+    /// 已导入的字体列表（支持导入多个字体并切换）
+    static var customFonts: [CustomFontRecord] {
+        get {
+            guard let data = UserDefaults.standard.data(forKey: recordsKey),
+                  let list = try? JSONDecoder().decode([CustomFontRecord].self, from: data) else { return [] }
+            return list
+        }
+        set {
+            if let data = try? JSONEncoder().encode(newValue) {
+                UserDefaults.standard.set(data, forKey: recordsKey)
+            }
+        }
+    }
 
     private static var cachedInstalledFontName: String? = UserDefaults.standard.string(forKey: storedFontNameKey)
 
@@ -42,10 +67,25 @@ enum FontManager {
 
     /// 启动时重新注册已安装的字体（覆盖安装后 Documents 保留，字体继续生效）
     static func reinstallIfNeeded() {
-        guard installedFontName != nil else { return }
-        guard let files = try? FileManager.default.contentsOfDirectory(at: fontsDirectory, includingPropertiesForKeys: nil) else { return }
-        for file in files where ["ttf", "otf", "ttc"].contains(file.pathExtension.lowercased()) {
-            register(file)
+        var list = customFonts
+        if let files = try? FileManager.default.contentsOfDirectory(at: fontsDirectory, includingPropertiesForKeys: nil) {
+            for file in files where ["ttf", "otf", "ttc"].contains(file.pathExtension.lowercased()) {
+                guard let name = register(file) else { continue }
+                if !list.contains(where: { $0.postScriptName == name }) {
+                    list.append(CustomFontRecord(
+                        postScriptName: name,
+                        displayName: file.deletingPathExtension().lastPathComponent,
+                        fileName: file.lastPathComponent
+                    ))
+                }
+            }
+            // 清理文件已丢失的记录
+            let existing = Set(files.map { $0.lastPathComponent })
+            list = list.filter { existing.contains($0.fileName) }
+        }
+        customFonts = list
+        if let active = installedFontName, !list.contains(where: { $0.postScriptName == active }) {
+            installedFontName = nil
         }
         if greetingFontName != nil,
            let files = try? FileManager.default.contentsOfDirectory(at: greetingFontsDirectory, includingPropertiesForKeys: nil) {
@@ -55,18 +95,41 @@ enum FontManager {
         }
     }
 
-    /// 安装用户选择的字体文件（先清空旧字体再复制注册），返回注册成功后的字体名
+    /// 安装用户选择的字体文件（保留已导入的其它字体，可随时切换），返回注册成功后的字体名
     @discardableResult
     static func install(from sourceURL: URL) -> String? {
-        let file = fontsDirectory.appendingPathComponent(sourceURL.lastPathComponent)
-        if let files = try? FileManager.default.contentsOfDirectory(at: fontsDirectory, includingPropertiesForKeys: nil) {
-            for f in files { try? FileManager.default.removeItem(at: f) }
-        }
-        if FileManager.default.fileExists(atPath: file.path) { try? FileManager.default.removeItem(at: file) }
+        let ext = sourceURL.pathExtension.lowercased()
+        guard ["ttf", "otf", "ttc"].contains(ext) else { return nil }
+        let file = fontsDirectory.appendingPathComponent("\(UUID().uuidString).\(ext)")
         guard (try? FileManager.default.copyItem(at: sourceURL, to: file)) != nil else { return nil }
-        guard let name = register(file) else { return nil }
+        guard let name = register(file) else {
+            try? FileManager.default.removeItem(at: file)
+            return nil
+        }
+        var list = customFonts.filter { $0.postScriptName != name }
+        list.append(CustomFontRecord(
+            postScriptName: name,
+            displayName: sourceURL.deletingPathExtension().lastPathComponent,
+            fileName: file.lastPathComponent
+        ))
+        customFonts = list
         installedFontName = name
         return name
+    }
+
+    /// 切换正在使用的字体（nil 表示系统字体）
+    static func selectFont(_ name: String?) {
+        installedFontName = name
+    }
+
+    /// 删除一个已导入的字体
+    static func remove(_ record: CustomFontRecord) {
+        let file = fontsDirectory.appendingPathComponent(record.fileName)
+        try? FileManager.default.removeItem(at: file)
+        customFonts = customFonts.filter { $0.fileName != record.fileName }
+        if installedFontName == record.postScriptName {
+            installedFontName = nil
+        }
     }
 
     /// 导出字体信息（字体名 + 字体文件数据），供配置备份使用
@@ -90,12 +153,18 @@ enum FontManager {
             return false
         }
         guard let registered = register(file) else { return false }
+        customFonts = [CustomFontRecord(
+            postScriptName: registered,
+            displayName: name.isEmpty ? "恢复的字体" : name,
+            fileName: file.lastPathComponent
+        )]
         installedFontName = registered
         return true
     }
 
     static func clear() {
         installedFontName = nil
+        customFonts = []
         if let files = try? FileManager.default.contentsOfDirectory(at: fontsDirectory, includingPropertiesForKeys: nil) {
             for f in files { try? FileManager.default.removeItem(at: f) }
         }
@@ -127,8 +196,11 @@ enum FontManager {
         guard let data = try? Data(contentsOf: url) else { return nil }
         guard let provider = CGDataProvider(data: data as CFData), let font = CGFont(provider) else { return nil }
         var error: Unmanaged<CFError>?
-        guard CTFontManagerRegisterGraphicsFont(font, &error) else { return nil }
-        return font.postScriptName as String?
+        let registered = CTFontManagerRegisterGraphicsFont(font, &error)
+        guard let name = font.postScriptName as String? else { return nil }
+        if registered { return name }
+        // 相同字体可能已经注册过，系统里可用即视为成功
+        return UIFont(name: name, size: 12) != nil ? name : nil
     }
 }
 

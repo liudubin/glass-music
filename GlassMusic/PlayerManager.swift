@@ -76,6 +76,8 @@ final class PlayerManager: NSObject, ObservableObject {
     @Published var sleepTimerRemaining: Int = 0
     @Published var history: [Song] = []
     @Published var playCounts: [String: Int] = [:]
+    /// 累计听歌时长（秒），用于「我的」页展示
+    @Published var totalListeningSeconds: Double = 0
 
     private var player: AVPlayer?
     private var timeObserver: Any?
@@ -119,10 +121,13 @@ final class PlayerManager: NSObject, ObservableObject {
     private var qqThirdPartyFallbackSongKey: String?
     private var playbackConfirmationWorkItem: DispatchWorkItem?
     private var playbackStallWorkItem: DispatchWorkItem?
+    private var lastListeningTick: Date?
+    private var lastListeningPersist: Date = .distantPast
     private static let nowPlayingArtworkCache = NSCache<NSURL, UIImage>()
 
     private let historyKey = "beans.history"
     private let countsKey = "beans.playcounts"
+    private let listeningSecondsKey = "beans.player.listeningSeconds.v1"
     private let playbackStateKey = "beans.player.playbackState.v1"
     private let audioMixKey = "beans.audio.mixothers.v1"
     private let playModeKey = "beans.player.playMode"
@@ -162,6 +167,7 @@ final class PlayerManager: NSObject, ObservableObject {
         }
         loadHistory()
         loadPlayCounts()
+        totalListeningSeconds = defaults.double(forKey: listeningSecondsKey)
         restorePersistedPlaybackState()
         // 提前注册锁屏 / 灵动岛远程控制，确保没有开始播放时也能响应系统播放控件
         DispatchQueue.main.async { [weak self] in
@@ -253,6 +259,7 @@ final class PlayerManager: NSObject, ObservableObject {
             isPlaying = true
         }
         savePersistedPlaybackState()
+        saveListeningSeconds()
         updateNowPlaying()
     }
 
@@ -1199,6 +1206,23 @@ final class PlayerManager: NSObject, ObservableObject {
         }
         timeObserver = player.addPeriodicTimeObserver(forInterval: CMTime(seconds: 0.2, preferredTimescale: 600), queue: .main) { [weak self] time in
             guard let self, let player = self.player else { return }
+            // 累计真实听歌时长（按墙钟时间累加，拖动进度不会误计入）
+            if self.isPlaying {
+                let now = Date()
+                if let last = self.lastListeningTick {
+                    let delta = now.timeIntervalSince(last)
+                    if delta > 0, delta < 2 {
+                        self.totalListeningSeconds += delta
+                    }
+                }
+                self.lastListeningTick = now
+                if now.timeIntervalSince(self.lastListeningPersist) >= 10 {
+                    self.lastListeningPersist = now
+                    self.saveListeningSeconds()
+                }
+            } else {
+                self.lastListeningTick = nil
+            }
             if time.seconds.isFinite {
                 if abs(time.seconds - self.lastPublishedProgress) >= 0.18 {
                     self.lastPublishedProgress = time.seconds
@@ -1625,6 +1649,8 @@ final class PlayerManager: NSObject, ObservableObject {
             guard !mixesWithOthers else { return }
             player?.pause()
             isPlaying = false
+            lastListeningTick = nil
+            saveListeningSeconds()
             updateNowPlaying()
         case .ended:
             // 中断结束后系统可能停用了音频会话，重新激活避免无声
@@ -1819,6 +1845,10 @@ final class PlayerManager: NSObject, ObservableObject {
         updateNowPlaying()
     }
 
+    private func saveListeningSeconds() {
+        defaults.set(totalListeningSeconds, forKey: listeningSecondsKey)
+    }
+
     private func setupRemoteCommands() {
         guard !remoteCommandsInstalled else { return }
         remoteCommandsInstalled = true
@@ -1848,6 +1878,8 @@ final class PlayerManager: NSObject, ObservableObject {
                 guard let self else { return }
                 self.player?.pause()
                 self.isPlaying = false
+                self.lastListeningTick = nil
+                self.saveListeningSeconds()
                 self.updateNowPlaying()
             }
             return .success
