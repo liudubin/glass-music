@@ -1727,8 +1727,7 @@ final class PlayerManager: NSObject, ObservableObject {
         }
         // iOS 13+ 需要显式声明播放状态，锁屏 / 灵动岛的播放按钮才会与 App 同步
         center.playbackState = isPlaying ? .playing : .paused
-        var info: [String: Any] = [
-            MPMediaItemPropertyTitle: song.name,
+        var info: [String: Any] = [            MPMediaItemPropertyTitle: song.name,
             MPMediaItemPropertyArtist: song.artists,
             MPMediaItemPropertyAlbumTitle: song.album,
             MPMediaItemPropertyPlaybackDuration: max(duration, song.duration),
@@ -1756,6 +1755,12 @@ final class PlayerManager: NSObject, ObservableObject {
             lastNowPlayingArtworkKey = nil
         }
         center.nowPlayingInfo = info
+        center.playbackState = isPlaying ? .playing : .paused
+    }
+
+    /// 供 App 生命周期调用：回到前台/进入后台时刷新系统正在播放信息
+    func refreshNowPlaying() {
+        updateNowPlaying()
     }
 
     private func setupRemoteCommands() {
@@ -1773,6 +1778,8 @@ final class PlayerManager: NSObject, ObservableObject {
             self.performOnMain { [weak self] in
                 guard let self else { return }
                 guard self.ensurePlaybackAllowed() else { return }
+                self.sessionConfigured = false
+                self.configureAudioSession()
                 self.player?.playImmediately(atRate: Float(self.rate))
                 self.isPlaying = true
                 self.updateNowPlaying()
