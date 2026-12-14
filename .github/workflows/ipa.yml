@@ -129,7 +129,7 @@ jobs:
           } > "$OUT/summary.md"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git checkout -q --orphan ci-status
+          git checkout -q --orphan ci-status/ipa
           git rm -rf --cached . -q
           export GIT_WORK_TREE="$OUT"
           git add -A

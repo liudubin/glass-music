@@ -68,7 +68,7 @@ final class MusicFreePluginTests: XCTestCase {
 
     func testMediaSourceAndLyric() throws {
         let runtime = try XCTUnwrap(MusicFreePluginRuntime(pluginID: "p2", name: "demo", source: Self.samplePlugin))
-        let item = ["id": "p1", "title": "t", "artist": "a", "album": "al", "artwork": "", "duration": 180]
+        let item: [String: Any] = ["id": "p1", "title": "t", "artist": "a", "album": "al", "artwork": "", "duration": 180]
         let source = try XCTUnwrap(runtime.mediaSource(item: item, quality: "high"))
         XCTAssertEqual(source["url"] as? String, "https://example.com/high.mp3")
         XCTAssertEqual((source["headers"] as? [String: String])?["Referer"], "https://example.com/")
