@@ -91,6 +91,7 @@ jobs:
             2>&1 | tee logs/xcodebuild-build.log | xcbeautify
 
       - name: Unit tests + UI smoke test (simulator)
+        timeout-minutes: 15
         run: |
           set -o pipefail
           xcodebuild test-without-building \

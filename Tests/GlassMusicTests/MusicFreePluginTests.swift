@@ -87,20 +87,37 @@ final class MusicFreePluginTests: XCTestCase {
         XCTAssertTrue(try runtime.test(), "测试探测应执行一次搜索并成功")
     }
 
-    func testInfiniteLoopTimesOutInsteadOfHanging() throws {
-        let stuck = """
-        async function search() { while (true) {} }
-        module.exports = { platform: 'stuck', search: search };
+    func testBusyScriptTimesOutInsteadOfHanging() throws {
+        // 忙循环约 3 秒（有限，避免卡死测试进程），调用超时设为 1 秒 → 应在超时后返回并标记卡死
+        let busy = """
+        async function search() { var t = Date.now(); while (Date.now() - t < 3000) {} }
+        async function searchNever() { return new Promise(function() {}); }
+        module.exports = { platform: 'busy', search: search, getMusicInfo: searchNever };
         """
         let start = Date()
-        let runtime = try XCTUnwrap(MusicFreePluginRuntime(pluginID: "stuck", name: "stuck", source: stuck))
-        XCTAssertThrowsError(try runtime.search(query: "x", page: 1, type: "music", timeout: 2)) { error in
+        let runtime = try XCTUnwrap(MusicFreePluginRuntime(pluginID: "busy", name: "busy", source: busy))
+        XCTAssertThrowsError(try runtime.search(query: "x", page: 1, type: "music", timeout: 1)) { error in
             guard case PluginError.timeout = error else {
                 return XCTFail("expected timeout, got \(error)")
             }
         }
-        XCTAssertLessThan(Date().timeIntervalSince(start), 6)
+        XCTAssertLessThan(Date().timeIntervalSince(start), 4)
         XCTAssertTrue(runtime.isStuck, "超时后运行时应被标记为卡死以便重建")
+    }
+
+    func testNeverResolvingPromiseTimesOut() throws {
+        let never = """
+        async function getLyric() { return new Promise(function() {}); }
+        module.exports = { platform: 'never', getLyric: getLyric };
+        """
+        let runtime = try XCTUnwrap(MusicFreePluginRuntime(pluginID: "never", name: "never", source: never))
+        let start = Date()
+        XCTAssertThrowsError(try runtime.lyric(item: ["id": "x"] as [String: Any], timeout: 1)) { error in
+            guard case PluginError.timeout = error else {
+                return XCTFail("expected timeout, got \(error)")
+            }
+        }
+        XCTAssertLessThan(Date().timeIntervalSince(start), 4)
     }
 
     func testSongMappingFromPluginItem() throws {
