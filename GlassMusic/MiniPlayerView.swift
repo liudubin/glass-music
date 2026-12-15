@@ -44,121 +44,122 @@ struct MiniPlayerView: View {
 
     var body: some View {
         let _ = theme.accent
-        Button {
+        HStack(spacing: presentation == .accessory ? 6 : 12) {
+            ZStack {
+                Circle()
+                    .fill(theme.accent.highlight.opacity(0.32))
+                    .frame(width: 42, height: 42)
+                    .blur(radius: 9)
+                CoverImage(url: player.currentSong?.coverURL, size: coverSize, cornerRadius: 7)
+            }
+            .frame(width: presentation == .accessory ? 38 : 42, height: presentation == .accessory ? 38 : 42)
+            VStack(alignment: .leading, spacing: 2) {
+                HStack(spacing: 5) {
+                    Text(player.currentSong?.name ?? "")
+                        .font(BeansFont.appFont(12, .semibold))
+                        .foregroundStyle(Color.beansLabel)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.82)
+                    if showSongVIPBadge, player.currentSong?.isVIP == true {
+                        Text("VIP")
+                            .font(BeansFont.appFont(8, .bold))
+                            .foregroundStyle(.white)
+                            .padding(.horizontal, 4)
+                            .padding(.vertical, 1.5)
+                            .background(Capsule().fill(Color(red: 0.93, green: 0.25, blue: 0.22)))
+                            .fixedSize()
+                            .layoutPriority(1)
+                    }
+                }
+                Text(currentLyricLine?.text ?? player.currentSong?.artists ?? "")
+                    .font(BeansFont.appFont(10))
+                    .foregroundStyle(Color.beansComment)
+                    .lineLimit(1)
+                    .truncationMode(.tail)
+                    .minimumScaleFactor(0.82)
+                    .animation(.easeInOut(duration: 0.25), value: currentLyricLine?.text)
+            }
+            .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
+            .layoutPriority(2)
+            Spacer(minLength: 8)
+            Button {
+                BeansHaptics.tap()
+                player.previous()
+            } label: {
+                Image(systemName: "backward.fill")
+                    .font(.system(size: presentation == .accessory ? 11 : 13, weight: .semibold))
+                    .foregroundStyle(Color.beansLabel)
+                    .frame(width: controlSize, height: controlSize)
+                    .contentShape(Circle())
+            }
+            .buttonStyle(GlassPressButtonStyle())
+            Button {
+                BeansHaptics.tap()
+                player.togglePlayPause()
+            } label: {
+                PlayPauseMorphIcon(isPlaying: player.isPlaying, size: presentation == .accessory ? 14 : 16)
+                    .foregroundStyle(Color.beansLabel)
+                    .frame(width: controlSize, height: controlSize)
+                    .contentShape(Circle())
+            }
+            .buttonStyle(GlassPressButtonStyle())
+            Button {
+                BeansHaptics.tap()
+                player.next()
+            } label: {
+                Image(systemName: "forward.fill")
+                    .font(.system(size: presentation == .accessory ? 11 : 13, weight: .semibold))
+                    .foregroundStyle(Color.beansLabel)
+                    .frame(width: controlSize, height: controlSize)
+                    .contentShape(Circle())
+            }
+            .buttonStyle(GlassPressButtonStyle())
+        }
+        .padding(.leading, presentation == .accessory ? 8 : 10)
+        .padding(.trailing, presentation == .accessory ? 4 : 6)
+        .padding(.vertical, verticalPadding)
+        .background {
+            if presentation.showsCardSurface {
+                // 普通底部浮层：保留卡片质感与阴影。
+                BeansGlass(
+                    shape: RoundedRectangle(cornerRadius: containerRadius, style: .continuous),
+                    forceLiquid: false
+                )
+                .overlay {
+                    LinearGradient(
+                        colors: [.white.opacity(0.25), .clear, .white.opacity(0.05)],
+                        startPoint: .topLeading, endPoint: .bottomTrailing
+                    )
+                }
+                .overlay {
+                    RoundedRectangle(cornerRadius: containerRadius, style: .continuous)
+                        .strokeBorder(
+                            LinearGradient(
+                                colors: [.white.opacity(0.45), .white.opacity(0.08)],
+                                startPoint: .top, endPoint: .bottom
+                            ),
+                            lineWidth: 0.8
+                        )
+                }
+            } else {
+                // 进入底栏 accessory 时不再叠一层卡片，交给系统/底栏容器去承载。
+                RoundedRectangle(cornerRadius: containerRadius, style: .continuous)
+                    .fill(.clear)
+            }
+        }
+        .clipShape(RoundedRectangle(cornerRadius: containerRadius, style: .continuous))
+        .shadow(color: presentation.showsCardSurface ? .black.opacity(0.16) : .clear, radius: 12, y: 6)
+        .scaleEffect(showPlayer ? 0.985 : 1)
+        .animation(.spring(response: 0.34, dampingFraction: 0.86), value: showPlayer)
+        .contentShape(RoundedRectangle(cornerRadius: containerRadius, style: .continuous))
+        .onTapGesture {
             BeansHaptics.tap()
             showPlayer = true
-        } label: {
-            HStack(spacing: presentation == .accessory ? 6 : 12) {
-                ZStack {
-                    Circle()
-                        .fill(theme.accent.highlight.opacity(0.32))
-                        .frame(width: 42, height: 42)
-                        .blur(radius: 9)
-                    CoverImage(url: player.currentSong?.coverURL, size: coverSize, cornerRadius: 7)
-                }
-                .frame(width: presentation == .accessory ? 38 : 42, height: presentation == .accessory ? 38 : 42)
-                VStack(alignment: .leading, spacing: 2) {
-                    HStack(spacing: 5) {
-                        Text(player.currentSong?.name ?? "")
-                            .font(BeansFont.appFont(12, .semibold))
-                            .foregroundStyle(Color.beansLabel)
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.82)
-                        if showSongVIPBadge, player.currentSong?.isVIP == true {
-                            Text("VIP")
-                                .font(BeansFont.appFont(8, .bold))
-                                .foregroundStyle(.white)
-                                .padding(.horizontal, 4)
-                                .padding(.vertical, 1.5)
-                                .background(Capsule().fill(Color(red: 0.93, green: 0.25, blue: 0.22)))
-                                .fixedSize()
-                                .layoutPriority(1)
-                        }
-                    }
-                    Text(currentLyricLine?.text ?? player.currentSong?.artists ?? "")
-                        .font(BeansFont.appFont(10))
-                        .foregroundStyle(Color.beansComment)
-                        .lineLimit(1)
-                        .truncationMode(.tail)
-                        .minimumScaleFactor(0.82)
-                        .animation(.easeInOut(duration: 0.25), value: currentLyricLine?.text)
-                }
-                .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
-                .layoutPriority(2)
-                Spacer(minLength: 8)
-                Button {
-                    BeansHaptics.tap()
-                    player.previous()
-                } label: {
-                    Image(systemName: "backward.fill")
-                        .font(.system(size: presentation == .accessory ? 11 : 13, weight: .semibold))
-                        .foregroundStyle(Color.beansLabel)
-                        .frame(width: controlSize, height: controlSize)
-                        .contentShape(Circle())
-                }
-                .buttonStyle(GlassPressButtonStyle())
-                Button {
-                    BeansHaptics.tap()
-                    player.togglePlayPause()
-                } label: {
-                    PlayPauseMorphIcon(isPlaying: player.isPlaying, size: presentation == .accessory ? 14 : 16)
-                        .foregroundStyle(Color.beansLabel)
-                        .frame(width: controlSize, height: controlSize)
-                        .contentShape(Circle())
-                }
-                .buttonStyle(GlassPressButtonStyle())
-                Button {
-                    BeansHaptics.tap()
-                    player.next()
-                } label: {
-                    Image(systemName: "forward.fill")
-                        .font(.system(size: presentation == .accessory ? 11 : 13, weight: .semibold))
-                        .foregroundStyle(Color.beansLabel)
-                        .frame(width: controlSize, height: controlSize)
-                        .contentShape(Circle())
-                }
-                .buttonStyle(GlassPressButtonStyle())
-            }
-            .padding(.leading, presentation == .accessory ? 8 : 10)
-            .padding(.trailing, presentation == .accessory ? 4 : 6)
-            .padding(.vertical, verticalPadding)
-            .background {
-                if presentation.showsCardSurface {
-                    // 普通底部浮层：保留卡片质感与阴影。
-                    BeansGlass(
-                        shape: RoundedRectangle(cornerRadius: containerRadius, style: .continuous),
-                        forceLiquid: false
-                    )
-                    .overlay {
-                        LinearGradient(
-                            colors: [.white.opacity(0.25), .clear, .white.opacity(0.05)],
-                            startPoint: .topLeading, endPoint: .bottomTrailing
-                        )
-                    }
-                    .overlay {
-                        RoundedRectangle(cornerRadius: containerRadius, style: .continuous)
-                            .strokeBorder(
-                                LinearGradient(
-                                    colors: [.white.opacity(0.45), .white.opacity(0.08)],
-                                    startPoint: .top, endPoint: .bottom
-                                ),
-                                lineWidth: 0.8
-                            )
-                    }
-                } else {
-                    // 进入底栏 accessory 时不再叠一层卡片，交给系统/底栏容器去承载。
-                    RoundedRectangle(cornerRadius: containerRadius, style: .continuous)
-                        .fill(.clear)
-                }
-            }
-            .clipShape(RoundedRectangle(cornerRadius: containerRadius, style: .continuous))
-            .shadow(color: presentation.showsCardSurface ? .black.opacity(0.16) : .clear, radius: 12, y: 6)
-            .scaleEffect(showPlayer ? 0.985 : 1)
-            .animation(.spring(response: 0.34, dampingFraction: 0.86), value: showPlayer)
         }
-        .buttonStyle(GlassPressButtonStyle(scale: 0.97))
         .transitionSource(in: transitionNamespace)
         .padding(.horizontal, presentation.showsCardSurface ? 12 : 0)
+        .accessibilityElement(children: .contain)
+        .accessibilityAddTraits(.isButton)
         .accessibilityIdentifier("mini-player")
         .task(id: player.currentSong?.identityKey) {
             await loadMiniLyrics()

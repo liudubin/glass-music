@@ -33,7 +33,7 @@ final class ScreenshotTests: XCTestCase {
             let song = UITestSupport.element(app, "song-netease--1")
             if song.waitForExistence(timeout: 10) {
                 song.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
-                let miniPlayer = app.buttons["mini-player"].firstMatch
+                let miniPlayer = UITestSupport.element(app, "mini-player")
                 if miniPlayer.waitForExistence(timeout: 20) {
                     miniPlayer.tap()
                     if app.staticTexts["晨光"].firstMatch.waitForExistence(timeout: 15) {

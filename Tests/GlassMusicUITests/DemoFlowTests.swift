@@ -22,7 +22,7 @@ final class DemoFlowTests: XCTestCase {
         XCTAssertTrue(song.waitForExistence(timeout: 15), "歌单里没有演示歌曲行")
         song.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
 
-        let miniPlayer = app.buttons["mini-player"].firstMatch
+        let miniPlayer = UITestSupport.element(app, "mini-player")
         XCTAssertTrue(miniPlayer.waitForExistence(timeout: 20), "点歌后没有出现迷你播放器")
         UITestSupport.snapshot(app, name: "demo-library-playing", test: self)
 
