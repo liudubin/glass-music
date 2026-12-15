@@ -248,9 +248,7 @@ struct MediaDetailTopBar: View {
 
     var body: some View {
         HStack {
-            Button {
-                BeansSlowTransition.perform { onBack() }
-            } label: {
+            Button(action: onBack) {
                 Image(systemName: "chevron.left")
                     .font(.system(size: 16, weight: .semibold))
                     .foregroundStyle(.white)

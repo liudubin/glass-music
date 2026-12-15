@@ -957,7 +957,6 @@ private struct BeansSwipeBackEnabler: UIViewControllerRepresentable {
 
     final class Coordinator: NSObject, UIGestureRecognizerDelegate {
         weak var navigationController: UINavigationController?
-        private weak var attachedRecognizer: UIGestureRecognizer?
 
         func gestureRecognizerShouldBegin(_ gestureRecognizer: UIGestureRecognizer) -> Bool {
             guard let navigationController else { return false }
@@ -968,16 +967,6 @@ private struct BeansSwipeBackEnabler: UIViewControllerRepresentable {
             guard let recognizer = nav.interactivePopGestureRecognizer else { return }
             recognizer.isEnabled = true
             recognizer.delegate = self
-            if attachedRecognizer !== recognizer {
-                attachedRecognizer = recognizer
-                recognizer.addTarget(self, action: #selector(handleInteractivePop(_:)))
-            }
-        }
-
-        /// 手指松开、系统完成返回转场时，把转场动画稍微放慢一点
-        @objc private func handleInteractivePop(_ recognizer: UIGestureRecognizer) {
-            guard recognizer.state == .ended || recognizer.state == .cancelled else { return }
-            BeansSlowTransition.slowWindows(speed: 0.62, expectedDuration: 0.42)
         }
     }
 
@@ -1055,7 +1044,7 @@ struct BeansRightEdgeSwipeBackModifier: ViewModifier {
                           dx < -80,
                           abs(dy) < 90,
                           abs(dx) > abs(dy) * 1.4 else { return }
-                    BeansSlowTransition.perform { dismiss() }
+                    dismiss()
                 }
         )
     }
@@ -1328,7 +1317,7 @@ enum BeansSlideBackTransition {
         }
 
         let overlay = UIWindow(windowScene: scene)
-        overlay.windowLevel = UIWindow.Level.alert + 2
+        overlay.windowLevel = UIWindow.Level.statusBar - 1
         overlay.backgroundColor = .clear
         overlay.isUserInteractionEnabled = false
         let root = UIViewController()
@@ -1346,7 +1335,9 @@ enum BeansSlideBackTransition {
         transaction.disablesAnimations = true
         withTransaction(transaction) { action() }
 
-        DispatchQueue.main.async {
+        // 等 SwiftUI 把页面真正退掉、下层页面完成布局后再截图，避免截到转场中的画面
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.06) {
+            DispatchQueue.main.async {
             let incoming = UIGraphicsImageRenderer(bounds: bounds, format: format).image { _ in
                 sourceWindow.drawHierarchy(in: bounds, afterScreenUpdates: true)
             }
@@ -1367,10 +1358,17 @@ enum BeansSlideBackTransition {
                     dim.alpha = 0
                 },
                 completion: { _ in
-                    overlay.isHidden = true
-                    activeOverlays.removeAll { $0 === overlay }
+                    // 末尾做一次很短的淡出，避免状态栏 / 实时内容差异造成“闪一下”
+                    UIView.animate(withDuration: 0.06, animations: {
+                        overlay.alpha = 0
+                    }, completion: { _ in
+                        overlay.isHidden = true
+                        overlay.alpha = 1
+                        activeOverlays.removeAll { $0 === overlay }
+                    })
                 }
             )
+            }
         }
     }
 
