@@ -172,7 +172,11 @@ final class TabOrderStore: ObservableObject {
 
     static func normalized(_ raw: String) -> [String] {
         let parts = raw.split(separator: ",").map { String($0).trimmingCharacters(in: .whitespacesAndNewlines) }
-        var order = parts.filter { defaults.contains($0) }
+        var order: [String] = []
+        var seen = Set<String>()
+        for part in parts where defaults.contains(part) {
+            if seen.insert(part).inserted { order.append(part) }
+        }
         for item in defaults where !order.contains(item) { order.append(item) }
         return order.isEmpty ? defaults : order
     }

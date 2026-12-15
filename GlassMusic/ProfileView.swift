@@ -1032,6 +1032,7 @@ struct SettingsView: View {
     @State private var disclaimerExpanded = false
     @State private var runtimeExpanded = false
     @State private var cacheSizeBytes: Int64 = 0
+    @State private var cacheSizeLoading = false
     @State private var cacheClearing = false
     @State private var cacheClearMessage: String?
     @State private var checkingUpdate = false
@@ -1564,10 +1565,17 @@ struct SettingsView: View {
                                 SettingsRowDivider()
                             }
                             if showCacheRow {
-                                SettingsActionRow(icon: "externaldrive.fill", title: "缓存清理", trailingText: AppCacheManager.formatted(cacheSizeBytes), chevron: cacheExpanded ? .up : .down) {
+                                SettingsActionRow(icon: "externaldrive.fill", title: "缓存清理", trailingText: cacheSizeLoading ? "计算中…" : AppCacheManager.formatted(cacheSizeBytes), chevron: cacheExpanded ? .up : .down) {
                                     BeansHaptics.select()
                                     if !cacheExpanded {
-                                        cacheSizeBytes = AppCacheManager.totalSize()
+                                        cacheSizeLoading = true
+                                        DispatchQueue.global(qos: .userInitiated).async {
+                                            let size = AppCacheManager.totalSize()
+                                            DispatchQueue.main.async {
+                                                cacheSizeBytes = size
+                                                cacheSizeLoading = false
+                                            }
+                                        }
                                     }
                                     withAnimation(.spring(response: 0.42, dampingFraction: 0.86)) {
                                         cacheExpanded.toggle()
@@ -1589,6 +1597,7 @@ struct SettingsView: View {
                                                 let remaining = AppCacheManager.clear()
                                                 DispatchQueue.main.async {
                                                     cacheSizeBytes = remaining
+                                                    cacheSizeLoading = false
                                                     cacheClearing = false
                                                     cacheClearMessage = "已清理缓存，当前缓存 \(AppCacheManager.formatted(remaining))"
                                                     ToastCenter.shared.show("缓存已清理")
@@ -1769,7 +1778,15 @@ struct SettingsView: View {
         .onAppear {
             // 等弹出动画结束后再暂停主页渲染，避免过渡期间触发大范围重绘
             settingsVisible = true
-            cacheSizeBytes = AppCacheManager.totalSize()
+            cacheSizeLoading = true
+            DispatchQueue.global(qos: .utility).async {
+                let size = AppCacheManager.totalSize()
+                DispatchQueue.main.async {
+                    guard settingsVisible else { return }
+                    cacheSizeBytes = size
+                    cacheSizeLoading = false
+                }
+            }
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) {
                 guard settingsVisible else { return }
                 homeRenderingPaused = true
