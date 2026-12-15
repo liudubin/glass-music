@@ -82,6 +82,8 @@ final class UnblockSourceStore: ObservableObject {
     private let presetsKey = "beans.unblock.presets"
     private let legacyCustomKey = "beans.unblock.custom"
     private let legacyLXKey = "beans.unblock.lxScripts"
+    private static let builtInLXSourceID = "beans.builtin.linglan.lx.v9"
+    private static let builtInLXInstalledKey = "beans.builtin.linglan.lx.installed"
 
     private init() {
         let savedSources: [ThirdPartySource]
@@ -109,7 +111,40 @@ final class UnblockSourceStore: ObservableObject {
         defaults.removeObject(forKey: "beans.enableUnblock")
         defaults.removeObject(forKey: "beans.useFreeAudioSource")
         defaults.removeObject(forKey: "beans.showThirdPartyKeys")
+        installBuiltInSourcesIfNeeded()
         save()
+    }
+
+    /// 把随 App 内置的 LX 音源脚本装入音源列表（仅首次安装，用户删除后不会反复出现）
+    private func installBuiltInSourcesIfNeeded() {
+        guard !defaults.bool(forKey: Self.builtInLXInstalledKey) else { return }
+        guard let url = Bundle.main.url(forResource: "linglan-lx", withExtension: "js")
+            ?? Bundle.main.url(forResource: "linglan-lx", withExtension: "js", subdirectory: "BuiltInSources"),
+            let text = try? String(contentsOf: url, encoding: .utf8),
+            !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return }
+        var source: ThirdPartySource
+        if let parsed = try? ThirdPartySourceImportParser.parse(text: text, fallbackName: "聆澜音源"),
+           let first = parsed.first {
+            source = first
+            source.id = Self.builtInLXSourceID
+            source.enabled = true
+        } else {
+            source = ThirdPartySource(
+                id: Self.builtInLXSourceID,
+                name: "聆澜音源(赞助版)[永久]",
+                kind: "script",
+                template: "",
+                urlPath: "url",
+                headers: [:],
+                quality: "320k",
+                script: text,
+                enabled: true
+            )
+        }
+        if !sources.contains(where: { $0.id == Self.builtInLXSourceID }) {
+            sources.append(source)
+        }
+        defaults.set(true, forKey: Self.builtInLXInstalledKey)
     }
 
     private func save() {

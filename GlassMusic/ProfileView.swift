@@ -19,6 +19,8 @@ struct ProfileView: View {
     /// 设置页（外观 + 歌词翻译等）
     @State private var showSettings = false
     @State private var showFavoritesSheet = false
+    @State private var showAvatarPicker = false
+    @State private var avatarRefresh = 0
     @State private var showCustomFontSheet = false
     @State private var showSectionSort = false
     /// 我的界面板块顺序（账号 / 关于，可自定义）
@@ -199,6 +201,18 @@ struct ProfileView: View {
                 .environmentObject(theme)
                 .environmentObject(player)
         }
+        .sheet(isPresented: $showAvatarPicker) {
+            WallpaperPhotoPicker { data in
+                if ProfileAvatarStore.save(data: data) {
+                    avatarRefresh += 1
+                    BeansHaptics.success()
+                    ToastCenter.shared.show("头像已更新")
+                } else {
+                    ToastCenter.shared.show("头像保存失败")
+                }
+            }
+            .ignoresSafeArea()
+        }
         .fullScreenCover(isPresented: $showCustomFontSheet) {
             CustomFontSheet()
                 .environmentObject(theme)
@@ -253,11 +267,30 @@ struct ProfileView: View {
                     }
                 }
                 Spacer(minLength: 8)
-                Image(systemName: "waveform")
-                    .font(.system(size: 22, weight: .medium))
-                    .foregroundStyle(Color.beansAmber.opacity(0.55))
-                    .frame(width: 46, height: 46)
-                    .background(Circle().fill(Color.beansLabel.opacity(0.05)))
+                Button {
+                    BeansHaptics.tap()
+                    showAvatarPicker = true
+                } label: {
+                    Image(systemName: "waveform")
+                        .font(.system(size: 22, weight: .medium))
+                        .foregroundStyle(Color.beansAmber.opacity(0.55))
+                        .frame(width: 46, height: 46)
+                        .background(Circle().fill(Color.beansLabel.opacity(0.05)))
+                        .contentShape(Circle())
+                }
+                .buttonStyle(GlassPressButtonStyle(scale: 0.94))
+                .contextMenu {
+                    if ProfileAvatarStore.hasCustomAvatar {
+                        Button(role: .destructive) {
+                            ProfileAvatarStore.clear()
+                            avatarRefresh += 1
+                            ToastCenter.shared.show("已恢复账号头像")
+                        } label: {
+                            Label("恢复账号头像", systemImage: "arrow.counterclockwise")
+                        }
+                    }
+                }
+                .accessibilityLabel("切换头像")
             }
 
             HStack(alignment: .center, spacing: 12) {
@@ -291,7 +324,11 @@ struct ProfileView: View {
 
     @ViewBuilder
     private var avatarView: some View {
-        if let url = profileAvatarURL {
+        if let image = ProfileAvatarStore.loadImage() {
+            Image(uiImage: image)
+                .resizable()
+                .scaledToFill()
+        } else if let url = profileAvatarURL {
             AsyncImage(url: url) { phase in
                 if case .success(let image) = phase {
                     image.resizable().scaledToFill()
