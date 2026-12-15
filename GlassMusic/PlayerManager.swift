@@ -28,8 +28,8 @@ enum PlayMode: String, CaseIterable, Identifiable {
 }
 
 final class PlaybackClock: ObservableObject {
-    /// 播放进度（不做 @Published，避免播放时每 0.2 秒触发所有页面的全局重绘；界面统一读 PlaybackClock）
-    private(set) var progress: Double = 0
+    /// 播放进度（由 PlaybackClock 发布，只驱动播放器 / 迷你播放器 / 歌词刷新）
+    @Published private(set) var progress: Double = 0
     @Published private(set) var duration: Double = 0
 
     func update(progress: Double? = nil, duration: Double? = nil) {
@@ -60,6 +60,7 @@ final class PlayerManager: NSObject, ObservableObject {
     /// 第三方插件歌曲播放地址所需的请求头（每次解析时重置）
     private var pluginPlaybackHeaders: [String: String] = [:]
     let clock = PlaybackClock()
+    /// 播放进度不直接发布，避免所有观察 PlayerManager 的页面 5Hz 重绘；统一通过 clock 发布
     var progress: Double = 0 {
         didSet { clock.update(progress: progress) }
     }
@@ -509,15 +510,17 @@ final class PlayerManager: NSObject, ObservableObject {
         pushHistory(song)
         savePersistedPlaybackState()
         prefetchNowPlayingArtwork(for: song)
+        let sourceMode = PlaybackPreferences.sourceMode
+        let sourcesEnabled = externalSourcesEnabled
         Task {
             var urlString: String?
             var resolvedThirdParty: UnblockService.Resolved?
             var qqOfficialBR: String?
             var attemptedQQOfficialBRs: [String] = []
+            var pluginHeaders: [String: String] = [:]
             // 官方地址失败后，使用已启用的自定义音源兜底。
-            let sourceMode = PlaybackPreferences.sourceMode
-            let enableUnblock = externalSourcesEnabled && sourceMode != .official
-            let preferThirdParty = sourceMode == .thirdParty && externalSourcesEnabled
+            let enableUnblock = sourcesEnabled && sourceMode != .official
+            let preferThirdParty = sourceMode == .thirdParty && sourcesEnabled
             let strictUnlock = shouldLockOfficialOnly(song)
             let quality: BeansAudioQuality
             if forceKugouStandard && song.source == .kugou {
@@ -535,12 +538,12 @@ final class PlayerManager: NSObject, ObservableObject {
                 urlString = demoURL.absoluteString
             } else if song.source == .plugin {
                 // MusicFree 插件歌曲：向插件要播放地址（含可选 headers / UA）
-                pluginPlaybackHeaders = [:]
+                pluginHeaders = [:]
                 if let source = await MusicFreePluginManager.shared.mediaSource(for: song, quality: quality) {
                     urlString = source["url"] as? String
-                    pluginPlaybackHeaders = source["headers"] as? [String: String] ?? [:]
+                    pluginHeaders = source["headers"] as? [String: String] ?? [:]
                     if let ua = source["userAgent"] as? String, !ua.isEmpty {
-                        pluginPlaybackHeaders["User-Agent"] = ua
+                        pluginHeaders["User-Agent"] = ua
                     }
                 }
             } else if song.source == .kugou {
@@ -603,6 +606,12 @@ final class PlayerManager: NSObject, ObservableObject {
             }
             // 在开始播放前尽量把真实封面准备好，保证灵动岛 / 锁屏首次展示就是歌曲封面
             await self.ensureNowPlayingArtwork(song: song)
+            if song.source == .plugin {
+                await MainActor.run {
+                    guard generation == self.loadGeneration else { return }
+                    self.pluginPlaybackHeaders = pluginHeaders
+                }
+            }
             if let resolved = resolvedThirdParty {
                 let notice = self.thirdPartyVIPNotice(for: song, sourceTitle: resolved.sourceTitle)
                 await MainActor.run {
@@ -1822,12 +1831,16 @@ final class PlayerManager: NSObject, ObservableObject {
                 updated[MPMediaItemPropertyArtwork] = MPMediaItemArtwork(boundsSize: image.size) { _ in image }
                 center.nowPlayingInfo = updated
                 center.playbackState = self.isPlaying ? .playing : .paused
+                if self.lastNowPlayingArtworkKey == requestKey {
+                    self.lastNowPlayingArtworkKey = nil
+                }
             }
         }.resume()
     }
 
     /// 切歌时立即预取封面并缓存，尽量让播放开始时 nowPlayingInfo 已带真实封面（锁屏 / 灵动岛）
-    private func prefetchNowPlayingArtwork(for song: Song) {        guard let url = song.coverURL else { return }
+    private func prefetchNowPlayingArtwork(for song: Song) {
+        guard let url = song.coverURL else { return }
         if Self.nowPlayingArtworkCache.object(forKey: url as NSURL) != nil { return }
         if let cached = Self.cachedArtworkFromURLCache(url) {
             Self.nowPlayingArtworkCache.setObject(cached, forKey: url as NSURL)
@@ -1839,7 +1852,8 @@ final class PlayerManager: NSObject, ObservableObject {
         loadNowPlayingArtwork(url: url, requestKey: requestKey, songKey: song.identityKey)
     }
 
-    /// 播放前确保真实封面已进入缓存（优先本机内存缓存 / URLCache，否则小超时下载）
+    /// 播放前等一小会儿（最多约 0.45 秒）让切歌时发起的封面预取完成；
+    /// 超时不会阻塞开始播放，预取完成后仍会刷新锁屏 / 灵动岛封面。
     private func ensureNowPlayingArtwork(song: Song) async {
         guard let url = song.coverURL else { return }
         if Self.nowPlayingArtworkCache.object(forKey: url as NSURL) != nil { return }
@@ -1847,17 +1861,13 @@ final class PlayerManager: NSObject, ObservableObject {
             Self.nowPlayingArtworkCache.setObject(cached, forKey: url as NSURL)
             return
         }
-        let config = URLSessionConfiguration.ephemeral
-        config.timeoutIntervalForRequest = 1.2
-        config.timeoutIntervalForResource = 1.5
-        let session = URLSession(configuration: config)
-        defer { session.finishTasksAndInvalidate() }
-        var request = URLRequest(url: url)
-        request.timeoutInterval = 1.2
-        request.setValue("Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15", forHTTPHeaderField: "User-Agent")
-        if let (data, _) = try? await session.data(for: request), let image = UIImage(data: data) {
-            Self.nowPlayingArtworkCache.setObject(image, forKey: url as NSURL)
+        for _ in 0..<18 {
+            try? await Task.sleep(nanoseconds: 25_000_000)
+            if Self.nowPlayingArtworkCache.object(forKey: url as NSURL) != nil { return }
+            if Task.isCancelled { return }
         }
+        // 预取未开始或已失败时补一次（相同 key 的进行中请求会自动去重）
+        prefetchNowPlayingArtwork(for: song)
     }
 
     /// 从系统 URLCache 读取界面已经加载过的封面，避免再次网络请求
@@ -1904,6 +1914,11 @@ final class PlayerManager: NSObject, ObservableObject {
     /// 供 App 生命周期调用：回到前台/进入后台时刷新系统正在播放信息
     func refreshNowPlaying() {
         updateNowPlaying()
+    }
+
+    /// 供 App 生命周期调用：进入后台 / 退出前立即保存累计听歌时长
+    func persistListeningSeconds() {
+        saveListeningSeconds()
     }
 
     private func saveListeningSeconds() {

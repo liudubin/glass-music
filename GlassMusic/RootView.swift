@@ -394,10 +394,10 @@ private struct MiniPlayerAccessoryModifier: ViewModifier {
     let colorScheme: ColorScheme
     let transitionNamespace: Namespace.ID
 
-    @ViewBuilder
     func body(content: Content) -> some View {
-        if isActive {
-            content.tabViewBottomAccessory {
+        // 始终附加 accessory，仅在内容里按是否有歌切换，避免 TabView 子树因分支切换被重建
+        content.tabViewBottomAccessory {
+            if isActive {
                 MiniPlayerView(
                     showPlayer: $showPlayer,
                     presentation: .accessory,
@@ -407,8 +407,6 @@ private struct MiniPlayerAccessoryModifier: ViewModifier {
                     .environmentObject(clock)
                     .environment(\.colorScheme, colorScheme)
             }
-        } else {
-            content
         }
     }
 }
@@ -635,14 +633,27 @@ struct TabBarAppearanceConfigurator: UIViewControllerRepresentable {
             .compactMap { $0 as? UIControl }
             .filter { !$0.isHidden && $0.alpha > 0 && $0.bounds.width > 0 }
             .sorted { $0.frame.minX < $1.frame.minX }
-        guard let homeButton = controls.first else { return }
-        guard homeButton.gestureRecognizers?.contains(where: { $0.name == Coordinator.gestureName }) != true else { return }
+        // 移除旧的（标签栏顺序变化后旧的“主页”可能已不是最左）
+        for control in controls {
+            control.gestureRecognizers?
+                .filter { $0.name == Coordinator.gestureName }
+                .forEach { control.removeGestureRecognizer($0) }
+        }
+        // 动态排序后按标题找“主页”，找不到再退回最左按钮
+        let homeButton = controls.first(where: { containsLabel($0, text: "主页") || containsLabel($0, text: "Home") }) ?? controls.first
+        guard let homeButton else { return }
 
         let gesture = UILongPressGestureRecognizer(target: coordinator, action: #selector(Coordinator.handleHomeLongPress(_:)))
         gesture.name = Coordinator.gestureName
         gesture.minimumPressDuration = 0.45
         gesture.cancelsTouchesInView = true
         homeButton.addGestureRecognizer(gesture)
+    }
+
+    private static func containsLabel(_ view: UIView, text: String) -> Bool {
+        if let label = view as? UILabel, label.text == text { return true }
+        if view.accessibilityLabel == text { return true }
+        return view.subviews.contains { containsLabel($0, text: text) }
     }
 
     private static func descendants(of view: UIView) -> [UIView] {

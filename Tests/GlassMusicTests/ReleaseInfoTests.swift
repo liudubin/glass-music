@@ -1,4 +1,5 @@
 import XCTest
+import Combine
 @testable import GlassMusic
 
 final class ReleaseInfoTests: XCTestCase {
@@ -24,5 +25,19 @@ final class TabOrderStoreTests: XCTestCase {
 
     func testNormalizedDropsDuplicatesAndInvalid() {
         XCTAssertEqual(TabOrderStore.normalized("invalid,主页,主页"), ["主页", "搜索", "音乐库", "我的"])
+    }
+}
+
+
+final class PlaybackClockTests: XCTestCase {
+    func testPlaybackClockPublishesProgress() {
+        let clock = PlaybackClock()
+        let changed = expectation(description: "objectWillChange fired")
+        var cancellable: AnyCancellable?
+        cancellable = clock.objectWillChange.sink { changed.fulfill() }
+        clock.update(progress: 5)
+        wait(for: [changed], timeout: 1)
+        cancellable?.cancel()
+        XCTAssertEqual(clock.progress, 5, accuracy: 0.001)
     }
 }

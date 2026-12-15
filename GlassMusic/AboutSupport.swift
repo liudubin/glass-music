@@ -262,7 +262,8 @@ enum AppCacheManager {
     static func totalSize() -> Int64 {
         var total: Int64 = 0
         let fm = FileManager.default
-        total += Int64(URLCache.shared.currentDiskUsage) + Int64(URLCache.shared.currentMemoryUsage)
+        // URLCache 的磁盘库位于 Caches 目录内，下面统计目录时已经包含，这里只加内存占用，避免重复计算
+        total += Int64(URLCache.shared.currentMemoryUsage)
         if let caches = fm.urls(for: .cachesDirectory, in: .userDomainMask).first {
             total += directorySize(caches)
         }

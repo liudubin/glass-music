@@ -1033,6 +1033,7 @@ struct SettingsView: View {
     @State private var runtimeExpanded = false
     @State private var cacheSizeBytes: Int64 = 0
     @State private var cacheSizeLoading = false
+    @State private var cacheSizeGeneration = 0
     @State private var cacheClearing = false
     @State private var cacheClearMessage: String?
     @State private var checkingUpdate = false
@@ -1568,10 +1569,13 @@ struct SettingsView: View {
                                 SettingsActionRow(icon: "externaldrive.fill", title: "缓存清理", trailingText: cacheSizeLoading ? "计算中…" : AppCacheManager.formatted(cacheSizeBytes), chevron: cacheExpanded ? .up : .down) {
                                     BeansHaptics.select()
                                     if !cacheExpanded {
+                                        cacheSizeGeneration += 1
+                                        let generation = cacheSizeGeneration
                                         cacheSizeLoading = true
                                         DispatchQueue.global(qos: .userInitiated).async {
                                             let size = AppCacheManager.totalSize()
                                             DispatchQueue.main.async {
+                                                guard generation == cacheSizeGeneration else { return }
                                                 cacheSizeBytes = size
                                                 cacheSizeLoading = false
                                             }
@@ -1593,6 +1597,7 @@ struct SettingsView: View {
                                             BeansHaptics.medium()
                                             cacheClearing = true
                                             cacheClearMessage = nil
+                                            cacheSizeGeneration += 1
                                             DispatchQueue.global(qos: .userInitiated).async {
                                                 let remaining = AppCacheManager.clear()
                                                 DispatchQueue.main.async {
@@ -1778,11 +1783,13 @@ struct SettingsView: View {
         .onAppear {
             // 等弹出动画结束后再暂停主页渲染，避免过渡期间触发大范围重绘
             settingsVisible = true
+            cacheSizeGeneration += 1
+            let generation = cacheSizeGeneration
             cacheSizeLoading = true
             DispatchQueue.global(qos: .utility).async {
                 let size = AppCacheManager.totalSize()
                 DispatchQueue.main.async {
-                    guard settingsVisible else { return }
+                    guard settingsVisible, generation == cacheSizeGeneration else { return }
                     cacheSizeBytes = size
                     cacheSizeLoading = false
                 }

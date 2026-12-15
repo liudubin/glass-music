@@ -51,7 +51,10 @@ final class DetailSongsCache {
         lock.lock()
         entries = [:]
         lock.unlock()
-        defaults.removeObject(forKey: storageKey)
+        // 与异步持久化写入排进同一串行队列，避免清理后旧快照又被写回
+        persistenceQueue.async { [defaults, storageKey] in
+            defaults.removeObject(forKey: storageKey)
+        }
     }
 
     private func persistAsync(_ value: [String: Entry]) {

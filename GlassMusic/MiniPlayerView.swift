@@ -176,6 +176,7 @@ struct MiniPlayerView: View {
         }
         if song.source == .plugin {
             if let raw = await MusicFreePluginManager.shared.lyric(for: song) {
+                guard !Task.isCancelled, player.currentSong?.identityKey == identity else { return }
                 miniLyrics = LyricParser.parse((raw["rawLrc"] as? String) ?? "", translationRaw: raw["translation"] as? String)
             }
             return

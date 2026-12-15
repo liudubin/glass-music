@@ -64,6 +64,10 @@ struct BeansApp: App {
                 if phase == .active || phase == .background {
                     player.refreshNowPlaying()
                 }
+                // 进入后台 / 非活跃状态时立即落盘累计听歌时长，避免被系统回收时丢失
+                if phase == .background || phase == .inactive {
+                    player.persistListeningSeconds()
+                }
             }
         }
     }

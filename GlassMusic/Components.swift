@@ -962,6 +962,8 @@ private struct BeansSwipeBackEnabler: UIViewControllerRepresentable {
 
         func gestureRecognizerShouldBegin(_ gestureRecognizer: UIGestureRecognizer) -> Bool {
             guard let navigationController else { return false }
+            // 转场进行中不再开启第二次交互返回，避免手势卡住 / 栈状态异常
+            guard navigationController.transitionCoordinator?.isRunning != true else { return false }
             return navigationController.viewControllers.count > 1
         }
 
@@ -1341,9 +1343,10 @@ enum BeansSlideBackTransition {
         transaction.disablesAnimations = true
         withTransaction(transaction) { action() }
 
-        // 等 SwiftUI 把页面真正退掉、下层页面完成布局后再截图，避免截到转场中的画面
+        // 等 SwiftUI 把页面真正退掉、并等待系统转场（如播放页 zoom）彻底结束后再截图
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.06) {
-            DispatchQueue.main.async {
+            waitForDismissal(of: sourceWindow, attempts: 25) {
+                DispatchQueue.main.async {
             let incoming = UIGraphicsImageRenderer(bounds: bounds, format: format).image { _ in
                 sourceWindow.drawHierarchy(in: bounds, afterScreenUpdates: true)
             }
@@ -1375,8 +1378,33 @@ enum BeansSlideBackTransition {
                     })
                 }
             )
+                }
             }
         }
+    }
+
+    /// 等系统模态 / 导航转场彻底结束（presentedViewController 变回 nil）再取下层页面快照
+    private static func waitForDismissal(of window: UIWindow, attempts: Int, completion: @escaping () -> Void) {
+        if attempts <= 0 || !hasPresentedViewController(in: window) {
+            DispatchQueue.main.async(execute: completion)
+            return
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.02) {
+            waitForDismissal(of: window, attempts: attempts - 1, completion: completion)
+        }
+    }
+
+    private static func hasPresentedViewController(in window: UIWindow) -> Bool {
+        guard let root = window.rootViewController else { return false }
+        var queue: [UIViewController] = [root]
+        var visited = 0
+        while !queue.isEmpty, visited < 300 {
+            let vc = queue.removeFirst()
+            visited += 1
+            if vc.presentedViewController != nil { return true }
+            queue.append(contentsOf: vc.children)
+        }
+        return false
     }
 
     private static func activeWindowScene() -> UIWindowScene? {

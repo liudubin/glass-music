@@ -1473,7 +1473,7 @@ struct PlayerView: View {
                 .gesture(
                     DragGesture(minimumDistance: 15)
                         .onChanged { value in
-                            guard swipeSwitchSong else { return }
+                            guard swipeSwitchSong, !isSwipeFromScreenEdge(value) else { return }
                             coverDrag = value.translation
                             let x = value.translation.width
                             if abs(x) > abs(value.translation.height) {
@@ -1481,6 +1481,7 @@ struct PlayerView: View {
                             }
                         }
                         .onEnded { value in
+                            guard !isSwipeFromScreenEdge(value) else { return }
                             handleSwipeEnd(horizontal: value.translation.width)
                         }
                 )
@@ -1536,7 +1537,7 @@ struct PlayerView: View {
         .gesture(
             DragGesture(minimumDistance: 15)
                 .onChanged { value in
-                    guard swipeSwitchSong else { return }
+                    guard swipeSwitchSong, !isSwipeFromScreenEdge(value) else { return }
                     coverDrag = value.translation
                     let x = value.translation.width
                     if abs(x) > abs(value.translation.height) {
@@ -1544,6 +1545,7 @@ struct PlayerView: View {
                     }
                 }
                 .onEnded { value in
+                    guard !isSwipeFromScreenEdge(value) else { return }
                     handleSwipeEnd(horizontal: value.translation.width)
                 }
         )
@@ -1611,7 +1613,7 @@ struct PlayerView: View {
                 .gesture(
                     DragGesture(minimumDistance: 15)
                         .onChanged { value in
-                            guard swipeSwitchSong else { return }
+                            guard swipeSwitchSong, !isSwipeFromScreenEdge(value) else { return }
                             coverDrag = value.translation
                             let x = value.translation.width
                             if abs(x) > abs(value.translation.height) {
@@ -1619,6 +1621,7 @@ struct PlayerView: View {
                             }
                         }
                         .onEnded { value in
+                            guard !isSwipeFromScreenEdge(value) else { return }
                             handleSwipeEnd(horizontal: value.translation.width)
                         }
                 )
@@ -1688,7 +1691,7 @@ struct PlayerView: View {
         .gesture(
             DragGesture(minimumDistance: 15)
                 .onChanged { value in
-                    guard swipeSwitchSong else { return }
+                    guard swipeSwitchSong, !isSwipeFromScreenEdge(value) else { return }
                     coverDrag = value.translation
                     let x = value.translation.width
                     if abs(x) > abs(value.translation.height) {
@@ -1696,6 +1699,7 @@ struct PlayerView: View {
                     }
                 }
                 .onEnded { value in
+                    guard !isSwipeFromScreenEdge(value) else { return }
                     handleSwipeEnd(horizontal: value.translation.width)
                 }
         )
@@ -2874,6 +2878,12 @@ struct PlayerView: View {
         BeansSlideBackTransition.perform {
             isPresented = false
         }
+    }
+
+    /// 从屏幕左右边缘起手的手势交给“滑动返回”，避免同时切歌与关闭播放页
+    private func isSwipeFromScreenEdge(_ value: DragGesture.Value) -> Bool {
+        let width = UIScreen.main.bounds.width
+        return value.startLocation.x < 48 || value.startLocation.x > width - 48
     }
 
     /// 左右切歌：松手后旧封面沿手势方向飞出，新封面从对侧滑入（左滑下一首，右滑上一首）。
