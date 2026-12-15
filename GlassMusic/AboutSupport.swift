@@ -365,13 +365,8 @@ struct DonationSheet: View {
         let amount: Double
     }
 
-    /// 投喂榜（按金额从高到低）
-    private let donors: [Donor] = [
-        Donor(name: "WeChat", amount: 26.66),
-        Donor(name: "Aert", amount: 8.88),
-        Donor(name: "wxx", amount: 5.0),
-        Donor(name: "！", amount: 3.0)
-    ]
+    /// 投喂榜（按金额从高到低）；暂时没有接入线上榜单，默认不展示任何虚假排名
+    private let donors: [Donor] = []
 
     var body: some View {
         BeansNavigationStack {
@@ -433,7 +428,7 @@ struct DonationSheet: View {
                                     .foregroundStyle(Color.beansComment)
                             }
                             if donors.isEmpty {
-                                Text(isEnglish ? "No supporters yet — be the first!" : "还没有投喂记录，快来成为第一个吧。")
+                                Text(isEnglish ? "No supporters yet — be the first!" : "还没有人投喂，快来成为第一个吧。")
                                     .font(BeansFont.appFont(12))
                                     .foregroundStyle(Color.beansComment)
                             } else {
