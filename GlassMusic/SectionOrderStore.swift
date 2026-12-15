@@ -139,10 +139,36 @@ struct SectionOrderSheet: View {
 
 // MARK: - 底部标签栏排序
 
-enum TabOrderStore {
+final class TabOrderStore: ObservableObject {
+    static let shared = TabOrderStore()
     static let rawKey = "beans.tabOrder.raw"
     static let defaults = ["主页", "搜索", "音乐库", "我的"]
     static let defaultRaw = defaults.joined(separator: ",")
+
+    @Published private(set) var titles: [String]
+
+    private init() {
+        let raw = UserDefaults.standard.string(forKey: Self.rawKey) ?? Self.defaultRaw
+        titles = Self.normalized(raw)
+    }
+
+    func move(fromOffsets source: IndexSet, toOffset destination: Int) {
+        var order = titles
+        order.move(fromOffsets: source, toOffset: destination)
+        update(order)
+    }
+
+    func reset() {
+        update(Self.defaults)
+    }
+
+    private func update(_ newOrder: [String]) {
+        let normalized = Self.normalized(newOrder.joined(separator: ","))
+        if normalized != titles {
+            titles = normalized
+        }
+        UserDefaults.standard.set(normalized.joined(separator: ","), forKey: Self.rawKey)
+    }
 
     static func normalized(_ raw: String) -> [String] {
         let parts = raw.split(separator: ",").map { String($0).trimmingCharacters(in: .whitespacesAndNewlines) }
@@ -156,9 +182,9 @@ enum TabOrderStore {
 struct TabOrderSheet: View {
     @EnvironmentObject private var theme: ThemeStore
     @Environment(\.dismiss) private var dismiss
-    @AppStorage(TabOrderStore.rawKey) private var orderRaw = TabOrderStore.defaultRaw
+    @StateObject private var orderStore = TabOrderStore.shared
 
-    private var order: [String] { TabOrderStore.normalized(orderRaw) }
+    private var order: [String] { orderStore.titles }
 
     var body: some View {
         let _ = theme.accent
@@ -190,10 +216,8 @@ struct TabOrderSheet: View {
                         .listRowBackground(Color.clear)
                     }
                     .onMove { from, to in
-                        var list = order
-                        list.move(fromOffsets: from, toOffset: to)
                         withAnimation(.default) {
-                            orderRaw = list.joined(separator: ",")
+                            orderStore.move(fromOffsets: from, toOffset: to)
                         }
                     }
                 }
@@ -210,7 +234,7 @@ struct TabOrderSheet: View {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("恢复默认") {
                         withAnimation(.default) {
-                            orderRaw = TabOrderStore.defaultRaw
+                            orderStore.reset()
                         }
                     }
                 }

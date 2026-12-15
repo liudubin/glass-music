@@ -1601,6 +1601,7 @@ struct SettingsView: View {
                                                 .frame(maxWidth: .infinity)
                                                 .padding(.vertical, 11)
                                                 .background { BeansGlass(shape: RoundedRectangle(cornerRadius: 14, style: .continuous)) }
+                                                .contentShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
                                         }
                                         .buttonStyle(GlassPressButtonStyle(scale: 0.96))
                                         .disabled(cacheClearing)

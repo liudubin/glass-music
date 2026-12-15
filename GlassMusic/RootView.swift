@@ -35,7 +35,7 @@ struct RootView: View {
     @Environment(\.colorScheme) private var colorScheme
     @ObservedObject private var platformPrefs = PlatformPreferenceStore.shared
     @AppStorage("beans.themeMode") private var themeModeRaw = BeansThemeMode.system.rawValue
-    @AppStorage(TabOrderStore.rawKey) private var tabOrderRaw = TabOrderStore.defaultRaw
+    @StateObject private var tabOrderStore = TabOrderStore.shared
 
     @State private var selection: RootTab = .discover
     @State private var showPlayer = false
@@ -71,7 +71,7 @@ struct RootView: View {
 
     /// 用户自定义的底部标签栏顺序
     private var orderedTabs: [RootTab] {
-        TabOrderStore.normalized(tabOrderRaw).compactMap { title in
+        tabOrderStore.titles.compactMap { title in
             RootTab.allCases.first { $0.title == title }
         }
     }
