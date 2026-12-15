@@ -19,7 +19,6 @@ struct ProfileView: View {
     /// 设置页（外观 + 歌词翻译等）
     @State private var showSettings = false
     @State private var showFavoritesSheet = false
-    @State private var showSettingsTabOrderSheet = false
     @State private var showAvatarPicker = false
     @State private var avatarRefresh = 0
     @State private var showCustomFontSheet = false
@@ -1028,6 +1027,7 @@ struct SettingsView: View {
     @AppStorage("beans.playback.crossPlatformFallback") private var crossPlatformFallback = true
     @State private var showChangelog = false
     @State private var showDonationSheet = false
+    @State private var showSettingsTabOrderSheet = false
     @State private var cacheExpanded = false
     @State private var disclaimerExpanded = false
     @State private var runtimeExpanded = false
