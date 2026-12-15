@@ -161,35 +161,20 @@ def glass_lens(img: Image.Image, center: tuple[float, float], radius: float,
 
 
 def app_icon(path: str, size: int = 1024) -> None:
+    """Non-liquid flat/gradient app icon: clean gradient + white double-note with soft shadow."""
     s = size
-    img = gradient_image((s, s), ICON_BG, angle=140).convert("RGBA")
-    img = Image.alpha_composite(img, radial_layer((s, s), (s * 0.20, s * 0.16), s * 0.62, (170, 190, 255), 0.55, 2.2))
-    img = Image.alpha_composite(img, radial_layer((s, s), (s * 0.86, s * 0.88), s * 0.58, (255, 150, 210), 0.60, 2.0))
-    img = Image.alpha_composite(img, radial_layer((s, s), (s * 0.80, s * 0.14), s * 0.42, (120, 205, 255), 0.40, 2.0))
+    stops = [(74, 58, 255), (120, 78, 255), (206, 86, 226), (255, 106, 168)]
+    img = gradient_image((s, s), stops, angle=135).convert("RGBA")
+    img = Image.alpha_composite(img, radial_layer((s, s), (s * 0.22, s * 0.18), s * 0.8, (255, 255, 255), 0.30, 2.0))
 
-    cx = cy = s / 2
-    r = s * 0.335
-    img = glass_lens(img, (cx, cy), r, dark=True)
+    shadow = Image.new("RGBA", (s, s), (0, 0, 0, 0))
+    draw_note(ImageDraw.Draw(shadow), s / 2 + s * 0.006, s / 2 + s * 0.022, s * 0.52, (20, 10, 70, 90))
+    shadow = shadow.filter(ImageFilter.GaussianBlur(s * 0.012))
+    img = Image.alpha_composite(img, shadow)
 
-    # glassy music note (shadow + white)
-    nshadow = Image.new("RGBA", (s, s), (0, 0, 0, 0))
-    draw_note(ImageDraw.Draw(nshadow), cx + s * 0.006, cy + s * 0.032, s * 0.38, (10, 6, 40, 120))
-    nshadow = nshadow.filter(ImageFilter.GaussianBlur(s * 0.012))
-    img = Image.alpha_composite(img, nshadow)
     note = Image.new("RGBA", (s, s), (0, 0, 0, 0))
-    draw_note(ImageDraw.Draw(note), cx, cy + s * 0.012, s * 0.38, (255, 255, 255, 248))
+    draw_note(ImageDraw.Draw(note), s / 2, s / 2, s * 0.52, (255, 255, 255, 255))
     img = Image.alpha_composite(img, note)
-
-    # floating droplets
-    drops = Image.new("RGBA", (s, s), (0, 0, 0, 0))
-    dd = ImageDraw.Draw(drops)
-    for dx, dy, dr in [(0.155, 0.735, 0.042), (0.835, 0.245, 0.030), (0.785, 0.80, 0.024), (0.20, 0.225, 0.022)]:
-        bx, by, br = dx * s, dy * s, dr * s
-        dd.ellipse((bx - br, by - br, bx + br, by + br), fill=(255, 255, 255, 58))
-        dd.arc((bx - br, by - br, bx + br, by + br), start=200, end=340, fill=(255, 255, 255, 225),
-               width=max(2, int(s * 0.004)))
-    drops = drops.filter(ImageFilter.GaussianBlur(s * 0.0012))
-    img = Image.alpha_composite(img, drops)
 
     img.convert("RGB").save(path, "PNG", optimize=True)
 
