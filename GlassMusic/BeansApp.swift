@@ -11,8 +11,6 @@ struct BeansApp: App {
     /// 免责声明确认状态：未确认前主界面在模糊层下方可见，确认后移除门禁
     @AppStorage("beans.disclaimerAccepted") private var disclaimerAccepted = false
     @AppStorage("beans.language") private var languageRaw = AppLanguage.chinese.rawValue
-    /// 自定义启动封面：仅当用户上传过自定义封面时才在启动时额外展示一段时间
-    @State private var showLaunchCover = LaunchCoverStore.hasCustomImage
 
     init() {
         // 闪退检测：优先初始化，检测上次异常退出并安装崩溃捕获
@@ -51,12 +49,6 @@ struct BeansApp: App {
                 if !disclaimerAccepted {
                     OnboardingView { disclaimerAccepted = true }
                 }
-                // 自定义启动封面（位于最上层，短暂展示后淡出）
-                if showLaunchCover {
-                    LaunchCoverView()
-                        .transition(.opacity)
-                        .zIndex(100)
-                }
             }
             .environment(\.locale, Locale(identifier: languageRaw))
             .task {
@@ -66,12 +58,6 @@ struct BeansApp: App {
                 player.resumePersistedPlaybackIfEnabled()
                 FontManager.reinstallIfNeeded()
                 theme.restoreWallpapersIfNeeded()
-                if showLaunchCover {
-                    try? await Task.sleep(nanoseconds: 1_100_000_000)
-                    withAnimation(.easeOut(duration: 0.35)) {
-                        showLaunchCover = false
-                    }
-                }
             }
             .onChange(of: scenePhase) { phase in
                 // 回到前台 / 进入后台时刷新锁屏与灵动岛的正在播放信息
