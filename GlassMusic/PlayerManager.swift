@@ -601,6 +601,8 @@ final class PlayerManager: NSObject, ObservableObject {
                     preferThirdParty: preferThirdParty
                 )
             }
+            // 在开始播放前尽量把真实封面准备好，保证灵动岛 / 锁屏首次展示就是歌曲封面
+            await self.ensureNowPlayingArtwork(song: song)
             if let resolved = resolvedThirdParty {
                 let notice = self.thirdPartyVIPNotice(for: song, sourceTitle: resolved.sourceTitle)
                 await MainActor.run {
@@ -1825,8 +1827,7 @@ final class PlayerManager: NSObject, ObservableObject {
     }
 
     /// 切歌时立即预取封面并缓存，尽量让播放开始时 nowPlayingInfo 已带真实封面（锁屏 / 灵动岛）
-    private func prefetchNowPlayingArtwork(for song: Song) {
-        guard let url = song.coverURL else { return }
+    private func prefetchNowPlayingArtwork(for song: Song) {        guard let url = song.coverURL else { return }
         if Self.nowPlayingArtworkCache.object(forKey: url as NSURL) != nil { return }
         if let cached = Self.cachedArtworkFromURLCache(url) {
             Self.nowPlayingArtworkCache.setObject(cached, forKey: url as NSURL)
@@ -1836,6 +1837,27 @@ final class PlayerManager: NSObject, ObservableObject {
         guard lastNowPlayingArtworkKey != requestKey else { return }
         lastNowPlayingArtworkKey = requestKey
         loadNowPlayingArtwork(url: url, requestKey: requestKey, songKey: song.identityKey)
+    }
+
+    /// 播放前确保真实封面已进入缓存（优先本机内存缓存 / URLCache，否则小超时下载）
+    private func ensureNowPlayingArtwork(song: Song) async {
+        guard let url = song.coverURL else { return }
+        if Self.nowPlayingArtworkCache.object(forKey: url as NSURL) != nil { return }
+        if let cached = Self.cachedArtworkFromURLCache(url) {
+            Self.nowPlayingArtworkCache.setObject(cached, forKey: url as NSURL)
+            return
+        }
+        let config = URLSessionConfiguration.ephemeral
+        config.timeoutIntervalForRequest = 2.0
+        config.timeoutIntervalForResource = 2.5
+        let session = URLSession(configuration: config)
+        defer { session.finishTasksAndInvalidate() }
+        var request = URLRequest(url: url)
+        request.timeoutInterval = 2.0
+        request.setValue("Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15", forHTTPHeaderField: "User-Agent")
+        if let (data, _) = try? await session.data(for: request), let image = UIImage(data: data) {
+            Self.nowPlayingArtworkCache.setObject(image, forKey: url as NSURL)
+        }
     }
 
     /// 从系统 URLCache 读取界面已经加载过的封面，避免再次网络请求
