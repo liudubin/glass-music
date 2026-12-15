@@ -28,7 +28,7 @@ struct ThirdPartySourceManagerSheet: View {
                 .frame(maxWidth: 860)
                 .frame(maxWidth: .infinity)
             }
-            .background(GlassBackdrop())
+            .background(GlassBackdrop(frosted: true))
             .navigationTitle(beansLocalized("自定义音源", "Custom Sources"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -619,7 +619,7 @@ private struct SourceEditorSheet: View {
                 .frame(maxWidth: 860)
                 .frame(maxWidth: .infinity)
             }
-            .background(GlassBackdrop())
+            .background(GlassBackdrop(frosted: true))
             .navigationTitle(beansLocalized("编辑音源", "Edit Source"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

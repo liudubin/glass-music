@@ -410,7 +410,7 @@ struct LocalPlaylistDetailSheet: View {
     var body: some View {
         BeansNavigationStack {
             ZStack {
-                GlassBackdrop(customColor: theme.backgroundSyncAll ? theme.customBackground : nil)
+                GlassBackdrop(frosted: true)
                 Group {
                 if let playlist {
                     List {

@@ -112,7 +112,7 @@ struct SectionOrderSheet: View {
             .listStyle(.plain)
             .beansScrollContentBackgroundHidden()
             .background {
-                GlassBackdrop(customColor: theme.backgroundSyncAll ? theme.customBackground : nil)
+                GlassBackdrop(frosted: true)
             }
             .navigationTitle(title)
             .navigationBarTitleDisplayMode(.inline)
@@ -202,7 +202,7 @@ struct TabOrderSheet: View {
             .listStyle(.plain)
             .beansScrollContentBackgroundHidden()
             .background {
-                GlassBackdrop(customColor: theme.backgroundSyncAll ? theme.customBackground : nil)
+                GlassBackdrop(frosted: true)
             }
             .navigationTitle("底部标签栏排序")
             .navigationBarTitleDisplayMode(.inline)

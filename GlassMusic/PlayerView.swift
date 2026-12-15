@@ -3989,7 +3989,7 @@ struct PlayerSettingsSheet: View {
                 .frame(maxWidth: .infinity)
             }
             .background {
-                GlassBackdrop(customColor: theme.backgroundSyncAll ? theme.customBackground : nil)
+                GlassBackdrop(frosted: true)
             }
             .navigationTitle("播放器设置")
             .navigationBarTitleDisplayMode(.inline)

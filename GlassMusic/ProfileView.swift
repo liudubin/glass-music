@@ -612,7 +612,7 @@ struct AccountHubSheet: View {
     var body: some View {
         BeansNavigationStack {
             ZStack {
-                GlassBackdrop(customColor: theme.backgroundSyncAll ? theme.customBackground : nil)
+                GlassBackdrop(frosted: true)
                 ScrollView {
                     VStack(alignment: .leading, spacing: 14) {
                         SectionHeader(title: "账号")
@@ -1368,7 +1368,7 @@ struct SettingsView: View {
             || showFPSRow || showVersionRow
 
         ZStack {
-            GlassBackdrop(customColor: theme.backgroundSyncAll ? theme.customBackground : nil)
+            GlassBackdrop(frosted: true)
             ScrollView {
                 VStack(alignment: .leading, spacing: 18) {
                     SettingsTopBar(title: "设置") {
@@ -3461,7 +3461,7 @@ struct EqualizerSettingsView: View {
     var body: some View {
         BeansNavigationStack {
             ZStack {
-                GlassBackdrop(customColor: theme.backgroundSyncAll ? theme.customBackground : nil)
+                GlassBackdrop(frosted: true)
                 ScrollView {
                     VStack(alignment: .leading, spacing: 14) {
                         EqualizerResponseView(

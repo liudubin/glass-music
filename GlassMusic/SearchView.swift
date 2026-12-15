@@ -1062,7 +1062,7 @@ struct AlbumDetailView: View {
     var body: some View {
         BeansNavigationStack {
             ZStack {
-                GlassBackdrop(customColor: theme.backgroundSyncAll ? theme.customBackground : nil)
+                GlassBackdrop(frosted: true)
                 if isLoading {
                     LoadingStateView()
                 } else if let errorMessage {

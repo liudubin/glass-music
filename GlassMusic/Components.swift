@@ -85,10 +85,12 @@ struct GlassBackdrop: View {
     var ignoreCustomBackground: Bool = false
     /// 主页壁纸额外模糊半径
     var wallpaperBlur: CGFloat = 0
+    /// 二级菜单 / 弹窗使用磨砂背景（不使用自定义壁纸）
+    var frosted: Bool = false
 
     /// 当前页面是否启用自定义背景：同步开启时全部页面生效，关闭时仅主页生效
     private var showCustomBackground: Bool {
-        !ignoreCustomBackground && (theme.backgroundSyncAll || homeMode)
+        !frosted && !ignoreCustomBackground && (theme.backgroundSyncAll || homeMode)
     }
 
     /// 背景图上叠加的可读性遮罩：浅色模式几乎不压暗，深色模式适度压暗
@@ -107,7 +109,13 @@ struct GlassBackdrop: View {
         let activeBackgroundColor = theme.customBackground(for: colorScheme) ?? customColor
         let activeBackgroundImage = theme.customBackgroundImage(for: colorScheme)
         ZStack {
-            if uiStyle == .nativeClean, !showCustomBackground || (activeBackgroundImage == nil && activeBackgroundColor == nil) {
+            if frosted {
+                if uiStyle == .nativeClean {
+                    Color(UIColor.systemBackground)
+                } else {
+                    LinearGradient.beansBackdrop
+                }
+            } else if uiStyle == .nativeClean, !showCustomBackground || (activeBackgroundImage == nil && activeBackgroundColor == nil) {
                 Color(UIColor.systemBackground)
             } else if let image = activeBackgroundImage, showCustomBackground {
                 WallpaperImage(image: image, blurRadius: wallpaperBlur)
@@ -131,6 +139,10 @@ struct GlassBackdrop: View {
                     .frame(width: 300, height: 300)
                     .blur(radius: 110)
                     .offset(x: -160, y: 340)
+            }
+            if frosted {
+                Rectangle()
+                    .fill(.ultraThinMaterial)
             }
         }
         .ignoresSafeArea()

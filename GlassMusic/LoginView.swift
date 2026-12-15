@@ -30,7 +30,7 @@ struct LoginView: View {
     var body: some View {
         let _ = theme.accent
         ZStack {
-            GlassBackdrop(customColor: theme.backgroundSyncAll ? theme.customBackground : nil)
+            GlassBackdrop(frosted: true)
             VStack(spacing: 22) {
                 Picker("登录方式", selection: $mode) {
                     ForEach(LoginMode.allCases) { m in

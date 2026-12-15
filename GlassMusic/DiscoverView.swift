@@ -2061,7 +2061,7 @@ private struct HomeUnifiedSearchSheet: View {
     var body: some View {
         BeansNavigationStack {
             ZStack {
-                GlassBackdrop(customColor: theme.backgroundSyncAll ? theme.customBackground : nil)
+                GlassBackdrop(frosted: true)
             VStack(spacing: 12) {
                 searchField
                     .padding(.horizontal, 16)

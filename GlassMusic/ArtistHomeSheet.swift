@@ -35,7 +35,7 @@ struct ArtistHomeSheet: View {
         BeansNavigationStack {
             ZStack {
                 // 歌手页沿用主页壁纸，不受“同步到全部页面”开关影响。
-                GlassBackdrop(customColor: theme.customBackground, homeMode: true)
+                GlassBackdrop(frosted: true)
                 Group {
                     if loading {
                         LoadingStateView()

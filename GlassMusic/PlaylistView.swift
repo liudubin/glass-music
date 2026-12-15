@@ -44,7 +44,7 @@ struct PlaylistView: View {
     var body: some View {
         let _ = theme.accent
         ZStack {
-                GlassBackdrop(customColor: theme.backgroundSyncAll ? theme.customBackground : nil)
+                GlassBackdrop(frosted: true)
                 Group {
                 if loading {
                     LoadingStateView()

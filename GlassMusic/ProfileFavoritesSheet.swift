@@ -28,7 +28,7 @@ struct ProfileFavoritesSheet: View {
     var body: some View {
         BeansNavigationStack {
             ZStack {
-                GlassBackdrop(customColor: theme.backgroundSyncAll ? theme.customBackground : nil)
+                GlassBackdrop(frosted: true)
                 if allSongs.isEmpty {
                     EmptyStateView(icon: "heart", text: "还没有收藏歌曲，去点亮红心吧")
                 } else {
