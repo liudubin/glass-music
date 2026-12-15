@@ -888,6 +888,7 @@ final class ToastCenter: ObservableObject {
     func show(_ text: String, duration: Double = 2.2) {
         dismissTask?.cancel()
         message = text
+        ToastPresenter.shared.show(text, duration: duration)
         dismissTask = Task { [weak self] in
             try? await Task.sleep(nanoseconds: UInt64(duration * 1_000_000_000))
             guard !Task.isCancelled else { return }

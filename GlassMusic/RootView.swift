@@ -146,9 +146,6 @@ struct RootView: View {
         }
         .animation(.spring(response: 0.4, dampingFraction: 0.86), value: player.currentSong?.id)
         .animation(.easeInOut(duration: 0.22), value: selection)
-        .overlay(alignment: .bottom) {
-            ToastView(center: ToastCenter.shared)
-        }
         .overlay(alignment: .topTrailing) {
             DebugFPSOverlay()
                 .padding(.top, 60)

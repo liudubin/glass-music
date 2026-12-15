@@ -125,6 +125,10 @@ final class PlayerManager: NSObject, ObservableObject {
     private var playbackStallWorkItem: DispatchWorkItem?
     private var lastListeningTick: Date?
     private var lastListeningPersist: Date = .distantPast
+    static func clearNowPlayingArtworkCache() {
+        nowPlayingArtworkCache.removeAllObjects()
+    }
+
     private static let nowPlayingArtworkCache = NSCache<NSURL, UIImage>()
 
     private let historyKey = "beans.history"

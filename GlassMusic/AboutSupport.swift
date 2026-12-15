@@ -232,6 +232,7 @@ enum AppCacheManager {
     static func clear() -> Int64 {
         URLCache.shared.removeAllCachedResponses()
         BeansImageFileCache.removeAll()
+        PlayerManager.clearNowPlayingArtworkCache()
         DetailSongsCache.shared.clear()
         DiscoverCache.shared.clear()
         let fm = FileManager.default
@@ -359,6 +360,19 @@ struct DonationSheet: View {
 
     private var isEnglish: Bool { languageRaw == AppLanguage.english.rawValue }
 
+    struct Donor {
+        let name: String
+        let amount: Double
+    }
+
+    /// 投喂榜（按金额从高到低）
+    private let donors: [Donor] = [
+        Donor(name: "WeChat", amount: 26.66),
+        Donor(name: "Aert", amount: 8.88),
+        Donor(name: "wxx", amount: 5.0),
+        Donor(name: "！", amount: 3.0)
+    ]
+
     var body: some View {
         BeansNavigationStack {
             ZStack {
@@ -404,6 +418,51 @@ struct DonationSheet: View {
                                 .padding(.horizontal, 24)
                         }
                         .buttonStyle(GlassPressButtonStyle(scale: 0.98))
+
+                        VStack(alignment: .leading, spacing: 10) {
+                            HStack {
+                                Image(systemName: "list.number")
+                                    .font(.system(size: 14, weight: .semibold))
+                                    .foregroundStyle(Color.beansAmber)
+                                Text(isEnglish ? "Supporters" : "投喂榜")
+                                    .font(BeansFont.appFont(15, .semibold))
+                                    .foregroundStyle(Color.beansLabel)
+                                Spacer()
+                                Text(isEnglish ? "Sorted by amount" : "按金额排序")
+                                    .font(BeansFont.appFont(11))
+                                    .foregroundStyle(Color.beansComment)
+                            }
+                            if donors.isEmpty {
+                                Text(isEnglish ? "No supporters yet — be the first!" : "还没有投喂记录，快来成为第一个吧。")
+                                    .font(BeansFont.appFont(12))
+                                    .foregroundStyle(Color.beansComment)
+                            } else {
+                                ForEach(Array(donors.enumerated()), id: \.offset) { index, donor in
+                                    HStack(spacing: 10) {
+                                        Text("\(index + 1)")
+                                            .font(BeansFont.appFont(13, .bold))
+                                            .foregroundStyle(index == 0 ? Color.beansAmber : Color.beansComment)
+                                            .frame(width: 24, height: 24)
+                                            .background((index == 0 ? Color.beansAmber : Color.beansComment).opacity(index == 0 ? 0.16 : 0.08), in: Circle())
+                                        Text(donor.name)
+                                            .font(BeansFont.appFont(13, .medium))
+                                            .foregroundStyle(Color.beansLabel)
+                                        Spacer()
+                                        Text(String(format: "¥ %.2f", donor.amount))
+                                            .font(BeansFont.appFont(13, .semibold))
+                                            .foregroundStyle(index == 0 ? Color.beansAmber : Color.beansLabel)
+                                    }
+                                    if index < donors.count - 1 {
+                                        Divider().overlay(Color.beansComment.opacity(0.12))
+                                    }
+                                }
+                            }
+                        }
+                        .padding(16)
+                        .frame(maxWidth: 420, alignment: .leading)
+                        .frame(maxWidth: .infinity)
+                        .background { BeansGlass(shape: RoundedRectangle(cornerRadius: 20, style: .continuous)) }
+                        .beansCardShadow(radius: 8, y: 3)
                     }
                     .padding(.vertical, 18)
                     .frame(maxWidth: 560)

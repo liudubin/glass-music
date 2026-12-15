@@ -920,6 +920,8 @@ struct SettingsView: View {
     @State private var disclaimerExpanded = false
     @State private var runtimeExpanded = false
     @State private var cacheSizeBytes: Int64 = 0
+    @State private var cacheClearing = false
+    @State private var cacheClearMessage: String?
     @State private var checkingUpdate = false
     @State private var showUpdateAlert = false
     @State private var updateAlertTitle = ""
@@ -1163,8 +1165,29 @@ struct SettingsView: View {
         }
     }
 
-    private func runUpdateCheck() {
-        guard !checkingUpdate else { return }
+    private func openFeedbackQQ() {
+        let uin = "1293606314"
+        let candidates = [
+            "mqqwpa://im/chat?chat_type=wpa&uin=\(uin)&version=1&src_type=web",
+            "mqq://im/chat?chat_type=wpa&uin=\(uin)"
+        ].compactMap(URL.init(string:))
+        openFeedbackURL(candidates, index: 0)
+    }
+
+    private func openFeedbackURL(_ urls: [URL], index: Int) {
+        guard index < urls.count else {
+            UIPasteboard.general.string = "1293606314"
+            ToastCenter.shared.show("未检测到 QQ，已复制 QQ 号 1293606314，请打开 QQ 搜索添加", duration: 4)
+            return
+        }
+        UIApplication.shared.open(urls[index], options: [:]) { ok in
+            DispatchQueue.main.async {
+                if !ok { self.openFeedbackURL(urls, index: index + 1) }
+            }
+        }
+    }
+
+    private func runUpdateCheck() {        guard !checkingUpdate else { return }
         checkingUpdate = true
         Task {
             let result = await UpdateChecker.checkNow()
@@ -1418,9 +1441,7 @@ struct SettingsView: View {
                             }
                             if showFeedbackRow {
                                 SettingsActionRow(icon: "text.bubble.fill", title: "问题反馈") {
-                                    if let url = URL(string: "https://github.com/liudubin/glass-music/issues") {
-                                        UIApplication.shared.open(url)
-                                    }
+                                    openFeedbackQQ()
                                 }
                             }
                             if showFeedbackRow && (showDonateRow || showDiagnosticsRow || showCacheRow || showDisclaimerRow || showRuntimeRow || showFPSRow || showVersionRow) {
@@ -1460,11 +1481,21 @@ struct SettingsView: View {
                                             .foregroundStyle(Color.beansComment)
                                             .fixedSize(horizontal: false, vertical: true)
                                         Button {
+                                            guard !cacheClearing else { return }
                                             BeansHaptics.medium()
-                                            cacheSizeBytes = AppCacheManager.clear()
-                                            ToastCenter.shared.show("缓存已清理")
+                                            cacheClearing = true
+                                            cacheClearMessage = nil
+                                            DispatchQueue.global(qos: .userInitiated).async {
+                                                let remaining = AppCacheManager.clear()
+                                                DispatchQueue.main.async {
+                                                    cacheSizeBytes = remaining
+                                                    cacheClearing = false
+                                                    cacheClearMessage = "已清理缓存，当前缓存 \(AppCacheManager.formatted(remaining))"
+                                                    ToastCenter.shared.show("缓存已清理")
+                                                }
+                                            }
                                         } label: {
-                                            Label("清理缓存", systemImage: "trash")
+                                            Label(cacheClearing ? "正在清理…" : "清理缓存", systemImage: "trash")
                                                 .font(BeansFont.appFont(14, .semibold))
                                                 .foregroundStyle(Color.beansLabel)
                                                 .frame(maxWidth: .infinity)
@@ -1472,6 +1503,12 @@ struct SettingsView: View {
                                                 .background { BeansGlass(shape: RoundedRectangle(cornerRadius: 14, style: .continuous)) }
                                         }
                                         .buttonStyle(GlassPressButtonStyle(scale: 0.96))
+                                        .disabled(cacheClearing)
+                                        if let cacheClearMessage {
+                                            Text(cacheClearMessage)
+                                                .font(BeansFont.appFont(11.5, .medium))
+                                                .foregroundStyle(Color.beansAmber)
+                                        }
                                     }
                                     .padding(.horizontal, 14)
                                     .padding(.bottom, 14)
