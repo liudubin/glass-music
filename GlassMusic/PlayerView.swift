@@ -2871,7 +2871,9 @@ struct PlayerView: View {
     }
 
     private func closePlayer() {
-        isPresented = false
+        BeansSlowTransition.perform(expectedDuration: 0.45) {
+            isPresented = false
+        }
     }
 
     /// 左右切歌：松手后旧封面沿手势方向飞出，新封面从对侧滑入（左滑下一首，右滑上一首）。

@@ -17,7 +17,9 @@ struct SettingsTopBar: View {
                 .font(BeansFont.appFont(20, .bold))
                 .foregroundStyle(Color.beansLabel)
             HStack {
-                Button(action: onBack) {
+                Button {
+                    BeansSlowTransition.perform { onBack() }
+                } label: {
                     Image(systemName: "chevron.left")
                         .font(.system(size: 16, weight: .semibold))
                         .foregroundStyle(Color.beansLabel)

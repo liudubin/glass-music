@@ -965,7 +965,7 @@ private struct BeansSwipeBackEnabler: UIViewControllerRepresentable {
         /// 手指松开、系统完成返回转场时，把转场动画稍微放慢一点
         @objc private func handleInteractivePop(_ recognizer: UIGestureRecognizer) {
             guard recognizer.state == .ended || recognizer.state == .cancelled else { return }
-            BeansSlowTransition.slowWindows(speed: 0.62, expectedDuration: 0.36)
+            BeansSlowTransition.slowWindows(speed: 0.62, expectedDuration: 0.42)
         }
     }
 
@@ -1102,7 +1102,7 @@ enum BeansSlowTransition {
     private static var pendingSlowCount = 0
 
     /// 只减速窗口动画，不执行动作（用于已经开始的系统交互返回手势）
-    static func slowWindows(speed: Float = 0.62, expectedDuration: TimeInterval = 0.36) {
+    static func slowWindows(speed: Float = 0.62, expectedDuration: TimeInterval = 0.42) {
         guard speed < 1 else { return }
         let windows = activeWindows()
         guard !windows.isEmpty else { return }
@@ -1126,7 +1126,7 @@ enum BeansSlowTransition {
 
     /// 减速窗口动画后执行动作（dismiss / 关闭页面等）
     @discardableResult
-    static func perform<Result>(speed: Float = 0.62, expectedDuration: TimeInterval = 0.36, _ action: () -> Result) -> Result {
+    static func perform<Result>(speed: Float = 0.62, expectedDuration: TimeInterval = 0.42, _ action: () -> Result) -> Result {
         slowWindows(speed: speed, expectedDuration: expectedDuration)
         return action()
     }
