@@ -13,10 +13,33 @@ struct VersionLog: Identifiable {
 
 enum ChangelogStore {
     static var currentVersion: String {
-        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.0.3"
+        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.1.0"
     }
 
     static let logs: [VersionLog] = [
+        VersionLog(
+            id: "2.1.0",
+            version: "2.1.0",
+            title: "体验优化与自定义增强",
+            features: [
+                "全新非液态极简渐变 App 图标；启动页去掉封面图，仅保留纯背景",
+                "设置 → 外观与界面 → 底部标签栏排序：可拖动调整主页 / 搜索 / 音乐库 / 我的 顺序",
+                "「我的」页波形图标可点击自定义头像（长按恢复账号头像）；移除 ID 与交流群入口",
+                "内置聆澜音源（LX 脚本），首次启动自动加入并启用，可在「管理导入音源」中管理或移除",
+                "投喂页新增赞赏二维码与投喂榜；问题反馈跳转 QQ 1293606314",
+                "播放页「更多操作」与账号退出确认改为顶部玻璃面板",
+                "设置页新增投喂入口与关于与支持：更新日志、检查更新、诊断与日志、缓存清理、免责声明、运行环境",
+                "播放队列行距收紧；平台切换浮层滑动自动收起"
+            ],
+            fixes: [
+                "修复播放时滑动屏幕掉帧（播放进度不再全局 5Hz 重绘）",
+                "修复锁屏 / 灵动岛不显示歌曲封面：切歌与播放前预取封面并缓存",
+                "修复弹层位置与「清理缓存」无反馈（全局 Toast 窗口 + 后台清理 + 面板内结果提示）",
+                "修复使用第三方音源时会员提示重复弹出、内置音源与手动导入重复",
+                "修复迷你播放器文字显示不全（紧凑控制按钮与自适应文字），保留上一首 / 下一首",
+                "搜索页平台切换按钮改为圆形 Logo 按钮"
+            ]
+        ),
         VersionLog(
             id: "2.0.3",
             version: "2.0.3",
@@ -64,6 +87,11 @@ struct ChangelogSheet: View {
                 GlassBackdrop(customColor: theme.backgroundSyncAll ? theme.customBackground : nil)
                 ScrollView {
                     VStack(alignment: .leading, spacing: 16) {
+                        Text("当前版本 v\(ChangelogStore.currentVersion)")
+                            .font(BeansFont.appFont(12, .medium))
+                            .foregroundStyle(Color.beansComment)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .padding(.horizontal, 4)
                         ForEach(ChangelogStore.logs) { log in
                             VStack(alignment: .leading, spacing: 10) {
                                 HStack(spacing: 8) {
@@ -143,7 +171,7 @@ struct UpdateChecker {
     }
 
     static var currentVersion: String {
-        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.0.3"
+        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.1.0"
     }
 
     static func checkNow() async -> CheckResult {
@@ -309,7 +337,7 @@ struct RuntimeEnvironmentRows: View {
     }
 
     private var appVersion: String {
-        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.0.3"
+        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.1.0"
     }
 
     private var buildNumber: String {
