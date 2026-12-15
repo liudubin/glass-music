@@ -19,8 +19,8 @@ struct MiniPlayerView: View {
     @AppStorage("beans.uiStyle") private var uiStyleRaw = BeansUIStyle.liquid.rawValue
     @AppStorage("beans.showSongVIPBadge") private var showSongVIPBadge = true
 
-    private var coverSize: CGFloat { 36 }
-    private var controlSize: CGFloat { 32 }
+    private var coverSize: CGFloat { presentation == .accessory ? 34 : 36 }
+    private var controlSize: CGFloat { presentation == .accessory ? 26 : 32 }
     private var containerRadius: CGFloat { 18 }
     private var verticalPadding: CGFloat { 4 }
 
@@ -48,7 +48,7 @@ struct MiniPlayerView: View {
             BeansHaptics.tap()
             showPlayer = true
         } label: {
-            HStack(spacing: presentation == .accessory ? 8 : 12) {
+            HStack(spacing: presentation == .accessory ? 6 : 12) {
                 ZStack {
                     Circle()
                         .fill(theme.accent.highlight.opacity(0.32))
@@ -56,13 +56,14 @@ struct MiniPlayerView: View {
                         .blur(radius: 9)
                     CoverImage(url: player.currentSong?.coverURL, size: coverSize, cornerRadius: 7)
                 }
-                .frame(width: 42, height: 42)
+                .frame(width: presentation == .accessory ? 38 : 42, height: presentation == .accessory ? 38 : 42)
                 VStack(alignment: .leading, spacing: 2) {
                     HStack(spacing: 5) {
                         Text(player.currentSong?.name ?? "")
                             .font(BeansFont.appFont(12, .semibold))
                             .foregroundStyle(Color.beansLabel)
                             .lineLimit(1)
+                            .minimumScaleFactor(0.82)
                         if showSongVIPBadge, player.currentSong?.isVIP == true {
                             Text("VIP")
                                 .font(BeansFont.appFont(8, .bold))
@@ -79,50 +80,47 @@ struct MiniPlayerView: View {
                         .foregroundStyle(Color.beansComment)
                         .lineLimit(1)
                         .truncationMode(.tail)
+                        .minimumScaleFactor(0.82)
                         .animation(.easeInOut(duration: 0.25), value: currentLyricLine?.text)
                 }
                 .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
                 .layoutPriority(2)
                 Spacer(minLength: 8)
-                if presentation != .accessory {
-                    Button {
-                        BeansHaptics.tap()
-                        player.previous()
-                    } label: {
-                        Image(systemName: "backward.fill")
-                            .font(.system(size: 13, weight: .semibold))
-                            .foregroundStyle(Color.beansLabel)
-                            .frame(width: controlSize, height: controlSize)
-                            .contentShape(Circle())
-                    }
-                    .buttonStyle(GlassPressButtonStyle())
-                }
                 Button {
                     BeansHaptics.tap()
-                    player.togglePlayPause()
+                    player.previous()
                 } label: {
-                    PlayPauseMorphIcon(isPlaying: player.isPlaying, size: 16)
+                    Image(systemName: "backward.fill")
+                        .font(.system(size: presentation == .accessory ? 11 : 13, weight: .semibold))
                         .foregroundStyle(Color.beansLabel)
                         .frame(width: controlSize, height: controlSize)
                         .contentShape(Circle())
                 }
                 .buttonStyle(GlassPressButtonStyle())
-                if presentation != .accessory {
-                    Button {
-                        BeansHaptics.tap()
-                        player.next()
-                    } label: {
-                        Image(systemName: "forward.fill")
-                            .font(.system(size: 13, weight: .semibold))
-                            .foregroundStyle(Color.beansLabel)
-                            .frame(width: controlSize, height: controlSize)
-                            .contentShape(Circle())
-                    }
-                    .buttonStyle(GlassPressButtonStyle())
+                Button {
+                    BeansHaptics.tap()
+                    player.togglePlayPause()
+                } label: {
+                    PlayPauseMorphIcon(isPlaying: player.isPlaying, size: presentation == .accessory ? 14 : 16)
+                        .foregroundStyle(Color.beansLabel)
+                        .frame(width: controlSize, height: controlSize)
+                        .contentShape(Circle())
                 }
+                .buttonStyle(GlassPressButtonStyle())
+                Button {
+                    BeansHaptics.tap()
+                    player.next()
+                } label: {
+                    Image(systemName: "forward.fill")
+                        .font(.system(size: presentation == .accessory ? 11 : 13, weight: .semibold))
+                        .foregroundStyle(Color.beansLabel)
+                        .frame(width: controlSize, height: controlSize)
+                        .contentShape(Circle())
+                }
+                .buttonStyle(GlassPressButtonStyle())
             }
-            .padding(.leading, 10)
-            .padding(.trailing, 6)
+            .padding(.leading, presentation == .accessory ? 8 : 10)
+            .padding(.trailing, presentation == .accessory ? 4 : 6)
             .padding(.vertical, verticalPadding)
             .background {
                 if presentation.showsCardSurface {
