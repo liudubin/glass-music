@@ -17,6 +17,7 @@ struct QueueView: View {
                         Section(String(format: NSLocalizedString("接下来 (%d 首)", comment: ""), player.queue.count)) {
                             ForEach(Array(player.queue.enumerated()), id: \.element.identityKey) { index, song in
                                 row(song, index: index)
+                                    .listRowInsets(EdgeInsets(top: 4, leading: 16, bottom: 4, trailing: 16))
                                     .listRowBackground(Color.clear)
                                     .listRowSeparator(.hidden)
                             }
@@ -30,6 +31,7 @@ struct QueueView: View {
                     }
                     .beansScrollContentBackgroundHidden()
                     .listStyle(.plain)
+                    .environment(\.defaultMinListRowHeight, 1)
                 }
             }
             .navigationTitle("播放队列")
