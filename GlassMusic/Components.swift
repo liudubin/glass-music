@@ -945,10 +945,27 @@ private struct BeansSwipeBackEnabler: UIViewControllerRepresentable {
 
     final class Coordinator: NSObject, UIGestureRecognizerDelegate {
         weak var navigationController: UINavigationController?
+        private weak var attachedRecognizer: UIGestureRecognizer?
 
         func gestureRecognizerShouldBegin(_ gestureRecognizer: UIGestureRecognizer) -> Bool {
             guard let navigationController else { return false }
             return navigationController.viewControllers.count > 1
+        }
+
+        func attach(to nav: UINavigationController) {
+            guard let recognizer = nav.interactivePopGestureRecognizer else { return }
+            recognizer.isEnabled = true
+            recognizer.delegate = self
+            if attachedRecognizer !== recognizer {
+                attachedRecognizer = recognizer
+                recognizer.addTarget(self, action: #selector(handleInteractivePop(_:)))
+            }
+        }
+
+        /// 手指松开、系统完成返回转场时，把转场动画稍微放慢一点
+        @objc private func handleInteractivePop(_ recognizer: UIGestureRecognizer) {
+            guard recognizer.state == .ended || recognizer.state == .cancelled else { return }
+            BeansSlowTransition.slowWindows(speed: 0.62, expectedDuration: 0.36)
         }
     }
 
@@ -995,9 +1012,8 @@ private struct BeansSwipeBackEnabler: UIViewControllerRepresentable {
         }
 
         private func attach(to nav: UINavigationController) {
-            nav.interactivePopGestureRecognizer?.isEnabled = true
-            nav.interactivePopGestureRecognizer?.delegate = coordinator
             coordinator.navigationController = nav
+            coordinator.attach(to: nav)
         }
     }
 }
@@ -1027,7 +1043,7 @@ struct BeansRightEdgeSwipeBackModifier: ViewModifier {
                           dx < -80,
                           abs(dy) < 90,
                           abs(dx) > abs(dy) * 1.4 else { return }
-                    dismiss()
+                    BeansSlowTransition.perform { dismiss() }
                 }
         )
     }
@@ -1051,7 +1067,11 @@ struct BeansEdgeSwipeDismissModifier: ViewModifier {
                     guard fromLeft || fromRight,
                           abs(dy) < 90,
                           abs(dx) > abs(dy) * 1.4 else { return }
-                    if let action { action() } else { dismiss() }
+                    if let action {
+                        action()
+                    } else {
+                        BeansSlowTransition.perform { dismiss() }
+                    }
                 }
         )
     }
@@ -1071,5 +1091,50 @@ extension View {
     /// 全屏页面支持左右边缘滑动返回
     func beansEdgeSwipeDismiss(_ action: (() -> Void)? = nil) -> some View {
         modifier(BeansEdgeSwipeDismissModifier(action: action))
+    }
+}
+
+
+// MARK: - 返回转场减速
+
+/// 把当前所有可见窗口的动画速度临时调慢，用于“返回 / 关闭”系统转场动画，结束后平滑恢复
+enum BeansSlowTransition {
+    private static var pendingSlowCount = 0
+
+    /// 只减速窗口动画，不执行动作（用于已经开始的系统交互返回手势）
+    static func slowWindows(speed: Float = 0.62, expectedDuration: TimeInterval = 0.36) {
+        guard speed < 1 else { return }
+        let windows = activeWindows()
+        guard !windows.isEmpty else { return }
+        pendingSlowCount += 1
+        for window in windows {
+            window.layer.speed = speed
+        }
+        let realDelay = expectedDuration / Double(speed) + 0.08
+        DispatchQueue.main.asyncAfter(deadline: .now() + realDelay) {
+            pendingSlowCount = max(0, pendingSlowCount - 1)
+            guard pendingSlowCount == 0 else { return }
+            let now = CACurrentMediaTime()
+            for window in windows where abs(window.layer.speed - speed) < 0.0001 {
+                let s = Double(speed)
+                // 保持本地时间连续，避免恢复时动画跳帧
+                window.layer.timeOffset = window.layer.timeOffset * s + now * (1 - s)
+                window.layer.speed = 1
+            }
+        }
+    }
+
+    /// 减速窗口动画后执行动作（dismiss / 关闭页面等）
+    @discardableResult
+    static func perform<Result>(speed: Float = 0.62, expectedDuration: TimeInterval = 0.36, _ action: () -> Result) -> Result {
+        slowWindows(speed: speed, expectedDuration: expectedDuration)
+        return action()
+    }
+
+    private static func activeWindows() -> [UIWindow] {
+        UIApplication.shared.connectedScenes
+            .compactMap { $0 as? UIWindowScene }
+            .flatMap { $0.windows }
+            .filter { !$0.isHidden && $0.alpha > 0 }
     }
 }
