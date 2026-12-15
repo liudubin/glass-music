@@ -607,9 +607,10 @@ final class PlayerManager: NSObject, ObservableObject {
             // 在开始播放前尽量把真实封面准备好，保证灵动岛 / 锁屏首次展示就是歌曲封面
             await self.ensureNowPlayingArtwork(song: song)
             if song.source == .plugin {
+                let headers = pluginHeaders
                 await MainActor.run {
                     guard generation == self.loadGeneration else { return }
-                    self.pluginPlaybackHeaders = pluginHeaders
+                    self.pluginPlaybackHeaders = headers
                 }
             }
             if let resolved = resolvedThirdParty {

@@ -963,7 +963,7 @@ private struct BeansSwipeBackEnabler: UIViewControllerRepresentable {
         func gestureRecognizerShouldBegin(_ gestureRecognizer: UIGestureRecognizer) -> Bool {
             guard let navigationController else { return false }
             // 转场进行中不再开启第二次交互返回，避免手势卡住 / 栈状态异常
-            guard navigationController.transitionCoordinator?.isRunning != true else { return false }
+            guard navigationController.transitionCoordinator == nil else { return false }
             return navigationController.viewControllers.count > 1
         }
 
