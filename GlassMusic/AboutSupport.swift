@@ -13,10 +13,28 @@ struct VersionLog: Identifiable {
 
 enum ChangelogStore {
     static var currentVersion: String {
-        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.1.0"
+        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.1.1"
     }
 
     static let logs: [VersionLog] = [
+        VersionLog(
+            id: "2.1.1",
+            version: "2.1.1",
+            title: "侧滑返回与细节修复",
+            features: [
+                "返回动画改为侧滑 + 视差：详情页 / 歌单使用系统原生推入转场，设置 / 播放器 / 自定义字体等全屏页使用双快照视差滑出",
+                "二级菜单与弹窗统一使用磨砂玻璃背景（主页 / 搜索 / 音乐库 / 我的 仍保留自定义壁纸）",
+                "设置 → 外观与界面新增「底部标签栏排序」，可拖动调整顺序并恢复默认",
+                "设置页脚移除 AI 字样；App 图标更新"
+            ],
+            fixes: [
+                "修复返回动画结束时的闪一下（状态栏遮挡 / 下层快照时机 / 收尾淡出）",
+                "修复底部标签栏排序「恢复默认」不生效",
+                "修复清理缓存按钮只能点击文字才能清理",
+                "优化自定义头像：自动压缩到 512px 并缓存，避免大图反复解码卡顿",
+                "修复主页缓存并发访问风险；缩短封面等待时间，加快开始播放"
+            ]
+        ),
         VersionLog(
             id: "2.1.0",
             version: "2.1.0",
@@ -171,7 +189,7 @@ struct UpdateChecker {
     }
 
     static var currentVersion: String {
-        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.1.0"
+        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.1.1"
     }
 
     static func checkNow() async -> CheckResult {
@@ -337,7 +355,7 @@ struct RuntimeEnvironmentRows: View {
     }
 
     private var appVersion: String {
-        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.1.0"
+        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.1.1"
     }
 
     private var buildNumber: String {

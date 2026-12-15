@@ -1,4 +1,5 @@
 import SwiftUI
+import ObjectiveC
 import CoreImage.CIFilterBuiltins
 
 // MARK: - 工具
@@ -956,6 +957,7 @@ private struct BeansSwipeBackEnabler: UIViewControllerRepresentable {
     func updateUIViewController(_ uiViewController: Probe, context: Context) { uiViewController.configure() }
 
     final class Coordinator: NSObject, UIGestureRecognizerDelegate {
+        private static var associationKey: UInt8 = 0
         weak var navigationController: UINavigationController?
 
         func gestureRecognizerShouldBegin(_ gestureRecognizer: UIGestureRecognizer) -> Bool {
@@ -967,6 +969,9 @@ private struct BeansSwipeBackEnabler: UIViewControllerRepresentable {
             guard let recognizer = nav.interactivePopGestureRecognizer else { return }
             recognizer.isEnabled = true
             recognizer.delegate = self
+            // 保持 coordinator 存活到导航控制器释放：否则页面弹出后 delegate 变 nil，
+            // 回到根页面再从左边缘滑动可能触发无效的交互返回导致界面卡住。
+            objc_setAssociatedObject(nav, &Self.associationKey, self, .OBJC_ASSOCIATION_RETAIN_NONATOMIC)
         }
     }
 
@@ -1211,6 +1216,7 @@ enum BeansDepthTransition {
                 blurAnimator.stopAnimation(true)
                 container.removeFromSuperview()
                 overlay.isHidden = true
+                overlay.windowScene = nil
                 activeOverlays.removeAll { $0 === overlay }
             }
         )
@@ -1364,6 +1370,7 @@ enum BeansSlideBackTransition {
                     }, completion: { _ in
                         overlay.isHidden = true
                         overlay.alpha = 1
+                        overlay.windowScene = nil
                         activeOverlays.removeAll { $0 === overlay }
                     })
                 }

@@ -1848,12 +1848,12 @@ final class PlayerManager: NSObject, ObservableObject {
             return
         }
         let config = URLSessionConfiguration.ephemeral
-        config.timeoutIntervalForRequest = 2.0
-        config.timeoutIntervalForResource = 2.5
+        config.timeoutIntervalForRequest = 1.2
+        config.timeoutIntervalForResource = 1.5
         let session = URLSession(configuration: config)
         defer { session.finishTasksAndInvalidate() }
         var request = URLRequest(url: url)
-        request.timeoutInterval = 2.0
+        request.timeoutInterval = 1.2
         request.setValue("Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15", forHTTPHeaderField: "User-Agent")
         if let (data, _) = try? await session.data(for: request), let image = UIImage(data: data) {
             Self.nowPlayingArtworkCache.setObject(image, forKey: url as NSURL)

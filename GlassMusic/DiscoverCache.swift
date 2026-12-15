@@ -27,19 +27,26 @@ final class DiscoverCache {
     let dailyTTL: TimeInterval = 6 * 3600
 
     private var store: [String: Snapshot] = [:]
+    private let lock = NSLock()
 
     private init() {}
 
     func cached(for source: SearchProvider) -> Snapshot? {
-        store[source.rawValue]
+        lock.lock()
+        defer { lock.unlock() }
+        return store[source.rawValue]
     }
 
     func save(_ snapshot: Snapshot, for source: SearchProvider) {
+        lock.lock()
+        defer { lock.unlock() }
         store[source.rawValue] = snapshot
     }
 
     /// 清空主页数据缓存
     func clear() {
+        lock.lock()
+        defer { lock.unlock() }
         store.removeAll()
     }
 
