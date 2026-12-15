@@ -2301,20 +2301,10 @@ struct PlayerView: View {
         case .glass:
             ZStack {
                 BeansGlass(shape: Circle())
-                if primary {
-                    Circle()
-                        .fill(
-                            LinearGradient(
-                                colors: [controlAccent.opacity(0.62), controlAccentSoft.opacity(0.56)],
-                                startPoint: .topLeading,
-                                endPoint: .bottomTrailing
-                            )
-                        )
-                }
                 Circle()
                     .strokeBorder(
-                        active || primary ? controlAccent.opacity(0.52) : .white.opacity(0.22),
-                        lineWidth: primary ? 1.1 : 0.8
+                        active ? controlAccent.opacity(0.52) : .white.opacity(0.22),
+                        lineWidth: 0.8
                     )
             }
             .frame(width: size, height: size)
