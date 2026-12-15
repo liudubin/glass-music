@@ -25,3 +25,6 @@ _*.py
 _*.ps1
 _*.js
 _*.txt
+
+__pycache__/
+*.pyc

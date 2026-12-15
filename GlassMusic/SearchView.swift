@@ -221,33 +221,30 @@ struct SearchView: View {
                     showSearchProviderSwitcher.toggle()
                 }
             } label: {
-                HStack(spacing: 6) {
+                ZStack {
                     if let imageName = provider.brandImageName {
                         Image(imageName)
                             .resizable()
-                            .scaledToFit()
-                            .frame(width: 15, height: 15)
+                            .scaledToFill()
                     } else {
+                        Circle().fill(Color.beansGlassFill)
                         Image(systemName: provider.icon)
-                            .font(.system(size: 12, weight: .semibold))
+                            .font(.system(size: 18, weight: .semibold))
+                            .foregroundStyle(Color.beansLabel)
                     }
-                    Text(LocalizedStringKey(provider.rawValue))
-                    Image(systemName: "chevron.down")
-                        .font(.system(size: 9, weight: .bold))
-                        .rotationEffect(.degrees(showSearchProviderSwitcher ? 180 : 0))
                 }
-                .font(BeansFont.appFont(12, .semibold))
-                .foregroundStyle(Color.beansComment)
-                .padding(.horizontal, 11)
-                .padding(.vertical, 6)
-                .background { BeansGlass(shape: Capsule()) }
+                .frame(width: 44, height: 44)
+                .clipShape(Circle())
+                .overlay {
+                    Circle().strokeBorder(Color.white.opacity(0.14), lineWidth: 0.8)
+                }
             }
-            .buttonStyle(.plain)
+            .buttonStyle(GlassPressButtonStyle(scale: 0.92))
             .disabled(searchProviders.count < 2)
             .overlay(alignment: .topTrailing) {
                 if showSearchProviderSwitcher {
                     searchProviderSwitcherPanel
-                        .offset(y: 40)
+                        .offset(y: 52)
                         .transition(.opacity.combined(with: .scale(scale: 0.92, anchor: .topTrailing)))
                         .zIndex(60)
                 }

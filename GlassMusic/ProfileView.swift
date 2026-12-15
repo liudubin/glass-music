@@ -154,7 +154,6 @@ struct ProfileView: View {
                     profileCard
                     musicCollectionCard
                     customFontCard
-                    communityCard
                     profileVersionFooter
                 }
                 .padding(.horizontal, 16)
@@ -252,25 +251,6 @@ struct ProfileView: View {
                             VIPBadgeView(text: badge)
                         }
                     }
-                    Button {
-                        BeansHaptics.tap()
-                        copyProfileUID()
-                    } label: {
-                        HStack(spacing: 5) {
-                            Image(systemName: "number")
-                                .font(.system(size: 11, weight: .bold))
-                            Text(auth.isLoggedIn ? "ID · \(auth.user?.uid ?? 0)" : "点击登录")
-                                .font(BeansFont.appFont(12, .medium, .monospaced))
-                            Image(systemName: "doc.on.doc")
-                                .font(.system(size: 11, weight: .semibold))
-                        }
-                        .foregroundStyle(Color.beansLabel.opacity(0.75))
-                        .padding(.horizontal, 10)
-                        .padding(.vertical, 5)
-                        .background(Capsule().fill(Color.beansLabel.opacity(0.08)))
-                    }
-                    .buttonStyle(.plain)
-                    .disabled(!auth.isLoggedIn)
                 }
                 Spacer(minLength: 8)
                 Image(systemName: "waveform")
@@ -378,35 +358,6 @@ struct ProfileView: View {
         profileEntryCard(icon: "textformat", title: "自定义字体", trailingText: FontManager.installedFontName == nil ? nil : "已启用") {
             showCustomFontSheet = true
         }
-    }
-
-    private var communityCard: some View {
-        Button {
-            BeansHaptics.tap()
-            if let url = URL(string: "https://t.me/+k8oYhsIU4sgzOTM1") {
-                UIApplication.shared.open(url)
-            }
-        } label: {
-            HStack(spacing: 12) {
-                Image(systemName: "person.2.fill")
-                    .font(.system(size: 17, weight: .medium))
-                    .foregroundStyle(Color.beansAmber)
-                    .frame(width: 30)
-                Text("交流群")
-                    .font(BeansFont.appFont(15, .semibold))
-                    .foregroundStyle(Color.beansLabel)
-                Spacer()
-                Image(systemName: "chevron.up.chevron.down")
-                    .font(.system(size: 12, weight: .semibold))
-                    .foregroundStyle(Color.beansComment.opacity(0.75))
-            }
-            .padding(.horizontal, 18)
-            .padding(.vertical, 16)
-            .background { BeansGlass(shape: RoundedRectangle(cornerRadius: 22, style: .continuous)) }
-            .beansCardShadow(radius: 8, y: 3)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(GlassPressButtonStyle(scale: 0.98))
     }
 
     private func profileEntryCard(icon: String, title: String, trailingText: String? = nil, action: @escaping () -> Void) -> some View {
@@ -962,6 +913,9 @@ struct SettingsView: View {
     @AppStorage("beans.playback.crossPlatformFallback") private var crossPlatformFallback = true
     @State private var showChangelog = false
     @State private var showDonationSheet = false
+    @State private var launchCoverExpanded = false
+    @State private var showLaunchCoverPicker = false
+    @State private var launchCoverRefresh = 0
     @State private var cacheExpanded = false
     @State private var disclaimerExpanded = false
     @State private var runtimeExpanded = false
@@ -1257,6 +1211,7 @@ struct SettingsView: View {
         let showThemeRow = settingsMatches("主题模式", "主题", "界面", "语言", "UI 样式", "样式", "强调色", "主题色", "底栏", "VIP 图标")
         let showWallpaperRow = settingsMatches("动态壁纸", "壁纸", "背景", "字体", "问候", "文字颜色", "主文字", "注释", "字号", "模糊", "渐变", "逐行", "上传字体")
         let showRefreshRow = settingsMatches("高刷新率", "刷新率", "120", "Hz", "帧率")
+        let showLaunchCoverRow = settingsMatches("启动封面", "启动", "开屏", "封面")
         let showSourceRow = settingsMatches("音源与音质", "音源", "音质", "播放来源", "网络", "第三方", "导入音源", "统一音质", "播放失败", "切换平台", "官方", "播放音质", "管理")
         let showPlaybackRow = settingsMatches("播放设置", "触感", "同时播放", "自动播放", "会员歌", "提醒", "恢复上次")
         let showEqualizerRow = settingsMatches("均衡器", "EQ", "音效")
@@ -1272,7 +1227,7 @@ struct SettingsView: View {
         let showFPSRow = settingsMatches("显示帧率浮层", "帧率浮层", "FPS", "调试")
         let showVersionRow = settingsMatches("版本", "关于", "版本号")
         let hasAnyMatch = showAccountRow || showPlatformRow || showThemeRow || showWallpaperRow
-            || showRefreshRow || showSourceRow || showPlaybackRow || showEqualizerRow
+            || showRefreshRow || showLaunchCoverRow || showSourceRow || showPlaybackRow || showEqualizerRow
             || showBackupRow || showChangelogRow || showUpdateRow || showFeedbackRow
             || showDonateRow || showDiagnosticsRow || showCacheRow || showDisclaimerRow || showRuntimeRow
             || showFPSRow || showVersionRow
@@ -1314,7 +1269,7 @@ struct SettingsView: View {
                         }
                     }
 
-                    if showThemeRow || showWallpaperRow || showRefreshRow {
+                    if showThemeRow || showWallpaperRow || showRefreshRow || showLaunchCoverRow {
                         SettingsGroupCard(title: "外观与界面") {
                             if showThemeRow {
                                 SettingsActionRow(icon: "paintpalette.fill", title: "主题模式", chevron: (appearanceExpanded || isSearchingSettings) ? .up : .down) {
@@ -1354,6 +1309,27 @@ struct SettingsView: View {
                             }
                             if showRefreshRow {
                                 SettingsToggleRow(icon: "speedometer", title: "高刷新率", subtitle: "最高 120 Hz", isOn: $enableHighRefresh)
+                            }
+                            if showRefreshRow && showLaunchCoverRow {
+                                SettingsRowDivider()
+                            }
+                            if showThemeRow && !showWallpaperRow && !showRefreshRow && showLaunchCoverRow {
+                                SettingsRowDivider()
+                            }
+                            if showLaunchCoverRow {
+                                SettingsActionRow(icon: "photo.on.rectangle.angled", title: "启动封面", chevron: (launchCoverExpanded || isSearchingSettings) ? .up : .down) {
+                                    BeansHaptics.select()
+                                    withAnimation(.spring(response: 0.42, dampingFraction: 0.86)) {
+                                        launchCoverExpanded.toggle()
+                                    }
+                                }
+                                if launchCoverExpanded || isSearchingSettings {
+                                    SettingsRowDivider()
+                                    launchCoverPanel
+                                        .padding(.horizontal, 14)
+                                        .padding(.vertical, 14)
+                                        .transition(.opacity)
+                                }
                             }
                         }
                     }
@@ -1626,6 +1602,18 @@ struct SettingsView: View {
         .sheet(isPresented: $showDonationSheet) {
             DonationSheet()
                 .environmentObject(theme)
+        }
+        .sheet(isPresented: $showLaunchCoverPicker) {
+            WallpaperPhotoPicker { data in
+                if LaunchCoverStore.save(data: data) {
+                    launchCoverRefresh += 1
+                    BeansHaptics.success()
+                    ToastCenter.shared.show("启动封面已更新")
+                } else {
+                    ToastCenter.shared.show("启动封面保存失败")
+                }
+            }
+            .ignoresSafeArea()
         }
         .alert(updateAlertTitle, isPresented: $showUpdateAlert) {
             if let url = updateAlertURL {
@@ -3242,6 +3230,58 @@ struct SettingsView: View {
                     .font(BeansFont.appFont(11))
                     .foregroundStyle(Color.beansComment)
                     .frame(maxWidth: .infinity, alignment: .leading)
+            }
+        }
+    }
+
+    private var launchCoverPanel: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Group {
+                if let image = LaunchCoverStore.loadImage() {
+                    Image(uiImage: image)
+                        .resizable()
+                        .scaledToFill()
+                } else {
+                    Image("LaunchBackground")
+                        .resizable()
+                        .scaledToFill()
+                }
+            }
+            .frame(height: 170)
+            .frame(maxWidth: .infinity)
+            .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+            .id(launchCoverRefresh)
+            Text(LaunchCoverStore.hasCustomImage ? "当前使用自定义启动封面；应用启动时会先播放系统启动图，再展示这张封面。" : "当前使用默认启动封面。可选择一张竖图作为启动时展示的开屏封面。")
+                .font(BeansFont.appFont(11.5))
+                .foregroundStyle(Color.beansComment)
+                .fixedSize(horizontal: false, vertical: true)
+            HStack(spacing: 10) {
+                Button {
+                    BeansHaptics.tap()
+                    showLaunchCoverPicker = true
+                } label: {
+                    Label("上传启动封面", systemImage: "photo.fill")
+                        .font(BeansFont.appFont(13, .semibold))
+                        .foregroundStyle(Color.beansLabel)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 11)
+                        .background { BeansGlass(shape: RoundedRectangle(cornerRadius: 14, style: .continuous)) }
+                }
+                .buttonStyle(GlassPressButtonStyle(scale: 0.96))
+                Button {
+                    BeansHaptics.medium()
+                    LaunchCoverStore.clear()
+                    launchCoverRefresh += 1
+                    ToastCenter.shared.show("已恢复默认启动封面")
+                } label: {
+                    Label("恢复默认", systemImage: "arrow.counterclockwise")
+                        .font(BeansFont.appFont(13, .semibold))
+                        .foregroundStyle(Color.beansLabel)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 11)
+                        .background { BeansGlass(shape: RoundedRectangle(cornerRadius: 14, style: .continuous)) }
+                }
+                .buttonStyle(GlassPressButtonStyle(scale: 0.96))
             }
         }
     }
