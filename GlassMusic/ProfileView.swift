@@ -19,6 +19,7 @@ struct ProfileView: View {
     /// 设置页（外观 + 歌词翻译等）
     @State private var showSettings = false
     @State private var showFavoritesSheet = false
+    @State private var showSettingsTabOrderSheet = false
     @State private var showAvatarPicker = false
     @State private var avatarRefresh = 0
     @State private var showCustomFontSheet = false
@@ -1345,6 +1346,7 @@ struct SettingsView: View {
         let showThemeRow = settingsMatches("主题模式", "主题", "界面", "语言", "UI 样式", "样式", "强调色", "主题色", "底栏", "VIP 图标")
         let showWallpaperRow = settingsMatches("动态壁纸", "壁纸", "背景", "字体", "问候", "文字颜色", "主文字", "注释", "字号", "模糊", "渐变", "逐行", "上传字体")
         let showRefreshRow = settingsMatches("高刷新率", "刷新率", "120", "Hz", "帧率")
+        let showTabOrderRow = settingsMatches("标签栏", "tab", "底部", "导航", "排序", "顺序")
         let showSourceRow = settingsMatches("音源与音质", "音源", "音质", "播放来源", "网络", "第三方", "导入音源", "统一音质", "播放失败", "切换平台", "官方", "播放音质", "管理")
         let showPlaybackRow = settingsMatches("播放设置", "触感", "同时播放", "自动播放", "会员歌", "提醒", "恢复上次")
         let showEqualizerRow = settingsMatches("均衡器", "EQ", "音效")
@@ -1360,7 +1362,7 @@ struct SettingsView: View {
         let showFPSRow = settingsMatches("显示帧率浮层", "帧率浮层", "FPS", "调试")
         let showVersionRow = settingsMatches("版本", "关于", "版本号")
         let hasAnyMatch = showAccountRow || showPlatformRow || showThemeRow || showWallpaperRow
-            || showRefreshRow || showSourceRow || showPlaybackRow || showEqualizerRow
+            || showRefreshRow || showTabOrderRow || showSourceRow || showPlaybackRow || showEqualizerRow
             || showBackupRow || showChangelogRow || showUpdateRow || showFeedbackRow
             || showDonateRow || showDiagnosticsRow || showCacheRow || showDisclaimerRow || showRuntimeRow
             || showFPSRow || showVersionRow
@@ -1402,7 +1404,7 @@ struct SettingsView: View {
                         }
                     }
 
-                    if showThemeRow || showWallpaperRow || showRefreshRow {
+                    if showThemeRow || showWallpaperRow || showRefreshRow || showTabOrderRow {
                         SettingsGroupCard(title: "外观与界面") {
                             if showThemeRow {
                                 SettingsActionRow(icon: "paintpalette.fill", title: "主题模式", chevron: (appearanceExpanded || isSearchingSettings) ? .up : .down) {
@@ -1442,6 +1444,15 @@ struct SettingsView: View {
                             }
                             if showRefreshRow {
                                 SettingsToggleRow(icon: "speedometer", title: "高刷新率", subtitle: "最高 120 Hz", isOn: $enableHighRefresh)
+                            }
+                            if showRefreshRow && showTabOrderRow {
+                                SettingsRowDivider()
+                            }
+                            if showTabOrderRow {
+                                SettingsActionRow(icon: "arrow.up.arrow.down", title: "底部标签栏排序", chevron: .right) {
+                                    BeansHaptics.tap()
+                                    showSettingsTabOrderSheet = true
+                                }
                             }
                         }
                     }
@@ -1727,6 +1738,10 @@ struct SettingsView: View {
         }
         .sheet(isPresented: $showDonationSheet) {
             DonationSheet()
+                .environmentObject(theme)
+        }
+        .sheet(isPresented: $showSettingsTabOrderSheet) {
+            TabOrderSheet()
                 .environmentObject(theme)
         }
         .alert(updateAlertTitle, isPresented: $showUpdateAlert) {

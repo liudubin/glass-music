@@ -135,3 +135,89 @@ struct SectionOrderSheet: View {
         }
     }
 }
+
+
+// MARK: - 底部标签栏排序
+
+enum TabOrderStore {
+    static let rawKey = "beans.tabOrder.raw"
+    static let defaults = ["主页", "搜索", "音乐库", "我的"]
+    static let defaultRaw = defaults.joined(separator: ",")
+
+    static func normalized(_ raw: String) -> [String] {
+        let parts = raw.split(separator: ",").map { String($0).trimmingCharacters(in: .whitespacesAndNewlines) }
+        var order = parts.filter { defaults.contains($0) }
+        for item in defaults where !order.contains(item) { order.append(item) }
+        return order.isEmpty ? defaults : order
+    }
+}
+
+/// 底部标签栏排序编辑器：拖动调整主页 / 搜索 / 音乐库 / 我的 的顺序
+struct TabOrderSheet: View {
+    @EnvironmentObject private var theme: ThemeStore
+    @Environment(\.dismiss) private var dismiss
+    @AppStorage(TabOrderStore.rawKey) private var orderRaw = TabOrderStore.defaultRaw
+
+    private var order: [String] { TabOrderStore.normalized(orderRaw) }
+
+    var body: some View {
+        let _ = theme.accent
+        Group {
+            if #available(iOS 16.0, *) {
+                listView
+                    .presentationDetents([.medium, .large])
+                    .presentationDragIndicator(.visible)
+            } else {
+                listView
+            }
+        }
+    }
+
+    private var listView: some View {
+        BeansNavigationStack {
+            List {
+                Section("底部标签栏") {
+                    ForEach(order, id: \.self) { name in
+                        HStack(spacing: 12) {
+                            Image(systemName: "line.3.horizontal")
+                                .font(.system(size: 13, weight: .semibold))
+                                .foregroundStyle(Color.beansComment.opacity(0.55))
+                            Text(name)
+                                .font(BeansFont.appFont(15))
+                                .foregroundStyle(Color.beansLabel)
+                        }
+                        .padding(.vertical, 4)
+                        .listRowBackground(Color.clear)
+                    }
+                    .onMove { from, to in
+                        var list = order
+                        list.move(fromOffsets: from, toOffset: to)
+                        withAnimation(.default) {
+                            orderRaw = list.joined(separator: ",")
+                        }
+                    }
+                }
+            }
+            .environment(\.editMode, .constant(.active))
+            .listStyle(.plain)
+            .beansScrollContentBackgroundHidden()
+            .background {
+                GlassBackdrop(customColor: theme.backgroundSyncAll ? theme.customBackground : nil)
+            }
+            .navigationTitle("底部标签栏排序")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("恢复默认") {
+                        withAnimation(.default) {
+                            orderRaw = TabOrderStore.defaultRaw
+                        }
+                    }
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("完成") { dismiss() }
+                }
+            }
+        }
+    }
+}

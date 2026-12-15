@@ -35,6 +35,7 @@ struct RootView: View {
     @Environment(\.colorScheme) private var colorScheme
     @ObservedObject private var platformPrefs = PlatformPreferenceStore.shared
     @AppStorage("beans.themeMode") private var themeModeRaw = BeansThemeMode.system.rawValue
+    @AppStorage(TabOrderStore.rawKey) private var tabOrderRaw = TabOrderStore.defaultRaw
 
     @State private var selection: RootTab = .discover
     @State private var showPlayer = false
@@ -68,6 +69,23 @@ struct RootView: View {
         BeansUIStyle(rawValue: uiStyleRaw) == .nativeClean
     }
 
+    /// 用户自定义的底部标签栏顺序
+    private var orderedTabs: [RootTab] {
+        TabOrderStore.normalized(tabOrderRaw).compactMap { title in
+            RootTab.allCases.first { $0.title == title }
+        }
+    }
+
+    @ViewBuilder
+    private func tabContent(_ tab: RootTab) -> some View {
+        switch tab {
+        case .discover: DiscoverView()
+        case .search: SearchView()
+        case .library: LibraryView()
+        case .profile: ProfileView()
+        }
+    }
+
     private var usesSystemPlayerDismissal: Bool {
         if #available(iOS 18.0, *) { return true }
         return false
@@ -76,18 +94,11 @@ struct RootView: View {
     var body: some View {
         let _ = theme.accent
         let rootTabs = TabView(selection: $selection) {
-            DiscoverView()
-                .tabItem { Label(tabLabelsVisible ? "主页" : "", systemImage: "house.fill") }
-                .tag(RootTab.discover)
-            SearchView()
-                .tabItem { Label(tabLabelsVisible ? "搜索" : "", systemImage: "magnifyingglass") }
-                .tag(RootTab.search)
-            LibraryView()
-                .tabItem { Label(tabLabelsVisible ? "音乐库" : "", systemImage: "music.note.list") }
-                .tag(RootTab.library)
-            ProfileView()
-                .tabItem { Label(tabLabelsVisible ? "我的" : "", systemImage: "person.crop.circle") }
-                .tag(RootTab.profile)
+            ForEach(orderedTabs) { tab in
+                tabContent(tab)
+                    .tabItem { Label(tabLabelsVisible ? tab.title : "", systemImage: tab.icon) }
+                    .tag(tab)
+            }
         }
         .tint(Color.beansAmber)
         .background {
@@ -175,7 +186,7 @@ struct RootView: View {
             }
 
             KumoneGlassTabBar(
-                items: RootTab.allCases.map {
+                items: orderedTabs.map {
                     KumoneGlassTabBar.Item(tab: $0, title: $0.title, icon: $0.icon)
                 },
                 selection: $selection,

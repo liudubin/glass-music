@@ -48,7 +48,7 @@ struct MiniPlayerView: View {
             BeansHaptics.tap()
             showPlayer = true
         } label: {
-            HStack(spacing: 12) {
+            HStack(spacing: presentation == .accessory ? 8 : 12) {
                 ZStack {
                     Circle()
                         .fill(theme.accent.highlight.opacity(0.32))
@@ -70,6 +70,8 @@ struct MiniPlayerView: View {
                                 .padding(.horizontal, 4)
                                 .padding(.vertical, 1.5)
                                 .background(Capsule().fill(Color(red: 0.93, green: 0.25, blue: 0.22)))
+                                .fixedSize()
+                                .layoutPriority(1)
                         }
                     }
                     Text(currentLyricLine?.text ?? player.currentSong?.artists ?? "")
@@ -79,18 +81,22 @@ struct MiniPlayerView: View {
                         .truncationMode(.tail)
                         .animation(.easeInOut(duration: 0.25), value: currentLyricLine?.text)
                 }
+                .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
+                .layoutPriority(2)
                 Spacer(minLength: 8)
-                Button {
-                    BeansHaptics.tap()
-                    player.previous()
-                } label: {
-                    Image(systemName: "backward.fill")
-                        .font(.system(size: 13, weight: .semibold))
-                        .foregroundStyle(Color.beansLabel)
-                        .frame(width: controlSize, height: controlSize)
-                        .contentShape(Circle())
+                if presentation != .accessory {
+                    Button {
+                        BeansHaptics.tap()
+                        player.previous()
+                    } label: {
+                        Image(systemName: "backward.fill")
+                            .font(.system(size: 13, weight: .semibold))
+                            .foregroundStyle(Color.beansLabel)
+                            .frame(width: controlSize, height: controlSize)
+                            .contentShape(Circle())
+                    }
+                    .buttonStyle(GlassPressButtonStyle())
                 }
-                .buttonStyle(GlassPressButtonStyle())
                 Button {
                     BeansHaptics.tap()
                     player.togglePlayPause()
@@ -101,17 +107,19 @@ struct MiniPlayerView: View {
                         .contentShape(Circle())
                 }
                 .buttonStyle(GlassPressButtonStyle())
-                Button {
-                    BeansHaptics.tap()
-                    player.next()
-                } label: {
-                    Image(systemName: "forward.fill")
-                        .font(.system(size: 13, weight: .semibold))
-                        .foregroundStyle(Color.beansLabel)
-                        .frame(width: controlSize, height: controlSize)
-                        .contentShape(Circle())
+                if presentation != .accessory {
+                    Button {
+                        BeansHaptics.tap()
+                        player.next()
+                    } label: {
+                        Image(systemName: "forward.fill")
+                            .font(.system(size: 13, weight: .semibold))
+                            .foregroundStyle(Color.beansLabel)
+                            .frame(width: controlSize, height: controlSize)
+                            .contentShape(Circle())
+                    }
+                    .buttonStyle(GlassPressButtonStyle())
                 }
-                .buttonStyle(GlassPressButtonStyle())
             }
             .padding(.leading, 10)
             .padding(.trailing, 6)
