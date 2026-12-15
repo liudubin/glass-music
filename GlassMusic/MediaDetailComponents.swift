@@ -230,12 +230,10 @@ extension View {
     func hideSystemNavigationBar() -> some View {
         if #available(iOS 16.0, *) {
             self.toolbar(.hidden, for: .navigationBar)
-                .beansEnableInteractivePop()
-                .beansRightEdgeSwipeBack()
+                .beansDepthSwipeBack()
         } else {
             self.navigationBarHidden(true)
-                .beansEnableInteractivePop()
-                .beansRightEdgeSwipeBack()
+                .beansDepthSwipeBack()
         }
     }
 }
@@ -249,7 +247,7 @@ struct MediaDetailTopBar: View {
     var body: some View {
         HStack {
             Button {
-                BeansSlowTransition.perform { onBack() }
+                BeansDepthTransition.perform { onBack() }
             } label: {
                 Image(systemName: "chevron.left")
                     .font(.system(size: 16, weight: .semibold))

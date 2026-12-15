@@ -1055,7 +1055,7 @@ struct BeansRightEdgeSwipeBackModifier: ViewModifier {
                           dx < -80,
                           abs(dy) < 90,
                           abs(dx) > abs(dy) * 1.4 else { return }
-                    BeansSlowTransition.perform { dismiss() }
+                    BeansDepthTransition.perform { dismiss() }
                 }
         )
     }
@@ -1082,7 +1082,7 @@ struct BeansEdgeSwipeDismissModifier: ViewModifier {
                     if let action {
                         action()
                     } else {
-                        BeansSlowTransition.perform { dismiss() }
+                        BeansDepthTransition.perform { dismiss() }
                     }
                 }
         )
@@ -1148,5 +1148,156 @@ enum BeansSlowTransition {
             .compactMap { $0 as? UIWindowScene }
             .flatMap { $0.windows }
             .filter { !$0.isHidden && $0.alpha > 0 }
+    }
+}
+
+
+// MARK: - 景深返回过渡（缩小 + 模糊 + 淡出）
+
+/// 返回 / 关闭页面时的“景深”效果：先给当前页面拍一张快照，真实返回在快照下面完成，
+/// 再把快照缩小、虚化并淡出，露出下层页面。
+enum BeansDepthTransition {
+    private static var activeOverlays: [UIWindow] = []
+
+    static func perform(_ action: @escaping () -> Void) {
+        guard let scene = activeWindowScene(),
+              let sourceWindow = scene.windows.first(where: { $0.isKeyWindow })
+                ?? scene.windows.first(where: { !$0.isHidden && $0.alpha > 0 }),
+              !sourceWindow.bounds.isEmpty else {
+            action()
+            return
+        }
+        let bounds = sourceWindow.bounds
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = sourceWindow.screen.scale
+        format.opaque = false
+        let snapshot = UIGraphicsImageRenderer(bounds: bounds, format: format).image { _ in
+            sourceWindow.drawHierarchy(in: bounds, afterScreenUpdates: false)
+        }
+
+        let overlay = UIWindow(windowScene: scene)
+        overlay.windowLevel = UIWindow.Level.alert + 2
+        overlay.backgroundColor = .clear
+        overlay.isUserInteractionEnabled = false
+        let root = UIViewController()
+        root.view.backgroundColor = .clear
+        overlay.rootViewController = root
+        overlay.isHidden = false
+
+        let container = UIView(frame: bounds)
+        container.backgroundColor = .clear
+        container.clipsToBounds = true
+        let imageView = UIImageView(image: snapshot)
+        imageView.frame = container.bounds
+        imageView.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        container.addSubview(imageView)
+
+        let blurView = UIVisualEffectView(effect: nil)
+        blurView.frame = container.bounds
+        blurView.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        blurView.isUserInteractionEnabled = false
+        container.addSubview(blurView)
+        root.view.addSubview(container)
+
+        activeOverlays.append(overlay)
+
+        // 真实返回（被快照遮住，系统自带的转场观众看不到）
+        action()
+
+        let blurAnimator = UIViewPropertyAnimator(duration: 0.42, curve: .easeInOut) {
+            blurView.effect = UIBlurEffect(style: .systemUltraThinMaterial)
+        }
+        blurAnimator.startAnimation()
+
+        UIView.animate(
+            withDuration: 0.42,
+            delay: 0,
+            options: [.curveEaseInOut, .allowUserInteraction],
+            animations: {
+                container.transform = CGAffineTransform(scaleX: 0.86, y: 0.86)
+                container.alpha = 0
+                container.layer.cornerRadius = 48
+            },
+            completion: { _ in
+                blurAnimator.stopAnimation(true)
+                container.removeFromSuperview()
+                overlay.isHidden = true
+                activeOverlays.removeAll { $0 === overlay }
+            }
+        )
+    }
+
+    private static func activeWindowScene() -> UIWindowScene? {
+        let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+        return scenes.first(where: { $0.activationState == .foregroundActive }) ?? scenes.first
+    }
+}
+
+/// 导航推入页面：左右边缘滑动返回，使用景深过渡
+struct BeansDepthSwipeBackModifier: ViewModifier {
+    @Environment(\.dismiss) private var dismiss
+
+    func body(content: Content) -> some View {
+        content.simultaneousGesture(
+            DragGesture(minimumDistance: 28, coordinateSpace: .global)
+                .onEnded { value in
+                    let dx = value.translation.width
+                    let dy = value.translation.height
+                    let width = UIScreen.main.bounds.width
+                    let fromLeft = value.startLocation.x < 48 && dx > 70
+                    let fromRight = value.startLocation.x > width - 48 && dx < -70
+                    guard fromLeft || fromRight,
+                          abs(dy) < 90,
+                          abs(dx) > abs(dy) * 1.3 else { return }
+                    BeansDepthTransition.perform { dismiss() }
+                }
+        )
+    }
+}
+
+/// 临时关闭系统的左边缘交互返回，改用自绘的滑动返回（以统一使用景深过渡）
+private struct BeansDisableSystemPopEnabler: UIViewControllerRepresentable {
+    func makeUIViewController(context: Context) -> Probe { Probe() }
+    func updateUIViewController(_ uiViewController: Probe, context: Context) {}
+
+    final class Probe: UIViewController {
+        override func didMove(toParent parent: UIViewController?) {
+            super.didMove(toParent: parent)
+            disable()
+        }
+
+        override func viewDidAppear(_ animated: Bool) {
+            super.viewDidAppear(animated)
+            disable()
+        }
+
+        private func disable() {
+            var current: UIViewController? = self
+            while let vc = current {
+                if let nav = vc as? UINavigationController {
+                    nav.interactivePopGestureRecognizer?.isEnabled = false
+                    return
+                }
+                if let nav = vc.navigationController {
+                    nav.interactivePopGestureRecognizer?.isEnabled = false
+                    return
+                }
+                current = vc.parent
+            }
+        }
+    }
+}
+
+extension View {
+    func beansDepthSwipeBack() -> some View {
+        modifier(BeansDepthSwipeBackModifier())
+    }
+
+    func beansDisableSystemPopGesture() -> some View {
+        background {
+            BeansDisableSystemPopEnabler()
+                .frame(width: 0, height: 0)
+                .allowsHitTesting(false)
+        }
     }
 }

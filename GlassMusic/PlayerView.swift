@@ -2871,7 +2871,7 @@ struct PlayerView: View {
     }
 
     private func closePlayer() {
-        BeansSlowTransition.perform(expectedDuration: 0.45) {
+        BeansDepthTransition.perform {
             isPresented = false
         }
     }
