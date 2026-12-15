@@ -28,7 +28,8 @@ enum PlayMode: String, CaseIterable, Identifiable {
 }
 
 final class PlaybackClock: ObservableObject {
-    @Published private(set) var progress: Double = 0
+    /// 播放进度（不做 @Published，避免播放时每 0.2 秒触发所有页面的全局重绘；界面统一读 PlaybackClock）
+    private(set) var progress: Double = 0
     @Published private(set) var duration: Double = 0
 
     func update(progress: Double? = nil, duration: Double? = nil) {
@@ -78,6 +79,7 @@ final class PlayerManager: NSObject, ObservableObject {
     @Published var playCounts: [String: Int] = [:]
     /// 累计听歌时长（秒），用于「我的」页展示
     @Published var totalListeningSeconds: Double = 0
+    private var listeningAccumulator: Double = 0
 
     private var player: AVPlayer?
     private var timeObserver: Any?
@@ -168,6 +170,7 @@ final class PlayerManager: NSObject, ObservableObject {
         loadHistory()
         loadPlayCounts()
         totalListeningSeconds = defaults.double(forKey: listeningSecondsKey)
+        listeningAccumulator = totalListeningSeconds
         restorePersistedPlaybackState()
         // 提前注册锁屏 / 灵动岛远程控制，确保没有开始播放时也能响应系统播放控件
         DispatchQueue.main.async { [weak self] in
@@ -501,6 +504,7 @@ final class PlayerManager: NSObject, ObservableObject {
         loadFailed = false
         pushHistory(song)
         savePersistedPlaybackState()
+        prefetchNowPlayingArtwork(for: song)
         Task {
             var urlString: String?
             var resolvedThirdParty: UnblockService.Resolved?
@@ -1212,7 +1216,7 @@ final class PlayerManager: NSObject, ObservableObject {
                 if let last = self.lastListeningTick {
                     let delta = now.timeIntervalSince(last)
                     if delta > 0, delta < 2 {
-                        self.totalListeningSeconds += delta
+                        self.listeningAccumulator += delta
                     }
                 }
                 self.lastListeningTick = now
@@ -1761,10 +1765,17 @@ final class PlayerManager: NSObject, ObservableObject {
             MPNowPlayingInfoPropertyDefaultPlaybackRate: 1.0,
             MPNowPlayingInfoPropertyMediaType: MPNowPlayingInfoMediaType.audio.rawValue,
         ]
-        // 封面：已缓存直接使用；否则先放兜底图标（保证锁屏 / 灵动岛始终有图标），后台下载后再替换
-        if let artworkURL = song.coverURL,
-           let cached = Self.nowPlayingArtworkCache.object(forKey: artworkURL as NSURL) {
-            info[MPMediaItemPropertyArtwork] = MPMediaItemArtwork(boundsSize: cached.size) { _ in cached }
+        // 封面：已缓存直接使用；URLCache 里有（界面已加载过）也立刻取用；
+        // 否则先放兜底图标（保证锁屏 / 灵动岛始终有图标），后台下载后再替换
+        if let artworkURL = song.coverURL {
+            if let cached = Self.nowPlayingArtworkCache.object(forKey: artworkURL as NSURL) {
+                info[MPMediaItemPropertyArtwork] = MPMediaItemArtwork(boundsSize: cached.size) { _ in cached }
+            } else if let cached = Self.cachedArtworkFromURLCache(artworkURL) {
+                Self.nowPlayingArtworkCache.setObject(cached, forKey: artworkURL as NSURL)
+                info[MPMediaItemPropertyArtwork] = MPMediaItemArtwork(boundsSize: cached.size) { _ in cached }
+            } else {
+                info[MPMediaItemPropertyArtwork] = MPMediaItemArtwork(boundsSize: Self.fallbackNowPlayingArtwork.size) { _ in Self.fallbackNowPlayingArtwork }
+            }
         } else {
             info[MPMediaItemPropertyArtwork] = MPMediaItemArtwork(boundsSize: Self.fallbackNowPlayingArtwork.size) { _ in Self.fallbackNowPlayingArtwork }
         }
@@ -1809,6 +1820,30 @@ final class PlayerManager: NSObject, ObservableObject {
         }.resume()
     }
 
+    /// 切歌时立即预取封面并缓存，尽量让播放开始时 nowPlayingInfo 已带真实封面（锁屏 / 灵动岛）
+    private func prefetchNowPlayingArtwork(for song: Song) {
+        guard let url = song.coverURL else { return }
+        if Self.nowPlayingArtworkCache.object(forKey: url as NSURL) != nil { return }
+        if let cached = Self.cachedArtworkFromURLCache(url) {
+            Self.nowPlayingArtworkCache.setObject(cached, forKey: url as NSURL)
+            return
+        }
+        let requestKey = song.identityKey + "|" + url.absoluteString
+        guard lastNowPlayingArtworkKey != requestKey else { return }
+        lastNowPlayingArtworkKey = requestKey
+        loadNowPlayingArtwork(url: url, requestKey: requestKey, songKey: song.identityKey)
+    }
+
+    /// 从系统 URLCache 读取界面已经加载过的封面，避免再次网络请求
+    private static func cachedArtworkFromURLCache(_ url: URL) -> UIImage? {
+        let request = URLRequest(url: url, cachePolicy: .returnCacheDataElseLoad)
+        if let cached = URLCache.shared.cachedResponse(for: request),
+           let image = UIImage(data: cached.data) {
+            return image
+        }
+        return nil
+    }
+
     /// 兜底封面：渐变色块 + 音符，无封面或封面尚在下载时锁屏 / 灵动岛也有图标
     private static let fallbackNowPlayingArtwork: UIImage = {
         let size = CGSize(width: 512, height: 512)
@@ -1846,7 +1881,10 @@ final class PlayerManager: NSObject, ObservableObject {
     }
 
     private func saveListeningSeconds() {
-        defaults.set(totalListeningSeconds, forKey: listeningSecondsKey)
+        defaults.set(listeningAccumulator, forKey: listeningSecondsKey)
+        if abs(totalListeningSeconds - listeningAccumulator) > 0.5 {
+            totalListeningSeconds = listeningAccumulator
+        }
     }
 
     private func setupRemoteCommands() {
