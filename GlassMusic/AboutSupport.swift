@@ -348,3 +348,76 @@ struct RuntimeEnvironmentRows: View {
         }
     }
 }
+
+
+// MARK: - 投喂
+
+struct DonationSheet: View {
+    @EnvironmentObject private var theme: ThemeStore
+    @Environment(\.dismiss) private var dismiss
+    @AppStorage("beans.language") private var languageRaw = AppLanguage.chinese.rawValue
+
+    private var isEnglish: Bool { languageRaw == AppLanguage.english.rawValue }
+
+    var body: some View {
+        BeansNavigationStack {
+            ZStack {
+                GlassBackdrop(customColor: theme.backgroundSyncAll ? theme.customBackground : nil)
+                ScrollView {
+                    VStack(spacing: 18) {
+                        Image("DonationQR")
+                            .resizable()
+                            .scaledToFit()
+                            .frame(maxWidth: 300)
+                            .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+                            .overlay {
+                                RoundedRectangle(cornerRadius: 18, style: .continuous)
+                                    .strokeBorder(Color.beansComment.opacity(0.14), lineWidth: 0.8)
+                            }
+                            .padding(.horizontal, 24)
+
+                        Text(isEnglish ? "Thank you for supporting Glass Music" : "感谢投喂 Glass Music")
+                            .font(BeansFont.appFont(17, .bold))
+                            .foregroundStyle(Color.beansLabel)
+
+                        Text(isEnglish ? "Scan the QR code with WeChat to buy the author a coffee. Voluntary only — all features stay free." : "使用微信扫一扫即可请作者喝杯咖啡；完全自愿，不影响任何功能使用。")
+                            .font(BeansFont.appFont(12.5))
+                            .foregroundStyle(Color.beansComment)
+                            .multilineTextAlignment(.center)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .padding(.horizontal, 28)
+
+                        Button {
+                            BeansHaptics.tap()
+                            if let url = URL(string: "weixin://") {
+                                UIApplication.shared.open(url) { ok in
+                                    if !ok { ToastCenter.shared.show("未检测到微信，请直接扫码") }
+                                }
+                            }
+                        } label: {
+                            Label(isEnglish ? "Open WeChat" : "打开微信", systemImage: "arrow.up.forward.app")
+                                .font(BeansFont.appFont(14, .semibold))
+                                .foregroundStyle(Color.beansAmber)
+                                .frame(maxWidth: .infinity)
+                                .padding(.vertical, 12)
+                                .background(Color.beansAmber.opacity(0.12), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                                .padding(.horizontal, 24)
+                        }
+                        .buttonStyle(GlassPressButtonStyle(scale: 0.98))
+                    }
+                    .padding(.vertical, 18)
+                    .frame(maxWidth: 560)
+                    .frame(maxWidth: .infinity)
+                }
+                .beansScrollIndicatorsHidden()
+            }
+            .navigationTitle(isEnglish ? "Support" : "投喂")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button(isEnglish ? "Done" : "完成") { dismiss() }
+                }
+            }
+        }
+    }
+}

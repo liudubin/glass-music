@@ -961,6 +961,7 @@ struct SettingsView: View {
     @AppStorage("beans.playback.qualityByNetwork") private var playbackQualityByNetwork = false
     @AppStorage("beans.playback.crossPlatformFallback") private var crossPlatformFallback = true
     @State private var showChangelog = false
+    @State private var showDonationSheet = false
     @State private var cacheExpanded = false
     @State private var disclaimerExpanded = false
     @State private var runtimeExpanded = false
@@ -1234,6 +1235,10 @@ struct SettingsView: View {
         }
     }
 
+    private var appVersionString: String {
+        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.0.3"
+    }
+
     private var settingsQueryTrimmed: String {
         settingsQuery.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
     }
@@ -1259,6 +1264,7 @@ struct SettingsView: View {
         let showChangelogRow = settingsMatches("更新日志", "更新", "日志", "版本")
         let showUpdateRow = settingsMatches("检查更新", "更新")
         let showFeedbackRow = settingsMatches("问题反馈", "反馈", "问题")
+        let showDonateRow = settingsMatches("投喂", "赞助", "捐赠", "请作者", "支持")
         let showDiagnosticsRow = settingsMatches("诊断与日志", "诊断", "日志")
         let showCacheRow = settingsMatches("缓存清理", "缓存", "清理", "空间")
         let showDisclaimerRow = settingsMatches("免责声明", "免责", "声明", "版权")
@@ -1268,7 +1274,7 @@ struct SettingsView: View {
         let hasAnyMatch = showAccountRow || showPlatformRow || showThemeRow || showWallpaperRow
             || showRefreshRow || showSourceRow || showPlaybackRow || showEqualizerRow
             || showBackupRow || showChangelogRow || showUpdateRow || showFeedbackRow
-            || showDiagnosticsRow || showCacheRow || showDisclaimerRow || showRuntimeRow
+            || showDonateRow || showDiagnosticsRow || showCacheRow || showDisclaimerRow || showRuntimeRow
             || showFPSRow || showVersionRow
 
         ZStack {
@@ -1416,10 +1422,10 @@ struct SettingsView: View {
                         }
                     }
 
-                    if showChangelogRow || showUpdateRow || showFeedbackRow || showDiagnosticsRow || showCacheRow || showDisclaimerRow || showRuntimeRow || showFPSRow || showVersionRow {
+                    if showChangelogRow || showUpdateRow || showFeedbackRow || showDonateRow || showDiagnosticsRow || showCacheRow || showDisclaimerRow || showRuntimeRow || showFPSRow || showVersionRow {
                         SettingsGroupCard(title: "关于与支持") {
                             if showChangelogRow {
-                                SettingsActionRow(icon: "clock.arrow.circlepath", title: "更新日志", trailingText: "v\(Bundle.main.infoDictionary?[\"CFBundleShortVersionString\"] as? String ?? \"2.0.3\")") {
+                                SettingsActionRow(icon: "clock.arrow.circlepath", title: "更新日志", trailingText: "v\(appVersionString)") {
                                     showChangelog = true
                                 }
                             }
@@ -1441,7 +1447,15 @@ struct SettingsView: View {
                                     }
                                 }
                             }
-                            if showFeedbackRow && (showDiagnosticsRow || showCacheRow || showDisclaimerRow || showRuntimeRow || showFPSRow || showVersionRow) {
+                            if showFeedbackRow && (showDonateRow || showDiagnosticsRow || showCacheRow || showDisclaimerRow || showRuntimeRow || showFPSRow || showVersionRow) {
+                                SettingsRowDivider()
+                            }
+                            if showDonateRow {
+                                SettingsActionRow(icon: "heart.circle.fill", title: "投喂") {
+                                    showDonationSheet = true
+                                }
+                            }
+                            if showDonateRow && (showDiagnosticsRow || showCacheRow || showDisclaimerRow || showRuntimeRow || showFPSRow || showVersionRow) {
                                 SettingsRowDivider()
                             }
                             if showDiagnosticsRow {
@@ -1526,7 +1540,7 @@ struct SettingsView: View {
                             }
                             #if DEBUG
                             if showFPSRow {
-                                if showRuntimeRow || showDisclaimerRow || showCacheRow || showDiagnosticsRow || showFeedbackRow || showUpdateRow || showChangelogRow || showVersionRow {
+                                if showRuntimeRow || showDisclaimerRow || showCacheRow || showDiagnosticsRow || showDonateRow || showFeedbackRow || showUpdateRow || showChangelogRow || showVersionRow {
                                     SettingsRowDivider()
                                 }
                                 SettingsToggleRow(icon: "speedometer", title: "显示帧率浮层", subtitle: "右上角显示实时帧率", isOn: $debugFPSOverlay)
@@ -1607,6 +1621,10 @@ struct SettingsView: View {
         }
         .sheet(isPresented: $showChangelog) {
             ChangelogSheet()
+                .environmentObject(theme)
+        }
+        .sheet(isPresented: $showDonationSheet) {
+            DonationSheet()
                 .environmentObject(theme)
         }
         .alert(updateAlertTitle, isPresented: $showUpdateAlert) {
