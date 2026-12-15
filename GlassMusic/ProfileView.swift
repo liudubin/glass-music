@@ -1677,6 +1677,7 @@ struct SettingsView: View {
             }
             .beansScrollIndicatorsHidden()
         }
+        .beansEdgeSwipeDismiss()
         .preferredColorScheme(themeMode.colorScheme)
         .onAppear {
             wallpaperAppearanceTarget = colorScheme == .dark ? .dark : .light

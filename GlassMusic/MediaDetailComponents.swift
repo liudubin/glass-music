@@ -230,8 +230,12 @@ extension View {
     func hideSystemNavigationBar() -> some View {
         if #available(iOS 16.0, *) {
             self.toolbar(.hidden, for: .navigationBar)
+                .beansEnableInteractivePop()
+                .beansRightEdgeSwipeBack()
         } else {
             self.navigationBarHidden(true)
+                .beansEnableInteractivePop()
+                .beansRightEdgeSwipeBack()
         }
     }
 }

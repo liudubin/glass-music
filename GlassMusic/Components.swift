@@ -933,3 +933,143 @@ struct ToastView: View {
             .allowsHitTesting(false)
     }
 }
+
+
+// MARK: - 滑动返回（隐藏系统导航栏的页面也能从左/右边缘滑回）
+
+/// 启用系统的左边缘交互式返回手势（SwiftUI 隐藏导航栏后该手势默认失效）
+private struct BeansSwipeBackEnabler: UIViewControllerRepresentable {
+    func makeCoordinator() -> Coordinator { Coordinator() }
+    func makeUIViewController(context: Context) -> Probe { Probe(coordinator: context.coordinator) }
+    func updateUIViewController(_ uiViewController: Probe, context: Context) { uiViewController.configure() }
+
+    final class Coordinator: NSObject, UIGestureRecognizerDelegate {
+        weak var navigationController: UINavigationController?
+
+        func gestureRecognizerShouldBegin(_ gestureRecognizer: UIGestureRecognizer) -> Bool {
+            guard let navigationController else { return false }
+            return navigationController.viewControllers.count > 1
+        }
+    }
+
+    final class Probe: UIViewController {
+        let coordinator: Coordinator
+
+        init(coordinator: Coordinator) {
+            self.coordinator = coordinator
+            super.init(nibName: nil, bundle: nil)
+        }
+
+        required init?(coder: NSCoder) {
+            fatalError("init(coder:) has not been implemented")
+        }
+
+        override func didMove(toParent parent: UIViewController?) {
+            super.didMove(toParent: parent)
+            configure()
+        }
+
+        override func viewDidAppear(_ animated: Bool) {
+            super.viewDidAppear(animated)
+            configure()
+        }
+
+        override func viewDidLayoutSubviews() {
+            super.viewDidLayoutSubviews()
+            configure()
+        }
+
+        func configure() {
+            var current: UIViewController? = self
+            while let vc = current {
+                if let nav = vc as? UINavigationController {
+                    attach(to: nav)
+                    return
+                }
+                if let nav = vc.navigationController {
+                    attach(to: nav)
+                    return
+                }
+                current = vc.parent
+            }
+        }
+
+        private func attach(to nav: UINavigationController) {
+            nav.interactivePopGestureRecognizer?.isEnabled = true
+            nav.interactivePopGestureRecognizer?.delegate = coordinator
+            coordinator.navigationController = nav
+        }
+    }
+}
+
+struct BeansInteractivePopModifier: ViewModifier {
+    func body(content: Content) -> some View {
+        content.background {
+            BeansSwipeBackEnabler()
+                .frame(width: 0, height: 0)
+                .allowsHitTesting(false)
+        }
+    }
+}
+
+/// 从屏幕右边缘向左滑动返回（用于隐藏导航栏的推入页面，与系统左边缘返回互补）
+struct BeansRightEdgeSwipeBackModifier: ViewModifier {
+    @Environment(\.dismiss) private var dismiss
+
+    func body(content: Content) -> some View {
+        content.simultaneousGesture(
+            DragGesture(minimumDistance: 30, coordinateSpace: .global)
+                .onEnded { value in
+                    let dx = value.translation.width
+                    let dy = value.translation.height
+                    let width = UIScreen.main.bounds.width
+                    guard value.startLocation.x > width - 48,
+                          dx < -80,
+                          abs(dy) < 90,
+                          abs(dx) > abs(dy) * 1.4 else { return }
+                    dismiss()
+                }
+        )
+    }
+}
+
+/// 全屏页面（全屏覆盖 / 自定义顶栏页面）：左边缘右滑或右边缘左滑均可返回
+struct BeansEdgeSwipeDismissModifier: ViewModifier {
+    var action: (() -> Void)?
+    @Environment(\.dismiss) private var dismiss
+
+    func body(content: Content) -> some View {
+        content.simultaneousGesture(
+            DragGesture(minimumDistance: 30, coordinateSpace: .global)
+                .onEnded { value in
+                    let dx = value.translation.width
+                    let dy = value.translation.height
+                    let width = UIScreen.main.bounds.width
+                    let startX = value.startLocation.x
+                    let fromLeft = startX < 48 && dx > 80
+                    let fromRight = startX > width - 48 && dx < -80
+                    guard fromLeft || fromRight,
+                          abs(dy) < 90,
+                          abs(dx) > abs(dy) * 1.4 else { return }
+                    if let action { action() } else { dismiss() }
+                }
+        )
+    }
+}
+
+extension View {
+    /// 启用系统的左边缘滑动返回（导航推入页面）
+    func beansEnableInteractivePop() -> some View {
+        modifier(BeansInteractivePopModifier())
+    }
+
+    /// 允许从右边缘向左滑返回（导航推入页面）
+    func beansRightEdgeSwipeBack() -> some View {
+        modifier(BeansRightEdgeSwipeBackModifier())
+    }
+
+    /// 全屏页面支持左右边缘滑动返回
+    func beansEdgeSwipeDismiss(_ action: (() -> Void)? = nil) -> some View {
+        modifier(BeansEdgeSwipeDismissModifier(action: action))
+    }
+}

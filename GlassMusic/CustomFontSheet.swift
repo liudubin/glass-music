@@ -131,6 +131,7 @@ struct CustomFontSheet: View {
                 }
             }
         }
+        .beansEdgeSwipeDismiss()
         .fullScreenCover(isPresented: $showImporter) {
             FontDocumentPicker { url in
                 showImporter = false
