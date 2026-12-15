@@ -122,6 +122,13 @@ final class UnblockSourceStore: ObservableObject {
             ?? Bundle.main.url(forResource: "linglan-lx", withExtension: "js", subdirectory: "BuiltInSources"),
             let text = try? String(contentsOf: url, encoding: .utf8),
             !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return }
+        // 已经手动导入过同一份脚本时不重复添加
+        let trimmedScript = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        if sources.contains(where: { $0.id == Self.builtInLXSourceID })
+            || sources.contains(where: { ($0.script ?? "").trimmingCharacters(in: .whitespacesAndNewlines) == trimmedScript }) {
+            defaults.set(true, forKey: Self.builtInLXInstalledKey)
+            return
+        }
         var source: ThirdPartySource
         if let parsed = try? ThirdPartySourceImportParser.parse(text: text, fallbackName: "聆澜音源"),
            let first = parsed.first {
