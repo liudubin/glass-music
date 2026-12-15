@@ -1055,7 +1055,7 @@ struct BeansRightEdgeSwipeBackModifier: ViewModifier {
                           dx < -80,
                           abs(dy) < 90,
                           abs(dx) > abs(dy) * 1.4 else { return }
-                    BeansDepthTransition.perform { dismiss() }
+                    BeansSlowTransition.perform { dismiss() }
                 }
         )
     }
@@ -1082,7 +1082,7 @@ struct BeansEdgeSwipeDismissModifier: ViewModifier {
                     if let action {
                         action()
                     } else {
-                        BeansDepthTransition.perform { dismiss() }
+                        BeansSlideBackTransition.perform { dismiss() }
                     }
                 }
         )
@@ -1299,5 +1299,83 @@ extension View {
                 .frame(width: 0, height: 0)
                 .allowsHitTesting(false)
         }
+    }
+}
+
+
+// MARK: - 侧滑返回（视差）过渡
+
+/// 返回 / 关闭全屏页面时的侧滑+视差过渡：
+/// 当前页面整页向右滑出，下层页面从左侧 30% 处滑入并逐渐恢复亮度（原生返回的视差节奏）。
+enum BeansSlideBackTransition {
+    private static var activeOverlays: [UIWindow] = []
+    private static let duration: TimeInterval = 0.42
+
+    static func perform(_ action: @escaping () -> Void) {
+        guard let scene = activeWindowScene(),
+              let sourceWindow = scene.windows.first(where: { $0.isKeyWindow })
+                ?? scene.windows.first(where: { !$0.isHidden && $0.alpha > 0 }),
+              !sourceWindow.bounds.isEmpty else {
+            action()
+            return
+        }
+        let bounds = sourceWindow.bounds
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = sourceWindow.screen.scale
+        format.opaque = false
+        let outgoing = UIGraphicsImageRenderer(bounds: bounds, format: format).image { _ in
+            sourceWindow.drawHierarchy(in: bounds, afterScreenUpdates: false)
+        }
+
+        let overlay = UIWindow(windowScene: scene)
+        overlay.windowLevel = UIWindow.Level.alert + 2
+        overlay.backgroundColor = .clear
+        overlay.isUserInteractionEnabled = false
+        let root = UIViewController()
+        root.view.backgroundColor = .clear
+        overlay.rootViewController = root
+        overlay.isHidden = false
+
+        let outgoingView = UIImageView(image: outgoing)
+        outgoingView.frame = bounds
+        root.view.addSubview(outgoingView)
+        activeOverlays.append(overlay)
+
+        // 关闭系统转场（它被快照完全盖住），并让下层页面立即到位，便于截图做视差
+        var transaction = Transaction()
+        transaction.disablesAnimations = true
+        withTransaction(transaction) { action() }
+
+        DispatchQueue.main.async {
+            let incoming = UIGraphicsImageRenderer(bounds: bounds, format: format).image { _ in
+                sourceWindow.drawHierarchy(in: bounds, afterScreenUpdates: true)
+            }
+            let incomingView = UIImageView(image: incoming)
+            incomingView.frame = bounds.offsetBy(dx: -bounds.width * 0.3, dy: 0)
+            let dim = UIView(frame: bounds)
+            dim.backgroundColor = UIColor.black.withAlphaComponent(0.16)
+            root.view.insertSubview(incomingView, belowSubview: outgoingView)
+            root.view.insertSubview(dim, belowSubview: outgoingView)
+
+            UIView.animate(
+                withDuration: duration,
+                delay: 0,
+                options: [.curveEaseInOut, .allowUserInteraction],
+                animations: {
+                    outgoingView.frame = bounds.offsetBy(dx: bounds.width, dy: 0)
+                    incomingView.frame = bounds
+                    dim.alpha = 0
+                },
+                completion: { _ in
+                    overlay.isHidden = true
+                    activeOverlays.removeAll { $0 === overlay }
+                }
+            )
+        }
+    }
+
+    private static func activeWindowScene() -> UIWindowScene? {
+        let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+        return scenes.first(where: { $0.activationState == .foregroundActive }) ?? scenes.first
     }
 }

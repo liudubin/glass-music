@@ -127,7 +127,7 @@ struct CustomFontSheet: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("完成") { BeansDepthTransition.perform { dismiss() } }
+                    Button("完成") { BeansSlideBackTransition.perform { dismiss() } }
                 }
             }
         }

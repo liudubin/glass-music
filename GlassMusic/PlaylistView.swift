@@ -12,7 +12,6 @@ struct PlaylistView: View {
     @EnvironmentObject private var player: PlayerManager
     @EnvironmentObject private var auth: AuthStore
     @EnvironmentObject private var theme: ThemeStore
-    @Environment(\.dismiss) private var dismiss
     @ObservedObject private var favorites = FavoritesStore.shared
 
     let playlist: Playlist
@@ -74,22 +73,6 @@ struct PlaylistView: View {
             }
             }
             .navigationTitle(playlist.name)
-        .navigationBarBackButtonHidden(true)
-        .toolbar {
-            ToolbarItem(placement: .navigationBarLeading) {
-                Button {
-                    BeansHaptics.tap()
-                    BeansDepthTransition.perform { dismiss() }
-                } label: {
-                    Image(systemName: "chevron.left")
-                        .font(.system(size: 16, weight: .semibold))
-                        .foregroundStyle(Color.beansLabel)
-                }
-                .accessibilityIdentifier("playlist-back")
-            }
-        }
-        .beansDepthSwipeBack()
-        .beansDisableSystemPopGesture()
             .navigationBarTitleDisplayMode(.inline)
         .task { await load() }
     }
