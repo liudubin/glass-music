@@ -528,6 +528,16 @@ struct SearchView: View {
             .padding(.horizontal, 20)
         }
         .beansScrollIndicatorsHidden()
+        .simultaneousGesture(
+            DragGesture(minimumDistance: 6)
+                .onChanged { _ in
+                    if showSearchProviderSwitcher {
+                        withAnimation(.easeOut(duration: 0.18)) {
+                            showSearchProviderSwitcher = false
+                        }
+                    }
+                }
+        )
         .beansScrollDismissesKeyboard()
     }
 
@@ -664,6 +674,16 @@ struct SearchView: View {
                     .padding(.bottom, 180)
                 }
                 .beansScrollIndicatorsHidden()
+                .simultaneousGesture(
+                    DragGesture(minimumDistance: 6)
+                        .onChanged { _ in
+                            if showSearchProviderSwitcher {
+                                withAnimation(.easeOut(duration: 0.18)) {
+                                    showSearchProviderSwitcher = false
+                                }
+                            }
+                        }
+                )
                 .beansScrollDismissesKeyboard()
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .overlay(alignment: .top) {
@@ -792,6 +812,16 @@ struct SearchView: View {
                     .padding(.bottom, 180)
                 }
                 .beansScrollIndicatorsHidden()
+                .simultaneousGesture(
+                    DragGesture(minimumDistance: 6)
+                        .onChanged { _ in
+                            if showSearchProviderSwitcher {
+                                withAnimation(.easeOut(duration: 0.18)) {
+                                    showSearchProviderSwitcher = false
+                                }
+                            }
+                        }
+                )
                 .beansScrollDismissesKeyboard()
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .overlay(alignment: .top) {
@@ -866,6 +896,16 @@ struct SearchView: View {
                     .padding(.bottom, 180)
                 }
                 .beansScrollIndicatorsHidden()
+                .simultaneousGesture(
+                    DragGesture(minimumDistance: 6)
+                        .onChanged { _ in
+                            if showSearchProviderSwitcher {
+                                withAnimation(.easeOut(duration: 0.18)) {
+                                    showSearchProviderSwitcher = false
+                                }
+                            }
+                        }
+                )
                 .beansScrollDismissesKeyboard()
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .overlay(alignment: .top) {

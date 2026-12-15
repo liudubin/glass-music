@@ -182,6 +182,16 @@ struct LibraryView: View {
                 .frame(maxWidth: .infinity)
             }
             .beansScrollIndicatorsHidden()
+            .simultaneousGesture(
+                DragGesture(minimumDistance: 6)
+                    .onChanged { _ in
+                        if showLibrarySwitcher {
+                            withAnimation(.easeOut(duration: 0.18)) {
+                                showLibrarySwitcher = false
+                            }
+                        }
+                    }
+            )
             .refreshable {
                 await refreshCurrentSource(force: true)
             }

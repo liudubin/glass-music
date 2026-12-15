@@ -162,6 +162,16 @@ struct DiscoverView: View {
                 }
             }
             .beansScrollIndicatorsHidden()
+            .simultaneousGesture(
+                DragGesture(minimumDistance: 6)
+                    .onChanged { _ in
+                        if showPlatformSwitcher {
+                            withAnimation(.easeOut(duration: 0.18)) {
+                                showPlatformSwitcher = false
+                            }
+                        }
+                    }
+            )
             .refreshable {
                 guard !homeRenderingPaused else { return }
                 await load(force: true)
