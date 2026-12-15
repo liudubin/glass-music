@@ -21,7 +21,6 @@ struct PlayerView: View {
     @State private var showComments = false
     @State private var showDownloadPicker = false
     @State private var showMoreActions = false
-    @State private var showNativeMoreActions = false
     @State private var showMoreSettingsHint = false
     @AppStorage("beans.playerMoreSettingsHintSeen") private var playerMoreSettingsHintSeen = false
     private let downloadFeatureUnlocked = true
@@ -426,7 +425,7 @@ struct PlayerView: View {
 
                         playerMoreActionsPanel
                             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-                            .padding(.top, 76)
+                            .padding(.top, 58)
                             .zIndex(80)
                             .transition(.opacity.combined(with: .scale(scale: 0.94, anchor: .top)))
                     }
@@ -465,7 +464,7 @@ struct PlayerView: View {
 
                             playerMoreActionsPanel
                                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-                                .padding(.top, 76)
+                                .padding(.top, 58)
                                 .zIndex(80)
                                 .transition(.opacity.combined(with: .scale(scale: 0.94, anchor: .top)))
                         }
@@ -510,7 +509,7 @@ struct PlayerView: View {
 
                             playerMoreActionsPanel
                                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-                                .padding(.top, 76)
+                                .padding(.top, 58)
                                 .zIndex(80)
                                 .transition(.opacity.combined(with: .scale(scale: 0.94, anchor: .top)))
                         }
@@ -652,26 +651,6 @@ struct PlayerView: View {
             }
             Button("取消", role: .cancel) {}
         }
-        .confirmationDialog("更多操作", isPresented: $showNativeMoreActions, titleVisibility: .visible) {
-            Button("定时关闭") {
-                showSleepTimer = true
-            }
-            Button("添加到本地歌单") {
-                showAddToLocalPlaylist = true
-            }
-            if downloadFeatureUnlocked {
-                Button("下载歌曲") {
-                    showDownloadPicker = true
-                }
-            }
-            Button("播放器设置") {
-                openPlayerSettings()
-            }
-            Button("取消", role: .cancel) {}
-        }
-        .overlay(alignment: .bottom) {
-            ToastView(center: ToastCenter.shared)
-        }
     }
 
     // MARK: - 背景（主题渐变兜底 + 封面毛玻璃 + 可读性遮罩）
@@ -787,7 +766,9 @@ struct PlayerView: View {
             .contentShape(Rectangle())
             .onTapGesture {
                 BeansHaptics.tap()
-                showNativeMoreActions = true
+                withAnimation(.spring(response: 0.3, dampingFraction: 0.86)) {
+                    showMoreActions = true
+                }
             }
             .onLongPressGesture(minimumDuration: 0.5) {
                 BeansHaptics.medium()
@@ -818,7 +799,9 @@ struct PlayerView: View {
 
             Button {
                 BeansHaptics.tap()
-                showNativeMoreActions = true
+                withAnimation(.spring(response: 0.3, dampingFraction: 0.86)) {
+                    showMoreActions = true
+                }
             } label: {
                 Image(systemName: "ellipsis")
                     .font(.system(size: 15, weight: .semibold))
@@ -1678,7 +1661,9 @@ struct PlayerView: View {
                         }
                     }
                     controlPanelAction(icon: "ellipsis", title: "更多") {
-                        showNativeMoreActions = true
+                        withAnimation(.spring(response: 0.3, dampingFraction: 0.86)) {
+                            showMoreActions = true
+                        }
                     }
                 }
                 .padding(.horizontal, 14)

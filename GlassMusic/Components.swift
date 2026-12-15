@@ -882,10 +882,16 @@ final class ToastCenter: ObservableObject {
 
     @Published var message: String?
     private var dismissTask: Task<Void, Never>?
+    private var lastShownText: String?
+    private var lastShownAt = Date.distantPast
 
     private init() {}
 
     func show(_ text: String, duration: Double = 2.2) {
+        // 相同内容 1.5 秒内重复触发时合并为一条（避免第三方音源提醒等被弹两次）
+        if lastShownText == text, Date().timeIntervalSince(lastShownAt) < 1.5 { return }
+        lastShownText = text
+        lastShownAt = Date()
         dismissTask?.cancel()
         message = text
         ToastPresenter.shared.show(text, duration: duration)

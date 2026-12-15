@@ -558,9 +558,7 @@ struct AccountHubSheet: View {
     @State private var showNeteaseLogin = false
     @State private var showQQLogin = false
     @State private var showKugouLogin = false
-    @State private var confirmNeteaseLogout = false
-    @State private var confirmQQLogout = false
-    @State private var confirmKugouLogout = false
+    @State private var logoutPrompt: SearchProvider?
 
     private var isEnglish: Bool { languageRaw == AppLanguage.english.rawValue }
     private var displayPlatformSummary: String {
@@ -604,7 +602,28 @@ struct AccountHubSheet: View {
                     .padding(16)
                 }
                 .beansScrollIndicatorsHidden()
+
+                if let platform = logoutPrompt {
+                    Color.black.opacity(0.25)
+                        .ignoresSafeArea()
+                        .contentShape(Rectangle())
+                        .onTapGesture {
+                            withAnimation(.spring(response: 0.25, dampingFraction: 0.9)) {
+                                logoutPrompt = nil
+                            }
+                        }
+                        .transition(.opacity)
+                        .zIndex(40)
+
+                    logoutPromptCard(platform)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+                        .padding(.top, 150)
+                        .padding(.horizontal, 24)
+                        .zIndex(50)
+                        .transition(.opacity.combined(with: .scale(scale: 0.94, anchor: .top)))
+                }
             }
+            .animation(.spring(response: 0.28, dampingFraction: 0.9), value: logoutPrompt)
             .navigationTitle("账号登录")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -626,32 +645,90 @@ struct AccountHubSheet: View {
             KugouWebLoginSheet()
                 .environmentObject(theme)
         }
-        .confirmationDialog("退出网易云登录？", isPresented: $confirmNeteaseLogout, titleVisibility: .visible) {
-            Button("添加其他账号") { showNeteaseLogin = true }
-            Button("退出登录", role: .destructive) {
-                auth.logout()
-                WebLoginDataCleaner.clearNetEase()
-                ToastCenter.shared.show("已退出网易云账号")
-            }
-            Button("取消", role: .cancel) {}
+    }
+
+    private func logoutPromptTitle(_ platform: SearchProvider) -> String {
+        switch platform {
+        case .netease: return isEnglish ? "Sign out of NetEase Cloud Music?" : "退出网易云登录？"
+        case .qq: return isEnglish ? "Sign out of QQ Music?" : "退出 QQ 音乐？"
+        case .kugou: return isEnglish ? "Sign out of Kugou Music?" : "退出酷狗音乐？"
         }
-        .confirmationDialog("退出 QQ 音乐？", isPresented: $confirmQQLogout, titleVisibility: .visible) {
-            Button("添加其他账号") { showQQLogin = true }
-            Button("退出登录", role: .destructive) {
-                qqAuth.logout()
-                WebLoginDataCleaner.clearQQMusic()
-                ToastCenter.shared.show("已退出 QQ 音乐")
+    }
+
+    private func logoutPromptCard(_ platform: SearchProvider) -> some View {
+        VStack(spacing: 12) {
+            Text(logoutPromptTitle(platform))
+                .font(BeansFont.appFont(17, .bold))
+                .foregroundStyle(Color.beansLabel)
+                .multilineTextAlignment(.center)
+            Button {
+                BeansHaptics.tap()
+                withAnimation(.spring(response: 0.25, dampingFraction: 0.9)) {
+                    logoutPrompt = nil
+                }
+                switch platform {
+                case .netease: showNeteaseLogin = true
+                case .qq: showQQLogin = true
+                case .kugou: showKugouLogin = true
+                }
+            } label: {
+                logoutPromptRow("添加其他账号")
             }
-            Button("取消", role: .cancel) {}
+            .buttonStyle(GlassPressButtonStyle(scale: 0.97))
+            Button(role: .destructive) {
+                BeansHaptics.medium()
+                performLogout(platform)
+                withAnimation(.spring(response: 0.25, dampingFraction: 0.9)) {
+                    logoutPrompt = nil
+                }
+            } label: {
+                logoutPromptRow("退出登录", destructive: true)
+            }
+            .buttonStyle(GlassPressButtonStyle(scale: 0.97))
+            Button {
+                BeansHaptics.tap()
+                withAnimation(.spring(response: 0.25, dampingFraction: 0.9)) {
+                    logoutPrompt = nil
+                }
+            } label: {
+                logoutPromptRow("取消")
+            }
+            .buttonStyle(GlassPressButtonStyle(scale: 0.97))
         }
-        .confirmationDialog("退出酷狗音乐？", isPresented: $confirmKugouLogout, titleVisibility: .visible) {
-            Button("添加其他账号") { showKugouLogin = true }
-            Button("退出登录", role: .destructive) {
-                kugouAuth.logout()
-                WebLoginDataCleaner.clearKugou()
-                ToastCenter.shared.show("已退出酷狗音乐")
-            }
-            Button("取消", role: .cancel) {}
+        .padding(16)
+        .frame(maxWidth: 320)
+        .background { BeansGlass(shape: RoundedRectangle(cornerRadius: 24, style: .continuous)) }
+        .overlay {
+            RoundedRectangle(cornerRadius: 24, style: .continuous)
+                .strokeBorder(Color.white.opacity(0.16), lineWidth: 0.8)
+        }
+        .beansCardShadow(radius: 18, y: 8)
+    }
+
+    private func logoutPromptRow(_ title: String, destructive: Bool = false) -> some View {
+        Text(title)
+            .font(BeansFont.appFont(15, .semibold))
+            .foregroundStyle(destructive ? Color.red : Color.beansLabel)
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 12)
+            .background(Capsule().fill(Color.beansLabel.opacity(0.09)))
+            .contentShape(Capsule())
+    }
+
+    private func performLogout(_ platform: SearchProvider) {
+        switch platform {
+        case .netease:
+            auth.logout()
+            WebLoginDataCleaner.clearNetEase()
+            ToastCenter.shared.show("已退出网易云账号")
+        case .qq:
+            qqAuth.logout()
+            WebLoginDataCleaner.clearQQMusic()
+            ToastCenter.shared.show("已退出 QQ 音乐")
+        case .kugou:
+            kugouAuth.logout()
+            WebLoginDataCleaner.clearKugou()
+            ToastCenter.shared.show("已退出酷狗音乐")
         }
     }
 
@@ -659,7 +736,7 @@ struct AccountHubSheet: View {
     private var neteaseCard: some View {
         Button {
             BeansHaptics.tap()
-            if auth.isLoggedIn { confirmNeteaseLogout = true } else { showNeteaseLogin = true }
+            if auth.isLoggedIn { logoutPrompt = .netease } else { showNeteaseLogin = true }
         } label: {
             HStack(spacing: 14) {
                 ZStack {
@@ -714,7 +791,7 @@ struct AccountHubSheet: View {
     private var qqCard: some View {
         Button {
             BeansHaptics.tap()
-            if qqAuth.isLoggedIn { confirmQQLogout = true } else { showQQLogin = true }
+            if qqAuth.isLoggedIn { logoutPrompt = .qq } else { showQQLogin = true }
         } label: {
             HStack(spacing: 14) {
                 ZStack {
@@ -768,7 +845,7 @@ struct AccountHubSheet: View {
     private var kugouCard: some View {
         Button {
             BeansHaptics.tap()
-            if kugouAuth.isLoggedIn { confirmKugouLogout = true } else { showKugouLogin = true }
+            if kugouAuth.isLoggedIn { logoutPrompt = .kugou } else { showKugouLogin = true }
         } label: {
             HStack(spacing: 14) {
                 Image("BrandKugou")
