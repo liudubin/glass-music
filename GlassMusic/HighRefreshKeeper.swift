@@ -17,16 +17,16 @@ final class HighRefreshKeeper {
     }
 
     func configureFromDefaults() {
-        configure(enabled: UserDefaults.standard.bool(forKey: Self.defaultsKey))
-    }
-
-    func configure(enabled: Bool) {
-        UserDefaults.standard.set(enabled, forKey: Self.defaultsKey)
-        if enabled && isActive {
+        if UserDefaults.standard.bool(forKey: Self.defaultsKey) && isActive {
             start()
         } else {
             stop()
         }
+    }
+
+    func configure(enabled: Bool) {
+        UserDefaults.standard.set(enabled, forKey: Self.defaultsKey)
+        configureFromDefaults()
     }
 
     func attach(to view: UIView) {
