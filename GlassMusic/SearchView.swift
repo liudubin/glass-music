@@ -155,12 +155,12 @@ struct SearchView: View {
         }
         .task(id: provider) {
             guard hotLoadedProvider != provider else { return }
-            hotLoadedProvider = provider
             hotWords = []
             await loadHotWords()
         }
         .onChange(of: keyword) { newValue in
             debounceTask?.cancel()
+            cancelSearch()
             let trimmed = newValue.trimmingCharacters(in: .whitespacesAndNewlines)
             guard !trimmed.isEmpty else {
                 songResults = []
@@ -177,6 +177,7 @@ struct SearchView: View {
         }
         .onChange(of: provider) { _ in
             providerRaw = provider.rawValue
+            cancelSearch()
             let trimmed = keyword.trimmingCharacters(in: .whitespacesAndNewlines)
             guard !trimmed.isEmpty else { return }
             debounceTask?.cancel()
@@ -184,6 +185,10 @@ struct SearchView: View {
         }
         .onAppear {
             provider = platformPrefs.ensureVisible(SearchProvider(rawValue: providerRaw) ?? .netease)
+        }
+        .onDisappear {
+            debounceTask?.cancel()
+            cancelSearch()
         }
         .onReceive(platformPrefs.changes) { _ in
             let next = platformPrefs.ensureVisible(provider)
@@ -459,7 +464,7 @@ struct SearchView: View {
                     guard !trimmed.isEmpty else { return }
                     // 切换分类：清空该分类旧结果并立即进入加载态，避免显示过期数据或空态闪烁
                     debounceTask?.cancel()
-                    searchTask?.cancel()
+                    cancelSearch()
                     switch type {
                     case .song: songResults = []
                     case .artist: artistResults = []
@@ -942,47 +947,54 @@ struct SearchView: View {
     }
 
     private func loadHotWords() async {
-        if provider == .qq {
-            if let words = try? await QQMusicAPI.shared.hotKeys() {
-                hotWords = words
-            }
-        } else if provider == .kugou {
-            hotWords = await KugouMusicAPI.shared.hotWords()
-        } else if let words = try? await NetEaseAPI.shared.hotSearch() {
-            hotWords = words
+        let selectedProvider = provider
+        let words: [String]?
+        switch selectedProvider {
+        case .qq: words = try? await QQMusicAPI.shared.hotKeys()
+        case .kugou: words = await KugouMusicAPI.shared.hotWords()
+        case .netease: words = try? await NetEaseAPI.shared.hotSearch()
         }
+        guard !Task.isCancelled, provider == selectedProvider else { return }
+        hotWords = words ?? []
+        hotLoadedProvider = words == nil ? nil : selectedProvider
     }
 
-    private func startSearch(_ text: String) async {
-        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty else { return }
+    @MainActor
+    private func cancelSearch() {
         searchTask?.cancel()
         pluginTask?.cancel()
+        searching = false
+        pluginSearching = false
+        pluginResults = []
+    }
+
+    @MainActor
+    private func startSearch(_ text: String) async {
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !Task.isCancelled, !trimmed.isEmpty,
+              trimmed == keyword.trimmingCharacters(in: .whitespacesAndNewlines) else { return }
+        cancelSearch()
         let selectedProvider = provider
         let selectedType = resultType
         // 第三方插件与平台并行搜索（只对歌曲类型）
         if selectedType == .song {
-            pluginTask = Task {
-                await MainActor.run { pluginSearching = true }
+            pluginSearching = true
+            pluginTask = Task { @MainActor in
                 let results = await MusicFreePluginManager.shared.search(query: trimmed, page: 1, type: "music")
                 guard !Task.isCancelled else { return }
-                await MainActor.run {
-                    pluginResults = results
-                    pluginSearching = false
-                }
+                pluginResults = results
+                pluginSearching = false
             }
         } else {
             pluginResults = []
         }
-        searchTask = Task {
-            await MainActor.run {
-                searching = true
-                errorMessage = nil
-            }
+        searching = true
+        errorMessage = nil
+        searchTask = Task { @MainActor in
             BeansLogger.shared.log("搜索：\(selectedProvider.rawValue) [\(selectedType.rawValue)] \(trimmed)", level: .info)
             defer {
                 if !Task.isCancelled {
-                    Task { @MainActor in searching = false }
+                    searching = false
                 }
             }
             do {
@@ -990,58 +1002,48 @@ struct SearchView: View {
                 case (.netease, .song):
                     let songs = try await NetEaseAPI.shared.search(keyword: trimmed, limit: 40)
                     guard !Task.isCancelled else { return }
-                    await MainActor.run {
-                        songResults = songs
-                        if !songs.isEmpty { BeansHaptics.success() }
-                    }
+                    songResults = songs
+                    if !songs.isEmpty { BeansHaptics.success() }
                 case (.netease, .artist):
                     let artists = try await NetEaseAPI.shared.searchArtists(keyword: trimmed)
                     guard !Task.isCancelled else { return }
-                    await MainActor.run { artistResults = artists }
+                    artistResults = artists
                 case (.netease, .album):
                     let albums = try await NetEaseAPI.shared.searchAlbums(keyword: trimmed)
                     guard !Task.isCancelled else { return }
-                    await MainActor.run { albumResults = albums }
+                    albumResults = albums
                 case (.qq, .song):
                     let songs = try await QQMusicAPI.shared.searchSongs(keyword: trimmed)
                     guard !Task.isCancelled else { return }
-                    await MainActor.run {
-                        songResults = songs
-                        if !songs.isEmpty { BeansHaptics.success() }
-                    }
+                    songResults = songs
+                    if !songs.isEmpty { BeansHaptics.success() }
                 case (.qq, .artist):
                     let artists = try await QQMusicAPI.shared.searchArtists(keyword: trimmed)
                     guard !Task.isCancelled else { return }
-                    await MainActor.run { artistResults = artists }
+                    artistResults = artists
                 case (.qq, .album):
                     let albums = try await QQMusicAPI.shared.searchAlbums(keyword: trimmed)
                     guard !Task.isCancelled else { return }
-                    await MainActor.run { albumResults = albums }
+                    albumResults = albums
                 case (.kugou, .song):
                     let songs = try await KugouMusicAPI.shared.searchSongs(keyword: trimmed, limit: 40)
                     guard !Task.isCancelled else { return }
-                    await MainActor.run {
-                        songResults = songs
-                        if !songs.isEmpty { BeansHaptics.success() }
-                    }
+                    songResults = songs
+                    if !songs.isEmpty { BeansHaptics.success() }
                 case (.kugou, .artist):
                     let artists = try await KugouMusicAPI.shared.searchArtists(keyword: trimmed)
                     guard !Task.isCancelled else { return }
-                    await MainActor.run { artistResults = artists }
+                    artistResults = artists
                 case (.kugou, .album):
                     let albums = try await KugouMusicAPI.shared.searchAlbums(keyword: trimmed)
                     guard !Task.isCancelled else { return }
-                    await MainActor.run { albumResults = albums }
+                    albumResults = albums
                 }
-                let count = await MainActor.run {
-                    selectedType == .song ? songResults.count : (selectedType == .artist ? artistResults.count : albumResults.count)
-                }
+                let count = selectedType == .song ? songResults.count : (selectedType == .artist ? artistResults.count : albumResults.count)
                 BeansLogger.shared.log("搜索完成：\(selectedProvider.rawValue) [\(selectedType.rawValue)] \(trimmed) 结果=\(count)", level: .info)
             } catch {
                 guard !Task.isCancelled else { return }
-                await MainActor.run {
-                    errorMessage = error.localizedDescription
-                }
+                errorMessage = error.localizedDescription
                 BeansLogger.shared.log("搜索失败：\(selectedProvider.rawValue) \(trimmed) - \(error.localizedDescription)", level: .error)
             }
         }

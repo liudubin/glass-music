@@ -15,10 +15,10 @@ struct AmbientGlowView: View {
     var breath: Double = 0.6
 
     var body: some View {
-        TimelineView(.animation(minimumInterval: 1.0 / 30.0, paused: !isPlaying || dustMode != .snow)) { timeline in
+        PlayerAnimationTimeline(isPlaying: isPlaying && (breath > 0 || dustMode == .snow), minimumInterval: 1.0 / 30.0) { elapsed in
             Canvas { context, size in
                 guard size.width > 0, size.height > 0 else { return }
-                let t = dustMode == .snow ? timeline.date.timeIntervalSinceReferenceDate : 1.7
+                let t = elapsed + 1.7
                 let w = size.width, h = size.height
 
                 // 主色光斑（缓慢漂移 + 呼吸）
@@ -62,6 +62,5 @@ struct AmbientGlowView: View {
         }
         .ignoresSafeArea()
         .allowsHitTesting(false)
-        .drawingGroup()
     }
 }

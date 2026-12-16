@@ -63,6 +63,20 @@ struct ResolvedDownloadURL {
     let url: URL
     let actualQuality: DownloadQuality
     let sourceName: String?
+    var headers: [String: String] = [:]
+
+    static func pluginSource(_ raw: [String: Any], quality: DownloadQuality) -> Self? {
+        guard let value = raw["url"] as? String,
+              let url = URL(string: value),
+              let scheme = url.scheme?.lowercased(), ["http", "https"].contains(scheme),
+              let host = url.host, !host.isEmpty else { return nil }
+        var headers = raw["headers"] as? [String: String] ?? [:]
+        if let userAgent = raw["userAgent"] as? String, !userAgent.isEmpty {
+            headers = headers.filter { $0.key.lowercased() != "user-agent" }
+            headers["User-Agent"] = userAgent
+        }
+        return Self(url: url, actualQuality: quality, sourceName: nil, headers: headers)
+    }
 }
 
 // MARK: - 歌曲下载
@@ -84,6 +98,7 @@ final class DownloadManager {
         )
 
         for (index, current) in chain.enumerated() {
+            guard !Task.isCancelled else { return .failure(CancellationError()) }
             // 1) 解析播放地址（与播放共用同一套接口，仅指定当前下载音质）
             guard let resolved = await resolveURL(song: song, quality: current) else {
                 lastError = NetEaseError.unknown("无法解析播放地址（可能为 VIP 歌曲或音源不可用）")
@@ -94,10 +109,14 @@ final class DownloadManager {
             let tempURL: URL
             let response: URLResponse
             do {
-                let request = downloadRequest(for: resolved.url, song: song)
+                var request = downloadRequest(for: resolved.url, song: song)
+                for (name, value) in resolved.headers {
+                    request.setValue(value, forHTTPHeaderField: name)
+                }
                 let (downloaded, downloadResponse) = try await URLSession.shared.download(for: request)
                 response = downloadResponse
                 if let http = response as? HTTPURLResponse, !(200...299).contains(http.statusCode) {
+                    try? FileManager.default.removeItem(at: downloaded)
                     lastError = NetEaseError.unknown("下载失败（HTTP \(http.statusCode)）")
                     continue
                 }
@@ -111,6 +130,8 @@ final class DownloadManager {
                     continue
                 }
                 tempURL = downloaded
+            } catch is CancellationError {
+                return .failure(CancellationError())
             } catch {
                 lastError = NetEaseError.unknown("下载失败：\(error.localizedDescription)")
                 continue
@@ -156,6 +177,12 @@ final class DownloadManager {
     }
 
     private func resolveURL(song: Song, quality: DownloadQuality) async -> ResolvedDownloadURL? {
+        if song.source == .plugin {
+            guard let source = await MusicFreePluginManager.shared.mediaSource(for: song, quality: quality.beansQuality) else {
+                return nil
+            }
+            return ResolvedDownloadURL.pluginSource(source, quality: quality)
+        }
         // 下载优先复用已配置的第三方音源，避免播放能用第三方而下载仍走官方地址。
         let thirdPartyID = song.source == .netease ? song.id : 0
         let thirdPartyKugouID = song.kugouHash ?? song.kugouAlbumAudioId
@@ -207,6 +234,8 @@ final class DownloadManager {
         var request = URLRequest(url: url)
         request.timeoutInterval = 30
         request.setValue("Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:80.0) Gecko/20100101 Firefox/80.0", forHTTPHeaderField: "User-Agent")
+        // Plugin requests carry their own headers, never an unrelated platform's login cookie.
+        if song.source == .plugin { return request }
 
         if isQQHost(url.host) {
             request.setValue("https://y.qq.com/", forHTTPHeaderField: "Referer")

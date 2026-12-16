@@ -1,54 +1,17 @@
 import SwiftUI
 
-private struct RecordRotationState: Equatable, Sendable {
-    static let defaultDegreesPerSecond: Double = 24.0
-
-    let degreesPerSecond: Double
-    private(set) var isAnimating: Bool = false
-    private var baseAngle: Double = 0.0
-    private var startedAt: Date = Date(timeIntervalSinceReferenceDate: 0)
-    private var stoppedAngle: Double = 0.0
-
-    init(degreesPerSecond: Double = Self.defaultDegreesPerSecond) {
-        self.degreesPerSecond = degreesPerSecond
-    }
-
-    mutating func start(at date: Date = Date()) {
-        guard !isAnimating else { return }
-        baseAngle = stoppedAngle
-        startedAt = date
-        isAnimating = true
-    }
-
-    mutating func stop(at date: Date = Date(), extraTravelDegrees: Double = 0) {
-        guard isAnimating else { return }
-        stoppedAngle = currentAngle(at: date) + extraTravelDegrees
-        isAnimating = false
-    }
-
-    func currentAngle(at date: Date) -> Double {
-        guard isAnimating else { return stoppedAngle }
-        let elapsed = max(0, date.timeIntervalSince(startedAt))
-        return baseAngle + elapsed * degreesPerSecond
-    }
-
-    mutating func reset(to angle: Double = 0) {
-        baseAngle = angle
-        stoppedAngle = angle
-        isAnimating = false
-    }
-}
-
 struct VinylTurntableView: View {
     let coverURL: URL?
     let isPlaying: Bool
-    let trackId: Int?
+    let trackId: String?
     let size: CGFloat
     var onTap: (() -> Void)? = nil
     var onNextTrack: (() -> Void)? = nil
     var onPreviousTrack: (() -> Void)? = nil
 
-    @State private var rotationState = RecordRotationState()
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.scenePhase) private var scenePhase
+    @State private var swipeTask: Task<Void, Never>?
     @State private var dragOffset: CGFloat = 0
     @State private var isDragging = false
     @State private var isTransitioningTrack = false
@@ -60,9 +23,10 @@ struct VinylTurntableView: View {
         let stageHeight = discSize + armHeight * 0.38
 
         return ZStack(alignment: .top) {
-            TimelineView(.animation(paused: !isPlaying || isDragging || isTransitioningTrack)) { timeline in
-                let currentAngle = rotationState.currentAngle(at: timeline.date)
+            PlayerAnimationTimeline(isPlaying: isPlaying && !isDragging && !isTransitioningTrack) { elapsed in
+                let currentAngle = elapsed * 24
                 VinylRecordView(coverURL: coverURL, size: discSize)
+                    .equatable()
                     .rotationEffect(.degrees(currentAngle))
             }
             .offset(x: dragOffset)
@@ -74,80 +38,85 @@ struct VinylTurntableView: View {
 
             VinylTonearmView(
                 isPlaying: isPlaying && !isDragging && !isTransitioningTrack,
-                height: armHeight
+                height: armHeight,
+                reduceMotion: reduceMotion
             )
             .offset(x: discSize * 0.12, y: -armHeight * 0.08)
             .allowsHitTesting(false)
             .zIndex(2)
         }
         .frame(width: stageWidth, height: stageHeight, alignment: .top)
-        .onAppear {
-            if isPlaying { rotationState.start(at: Date()) }
+        .task(id: trackId) {
+            isTransitioningTrack = !reduceMotion
+            do { try await Task.sleep(nanoseconds: 320_000_000) } catch { return }
+            isTransitioningTrack = false
         }
-        .onChange(of: isPlaying) { playing in
-            if playing {
-                rotationState.start(at: Date())
-            } else {
-                rotationState.stop(at: Date())
-            }
+        .onChange(of: scenePhase) { phase in
+            if phase != .active { resetSwipe() }
         }
-        .onChange(of: trackId) { _ in
-            isTransitioningTrack = true
-            Task { @MainActor in
-                try? await Task.sleep(nanoseconds: 320_000_000)
-                isTransitioningTrack = false
-            }
-        }
+        .onDisappear { resetSwipe() }
     }
 
     private func dragAndSwipeGesture(discSize: CGFloat) -> some Gesture {
         DragGesture(minimumDistance: 8)
             .onChanged { value in
-                if abs(value.translation.width) > abs(value.translation.height) * 0.6 {
+                guard swipeTask == nil else { return }
+                if abs(value.translation.width) > abs(value.translation.height) {
                     isDragging = true
                     dragOffset = value.translation.width
                 }
             }
             .onEnded { value in
+                guard isDragging, swipeTask == nil else { return }
                 let translation = value.translation.width
                 let velocity = value.predictedEndTranslation.width
                 let swipeThreshold: CGFloat = 45
 
-                if translation < -swipeThreshold || velocity < -100 {
-                    withAnimation(.easeOut(duration: 0.20)) {
-                        dragOffset = -discSize * 1.25
-                    }
-                    onNextTrack?()
-                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.22) {
-                        dragOffset = discSize * 1.25
-                        withAnimation(.spring(response: 0.38, dampingFraction: 0.80)) {
-                            dragOffset = 0
-                            isDragging = false
-                        }
-                    }
-                } else if translation > swipeThreshold || velocity > 100 {
-                    withAnimation(.easeOut(duration: 0.20)) {
-                        dragOffset = discSize * 1.25
-                    }
-                    onPreviousTrack?()
-                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.22) {
-                        dragOffset = -discSize * 1.25
-                        withAnimation(.spring(response: 0.38, dampingFraction: 0.80)) {
-                            dragOffset = 0
-                            isDragging = false
-                        }
-                    }
+                if (translation < -swipeThreshold || velocity < -100), let action = onNextTrack {
+                    switchTrack(direction: -1, discSize: discSize, action: action)
+                } else if (translation > swipeThreshold || velocity > 100), let action = onPreviousTrack {
+                    switchTrack(direction: 1, discSize: discSize, action: action)
                 } else {
-                    withAnimation(.spring(response: 0.32, dampingFraction: 0.76)) {
+                    withAnimation(reduceMotion ? nil : .spring(response: 0.32, dampingFraction: 0.86)) {
                         dragOffset = 0
                         isDragging = false
                     }
                 }
             }
     }
+
+    private func resetSwipe() {
+        swipeTask?.cancel()
+        swipeTask = nil
+        dragOffset = 0
+        isDragging = false
+    }
+
+    private func switchTrack(direction: CGFloat, discSize: CGFloat, action: @escaping () -> Void) {
+        guard !reduceMotion else {
+            action()
+            resetSwipe()
+            return
+        }
+        withAnimation(.easeOut(duration: 0.20)) { dragOffset = direction * discSize * 1.25 }
+        swipeTask = Task { @MainActor in
+            do { try await Task.sleep(nanoseconds: 220_000_000) } catch { return }
+            action()
+            var transaction = Transaction()
+            transaction.disablesAnimations = true
+            withTransaction(transaction) { dragOffset = -direction * discSize * 1.25 }
+            do { try await Task.sleep(nanoseconds: 16_000_000) } catch { return }
+            withAnimation(.spring(response: 0.38, dampingFraction: 0.86)) {
+                dragOffset = 0
+                isDragging = false
+            }
+            do { try await Task.sleep(nanoseconds: 380_000_000) } catch { return }
+            swipeTask = nil
+        }
+    }
 }
 
-struct VinylRecordView: View {
+struct VinylRecordView: View, Equatable {
     let coverURL: URL?
     let size: CGFloat
 
@@ -373,8 +342,8 @@ struct VinylTonearmView: View {
             pivotBase(size: pivotSize)
                 .zIndex(3)
 
-            TimelineView(.animation(paused: !isPlaying || reduceMotion)) { timeline in
-                let wobble = wobbleDegrees(at: timeline.date)
+            PlayerAnimationTimeline(isPlaying: isPlaying && !reduceMotion, minimumInterval: 1.0 / 30.0) { elapsed in
+                let wobble = wobbleDegrees(at: elapsed)
                 armAssembly(width: width, height: height)
                     .rotationEffect(
                         .degrees(rotationAngle + wobble),
@@ -390,9 +359,8 @@ struct VinylTonearmView: View {
 
     private var rotationAngle: Double { isPlaying ? 0.0 : -32.0 }
 
-    private func wobbleDegrees(at date: Date) -> Double {
+    private func wobbleDegrees(at seconds: TimeInterval) -> Double {
         guard isPlaying, !reduceMotion else { return 0 }
-        let seconds = date.timeIntervalSinceReferenceDate
         let harmonic1 = sin(seconds * 2.0 * .pi / 3.2) * 0.20
         let harmonic2 = sin(seconds * 2.0 * .pi / 1.1 + 0.6) * 0.08
         return harmonic1 + harmonic2

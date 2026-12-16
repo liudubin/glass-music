@@ -11,10 +11,10 @@ struct DJVisualView: View {
     var intensity: Double = 0.8
 
     var body: some View {
-        TimelineView(.animation(minimumInterval: 1.0 / 20.0, paused: !isPlaying)) { context in
+        PlayerAnimationTimeline(isPlaying: isPlaying && intensity > 0, minimumInterval: 1.0 / 30.0) { elapsed in
             Canvas { ctx, size in
                 guard size.width > 0, size.height > 0 else { return }
-                let t = context.date.timeIntervalSinceReferenceDate
+                let t = elapsed
                 let w = size.width, h = size.height
                 let cx = w * 0.5, cy = h * 0.42
                 let rMax = min(w, h) * 0.9
@@ -59,6 +59,5 @@ struct DJVisualView: View {
         }
         .ignoresSafeArea()
         .allowsHitTesting(false)
-        .drawingGroup()
     }
 }

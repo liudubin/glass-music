@@ -271,13 +271,10 @@ final class PlayerManager: NSObject, ObservableObject {
         updateNowPlaying()
     }
 
-    func next(manual: Bool = true) {
+    func next() {
         guard ensurePlaybackAllowed() else { return }
         guard !queue.isEmpty else { return }
-        if playMode == .repeatOne && manual {
-            restartCurrent()
-            return
-        }
+        // User skips and failure recovery both advance; natural completion handles repeat-one separately.
         advance()
         loadCurrent()
     }
@@ -346,7 +343,6 @@ final class PlayerManager: NSObject, ObservableObject {
 
     func removeFromQueue(at index: Int) {
         guard queue.indices.contains(index), queue.count > 1 else { return }
-        let removedID = queue[index].id
         queue.remove(at: index)
         if index < currentIndex {
             currentIndex -= 1
@@ -354,7 +350,7 @@ final class PlayerManager: NSObject, ObservableObject {
             currentIndex = min(currentIndex, queue.count - 1)
             loadCurrent()
         }
-        buildPlayOrder(avoiding: removedID)
+        buildPlayOrder()
         savePersistedPlaybackState()
     }
 
@@ -434,12 +430,10 @@ final class PlayerManager: NSObject, ObservableObject {
 
     // MARK: - 播放顺序
 
-    private func buildPlayOrder(avoiding removedID: Int? = nil) {
+    private func buildPlayOrder() {
         switch playMode {
         case .shuffle:
-            var indices = Array(queue.indices).filter { $0 != removedID }
-            indices.shuffle()
-            playOrder = indices
+            playOrder = PlaybackOrder.shuffled(count: queue.count, currentIndex: currentIndex)
             orderPosition = 0
         default:
             playOrder = Array(queue.indices)
@@ -1225,7 +1219,9 @@ final class PlayerManager: NSObject, ObservableObject {
             lastCountedSongID = song.identityKey
         }
         timeObserver = player.addPeriodicTimeObserver(forInterval: CMTime(seconds: 0.2, preferredTimescale: 600), queue: .main) { [weak self] time in
-            guard let self, let player = self.player else { return }
+            guard let self, let player = self.player,
+                  player.currentItem === item,
+                  self.currentSong?.identityKey == loadedSong.identityKey else { return }
             // 累计真实听歌时长（按墙钟时间累加，拖动进度不会误计入）
             if self.isPlaying {
                 let now = Date()
@@ -1265,7 +1261,9 @@ final class PlayerManager: NSObject, ObservableObject {
             }
         }
         endObserver = NotificationCenter.default.addObserver(forName: .AVPlayerItemDidPlayToEndTime, object: item, queue: .main) { [weak self] _ in
-            guard let self else { return }
+            guard let self,
+                  self.player?.currentItem === item,
+                  self.currentSong?.identityKey == loadedSong.identityKey else { return }
             if self.playMode == .repeatOne {
                 self.restartCurrent()
             } else {
@@ -1346,7 +1344,7 @@ final class PlayerManager: NSObject, ObservableObject {
                 return
             }
             self.failureAutoSkipWorkItem = nil
-            self.next(manual: false)
+            self.next()
         }
         failureAutoSkipWorkItem?.cancel()
         failureAutoSkipWorkItem = workItem

@@ -18,6 +18,7 @@ struct ReferencePlaybackView: View {
     @EnvironmentObject private var player: PlayerManager
     @EnvironmentObject private var clock: PlaybackClock
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @ObservedObject private var localLibrary = LocalLibraryStore.shared
     @ObservedObject private var appleLayout = AppleMusicLayoutStore.shared
 
@@ -77,7 +78,7 @@ struct ReferencePlaybackView: View {
                         }
                     }
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .animation(.easeInOut(duration: 0.22), value: showLyrics)
+                    .animation(reduceMotion ? nil : .easeInOut(duration: 0.22), value: showLyrics)
 
                     playbackControls(bottomInset: geometry.safeAreaInsets.bottom)
                 }
@@ -541,7 +542,7 @@ struct ReferencePlaybackView: View {
     private func scrollToPlaybackLyric(proxy: ScrollViewProxy, animated: Bool) {
         guard let id = currentPlaybackLyricID else { return }
         let action = { proxy.scrollTo(id, anchor: .center) }
-        if animated {
+        if animated && !reduceMotion {
             withAnimation(.timingCurve(0.22, 1, 0.36, 1, duration: 0.38)) { action() }
         } else {
             action()
