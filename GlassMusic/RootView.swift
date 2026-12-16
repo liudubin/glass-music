@@ -388,22 +388,22 @@ private struct ClearSheetBackground: ViewModifier {
     }
 }
 
-/// 切换底部标签时给页面内容加一个轻量的淡入 + 上浮 + 缩放过渡（原生 TabView 切页默认没有内容动画）
-/// 动画值直接由 selection 推导，不再在切换瞬间把已显示的页面重置为低透明度——否则会先闪一下再淡入。
+/// 切换底部标签时给页面内容加一个轻微的缩放入场动画。
+/// 不再改变透明度 / 位移：之前淡入会让页面在切换瞬间发白，看起来像“闪一下”。
 private struct TabSwitchAnimator<Content: View>: View {
     let tab: RootTab
     let selection: RootTab
     @ViewBuilder var content: () -> Content
-    /// 首次加载只做一次进入动画；从播放页 / 设置页等全屏封面返回时不再重新淡入
+    /// 首次加载只做一次进入动画；从播放页 / 设置页等全屏封面返回时不再重新缩放
     @State private var introDone = false
 
     private var isSelected: Bool { selection == tab }
+    /// 未选中（以及首次进入时）轻微放大，选中后回弹到 100%；放大裁掉边缘不会露出底色
+    private var scale: CGFloat { isSelected ? (introDone ? 1 : 1.03) : 1.03 }
 
     var body: some View {
         content()
-            .opacity(isSelected ? (introDone ? 1 : 0.7) : 0.85)
-            .offset(y: isSelected ? (introDone ? 0 : 12) : 12)
-            .scaleEffect(isSelected ? (introDone ? 1 : 0.98) : 0.98, anchor: .center)
+            .scaleEffect(scale, anchor: .center)
             .animation(.spring(response: 0.34, dampingFraction: 0.86), value: selection)
             .onAppear {
                 guard !introDone else { return }

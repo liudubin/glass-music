@@ -13,10 +13,22 @@ struct VersionLog: Identifiable {
 
 enum ChangelogStore {
     static var currentVersion: String {
-        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.1.2"
+        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.1.3"
     }
 
     static let logs: [VersionLog] = [
+        VersionLog(
+            id: "2.1.3",
+            version: "2.1.3",
+            title: "标签切换动画防闪修复",
+            features: [
+                "底部标签切换改为轻微缩放入场动画（不再改变页面透明度）"
+            ],
+            fixes: [
+                "修复切换标签时页面瞬间发白 / 变暗（看起来像闪一下）的问题",
+                "首次加载标签时同样只做轻微缩放入场；从播放页 / 设置页等全屏页面返回不会重复动画"
+            ]
+        ),
         VersionLog(
             id: "2.1.2",
             version: "2.1.2",
@@ -204,7 +216,7 @@ struct UpdateChecker {
     }
 
     static var currentVersion: String {
-        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.1.2"
+        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.1.3"
     }
 
     static func checkNow() async -> CheckResult {
@@ -372,7 +384,7 @@ struct RuntimeEnvironmentRows: View {
     }
 
     private var appVersion: String {
-        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.1.2"
+        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.1.3"
     }
 
     private var buildNumber: String {
