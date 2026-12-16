@@ -1,0 +1,103 @@
+# Glass Music 更新服务器部署包
+
+用你自己的服务器（阿里云 ECS 等）给 Glass Music 提供「检查更新 + 本地下载 IPA」。App 里填写 `update.json` 的完整地址后，检查更新与下载都走你的服务器，不再依赖 GitHub。
+
+## 文件
+
+| 文件 | 用途 |
+|---|---|
+| `publish_update.py` | 扫描目录里的 `GlassMusic-*-unsigned.ipa`，自动读取版本/构建号，生成 `update.json` |
+| `nginx-glassmusic.conf` | nginx 站点配置示例（静态文件 + 禁止缓存 JSON） |
+| `notes.txt.example` | 更新说明示例，复制为 `notes.txt` 后修改 |
+
+## 快速部署（阿里云 ECS，以 Ubuntu 为例）
+
+1. 通过 SSH 登录服务器（用你自己的阿里云账号 / 密钥，不需要把密码给任何人）。
+
+2. 安装 nginx 与 python3：
+
+   ```bash
+   sudo apt update && sudo apt install -y nginx python3
+   ```
+
+   Alibaba Cloud Linux / CentOS 用：
+
+   ```bash
+   sudo yum install -y nginx python3
+   ```
+
+3. 创建站点目录，把 IPA 和本部署包里的文件传上去（本地电脑执行，IP 换成你的公网 IP）：
+
+   ```bash
+   scp GlassMusic-63-unsigned.ipa root@<公网IP>:/tmp/
+   scp publish_update.py nginx-glassmusic.conf root@<公网IP>:/tmp/
+   ```
+
+   登录服务器后：
+
+   ```bash
+   sudo mkdir -p /var/www/glassmusic
+   sudo mv /tmp/GlassMusic-63-unsigned.ipa /var/www/glassmusic/
+   sudo cp /tmp/publish_update.py /var/www/glassmusic/
+   ```
+
+4. 生成 `update.json`（把 `BASE_URL` 换成你的公网地址；如果用域名就写域名）：
+
+   ```bash
+   cd /var/www/glassmusic
+   sudo python3 publish_update.py \
+     --dir /var/www/glassmusic \
+     --base-url http://<公网IP>/glassmusic \
+     --notes "修复若干问题"
+   ```
+
+   脚本会输出类似 `wrote /var/www/glassmusic/update.json: version=2.1.6 build=63 ...`。
+
+5. 配置 nginx：
+
+   ```bash
+   sudo cp /tmp/nginx-glassmusic.conf /etc/nginx/conf.d/glassmusic.conf
+   sudo sed -i 's/your-server-ip-or-domain/<公网IP或域名>/g' /etc/nginx/conf.d/glassmusic.conf
+   sudo nginx -t && sudo systemctl enable --now nginx && sudo systemctl reload nginx
+   ```
+
+6. 在阿里云控制台 → ECS 实例 → 安全组 → 入方向，放行 TCP 80（若以后上 HTTPS 再放行 443）。
+
+7. 验证：
+
+   ```bash
+   curl http://<公网IP>/glassmusic/update.json
+   curl -I http://<公网IP>/glassmusic/GlassMusic-63-unsigned.ipa
+   ```
+
+8. 在 App 里填写：**我的 → 设置 → 关于与支持 → 更新服务器**，填入
+   `http://<公网IP>/glassmusic/update.json`，点「测试连接」确认成功后「保存」。
+
+## 以后发新版
+
+1. 把新的 `GlassMusic-<构建号>-unsigned.ipa` 上传到 `/var/www/glassmusic/`；
+2. 重新执行第 4 步的 `publish_update.py`（也可加 `--notes-file notes.txt` 写更新说明）；
+3. App 里「检查更新」即可看到新版本并本地下载，下载完成会弹出系统分享面板。
+
+> 建议用脚本更新 `update.json` 而不是手改：脚本从 IPA 的 Info.plist 读取真实版本与构建号，避免版本/构建号写错导致 App 判断为已是最新。
+
+## 关于域名与备案
+
+- 直接用 `http://<公网IP>` 访问通常不需要域名；
+- 如果使用域名并且服务器在中国大陆，80/443 端口对外提供网页服务需要 ICP 备案；未备案可先用 IP，或在安全组放行一个非 80 端口（例如 8080）并把地址写成 `http://<公网IP>:8080/glassmusic/update.json`；
+- 需要 HTTPS 时，备案域名可用 `sudo apt install -y certbot python3-certbot-nginx && sudo certbot --nginx -d 你的域名`，之后 App 里改用 `https://` 地址。
+
+## App 端 JSON 格式（脚本自动生成）
+
+```json
+{
+  "version": "2.1.6",
+  "build": 63,
+  "name": "Glass Music 2.1.6",
+  "ipa_url": "http://<公网IP>/glassmusic/GlassMusic-63-unsigned.ipa",
+  "ipa_name": "GlassMusic-63-unsigned.ipa",
+  "notes": "修复若干问题"
+}
+```
+
+App 同时兼容 GitHub Releases 格式（`tag_name` + `assets`）或 Releases 数组；这里用简化格式即可。
