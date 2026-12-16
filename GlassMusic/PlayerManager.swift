@@ -266,7 +266,7 @@ final class PlayerManager: NSObject, ObservableObject {
             player.pause()
             isPlaying = false
         } else {
-            player.playImmediately(atRate: Float(rate))
+            applyRateToPlayer(startPlayback: true)
             isPlaying = true
         }
         savePersistedPlaybackState()
@@ -337,6 +337,11 @@ final class PlayerManager: NSObject, ObservableObject {
         guard newRate > 0 else { return }
         rate = newRate
         applyRateToPlayer()
+        // item 刚 ready / seek 刚完成时，系统可能丢弃这次 rate 赋值；稍后补一次
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) { [weak self] in
+            guard let self, abs(self.rate - newRate) < 0.0001 else { return }
+            self.applyRateToPlayer()
+        }
         updateNowPlaying()
         BeansLogger.shared.log(
             "倍速切换：\(String(format: "%.2f", newRate))x｜播放器=\(player != nil ? "有" : "无")｜isPlaying=\(isPlaying)｜status=\(player?.timeControlStatus.rawValue ?? -1)",
@@ -344,20 +349,20 @@ final class PlayerManager: NSObject, ObservableObject {
         )
     }
 
-    /// 把当前 rate 应用到 AVPlayer。
-    /// 直接设置 rate 在播放中被系统拒绝（item 刚 ready / 刚 seek 完）时不会生效，
-    /// 所以这里用 playImmediately(atRate:) 并在几百毫秒后校正一次。
-    private func applyRateToPlayer() {
-        guard let player, isPlaying || player.timeControlStatus == .playing else { return }
+    /// 把当前 rate 应用到 AVPlayer（iOS 16+ 同时写入 defaultRate）。
+    /// 关键点：AVPlayer.play() / playImmediately(atRate:) 之后的恢复（缓冲结束、来电结束、后台回来）
+    /// 都会回到 defaultRate 而不是 rate，所以必须把 defaultRate 一起设置，否则倍速会一直被重置回 1.0。
+    private func applyRateToPlayer(startPlayback: Bool = false) {
         let target = Float(rate)
-        player.playImmediately(atRate: target)
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) { [weak self, weak player] in
-            guard let self, let player, self.player === player, self.isPlaying else { return }
-            if abs(player.rate - target) > 0.01 {
+        if #available(iOS 16.0, *) {
+            player?.defaultRate = target
+        }
+        guard let player else { return }
+        if startPlayback || isPlaying || player.timeControlStatus == .playing {
+            if player.timeControlStatus == .playing {
                 player.rate = target
-                if player.timeControlStatus != .playing {
-                    player.playImmediately(atRate: target)
-                }
+            } else {
+                player.playImmediately(atRate: target)
             }
         }
     }
@@ -502,7 +507,7 @@ final class PlayerManager: NSObject, ObservableObject {
     private func restartCurrent() {
         guard ensurePlaybackAllowed() else { return }
         seek(to: 0)
-        player?.playImmediately(atRate: Float(rate))
+        applyRateToPlayer(startPlayback: true)
         isPlaying = true
         updateNowPlaying()
     }
@@ -1143,6 +1148,10 @@ final class PlayerManager: NSObject, ObservableObject {
         // QQ CDN 返回的首包较小，避免 AVPlayer 为了预缓冲过久而表现为
         // “点击后没反应”；真正不可播放时仍由 item 失败回调触发音质降级。
         player.automaticallyWaitsToMinimizeStalling = false
+        if #available(iOS 16.0, *) {
+            // 记住用户倍速：之后任何 play()/playImmediately 恢复都按这个速度
+            player.defaultRate = Float(rate)
+        }
         player.rate = Float(rate)
         self.player = player
         configureEqualizer(for: item)
@@ -1244,7 +1253,7 @@ final class PlayerManager: NSObject, ObservableObject {
             player.seek(to: seekTime, toleranceBefore: .zero, toleranceAfter: .zero)
             progress = resumeAt
         }
-        player.playImmediately(atRate: Float(rate))
+        applyRateToPlayer(startPlayback: true)
         isPlaying = true
         isBuffering = false
         loadFailed = false
@@ -1267,6 +1276,7 @@ final class PlayerManager: NSObject, ObservableObject {
             // 播放过程中 AVPlayer 可能因缓冲 / seek / 路由变化把 rate 重置回 1.0，这里持续校正为用户选择的倍速
             if self.isPlaying, player.timeControlStatus == .playing, abs(player.rate - Float(self.rate)) > 0.01 {
                 player.rate = Float(self.rate)
+                if #available(iOS 16.0, *) { player.defaultRate = Float(self.rate) }
             }
             if time.seconds.isFinite {
                 if abs(time.seconds - self.lastPublishedProgress) >= 0.18 {
@@ -1668,7 +1678,7 @@ final class PlayerManager: NSObject, ObservableObject {
         sessionConfigured = false
         configureAudioSession()
         if isPlaying, player?.timeControlStatus != .playing {
-            player?.playImmediately(atRate: Float(rate))
+            applyRateToPlayer(startPlayback: true)
         }
     }
 
@@ -1698,7 +1708,7 @@ final class PlayerManager: NSObject, ObservableObject {
         sessionConfigured = false
         configureAudioSession()
         if isPlaying, let player, player.timeControlStatus != .playing {
-            player.playImmediately(atRate: Float(rate))
+            applyRateToPlayer(startPlayback: true)
         }
         persistListeningSeconds()
         updateNowPlaying()
@@ -1737,7 +1747,7 @@ final class PlayerManager: NSObject, ObservableObject {
         sessionConfigured = false
         configureAudioSession()
         if isPlaying, let player, player.timeControlStatus != .playing {
-            player.playImmediately(atRate: Float(rate))
+            applyRateToPlayer(startPlayback: true)
         }
         updateNowPlaying()
     }
@@ -2074,7 +2084,7 @@ final class PlayerManager: NSObject, ObservableObject {
                 guard self.ensurePlaybackAllowed() else { return }
                 self.sessionConfigured = false
                 self.configureAudioSession()
-                self.player?.playImmediately(atRate: Float(self.rate))
+                self.applyRateToPlayer(startPlayback: true)
                 self.isPlaying = true
                 self.updateNowPlaying()
             }
