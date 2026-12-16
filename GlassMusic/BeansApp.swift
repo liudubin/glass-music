@@ -60,6 +60,7 @@ struct BeansApp: App {
                 theme.restoreWallpapersIfNeeded()
             }
             .onChange(of: scenePhase) { phase in
+                HighRefreshKeeper.shared.setActive(phase == .active)
                 // 回到前台 / 进入后台时刷新锁屏与灵动岛的正在播放信息
                 if phase == .active || phase == .background {
                     player.refreshNowPlaying()

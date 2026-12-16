@@ -8,12 +8,12 @@ final class HighRefreshKeeper {
     static let defaultsKey = "beans.enableHighRefresh"
 
     private var displayLink: CADisplayLink?
+    private var isActive = false
 
     private init() {}
 
-    static func registerDefaults() {
-        UserDefaults.standard.register(defaults: [defaultsKey: true])
-        UserDefaults.standard.set(true, forKey: defaultsKey)
+    static func registerDefaults(defaults: UserDefaults = .standard) {
+        defaults.register(defaults: [defaultsKey: true])
     }
 
     func configureFromDefaults() {
@@ -22,7 +22,7 @@ final class HighRefreshKeeper {
 
     func configure(enabled: Bool) {
         UserDefaults.standard.set(enabled, forKey: Self.defaultsKey)
-        if enabled {
+        if enabled && isActive {
             start()
         } else {
             stop()
@@ -31,7 +31,12 @@ final class HighRefreshKeeper {
 
     func attach(to view: UIView) {
         _ = view
-        start()
+        configureFromDefaults()
+    }
+
+    func setActive(_ active: Bool) {
+        isActive = active
+        configureFromDefaults()
     }
 
     private func start() {

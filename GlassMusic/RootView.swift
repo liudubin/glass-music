@@ -33,6 +33,8 @@ struct RootView: View {
     @EnvironmentObject private var player: PlayerManager
     @EnvironmentObject private var favorites: FavoritesStore
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @ObservedObject private var platformPrefs = PlatformPreferenceStore.shared
     @AppStorage("beans.themeMode") private var themeModeRaw = BeansThemeMode.system.rawValue
     @StateObject private var tabOrderStore = TabOrderStore.shared
@@ -141,7 +143,7 @@ struct RootView: View {
             platformSelectionMenu
         }
         .fullScreenCover(isPresented: $showPlayer) {
-            if #available(iOS 18.0, *) {
+            if #available(iOS 18.0, *), !reduceMotion {
                 playerPresentation
                     .navigationTransition(
                         .zoom(
@@ -155,8 +157,7 @@ struct RootView: View {
                 playerPresentation
             }
         }
-        .animation(.spring(response: 0.4, dampingFraction: 0.86), value: player.currentSong?.id)
-        .animation(.easeInOut(duration: 0.22), value: selection)
+        .animation(reduceMotion ? nil : .spring(response: 0.4, dampingFraction: 0.86), value: player.currentSong != nil)
         .overlay(alignment: .topTrailing) {
             DebugFPSOverlay()
                 .padding(.top, 60)
@@ -166,6 +167,7 @@ struct RootView: View {
             // 启动已完成：标记本次启动正常（供下次启动检测闪退）
             CrashReporter.shared.markLaunchCompleted()
             HighRefreshKeeper.shared.configure(enabled: enableHighRefresh)
+            HighRefreshKeeper.shared.setActive(scenePhase == .active)
         }
         .onChange(of: enableHighRefresh) { newValue in
             HighRefreshKeeper.shared.configure(enabled: newValue)
