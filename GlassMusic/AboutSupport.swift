@@ -20,11 +20,14 @@ enum ChangelogStore {
         VersionLog(
             id: "2.1.5",
             version: "2.1.5",
-            title: "标签切换动画进一步调慢",
+            title: "标签切换动画进一步调慢与倍速修复",
             features: [
                 "底部标签切换动画进一步调慢：缩放回弹过渡约 0.85 秒弹簧，更舒缓"
             ],
-            fixes: []
+            fixes: [
+                "修复倍速切换不生效：改为直接设置 AVPlayer.rate，并在播放过程中持续校正被系统重置的倍速",
+                "Apple Music 播放页的「⋯」菜单直接列出各倍速选项并标记当前倍速"
+            ]
         ),
         VersionLog(
             id: "2.1.4",

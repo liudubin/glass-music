@@ -334,11 +334,25 @@ final class PlayerManager: NSObject, ObservableObject {
     }
 
     func setRate(_ newRate: Double) {
+        guard newRate > 0 else { return }
         rate = newRate
-        if let player, isPlaying || player.timeControlStatus == .playing {
-            player.playImmediately(atRate: Float(newRate))
-        }
+        applyRateToPlayer()
         updateNowPlaying()
+        BeansLogger.shared.log(
+            "倍速切换：\(String(format: "%.2f", newRate))x｜播放器=\(player != nil ? "有" : "无")｜isPlaying=\(isPlaying)｜status=\(player?.timeControlStatus.rawValue ?? -1)",
+            level: .info
+        )
+    }
+
+    /// 把当前 rate 应用到 AVPlayer。已播放时直接设置 rate 最可靠；
+    /// 之前在 iOS 26 上仅调用 playImmediately(atRate:) 偶尔不会改变实际速度。
+    private func applyRateToPlayer() {
+        guard let player, isPlaying || player.timeControlStatus == .playing else { return }
+        let target = Float(rate)
+        player.rate = target
+        if player.timeControlStatus != .playing {
+            player.playImmediately(atRate: target)
+        }
     }
 
     func playQueueIndex(_ index: Int) {
@@ -1242,6 +1256,10 @@ final class PlayerManager: NSObject, ObservableObject {
             if listeningNow.timeIntervalSince(self.lastListeningPersist) >= 10 {
                 self.lastListeningPersist = listeningNow
                 self.persistListeningSeconds()
+            }
+            // 播放过程中 AVPlayer 可能因缓冲 / seek / 路由变化把 rate 重置回 1.0，这里持续校正为用户选择的倍速
+            if self.isPlaying, player.timeControlStatus == .playing, abs(player.rate - Float(self.rate)) > 0.01 {
+                player.rate = Float(self.rate)
             }
             if time.seconds.isFinite {
                 if abs(time.seconds - self.lastPublishedProgress) >= 0.18 {

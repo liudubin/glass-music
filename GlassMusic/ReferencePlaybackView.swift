@@ -322,9 +322,9 @@ struct ReferencePlaybackView: View {
                     onFavorite()
                 }
                 Menu {
-                    Menu("倍速播放") {
+                    Section("倍速播放") {
                         ForEach([0.5, 0.75, 1.0, 1.25, 1.5, 1.75, 2.0], id: \.self) { option in
-                            Button(rateTitle(option)) {
+                            Button(rateTitle(option) + (abs(player.rate - option) < 0.01 ? "  ✓" : "")) {
                                 player.setRate(option)
                                 BeansHaptics.select()
                             }
