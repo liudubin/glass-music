@@ -35,7 +35,8 @@ final class ScreenshotTests: XCTestCase {
                 song.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
                 let miniPlayer = UITestSupport.element(app, "mini-player")
                 if miniPlayer.waitForExistence(timeout: 20) {
-                    miniPlayer.tap()
+                    // 底部配件在 XCUITest 中可能报告零尺寸 frame，按坐标点击
+                    app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.86)).tap()
                     if app.staticTexts["晨光"].firstMatch.waitForExistence(timeout: 15) {
                         sleep(2)
                         UITestSupport.snapshot(app, name: "06-player", test: self)
