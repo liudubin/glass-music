@@ -1323,9 +1323,9 @@ struct SettingsView: View {
                     updateAlertMessage = "当前版本 v\(UpdateChecker.currentVersion) 已是最新。"
                     updateAlertURL = nil
                     pendingUpdateInfo = nil
-                case .failed:
+                case .failed(let reason):
                     updateAlertTitle = "检查更新失败"
-                    updateAlertMessage = "请检查网络连接后重试。"
+                    updateAlertMessage = (reason ?? "未知错误") + "\n请检查网络连接后重试。"
                     updateAlertURL = UpdateChecker.releasePageURL
                     pendingUpdateInfo = nil
                 }

@@ -11,6 +11,20 @@ final class ReleaseInfoTests: XCTestCase {
         let versions = ChangelogStore.logs.map(\.version)
         XCTAssertEqual(versions.count, Set(versions).count)
     }
+
+    func testBuildNumberParsing() {
+        XCTAssertEqual(UpdateChecker.buildNumber(fromAssetName: "GlassMusic-61-unsigned.ipa"), 61)
+        XCTAssertEqual(UpdateChecker.buildNumber(fromAssetName: "GlassMusic-7-unsigned.ipa"), 7)
+        XCTAssertNil(UpdateChecker.buildNumber(fromAssetName: "foo.ipa"))
+        XCTAssertNil(UpdateChecker.buildNumber(fromAssetName: "GlassMusic-unsigned.ipa"))
+    }
+
+    func testVersionComparison() {
+        XCTAssertTrue(UpdateChecker.isNewer("2.1.6", than: "2.1.5"))
+        XCTAssertFalse(UpdateChecker.isNewer("2.1.5", than: "2.1.5"))
+        XCTAssertFalse(UpdateChecker.isNewer("2.1.4", than: "2.1.5"))
+        XCTAssertTrue(UpdateChecker.isNewer("2.2.0", than: "2.1.9"))
+    }
 }
 
 final class TabOrderStoreTests: XCTestCase {

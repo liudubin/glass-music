@@ -243,24 +243,41 @@ struct UpdateChecker {
         /// Release 里的未签名 IPA 资源（用于 App 内直接下载到本地）
         let assetURL: URL?
         let assetName: String?
+        /// 从 IPA 文件名解析出的构建号（GlassMusic-61-unsigned.ipa → 61）
+        let buildNumber: Int?
     }
 
     enum CheckResult {
         case update(ReleaseInfo)
         case upToDate
-        case failed
+        case failed(String?)
+
+        var failureReason: String? {
+            if case .failed(let reason) = self { return reason }
+            return nil
+        }
     }
 
     static var currentVersion: String {
         Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.1.5"
     }
 
+    static var currentBuild: Int {
+        Int(Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "") ?? 0
+    }
+
     static func checkNow() async -> CheckResult {
         do {
             let release = try await fetchLatestVersionedRelease()
-            return isNewer(release.version, than: currentVersion) ? .update(release) : .upToDate
+            if isNewer(release.version, than: currentVersion) { return .update(release) }
+            // 同版本但发行版里有更新的构建（例如 2.1.5 重新打包）也算有更新
+            if release.version == currentVersion, let build = release.buildNumber, build > currentBuild {
+                return .update(release)
+            }
+            return .upToDate
         } catch {
-            return .failed
+            BeansLogger.shared.log("检查更新失败：\(error.localizedDescription)", level: .error)
+            return .failed(error.localizedDescription)
         }
     }
 
@@ -287,11 +304,20 @@ struct UpdateChecker {
             let html = (json["html_url"] as? String).flatMap(URL.init(string:)) ?? releasePageURL
             var assetName: String?
             var assetURL: URL?
+            var assetBuild: Int?
             if let assets = json["assets"] as? [[String: Any]] {
-                let ipaAssets = assets.filter { (($0["name"] as? String) ?? "").lowercased().hasSuffix(".ipa") }
-                let preferred = ipaAssets.first(where: { (($0["name"] as? String) ?? "").contains("unsigned") }) ?? ipaAssets.first
-                assetName = preferred?["name"] as? String
-                assetURL = (preferred?["browser_download_url"] as? String).flatMap(URL.init(string:))
+                // 同一个 tag 可能被多次打包（多个 IPA 都挂在同一个 Release 上）：选构建号最大的那个
+                let ipaAssets = assets
+                    .filter { (($0["name"] as? String) ?? "").lowercased().hasSuffix(".ipa") }
+                    .map { asset -> (asset: [String: Any], name: String, build: Int) in
+                        let name = (asset["name"] as? String) ?? ""
+                        return (asset, name, Self.buildNumber(fromAssetName: name) ?? 0)
+                    }
+                    .sorted { $0.build > $1.build }
+                let preferred = ipaAssets.first(where: { $0.name.contains("unsigned") }) ?? ipaAssets.first
+                assetName = preferred?.name
+                assetURL = (preferred?.asset["browser_download_url"] as? String).flatMap(URL.init(string:))
+                assetBuild = preferred?.build
             }
             let info = ReleaseInfo(
                 version: version,
@@ -299,7 +325,8 @@ struct UpdateChecker {
                 body: json["body"] as? String ?? "",
                 htmlURL: html,
                 assetURL: assetURL,
-                assetName: assetName
+                assetName: assetName,
+                buildNumber: assetBuild
             )
             candidates.append((version, info))
         }
@@ -307,6 +334,14 @@ struct UpdateChecker {
             throw URLError(.cannotParseResponse)
         }
         return best.1
+    }
+
+    /// 从 `GlassMusic-61-unsigned.ipa` 这类文件名里解析构建号
+    static func buildNumber(fromAssetName name: String) -> Int? {
+        let base = (name as NSString).deletingPathExtension           // GlassMusic-61-unsigned
+        let parts = base.split(separator: "-")                        // ["GlassMusic", "61", "unsigned"]
+        guard parts.count >= 2, let build = Int(parts[1]) else { return nil }
+        return build
     }
 
     static func normalizedVersion(_ tag: String) -> String {
