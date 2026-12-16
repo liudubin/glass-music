@@ -398,8 +398,9 @@ private struct TabSwitchAnimator<Content: View>: View {
 
     var body: some View {
         content()
-            .opacity(shown ? 1 : 0)
-            .offset(y: shown ? 0 : 12)
+            // 起始透明度不要到 0：否则切 tab 时会先出现一帧全空白再淡入（像闪屏）
+            .opacity(shown ? 1 : 0.6)
+            .offset(y: shown ? 0 : 10)
             .scaleEffect(shown ? 1 : 0.985, anchor: .center)
             .onAppear {
                 // 只在首次加载时做进入动画；从播放页/设置页等全屏封面返回时不要重新淡入，
