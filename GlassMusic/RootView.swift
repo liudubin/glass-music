@@ -95,7 +95,9 @@ struct RootView: View {
         let _ = theme.accent
         let rootTabs = TabView(selection: $selection) {
             ForEach(orderedTabs) { tab in
-                tabContent(tab)
+                TabSwitchAnimator(tab: tab, selection: selection) {
+                    tabContent(tab)
+                }
                     .tabItem { Label(tabLabelsVisible ? tab.title : "", systemImage: tab.icon) }
                     .tag(tab)
             }
@@ -382,6 +384,48 @@ private struct ClearSheetBackground: ViewModifier {
             content.presentationBackground(.clear)
         } else {
             content
+        }
+    }
+}
+
+/// 切换底部标签时给页面内容加一个轻量的淡入 + 上浮 + 缩放过渡（原生 TabView 切页默认没有内容动画）
+private struct TabSwitchAnimator<Content: View>: View {
+    let tab: RootTab
+    let selection: RootTab
+    @ViewBuilder var content: () -> Content
+    @State private var shown = false
+    @State private var hasAppeared = false
+
+    var body: some View {
+        content()
+            .opacity(shown ? 1 : 0)
+            .offset(y: shown ? 0 : 12)
+            .scaleEffect(shown ? 1 : 0.985, anchor: .center)
+            .onAppear {
+                // 只在首次加载时做进入动画；从播放页/设置页等全屏封面返回时不要重新淡入，
+                // 否则会和返回转场的快照动画叠加
+                guard !hasAppeared else { return }
+                hasAppeared = true
+                animateIn()
+            }
+            .onChange(of: selection) { newValue in
+                guard newValue == tab else { return }
+                hasAppeared = true
+                animateIn()
+            }
+    }
+
+    /// 先无动画回到未显示状态，下一帧再动画进入，避免同一次状态更新被合并而看不到动画
+    private func animateIn() {
+        var transaction = Transaction()
+        transaction.disablesAnimations = true
+        withTransaction(transaction) {
+            shown = false
+        }
+        DispatchQueue.main.async {
+            withAnimation(.spring(response: 0.36, dampingFraction: 0.88)) {
+                shown = true
+            }
         }
     }
 }
