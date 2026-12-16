@@ -89,7 +89,7 @@ struct RootView: View {
     }
 
     private var usesSystemPlayerDismissal: Bool {
-        if #available(iOS 18.0, *) { return true }
+        if #available(iOS 18.0, *) { return !reduceMotion }
         return false
     }
 
@@ -253,6 +253,7 @@ private enum BeansNowPlayingPresentationMetrics {
 }
 
 struct BeansNowPlayingPresentation<Content: View>: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Binding var isPresented: Bool
     let usesSystemInteractiveDismissal: Bool
     let content: Content
@@ -328,11 +329,11 @@ struct BeansNowPlayingPresentation<Content: View>: View {
                 if translation > BeansNowPlayingPresentationMetrics.dismissDistance
                     || prediction > BeansNowPlayingPresentationMetrics.dismissPrediction {
                     BeansHaptics.medium()
-                    withAnimation(BeansNowPlayingPresentationMetrics.dismissAnimation) {
+                    withAnimation(reduceMotion ? nil : BeansNowPlayingPresentationMetrics.dismissAnimation) {
                         isPresented = false
                     }
                 } else {
-                    withAnimation(.spring(response: 0.32, dampingFraction: 0.82)) {
+                    withAnimation(reduceMotion ? nil : .spring(response: 0.32, dampingFraction: 0.82)) {
                         dragOffset = 0
                     }
                 }
