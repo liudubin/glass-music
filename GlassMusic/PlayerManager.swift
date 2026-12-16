@@ -271,13 +271,10 @@ final class PlayerManager: NSObject, ObservableObject {
         updateNowPlaying()
     }
 
-    func next(manual: Bool = true) {
+    func next() {
         guard ensurePlaybackAllowed() else { return }
         guard !queue.isEmpty else { return }
-        if playMode == .repeatOne && !manual {
-            restartCurrent()
-            return
-        }
+        // User skips and failure recovery both advance; natural completion handles repeat-one separately.
         advance()
         loadCurrent()
     }
@@ -1347,7 +1344,7 @@ final class PlayerManager: NSObject, ObservableObject {
                 return
             }
             self.failureAutoSkipWorkItem = nil
-            self.next(manual: false)
+            self.next()
         }
         failureAutoSkipWorkItem?.cancel()
         failureAutoSkipWorkItem = workItem
