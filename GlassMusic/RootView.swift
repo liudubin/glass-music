@@ -400,14 +400,16 @@ private struct TabSwitchAnimator<Content: View>: View {
     private var isSelected: Bool { selection == tab }
     /// 未选中（以及首次进入时）轻微放大，选中后回弹到 100%；放大裁掉边缘不会露出底色
     private var scale: CGFloat { isSelected ? (introDone ? 1 : 1.03) : 1.03 }
+    /// 标签切换动画节奏：调慢一些让过渡更舒缓
+    private static let switchAnimation = Animation.spring(response: 0.52, dampingFraction: 0.88)
 
     var body: some View {
         content()
             .scaleEffect(scale, anchor: .center)
-            .animation(.spring(response: 0.34, dampingFraction: 0.86), value: selection)
+            .animation(Self.switchAnimation, value: selection)
             .onAppear {
                 guard !introDone else { return }
-                withAnimation(.spring(response: 0.34, dampingFraction: 0.86)) {
+                withAnimation(Self.switchAnimation) {
                     introDone = true
                 }
             }

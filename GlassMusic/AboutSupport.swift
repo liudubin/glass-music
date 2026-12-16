@@ -13,10 +13,19 @@ struct VersionLog: Identifiable {
 
 enum ChangelogStore {
     static var currentVersion: String {
-        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.1.3"
+        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.1.4"
     }
 
     static let logs: [VersionLog] = [
+        VersionLog(
+            id: "2.1.4",
+            version: "2.1.4",
+            title: "标签切换动画节奏调整",
+            features: [
+                "底部标签切换动画调慢：缩放回弹过渡更舒缓（约 0.52 秒弹簧）"
+            ],
+            fixes: []
+        ),
         VersionLog(
             id: "2.1.3",
             version: "2.1.3",
@@ -216,7 +225,7 @@ struct UpdateChecker {
     }
 
     static var currentVersion: String {
-        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.1.3"
+        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.1.4"
     }
 
     static func checkNow() async -> CheckResult {
@@ -384,7 +393,7 @@ struct RuntimeEnvironmentRows: View {
     }
 
     private var appVersion: String {
-        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.1.3"
+        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.1.4"
     }
 
     private var buildNumber: String {

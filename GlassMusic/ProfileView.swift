@@ -53,7 +53,7 @@ struct ProfileView: View {
     }
 
     private var appVersionText: String {
-        let ver = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.1.3"
+        let ver = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.1.4"
         return "Glass Music · \(ver)"
     }
 
@@ -1327,7 +1327,7 @@ struct SettingsView: View {
     }
 
     private var appVersionString: String {
-        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.1.3"
+        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.1.4"
     }
 
     private var settingsQueryTrimmed: String {
