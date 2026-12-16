@@ -13,10 +13,22 @@ struct VersionLog: Identifiable {
 
 enum ChangelogStore {
     static var currentVersion: String {
-        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.1.6"
+        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.1.7"
     }
 
     static let logs: [VersionLog] = [
+        VersionLog(
+            id: "2.1.7",
+            version: "2.1.7",
+            title: "内置默认更新服务器与回退",
+            features: [
+                "默认更新服务器改为 http://8.163.69.242/glassmusic/update.json，检查更新与本地下载 IPA 都走自己的服务器",
+                "更新服务器设置里可随时改为其他地址、切回 GitHub 官方，或一键恢复默认服务器"
+            ],
+            fixes: [
+                "自定义更新服务器不可用时自动回退 GitHub Releases（两方都失败才提示失败并说明原因）"
+            ]
+        ),
         VersionLog(
             id: "2.1.6",
             version: "2.1.6",
@@ -249,11 +261,19 @@ struct UpdateChecker {
     static let releasePageURL = URL(string: "https://github.com/\(repoPath)/releases")!
     private static let releasesAPI = URL(string: "https://api.github.com/repos/\(repoPath)/releases?per_page=20")!
 
-    /// 用户自定义更新服务器（完整 update.json URL）；为空时使用 GitHub 官方 Releases
+    /// 用户自定义更新服务器（完整 update.json URL）。存储约定：
+    /// - 从未设置过 → 使用内置默认服务器；
+    /// - 存空字符串 → 明确使用 GitHub 官方 Releases；
+    /// - 存非空地址 → 使用该地址。
     static let serverURLKey = "beans.update.serverURL"
 
+    /// 内置默认更新服务器（阿里云 ECS 广州）：可由用户在设置里修改或切回 GitHub
+    static let builtInServerURLString = "http://8.163.69.242/glassmusic/update.json"
+
     static var customServerURL: URL? {
-        let raw = (UserDefaults.standard.string(forKey: serverURLKey) ?? "")
+        let defaults = UserDefaults.standard
+        let stored = defaults.object(forKey: serverURLKey) as? String
+        let raw = (stored ?? builtInServerURLString)
             .trimmingCharacters(in: .whitespacesAndNewlines)
         guard !raw.isEmpty,
               let url = URL(string: raw),
@@ -292,7 +312,7 @@ struct UpdateChecker {
     }
 
     static var currentVersion: String {
-        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.1.6"
+        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.1.7"
     }
 
     static var currentBuild: Int {
@@ -300,25 +320,35 @@ struct UpdateChecker {
     }
 
     static func checkNow() async -> CheckResult {
-        let custom = customServerURL
-        do {
-            let release: ReleaseInfo
-            if let custom {
-                release = try await fetchCustomServerRelease(from: custom)
-            } else {
-                release = try await fetchLatestVersionedRelease()
+        if let custom = customServerURL {
+            do {
+                let release = try await fetchCustomServerRelease(from: custom)
+                return evaluate(release)
+            } catch {
+                BeansLogger.shared.log("自定义更新服务器失败：\(error.localizedDescription)，尝试回退 GitHub", level: .error)
+                do {
+                    let release = try await fetchLatestVersionedRelease()
+                    return evaluate(release)
+                } catch {
+                    return .failed("自定义更新服务器：\(error.localizedDescription)\nGitHub：\(error.localizedDescription)")
+                }
             }
-            if isNewer(release.version, than: currentVersion) { return .update(release) }
-            // 同版本但发行版里有更新的构建（例如 2.1.5 重新打包）也算有更新
-            if release.version == currentVersion, let build = release.buildNumber, build > currentBuild {
-                return .update(release)
-            }
-            return .upToDate
-        } catch {
-            let prefix = custom == nil ? "" : "自定义更新服务器："
-            BeansLogger.shared.log("检查更新失败：\(prefix)\(error.localizedDescription)", level: .error)
-            return .failed(prefix + error.localizedDescription)
         }
+        do {
+            return evaluate(try await fetchLatestVersionedRelease())
+        } catch {
+            BeansLogger.shared.log("检查更新失败：\(error.localizedDescription)", level: .error)
+            return .failed(error.localizedDescription)
+        }
+    }
+
+    private static func evaluate(_ release: ReleaseInfo) -> CheckResult {
+        if isNewer(release.version, than: currentVersion) { return .update(release) }
+        // 同版本但发行版里有更新的构建（例如 2.1.6 重新打包）也算有更新
+        if release.version == currentVersion, let build = release.buildNumber, build > currentBuild {
+            return .update(release)
+        }
+        return .upToDate
     }
 
     static func fetchLatestVersionedRelease() async throws -> ReleaseInfo {
@@ -593,7 +623,7 @@ struct RuntimeEnvironmentRows: View {
     }
 
     private var appVersion: String {
-        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.1.6"
+        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.1.7"
     }
 
     private var buildNumber: String {
@@ -766,7 +796,7 @@ struct DonationSheet: View {
 struct UpdateServerSheet: View {
     @Environment(\.dismiss) private var dismiss
     @EnvironmentObject private var theme: ThemeStore
-    @AppStorage(UpdateChecker.serverURLKey) private var serverURLRaw = ""
+    @AppStorage(UpdateChecker.serverURLKey) private var serverURLRaw = UpdateChecker.builtInServerURLString
     @State private var draft = ""
     @State private var testing = false
     @State private var testResult: String?
@@ -791,7 +821,7 @@ struct UpdateServerSheet: View {
                                 RoundedRectangle(cornerRadius: 12, style: .continuous)
                                     .fill(Color.primary.opacity(0.05))
                             }
-                        Text("填写 App 检查更新时请求的完整 JSON 地址。留空则使用 GitHub 官方 Releases；检查更新与本地下载 IPA 都会走这个地址。")
+                        Text("填写 App 检查更新时请求的完整 JSON 地址。默认使用你自己的服务器；留空 / 点「GitHub」则使用 GitHub 官方 Releases。检查更新与本地下载 IPA 都会走这个地址。")
                             .font(BeansFont.appFont(11))
                             .foregroundStyle(Color.beansComment)
                         HStack(spacing: 10) {
@@ -807,9 +837,20 @@ struct UpdateServerSheet: View {
                             }
                             .buttonStyle(.plain)
                             Button {
+                                useBuiltInServer()
+                            } label: {
+                                Text("我的服务器")
+                                    .font(BeansFont.appFont(13, .semibold))
+                                    .foregroundStyle(Color.beansLabel)
+                                    .frame(maxWidth: .infinity)
+                                    .padding(.vertical, 10)
+                                    .background(Color.primary.opacity(0.06), in: Capsule())
+                            }
+                            .buttonStyle(.plain)
+                            Button {
                                 resetToGitHub()
                             } label: {
-                                Text("恢复 GitHub")
+                                Text("GitHub")
                                     .font(BeansFont.appFont(13, .semibold))
                                     .foregroundStyle(Color.beansLabel)
                                     .frame(maxWidth: .infinity)
@@ -903,6 +944,15 @@ struct UpdateServerSheet: View {
         serverURLRaw = ""
         testResult = nil
         ToastCenter.shared.show("已恢复 GitHub 官方更新源")
+        dismiss()
+    }
+
+    private func useBuiltInServer() {
+        draft = UpdateChecker.builtInServerURLString
+        serverURLRaw = UpdateChecker.builtInServerURLString
+        testResult = nil
+        ToastCenter.shared.show("已切换到我的更新服务器")
+        dismiss()
     }
 
     private func testServer() {
