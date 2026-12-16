@@ -389,45 +389,28 @@ private struct ClearSheetBackground: ViewModifier {
 }
 
 /// 切换底部标签时给页面内容加一个轻量的淡入 + 上浮 + 缩放过渡（原生 TabView 切页默认没有内容动画）
+/// 动画值直接由 selection 推导，不再在切换瞬间把已显示的页面重置为低透明度——否则会先闪一下再淡入。
 private struct TabSwitchAnimator<Content: View>: View {
     let tab: RootTab
     let selection: RootTab
     @ViewBuilder var content: () -> Content
-    @State private var shown = false
-    @State private var hasAppeared = false
+    /// 首次加载只做一次进入动画；从播放页 / 设置页等全屏封面返回时不再重新淡入
+    @State private var introDone = false
+
+    private var isSelected: Bool { selection == tab }
 
     var body: some View {
         content()
-            // 起始透明度不要到 0：否则切 tab 时会先出现一帧全空白再淡入（像闪屏）
-            .opacity(shown ? 1 : 0.6)
-            .offset(y: shown ? 0 : 10)
-            .scaleEffect(shown ? 1 : 0.985, anchor: .center)
+            .opacity(isSelected ? (introDone ? 1 : 0.7) : 0.85)
+            .offset(y: isSelected ? (introDone ? 0 : 12) : 12)
+            .scaleEffect(isSelected ? (introDone ? 1 : 0.98) : 0.98, anchor: .center)
+            .animation(.spring(response: 0.34, dampingFraction: 0.86), value: selection)
             .onAppear {
-                // 只在首次加载时做进入动画；从播放页/设置页等全屏封面返回时不要重新淡入，
-                // 否则会和返回转场的快照动画叠加
-                guard !hasAppeared else { return }
-                hasAppeared = true
-                animateIn()
+                guard !introDone else { return }
+                withAnimation(.spring(response: 0.34, dampingFraction: 0.86)) {
+                    introDone = true
+                }
             }
-            .onChange(of: selection) { newValue in
-                guard newValue == tab else { return }
-                hasAppeared = true
-                animateIn()
-            }
-    }
-
-    /// 先无动画回到未显示状态，下一帧再动画进入，避免同一次状态更新被合并而看不到动画
-    private func animateIn() {
-        var transaction = Transaction()
-        transaction.disablesAnimations = true
-        withTransaction(transaction) {
-            shown = false
-        }
-        DispatchQueue.main.async {
-            withAnimation(.spring(response: 0.36, dampingFraction: 0.88)) {
-                shown = true
-            }
-        }
     }
 }
 

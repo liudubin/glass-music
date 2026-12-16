@@ -13,10 +13,25 @@ struct VersionLog: Identifiable {
 
 enum ChangelogStore {
     static var currentVersion: String {
-        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.1.1"
+        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.1.2"
     }
 
     static let logs: [VersionLog] = [
+        VersionLog(
+            id: "2.1.2",
+            version: "2.1.2",
+            title: "标签切换动画与稳定性修复",
+            features: [
+                "底部标签切换新增柔和过渡动画：页面内容淡入、上浮并轻微缩放（约 0.34 秒弹簧）"
+            ],
+            fixes: [
+                "修复切换标签时页面短暂空白 / 变暗（像闪一下）的问题：不再在切换瞬间重置页面透明度",
+                "修复播放进度 / 歌词偶尔不刷新；封面预取不再重复下载，开始播放最多等待约 0.45 秒",
+                "修复底部标签栏排序、长按菜单与滑动返回的若干边界问题",
+                "修复清理缓存 / 详情缓存写回竞态与缓存大小重复统计；进入后台时立即保存累计听歌时长",
+                "更新检查跳过预发布版本，检查更新可正确识别正式发行版"
+            ]
+        ),
         VersionLog(
             id: "2.1.1",
             version: "2.1.1",
@@ -189,7 +204,7 @@ struct UpdateChecker {
     }
 
     static var currentVersion: String {
-        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.1.1"
+        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.1.2"
     }
 
     static func checkNow() async -> CheckResult {
@@ -357,7 +372,7 @@ struct RuntimeEnvironmentRows: View {
     }
 
     private var appVersion: String {
-        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.1.1"
+        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.1.2"
     }
 
     private var buildNumber: String {
