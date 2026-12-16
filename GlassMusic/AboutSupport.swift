@@ -217,6 +217,7 @@ struct UpdateChecker {
         var candidates: [(String, ReleaseInfo)] = []
         for json in list {
             if (json["draft"] as? Bool) == true { continue }
+            if (json["prerelease"] as? Bool) == true { continue }
             guard let tag = json["tag_name"] as? String else { continue }
             let version = normalizedVersion(tag)
             guard !version.isEmpty else { continue }

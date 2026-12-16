@@ -83,13 +83,14 @@ jobs:
           prerelease: ${{ github.ref_type != 'tag' }}
           files: ${{ steps.package.outputs.ipa }}
           body: |
-            # Glass Music 构建 #${{ github.run_number }}
+            # Glass Music ${{ github.ref_type == 'tag' && github.ref_name || format('构建 #%s', github.run_number) }}
 
             - 提交：${{ github.sha }}
-            - 版本：1.0.0（构建号 ${{ github.run_number }}）
+            - 版本：${{ github.ref_type == 'tag' && github.ref_name || 'CI' }}（构建号 ${{ github.run_number }}）
             - 文件：`${{ steps.package.outputs.ipa }}`（未签名，无 entitlement）
 
-            **安装**：用轻松签 / 全能签 / Sideloadly / AltStore 重签后安装到 iPhone。
+            **安装**：用轻松签 / 全能签 / Sideloadly / AltStore 等重签后安装到 iPhone。
+            更新内容请查看 App 内「设置 → 关于与支持 → 更新日志」。
             普通推送不触发本工作流；在本页 "Run workflow" 可随时出一个安装包。
           update_release_body: true
           update_release_name: true
