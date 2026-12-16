@@ -19,6 +19,32 @@ final class ReleaseInfoTests: XCTestCase {
         XCTAssertNil(UpdateChecker.buildNumber(fromAssetName: "GlassMusic-unsigned.ipa"))
     }
 
+    func testCustomServerSimpleJSONParsing() throws {
+        let json: [String: Any] = [
+            "version": "v2.2.0",
+            "build": 70,
+            "ipa_url": "https://example.com/GlassMusic-70-unsigned.ipa",
+            "notes": "hello"
+        ]
+        let info = try UpdateChecker.simpleRelease(from: json, fallbackURL: URL(string: "https://example.com/update.json")!)
+        XCTAssertEqual(info.version, "2.2.0")
+        XCTAssertEqual(info.buildNumber, 70)
+        XCTAssertEqual(info.assetName, "GlassMusic-70-unsigned.ipa")
+        XCTAssertEqual(info.assetURL?.absoluteString, "https://example.com/GlassMusic-70-unsigned.ipa")
+        XCTAssertEqual(info.body, "hello")
+    }
+
+    func testCustomServerSimpleJSONParsingFromAssetName() throws {
+        let json: [String: Any] = [
+            "version": "2.2.1",
+            "ipa_url": "https://example.com/GlassMusic-71-unsigned.ipa"
+        ]
+        let info = try UpdateChecker.simpleRelease(from: json, fallbackURL: URL(string: "https://example.com/update.json")!)
+        XCTAssertEqual(info.version, "2.2.1")
+        XCTAssertEqual(info.buildNumber, 71)
+        XCTAssertEqual(info.assetName, "GlassMusic-71-unsigned.ipa")
+    }
+
     func testVersionComparison() {
         XCTAssertTrue(UpdateChecker.isNewer("2.1.6", than: "2.1.5"))
         XCTAssertFalse(UpdateChecker.isNewer("2.1.5", than: "2.1.5"))

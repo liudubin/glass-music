@@ -13,10 +13,24 @@ struct VersionLog: Identifiable {
 
 enum ChangelogStore {
     static var currentVersion: String {
-        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.1.5"
+        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.1.6"
     }
 
     static let logs: [VersionLog] = [
+        VersionLog(
+            id: "2.1.6",
+            version: "2.1.6",
+            title: "自定义更新服务器与更新检测修复",
+            features: [
+                "设置 → 关于与支持 → 更新服务器：可填写自己的更新服务器（JSON）地址，检查更新与本地下载 IPA 都走这个服务器；留空则使用 GitHub 官方",
+                "服务器兼容简化 JSON（version / build / ipa_url / notes）与 GitHub Releases 格式（含 assets）",
+                "检查更新支持对比构建号：同一版本重新打包（构建号变大）也会提示更新"
+            ],
+            fixes: [
+                "修复软件检测不到更新的问题",
+                "检查更新失败时会显示具体原因，方便确认是网络还是服务器配置问题"
+            ]
+        ),
         VersionLog(
             id: "2.1.5",
             version: "2.1.5",
@@ -235,6 +249,25 @@ struct UpdateChecker {
     static let releasePageURL = URL(string: "https://github.com/\(repoPath)/releases")!
     private static let releasesAPI = URL(string: "https://api.github.com/repos/\(repoPath)/releases?per_page=20")!
 
+    /// 用户自定义更新服务器（完整 update.json URL）；为空时使用 GitHub 官方 Releases
+    static let serverURLKey = "beans.update.serverURL"
+
+    static var customServerURL: URL? {
+        let raw = (UserDefaults.standard.string(forKey: serverURLKey) ?? "")
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !raw.isEmpty,
+              let url = URL(string: raw),
+              let scheme = url.scheme?.lowercased(),
+              scheme == "http" || scheme == "https",
+              url.host != nil else { return nil }
+        return url
+    }
+
+    static var customServerDisplayText: String {
+        guard let url = customServerURL else { return "GitHub 官方" }
+        return url.host ?? url.absoluteString
+    }
+
     struct ReleaseInfo {
         let version: String
         let name: String
@@ -259,7 +292,7 @@ struct UpdateChecker {
     }
 
     static var currentVersion: String {
-        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.1.5"
+        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.1.6"
     }
 
     static var currentBuild: Int {
@@ -267,8 +300,14 @@ struct UpdateChecker {
     }
 
     static func checkNow() async -> CheckResult {
+        let custom = customServerURL
         do {
-            let release = try await fetchLatestVersionedRelease()
+            let release: ReleaseInfo
+            if let custom {
+                release = try await fetchCustomServerRelease(from: custom)
+            } else {
+                release = try await fetchLatestVersionedRelease()
+            }
             if isNewer(release.version, than: currentVersion) { return .update(release) }
             // 同版本但发行版里有更新的构建（例如 2.1.5 重新打包）也算有更新
             if release.version == currentVersion, let build = release.buildNumber, build > currentBuild {
@@ -276,8 +315,9 @@ struct UpdateChecker {
             }
             return .upToDate
         } catch {
-            BeansLogger.shared.log("检查更新失败：\(error.localizedDescription)", level: .error)
-            return .failed(error.localizedDescription)
+            let prefix = custom == nil ? "" : "自定义更新服务器："
+            BeansLogger.shared.log("检查更新失败：\(prefix)\(error.localizedDescription)", level: .error)
+            return .failed(prefix + error.localizedDescription)
         }
     }
 
@@ -293,12 +333,21 @@ struct UpdateChecker {
         guard let list = try JSONSerialization.jsonObject(with: data) as? [[String: Any]] else {
             throw URLError(.cannotParseResponse)
         }
+        guard let best = releaseCandidates(from: list).max(by: { isNewer($1.0, than: $0.0) }) else {
+            throw URLError(.cannotParseResponse)
+        }
+        return best.1
+    }
+
+    /// 解析 GitHub Releases 风格数组（也用于自定义更新服务器的 GitHub 格式）
+    private static func releaseCandidates(from list: [[String: Any]]) -> [(String, ReleaseInfo)] {
         // 只考虑语义化版本 tag（v1.2.3 这种），跳过 ci-latest 等滚动构建
         var candidates: [(String, ReleaseInfo)] = []
         for json in list {
             if (json["draft"] as? Bool) == true { continue }
             if (json["prerelease"] as? Bool) == true { continue }
-            guard let tag = json["tag_name"] as? String else { continue }
+            let tag = (json["tag_name"] as? String) ?? (json["version"] as? String)
+            guard let tag else { continue }
             let version = normalizedVersion(tag)
             guard !version.isEmpty else { continue }
             let html = (json["html_url"] as? String).flatMap(URL.init(string:)) ?? releasePageURL
@@ -306,18 +355,10 @@ struct UpdateChecker {
             var assetURL: URL?
             var assetBuild: Int?
             if let assets = json["assets"] as? [[String: Any]] {
-                // 同一个 tag 可能被多次打包（多个 IPA 都挂在同一个 Release 上）：选构建号最大的那个
-                let ipaAssets = assets
-                    .filter { (($0["name"] as? String) ?? "").lowercased().hasSuffix(".ipa") }
-                    .map { asset -> (asset: [String: Any], name: String, build: Int) in
-                        let name = (asset["name"] as? String) ?? ""
-                        return (asset, name, Self.buildNumber(fromAssetName: name) ?? 0)
-                    }
-                    .sorted { $0.build > $1.build }
-                let preferred = ipaAssets.first(where: { $0.name.contains("unsigned") }) ?? ipaAssets.first
-                assetName = preferred?.name
-                assetURL = (preferred?.asset["browser_download_url"] as? String).flatMap(URL.init(string:))
-                assetBuild = preferred?.build
+                let picked = ipaAsset(from: assets)
+                assetName = picked.name.isEmpty ? nil : picked.name
+                assetURL = picked.url
+                assetBuild = picked.build
             }
             let info = ReleaseInfo(
                 version: version,
@@ -330,10 +371,97 @@ struct UpdateChecker {
             )
             candidates.append((version, info))
         }
-        guard let best = candidates.max(by: { isNewer($1.0, than: $0.0) }) else {
-            throw URLError(.cannotParseResponse)
+        return candidates
+    }
+
+    /// 从 assets 数组里挑出合适的 IPA：同一个 tag 可能被多次打包，优先带 unsigned、构建号最大的那个
+    private static func ipaAsset(from assets: [[String: Any]]) -> (name: String, url: URL?, build: Int?) {
+        let ipaAssets = assets
+            .filter { (($0["name"] as? String) ?? "").lowercased().hasSuffix(".ipa") }
+            .map { asset -> (asset: [String: Any], name: String, build: Int) in
+                let name = (asset["name"] as? String) ?? ""
+                return (asset, name, buildNumber(fromAssetName: name) ?? 0)
+            }
+            .sorted { $0.build > $1.build }
+        let preferred = ipaAssets.first(where: { $0.name.contains("unsigned") }) ?? ipaAssets.first
+        guard let preferred else { return ("", nil, nil) }
+        let url = (preferred.asset["browser_download_url"] as? String).flatMap(URL.init(string:))
+        return (preferred.name, url, preferred.build > 0 ? preferred.build : nil)
+    }
+
+    /// 自定义更新服务器：请求用户填写的 JSON 地址。
+    /// 兼容三种格式：① 简化对象；② GitHub Release 对象（tag_name / assets）；③ GitHub Releases 数组。
+    static func fetchCustomServerRelease(from url: URL) async throws -> ReleaseInfo {
+        var request = URLRequest(url: url)
+        request.timeoutInterval = 15
+        request.cachePolicy = .reloadIgnoringLocalCacheData
+        request.setValue("GlassMusic/\(currentVersion)", forHTTPHeaderField: "User-Agent")
+        request.setValue("application/json, application/vnd.github+json", forHTTPHeaderField: "Accept")
+        let (data, response) = try await URLSession.shared.data(for: request)
+        guard let http = response as? HTTPURLResponse, (200..<300).contains(http.statusCode) else {
+            throw URLError(.badServerResponse)
         }
-        return best.1
+        let object = try JSONSerialization.jsonObject(with: data)
+        if let list = object as? [[String: Any]] {
+            guard let best = releaseCandidates(from: list).max(by: { isNewer($1.0, than: $0.0) }) else {
+                throw URLError(.cannotParseResponse)
+            }
+            return best.1
+        }
+        guard let dict = object as? [String: Any] else { throw URLError(.cannotParseResponse) }
+        if (dict["version"] as? String) == nil, dict["assets"] != nil || dict["tag_name"] != nil {
+            guard let best = releaseCandidates(from: [dict]).max(by: { isNewer($1.0, than: $0.0) }) else {
+                throw URLError(.cannotParseResponse)
+            }
+            return best.1
+        }
+        return try simpleRelease(from: dict, fallbackURL: url)
+    }
+
+    static func simpleRelease(from json: [String: Any], fallbackURL: URL) throws -> ReleaseInfo {
+        func string(_ keys: [String]) -> String? {
+            for key in keys {
+                if let value = json[key] as? String {
+                    let trimmed = value.trimmingCharacters(in: .whitespacesAndNewlines)
+                    if !trimmed.isEmpty { return trimmed }
+                }
+            }
+            return nil
+        }
+        func integer(_ keys: [String]) -> Int? {
+            for key in keys {
+                if let value = json[key] as? Int { return value }
+                if let value = json[key] as? Double { return Int(value) }
+                if let value = json[key] as? String, let n = Int(value) { return n }
+            }
+            return nil
+        }
+        let versionRaw = string(["version", "latest_version", "latestVersion", "tag_name", "tag", "ver"]) ?? ""
+        let version = normalizedVersion(versionRaw)
+        guard !version.isEmpty else { throw URLError(.cannotParseResponse) }
+        var assetName: String? = string(["ipa_name", "ipaName", "asset_name", "assetName", "file"])
+        var assetURL: URL? = string(["ipa_url", "ipaUrl", "download_url", "downloadUrl", "url", "ipa"]).flatMap(URL.init(string:))
+        var assetBuild: Int? = integer(["build", "build_number", "buildNumber"])
+        if let assets = json["assets"] as? [[String: Any]] {
+            let picked = ipaAsset(from: assets)
+            if !picked.name.isEmpty { assetName = picked.name }
+            if picked.url != nil { assetURL = picked.url }
+            if picked.build != nil { assetBuild = picked.build }
+        }
+        if assetName == nil, let url = assetURL { assetName = url.lastPathComponent }
+        if assetBuild == nil, let name = assetName { assetBuild = buildNumber(fromAssetName: name) }
+        let name = string(["name", "title", "release_name", "releaseName"]) ?? "Glass Music \(version)"
+        let body = string(["notes", "body", "changelog", "release_notes", "releaseNotes", "description"]) ?? ""
+        let html = string(["page_url", "pageUrl", "html_url", "release_url", "releaseUrl", "homepage"]).flatMap(URL.init(string:)) ?? assetURL ?? fallbackURL
+        return ReleaseInfo(
+            version: version,
+            name: name,
+            body: body,
+            htmlURL: html,
+            assetURL: assetURL,
+            assetName: assetName,
+            buildNumber: assetBuild
+        )
     }
 
     /// 从 `GlassMusic-61-unsigned.ipa` 这类文件名里解析构建号
@@ -465,7 +593,7 @@ struct RuntimeEnvironmentRows: View {
     }
 
     private var appVersion: String {
-        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.1.5"
+        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.1.6"
     }
 
     private var buildNumber: String {
@@ -626,6 +754,187 @@ struct DonationSheet: View {
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     Button(isEnglish ? "Done" : "完成") { dismiss() }
+                }
+            }
+        }
+    }
+}
+
+
+// MARK: - 更新服务器设置
+
+struct UpdateServerSheet: View {
+    @Environment(\.dismiss) private var dismiss
+    @EnvironmentObject private var theme: ThemeStore
+    @AppStorage(UpdateChecker.serverURLKey) private var serverURLRaw = ""
+    @State private var draft = ""
+    @State private var testing = false
+    @State private var testResult: String?
+    @State private var testFailed = false
+
+    var body: some View {
+        BeansNavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 14) {
+                    VStack(alignment: .leading, spacing: 10) {
+                        Text("更新服务器地址")
+                            .font(BeansFont.appFont(14, .bold))
+                            .foregroundStyle(Color.beansLabel)
+                        TextField("https://你的服务器/glassmusic/update.json", text: $draft)
+                            .font(BeansFont.appFont(13))
+                            .textInputAutocapitalization(.never)
+                            .autocorrectionDisabled()
+                            .keyboardType(.URL)
+                            .padding(.horizontal, 12)
+                            .padding(.vertical, 10)
+                            .background {
+                                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                                    .fill(Color.primary.opacity(0.05))
+                            }
+                        Text("填写 App 检查更新时请求的完整 JSON 地址。留空则使用 GitHub 官方 Releases；检查更新与本地下载 IPA 都会走这个地址。")
+                            .font(BeansFont.appFont(11))
+                            .foregroundStyle(Color.beansComment)
+                        HStack(spacing: 10) {
+                            Button {
+                                save()
+                            } label: {
+                                Text("保存")
+                                    .font(BeansFont.appFont(13, .semibold))
+                                    .foregroundStyle(.white)
+                                    .frame(maxWidth: .infinity)
+                                    .padding(.vertical, 10)
+                                    .background(Color.beansAmber, in: Capsule())
+                            }
+                            .buttonStyle(.plain)
+                            Button {
+                                resetToGitHub()
+                            } label: {
+                                Text("恢复 GitHub")
+                                    .font(BeansFont.appFont(13, .semibold))
+                                    .foregroundStyle(Color.beansLabel)
+                                    .frame(maxWidth: .infinity)
+                                    .padding(.vertical, 10)
+                                    .background(Color.primary.opacity(0.06), in: Capsule())
+                            }
+                            .buttonStyle(.plain)
+                        }
+                        Button {
+                            testServer()
+                        } label: {
+                            HStack(spacing: 6) {
+                                if testing { ProgressView().controlSize(.small) }
+                                Text(testing ? "正在测试…" : "测试连接")
+                            }
+                            .font(BeansFont.appFont(12, .semibold))
+                            .foregroundStyle(Color.beansAmber)
+                        }
+                        .buttonStyle(.plain)
+                        .disabled(testing)
+                        if let testResult {
+                            Text(testResult)
+                                .font(BeansFont.appFont(11))
+                                .foregroundStyle(testFailed ? Color.red.opacity(0.9) : Color.beansSage)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                    }
+                    .padding(14)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background {
+                        RoundedRectangle(cornerRadius: 16, style: .continuous).fill(.ultraThinMaterial)
+                    }
+
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text("服务器 JSON 格式")
+                            .font(BeansFont.appFont(13, .bold))
+                            .foregroundStyle(Color.beansLabel)
+                        Text("""
+                        {
+                          "version": "2.1.6",
+                          "build": 62,
+                          "ipa_url": "https://你的服务器/glassmusic/GlassMusic-62-unsigned.ipa",
+                          "notes": "更新说明"
+                        }
+                        """)
+                        .font(.system(size: 11, design: .monospaced))
+                        .foregroundStyle(Color.beansLabel)
+                        .padding(10)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .background {
+                            RoundedRectangle(cornerRadius: 10, style: .continuous)
+                                .fill(Color.primary.opacity(0.05))
+                        }
+                        Text("可选字段：name / notes / page_url / ipa_name。也支持 GitHub Releases 格式（tag_name + assets）或 Releases 数组。同版本重新打包时，用 build 字段或 IPA 文件名中的构建号判断是否需要更新。")
+                            .font(BeansFont.appFont(11))
+                            .foregroundStyle(Color.beansComment)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    .padding(14)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background {
+                        RoundedRectangle(cornerRadius: 16, style: .continuous).fill(.ultraThinMaterial)
+                    }
+                }
+                .padding(16)
+                .frame(maxWidth: 720)
+                .frame(maxWidth: .infinity)
+            }
+            .background { GlassBackdrop(frosted: true) }
+            .navigationTitle("更新服务器")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("完成") { dismiss() }
+                }
+            }
+        }
+        .onAppear {
+            draft = serverURLRaw
+        }
+    }
+
+    private func save() {
+        serverURLRaw = draft.trimmingCharacters(in: .whitespacesAndNewlines)
+        ToastCenter.shared.show(UpdateChecker.customServerURL == nil ? "已恢复 GitHub 官方更新源" : "更新服务器已保存")
+        dismiss()
+    }
+
+    private func resetToGitHub() {
+        draft = ""
+        serverURLRaw = ""
+        testResult = nil
+        ToastCenter.shared.show("已恢复 GitHub 官方更新源")
+    }
+
+    private func testServer() {
+        let raw = draft.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !raw.isEmpty else {
+            testFailed = true
+            testResult = "地址为空：保存后将使用 GitHub 官方更新源"
+            return
+        }
+        guard let url = URL(string: raw), let scheme = url.scheme?.lowercased(),
+              scheme == "http" || scheme == "https", url.host != nil else {
+            testFailed = true
+            testResult = "地址无效，请输入完整的 http(s) URL"
+            return
+        }
+        testing = true
+        testResult = nil
+        Task {
+            do {
+                let release = try await UpdateChecker.fetchCustomServerRelease(from: url)
+                await MainActor.run {
+                    testing = false
+                    testFailed = false
+                    let build = release.buildNumber.map { "（构建 \($0)）" } ?? ""
+                    let ipaNote = release.assetURL == nil ? "；但未找到 IPA 下载地址" : ""
+                    testResult = "连接成功：v\(release.version)\(build)\(ipaNote)"
+                }
+            } catch {
+                await MainActor.run {
+                    testing = false
+                    testFailed = true
+                    testResult = "连接失败：\(error.localizedDescription)"
                 }
             }
         }
