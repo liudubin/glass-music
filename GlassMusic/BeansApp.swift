@@ -60,13 +60,17 @@ struct BeansApp: App {
                 theme.restoreWallpapersIfNeeded()
             }
             .onChange(of: scenePhase) { phase in
-                // 回到前台 / 进入后台时刷新锁屏与灵动岛的正在播放信息
-                if phase == .active || phase == .background {
-                    player.refreshNowPlaying()
-                }
-                // 进入后台 / 非活跃状态时立即落盘累计听歌时长，避免被系统回收时丢失
-                if phase == .background || phase == .inactive {
+                switch phase {
+                case .active:
+                    // 回到前台：恢复音频会话、结束后台任务、刷新锁屏 / 灵动岛
+                    player.appDidBecomeActive()
+                case .background:
+                    // 进入后台：落盘听歌时长；开启后台播放时保持音频会话与后台执行时间
+                    player.appDidEnterBackground()
+                case .inactive:
                     player.persistListeningSeconds()
+                @unknown default:
+                    break
                 }
             }
         }

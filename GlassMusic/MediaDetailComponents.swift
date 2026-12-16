@@ -242,6 +242,7 @@ extension View {
 
 /// 详情页透明顶栏：左侧返回、右侧头像
 struct MediaDetailTopBar: View {
+    @ObservedObject private var avatarStore = ProfileAvatarStore.shared
     let avatarURL: URL?
     let onBack: () -> Void
     let onAvatar: () -> Void
@@ -271,7 +272,12 @@ struct MediaDetailTopBar: View {
             Button(action: onAvatar) {
                 ZStack {
                     Circle().fill(Color.black.opacity(0.22))
-                    if let avatarURL {
+                    if let image = ProfileAvatarStore.loadImage() {
+                        Image(uiImage: image)
+                            .resizable()
+                            .scaledToFill()
+                            .clipShape(Circle())
+                    } else if let avatarURL {
                         AsyncImage(url: avatarURL) { phase in
                             if case .success(let image) = phase {
                                 image.resizable().scaledToFill()

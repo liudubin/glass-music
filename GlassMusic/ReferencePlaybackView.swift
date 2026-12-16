@@ -322,6 +322,14 @@ struct ReferencePlaybackView: View {
                     onFavorite()
                 }
                 Menu {
+                    Menu("倍速播放") {
+                        ForEach([0.5, 0.75, 1.0, 1.25, 1.5, 1.75, 2.0], id: \.self) { option in
+                            Button(rateTitle(option)) {
+                                player.setRate(option)
+                                BeansHaptics.select()
+                            }
+                        }
+                    }
                     Button("定时关闭", action: onSleepTimer)
                     Button("添加到本地歌单", action: onAddToLocalPlaylist)
                     if downloadFeatureUnlocked {
@@ -490,6 +498,13 @@ struct ReferencePlaybackView: View {
 
     private var currentVisualLyricID: UUID? {
         isDraggingLyrics ? focusedLyricID : (focusedLyricID ?? currentPlaybackLyricID)
+    }
+
+    private func rateTitle(_ value: Double) -> String {
+        var text = String(format: "%.2f", value)
+        while text.hasSuffix("0") { text.removeLast() }
+        if text.hasSuffix(".") { text.removeLast() }
+        return text + "x"
     }
 
     private var subtitle: String {

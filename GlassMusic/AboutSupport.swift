@@ -20,11 +20,20 @@ enum ChangelogStore {
         VersionLog(
             id: "2.1.4",
             version: "2.1.4",
-            title: "标签切换动画节奏调整",
+            title: "标签切换动画节奏与播放修复",
             features: [
-                "底部标签切换动画调慢：缩放回弹过渡更舒缓（约 0.52 秒弹簧）"
+                "底部标签切换动画调慢：缩放回弹过渡更舒缓（约 0.52 秒弹簧）",
+                "检查更新支持在 App 内直接下载最新 IPA 到本地（完成后可分享 / 保存 / 用签名工具打开）",
+                "播放器设置新增「后台播放」开关（默认开启）：锁屏 / 切到其他 App 时继续播放"
             ],
-            fixes: []
+            fixes: [
+                "修复 Apple Music 按钮样式下中间暂停键向下偏移 14pt、放大 5% 的错位问题",
+                "修复倍速按钮过宽被裁掉导致 1.75x / 2x 无法点击；倍速显示更精确（1.25x / 1.75x）",
+                "修复听歌时长不准：只统计真正出声的时间（缓冲 / 暂停不计），后台与锁屏播放也能准确累计",
+                "优化播放器设置界面滑动卡顿：设置页独立全屏呈现，卡片不再叠加 Liquid Glass 实时效果",
+                "修复切换自定义头像后，主页 / 详情页 / 我的头像不实时更新的问题",
+                "修复标签切换动画的编译错误（泛型类型中的静态存储属性）"
+            ]
         ),
         VersionLog(
             id: "2.1.3",
@@ -216,6 +225,9 @@ struct UpdateChecker {
         let name: String
         let body: String
         let htmlURL: URL
+        /// Release 里的未签名 IPA 资源（用于 App 内直接下载到本地）
+        let assetURL: URL?
+        let assetName: String?
     }
 
     enum CheckResult {
@@ -258,11 +270,21 @@ struct UpdateChecker {
             let version = normalizedVersion(tag)
             guard !version.isEmpty else { continue }
             let html = (json["html_url"] as? String).flatMap(URL.init(string:)) ?? releasePageURL
+            var assetName: String?
+            var assetURL: URL?
+            if let assets = json["assets"] as? [[String: Any]] {
+                let ipaAssets = assets.filter { (($0["name"] as? String) ?? "").lowercased().hasSuffix(".ipa") }
+                let preferred = ipaAssets.first(where: { (($0["name"] as? String) ?? "").contains("unsigned") }) ?? ipaAssets.first
+                assetName = preferred?["name"] as? String
+                assetURL = (preferred?["browser_download_url"] as? String).flatMap(URL.init(string:))
+            }
             let info = ReleaseInfo(
                 version: version,
                 name: json["name"] as? String ?? tag,
                 body: json["body"] as? String ?? "",
-                htmlURL: html
+                htmlURL: html,
+                assetURL: assetURL,
+                assetName: assetName
             )
             candidates.append((version, info))
         }

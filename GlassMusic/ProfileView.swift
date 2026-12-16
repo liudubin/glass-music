@@ -4,6 +4,7 @@ import PhotosUI
 import UniformTypeIdentifiers
 
 struct ProfileView: View {
+    @ObservedObject private var avatarStore = ProfileAvatarStore.shared
     @EnvironmentObject private var theme: ThemeStore
     @EnvironmentObject private var auth: AuthStore
     @EnvironmentObject private var player: PlayerManager
@@ -1041,6 +1042,9 @@ struct SettingsView: View {
     @State private var updateAlertTitle = ""
     @State private var updateAlertMessage = ""
     @State private var updateAlertURL: URL?
+    @State private var pendingUpdateInfo: UpdateChecker.ReleaseInfo?
+    @State private var updateDownloading = false
+    @State private var updateDownloadedFile: ShareFileItem?
 
     private var themeMode: BeansThemeMode {
         BeansThemeMode(rawValue: themeModeRaw) ?? .system
@@ -1301,7 +1305,8 @@ struct SettingsView: View {
         }
     }
 
-    private func runUpdateCheck() {        guard !checkingUpdate else { return }
+    private func runUpdateCheck() {
+        guard !checkingUpdate, !updateDownloading else { return }
         checkingUpdate = true
         Task {
             let result = await UpdateChecker.checkNow()
@@ -1310,18 +1315,58 @@ struct SettingsView: View {
                 switch result {
                 case .update(let info):
                     updateAlertTitle = "发现新版本"
-                    updateAlertMessage = "v\(info.version) 已发布，是否前往下载？"
-                    updateAlertURL = info.htmlURL
+                    updateAlertMessage = "v\(info.version) 已发布，可在 App 内直接下载安装包到本地，再用签名工具安装。"
+                    updateAlertURL = nil
+                    pendingUpdateInfo = info
                 case .upToDate:
                     updateAlertTitle = "已是最新版本"
                     updateAlertMessage = "当前版本 v\(UpdateChecker.currentVersion) 已是最新。"
                     updateAlertURL = nil
+                    pendingUpdateInfo = nil
                 case .failed:
                     updateAlertTitle = "检查更新失败"
                     updateAlertMessage = "请检查网络连接后重试。"
                     updateAlertURL = UpdateChecker.releasePageURL
+                    pendingUpdateInfo = nil
                 }
                 showUpdateAlert = true
+            }
+        }
+    }
+
+    /// 在 App 内下载最新 IPA 到 Documents/Updates，完成后弹出系统分享面板（可发给签名工具 / 保存到文件）
+    private func startUpdateDownload(_ info: UpdateChecker.ReleaseInfo) {
+        guard !updateDownloading else { return }
+        guard let assetURL = info.assetURL else {
+            ToastCenter.shared.show("未找到 IPA 下载地址", duration: 3)
+            return
+        }
+        updateDownloading = true
+        ToastCenter.shared.show("开始下载 v\(info.version)…")
+        Task {
+            do {
+                let (tempURL, response) = try await URLSession.shared.download(from: assetURL)
+                guard let http = response as? HTTPURLResponse, http.statusCode == 200 else {
+                    throw URLError(.badServerResponse)
+                }
+                let fm = FileManager.default
+                let docs = fm.urls(for: .documentDirectory, in: .userDomainMask)[0]
+                let dir = docs.appendingPathComponent("Updates", isDirectory: true)
+                try fm.createDirectory(at: dir, withIntermediateDirectories: true)
+                let name = info.assetName ?? "GlassMusic-\(info.version)-unsigned.ipa"
+                let dest = dir.appendingPathComponent(name)
+                if fm.fileExists(atPath: dest.path) { try fm.removeItem(at: dest) }
+                try fm.moveItem(at: tempURL, to: dest)
+                await MainActor.run {
+                    updateDownloading = false
+                    updateDownloadedFile = ShareFileItem(url: dest)
+                    ToastCenter.shared.show("更新已下载到本地")
+                }
+            } catch {
+                await MainActor.run {
+                    updateDownloading = false
+                    ToastCenter.shared.show("更新下载失败，请稍后重试", duration: 3)
+                }
             }
         }
     }
@@ -1534,7 +1579,7 @@ struct SettingsView: View {
                                 SettingsRowDivider()
                             }
                             if showUpdateRow {
-                                SettingsActionRow(icon: "checkmark.circle.fill", title: checkingUpdate ? "正在检查…" : "检查更新") {
+                                SettingsActionRow(icon: "checkmark.circle.fill", title: updateDownloading ? "正在下载更新…" : (checkingUpdate ? "正在检查…" : "检查更新")) {
                                     runUpdateCheck()
                                 }
                             }
@@ -1761,12 +1806,18 @@ struct SettingsView: View {
                 .environmentObject(theme)
         }
         .alert(updateAlertTitle, isPresented: $showUpdateAlert) {
+            if let info = pendingUpdateInfo {
+                Button("本地下载") { startUpdateDownload(info) }
+            }
             if let url = updateAlertURL {
-                Button("前往下载") { UIApplication.shared.open(url) }
+                Button("前往 GitHub") { UIApplication.shared.open(url) }
             }
             Button("好的", role: .cancel) {}
         } message: {
             Text(updateAlertMessage)
+        }
+        .sheet(item: $updateDownloadedFile) { item in
+            ShareSheet(items: [item.url])
         }
         .fullScreenCover(isPresented: $showRestorePicker) {
             BackupDocumentPicker { url in

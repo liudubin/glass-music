@@ -124,8 +124,10 @@ final class PlayerManager: NSObject, ObservableObject {
     private var qqThirdPartyFallbackSongKey: String?
     private var playbackConfirmationWorkItem: DispatchWorkItem?
     private var playbackStallWorkItem: DispatchWorkItem?
-    private var lastListeningTick: Date?
+    private var listeningSegmentStart: Date?
     private var lastListeningPersist: Date = .distantPast
+    private var mediaServicesResetObserverInstalled = false
+    private var backgroundPlaybackTask: UIBackgroundTaskIdentifier = .invalid
     static func clearNowPlayingArtworkCache() {
         nowPlayingArtworkCache.removeAllObjects()
     }
@@ -137,6 +139,7 @@ final class PlayerManager: NSObject, ObservableObject {
     private let listeningSecondsKey = "beans.player.listeningSeconds.v1"
     private let playbackStateKey = "beans.player.playbackState.v1"
     private let audioMixKey = "beans.audio.mixothers.v1"
+    static let backgroundPlaybackKey = "beans.player.backgroundPlayback"
     private let playModeKey = "beans.player.playMode"
     private let autoSkipOnFailureKey = "beans.playback.autoSkipOnFailure"
     private let autoResumeLastPlaybackKey = "beans.playback.autoResumeLast"
@@ -267,7 +270,7 @@ final class PlayerManager: NSObject, ObservableObject {
             isPlaying = true
         }
         savePersistedPlaybackState()
-        saveListeningSeconds()
+        persistListeningSeconds()
         updateNowPlaying()
     }
 
@@ -332,8 +335,8 @@ final class PlayerManager: NSObject, ObservableObject {
 
     func setRate(_ newRate: Double) {
         rate = newRate
-        if isPlaying {
-            player?.playImmediately(atRate: Float(newRate))
+        if let player, isPlaying || player.timeControlStatus == .playing {
+            player.playImmediately(atRate: Float(newRate))
         }
         updateNowPlaying()
     }
@@ -429,6 +432,7 @@ final class PlayerManager: NSObject, ObservableObject {
     private func pausePlayback() {
         player?.pause()
         isPlaying = false
+        persistListeningSeconds()
         updateNowPlaying()
     }
 
@@ -505,6 +509,7 @@ final class PlayerManager: NSObject, ObservableObject {
         duration = song.duration
         progress = initialProgress
         isPlaying = false
+        persistListeningSeconds()
         isBuffering = true
         loadFailed = false
         pushHistory(song)
@@ -1154,6 +1159,10 @@ final class PlayerManager: NSObject, ObservableObject {
                     self.isPlaying = false
                     self.updateNowPlaying()
                 }
+                self.syncListeningSegment()
+                if controlStatus != .playing {
+                    self.persistListeningSeconds()
+                }
                 if player.timeControlStatus == .waitingToPlayAtSpecifiedRate {
                     self.isBuffering = true
                     self.playbackStallWorkItem?.cancel()
@@ -1226,22 +1235,13 @@ final class PlayerManager: NSObject, ObservableObject {
         }
         timeObserver = player.addPeriodicTimeObserver(forInterval: CMTime(seconds: 0.2, preferredTimescale: 600), queue: .main) { [weak self] time in
             guard let self, let player = self.player else { return }
-            // 累计真实听歌时长（按墙钟时间累加，拖动进度不会误计入）
-            if self.isPlaying {
-                let now = Date()
-                if let last = self.lastListeningTick {
-                    let delta = now.timeIntervalSince(last)
-                    if delta > 0, delta < 2 {
-                        self.listeningAccumulator += delta
-                    }
-                }
-                self.lastListeningTick = now
-                if now.timeIntervalSince(self.lastListeningPersist) >= 10 {
-                    self.lastListeningPersist = now
-                    self.saveListeningSeconds()
-                }
-            } else {
-                self.lastListeningTick = nil
+            // 听歌时长：只统计真正在出声的时间（缓冲 / 暂停不计），按墙钟时间段累计，
+            // 这样切后台、锁屏后继续播放也能准确计入
+            self.syncListeningSegment()
+            let listeningNow = Date()
+            if listeningNow.timeIntervalSince(self.lastListeningPersist) >= 10 {
+                self.lastListeningPersist = listeningNow
+                self.persistListeningSeconds()
             }
             if time.seconds.isFinite {
                 if abs(time.seconds - self.lastPublishedProgress) >= 0.18 {
@@ -1312,6 +1312,7 @@ final class PlayerManager: NSObject, ObservableObject {
         loadFailed = true
         isBuffering = false
         isPlaying = false
+        persistListeningSeconds()
         guard let failedSong = song,
               currentSong?.identityKey == failedSong.identityKey,
               finalizedFailureSongKey != failedSong.identityKey else {
@@ -1589,11 +1590,17 @@ final class PlayerManager: NSObject, ObservableObject {
     static func applyAudioMixPreference(_ mixesWithOthers: Bool) -> Bool {
         do {
             let session = AVAudioSession.sharedInstance()
-            // 「与其他音频同时播放」开关：开启时 mixWithOthers，打开其他音频软件也能继续播放；关闭则自动暂停
-            if mixesWithOthers {
-                try session.setCategory(.playback, mode: .default, options: [.mixWithOthers])
+            let backgroundEnabled = UserDefaults.standard.object(forKey: Self.backgroundPlaybackKey) as? Bool ?? true
+            if backgroundEnabled {
+                // 「与其他音频同时播放」开关：开启时 mixWithOthers，打开其他音频软件也能继续播放；关闭则自动暂停
+                if mixesWithOthers {
+                    try session.setCategory(.playback, mode: .default, options: [.mixWithOthers])
+                } else {
+                    try session.setCategory(.playback, mode: .default)
+                }
             } else {
-                try session.setCategory(.playback, mode: .default)
+                // 关闭「后台播放」：前台可正常播放，锁屏 / 切后台后由系统停止
+                try session.setCategory(.soloAmbient, mode: .default)
             }
             try session.setActive(true)
             return true
@@ -1610,6 +1617,7 @@ final class PlayerManager: NSObject, ObservableObject {
         systemPlaybackPrepared = true
         observeInterruptions()
         observeRouteChanges()
+        observeMediaServicesReset()
         setupRemoteCommands()
     }
 
@@ -1637,6 +1645,76 @@ final class PlayerManager: NSObject, ObservableObject {
         if isPlaying, player?.timeControlStatus != .playing {
             player?.playImmediately(atRate: Float(rate))
         }
+    }
+
+    // MARK: - 后台播放 / 音频服务重置
+
+    /// 后台播放开关（默认开启）
+    var backgroundPlaybackEnabled: Bool {
+        defaults.object(forKey: Self.backgroundPlaybackKey) as? Bool ?? true
+    }
+
+    /// 进入后台：保存听歌时长；开启后台播放时保持音频会话激活，并申请一小段后台执行时间保证切换平滑
+    func appDidEnterBackground() {
+        persistListeningSeconds()
+        guard backgroundPlaybackEnabled else {
+            if isPlaying { pausePlayback() }
+            return
+        }
+        guard isPlaying else { return }
+        sessionConfigured = false
+        configureAudioSession()
+        beginBackgroundPlaybackTaskIfNeeded()
+    }
+
+    /// 回到前台：结束后台任务、重新激活音频会话；如果播放状态被系统打断则恢复播放
+    func appDidBecomeActive() {
+        endBackgroundPlaybackTask()
+        sessionConfigured = false
+        configureAudioSession()
+        if isPlaying, let player, player.timeControlStatus != .playing {
+            player.playImmediately(atRate: Float(rate))
+        }
+        persistListeningSeconds()
+        updateNowPlaying()
+    }
+
+    private func beginBackgroundPlaybackTaskIfNeeded() {
+        guard backgroundPlaybackTask == .invalid else { return }
+        backgroundPlaybackTask = UIApplication.shared.beginBackgroundTask(withName: "GlassMusic.Playback") { [weak self] in
+            self?.endBackgroundPlaybackTask()
+        }
+    }
+
+    private func endBackgroundPlaybackTask() {
+        guard backgroundPlaybackTask != .invalid else { return }
+        UIApplication.shared.endBackgroundTask(backgroundPlaybackTask)
+        backgroundPlaybackTask = .invalid
+    }
+
+    private func observeMediaServicesReset() {
+        guard !mediaServicesResetObserverInstalled else { return }
+        mediaServicesResetObserverInstalled = true
+        NotificationCenter.default.addObserver(
+            self,
+            selector: #selector(handleMediaServicesReset(_:)),
+            name: AVAudioSession.mediaServicesWereResetNotification,
+            object: AVAudioSession.sharedInstance()
+        )
+    }
+
+    /// 音频服务被系统重置（来电 / 其他音频设备切换等）后重新配置会话，避免后台无声
+    @objc private func handleMediaServicesReset(_ notification: Notification) {
+        guard Thread.isMainThread else {
+            DispatchQueue.main.async { [weak self] in self?.handleMediaServicesReset(notification) }
+            return
+        }
+        sessionConfigured = false
+        configureAudioSession()
+        if isPlaying, let player, player.timeControlStatus != .playing {
+            player.playImmediately(atRate: Float(rate))
+        }
+        updateNowPlaying()
     }
 
     // MARK: - 来电/中断处理
@@ -1669,8 +1747,7 @@ final class PlayerManager: NSObject, ObservableObject {
             guard !mixesWithOthers else { return }
             player?.pause()
             isPlaying = false
-            lastListeningTick = nil
-            saveListeningSeconds()
+            persistListeningSeconds()
             updateNowPlaying()
         case .ended:
             // 中断结束后系统可能停用了音频会话，重新激活避免无声
@@ -1917,8 +1994,34 @@ final class PlayerManager: NSObject, ObservableObject {
         updateNowPlaying()
     }
 
-    /// 供 App 生命周期调用：进入后台 / 退出前立即保存累计听歌时长
+    /// 是否真正在出声：只有 AVPlayer 处于 playing 时才计入听歌时长
+    private var isActivelyProducingAudio: Bool {
+        isPlaying && player?.timeControlStatus == .playing
+    }
+
+    private func syncListeningSegment(now: Date = Date()) {
+        if isActivelyProducingAudio {
+            if listeningSegmentStart == nil { listeningSegmentStart = now }
+        } else {
+            flushListeningSegment(now: now)
+        }
+    }
+
+    private func flushListeningSegment(now: Date = Date()) {
+        guard let start = listeningSegmentStart else { return }
+        listeningSegmentStart = nil
+        let delta = now.timeIntervalSince(start)
+        // 忽略异常时间跳跃（系统休眠 / 时钟调整），避免单次累计失真
+        if delta > 0, delta < 6 * 3600 {
+            listeningAccumulator += delta
+        }
+    }
+
+    /// 供 App 生命周期 / 暂停 / 后台切换调用：把当前播放时间段落盘，并立即更新展示
     func persistListeningSeconds() {
+        let now = Date()
+        flushListeningSegment(now: now)
+        if isActivelyProducingAudio { listeningSegmentStart = now }
         saveListeningSeconds()
     }
 
@@ -1958,8 +2061,7 @@ final class PlayerManager: NSObject, ObservableObject {
                 guard let self else { return }
                 self.player?.pause()
                 self.isPlaying = false
-                self.lastListeningTick = nil
-                self.saveListeningSeconds()
+                self.persistListeningSeconds()
                 self.updateNowPlaying()
             }
             return .success

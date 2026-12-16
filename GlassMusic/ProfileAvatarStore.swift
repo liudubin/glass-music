@@ -1,9 +1,16 @@
 import SwiftUI
 import UIKit
 
-/// 用户自定义头像：保存在 Documents/ProfileAvatar/avatar.png，优先于账号头像展示
-enum ProfileAvatarStore {
+/// 用户自定义头像：保存在 Documents/ProfileAvatar/avatar.png，优先于账号头像展示。
+/// 单例 ObservableObject：save / clear 后 revision 变化，所有展示头像的位置会自动实时刷新。
+final class ProfileAvatarStore: ObservableObject {
+    static let shared = ProfileAvatarStore()
     static let fileName = "avatar.png"
+
+    /// 每次头像保存 / 清除递增；观察 ProfileAvatarStore.shared 的视图会自动重绘
+    @Published private(set) var revision = 0
+
+    private init() {}
 
     private static var directory: URL {
         let docs = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
@@ -21,6 +28,14 @@ enum ProfileAvatarStore {
     private static let cacheLock = NSLock()
     private static var cachedImage: UIImage?
     private static var didLoadCache = false
+
+    private static func bumpRevision() {
+        if Thread.isMainThread {
+            shared.revision += 1
+        } else {
+            DispatchQueue.main.async { shared.revision += 1 }
+        }
+    }
 
     /// 读出并缓存自定义头像（超过 512px 自动缩小，避免大图反复解码卡顿）
     static func loadImage() -> UIImage? {
@@ -57,6 +72,7 @@ enum ProfileAvatarStore {
             cachedImage = resized
             didLoadCache = true
             cacheLock.unlock()
+            bumpRevision()
             return true
         } catch {
             return false
@@ -69,6 +85,7 @@ enum ProfileAvatarStore {
         cachedImage = nil
         didLoadCache = true
         cacheLock.unlock()
+        bumpRevision()
     }
 
     private static func downscale(_ image: UIImage, maxSide: CGFloat) -> UIImage {

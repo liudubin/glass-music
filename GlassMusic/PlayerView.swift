@@ -129,6 +129,14 @@ struct PlayerView: View {
     private var song: Song? { player.currentSong }
     private let rateOptions: [Double] = [0.5, 0.75, 1.0, 1.25, 1.5, 1.75, 2.0]
 
+    /// 精确显示倍速（之前用 %.2g 会把 1.25 显示成 1.2、1.75 显示成 1.8）
+    private func rateLabel(_ value: Double) -> String {
+        var text = String(format: "%.2f", value)
+        while text.hasSuffix("0") { text.removeLast() }
+        if text.hasSuffix(".") { text.removeLast() }
+        return text + "x"
+    }
+
     private var downloadQualityOptions: [DownloadQuality] {
         guard let song else { return DownloadQuality.allCases }
         return DownloadQuality.supported(for: song.source)
@@ -604,21 +612,12 @@ struct PlayerView: View {
                 CommentsSheet(song: song)
             }
         }
-        .overlay {
-            if showPlayerSettings {
-                PlayerSettingsSheet(onDismiss: closePlayerSettings)
-                    .environmentObject(theme)
-                    .environmentObject(player)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .ignoresSafeArea()
-                    .transition(
-                        .asymmetric(
-                            insertion: .move(edge: .bottom).combined(with: .opacity),
-                            removal: .move(edge: .bottom).combined(with: .opacity)
-                        )
-                    )
-                    .zIndex(100)
-            }
+        // 用独立的全屏呈现而不是 overlay：播放时 PlayerView 会随进度时钟 5Hz 刷新，
+        // 设置在 overlay 里会被一起重建，导致滑动掉帧
+        .fullScreenCover(isPresented: $showPlayerSettings) {
+            PlayerSettingsSheet(onDismiss: closePlayerSettings)
+                .environmentObject(theme)
+                .environmentObject(player)
         }
         .sheet(item: $shareFile, onDismiss: cleanupSharedFile) { item in
             ShareSheet(items: [item.url])
@@ -832,19 +831,26 @@ struct PlayerView: View {
             }
             .foregroundStyle(palette.text)
 
-            HStack(spacing: 6) {
+            // 7 个倍速按钮均分面板宽度（之前固定 36pt 宽导致总宽 288 > 面板内容宽 264，
+            // 最右侧 1.75x / 2x 被圆角裁掉，点了像“倍速切换失效”）
+            HStack(spacing: 4) {
                 ForEach(rateOptions, id: \.self) { option in
+                    let selected = abs(player.rate - option) < 0.01
                     Button {
                         player.setRate(option)
                         BeansHaptics.select()
                     } label: {
-                        Text(String(format: "%.2gx", option))
+                        Text(rateLabel(option))
                             .font(BeansFont.appFont(10, .semibold))
-                            .foregroundStyle(abs(player.rate - option) < 0.01 ? Color.white : palette.text)
-                            .frame(width: 36, height: 28)
+                            .foregroundStyle(selected ? Color.white : palette.text)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.7)
+                            .frame(maxWidth: .infinity)
+                            .frame(height: 28)
                             .background {
-                                Capsule().fill(abs(player.rate - option) < 0.01 ? controlAccent : Color.white.opacity(0.08))
+                                Capsule().fill(selected ? controlAccent : Color.white.opacity(0.08))
                             }
+                            .contentShape(Capsule())
                     }
                     .buttonStyle(.plain)
                 }
@@ -2270,7 +2276,9 @@ struct PlayerView: View {
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .modifier(Layoutable(part: .controls, enabled: layoutMode, data: $layoutData))
+                // 这里必须用 .playPause：.controls 的默认布局是 y=14 / scale=1.05（给整行控制条的），
+                // 会让 Apple Music 按钮样式下中间的暂停键向下偏移 14pt 并放大 5%，看起来错位
+                .modifier(Layoutable(part: .playPause, enabled: layoutMode, data: $layoutData))
 
                 Button {
                     BeansHaptics.tap()
@@ -3721,6 +3729,7 @@ struct PlayerSettingsSheet: View {
     @AppStorage("beans.lyricBackground.blur") private var lyricBackgroundBlur = 12.0
     @AppStorage("beans.lyricBackground.syncCover") private var lyricBackgroundSyncCover = false
     @AppStorage("beans.audio.mixothers.v1") private var mixesWithOthers = false
+    @AppStorage("beans.player.backgroundPlayback") private var backgroundPlayback = true
     @AppStorage("beans.playerButtonStyle") private var playerButtonStyleRaw = BeansPlayerButtonStyle.glass.rawValue
     @AppStorage("beans.albumTitleColorHex") private var albumTitleColorHex = ""
     @AppStorage("beans.albumArtistColorHex") private var albumArtistColorHex = ""
@@ -4212,6 +4221,12 @@ struct PlayerSettingsSheet: View {
                     .onChange(of: mixesWithOthers) { value in
                         PlayerManager.applyAudioMixPreference(value)
                     }
+                Divider().opacity(0.35)
+                settingToggle("后台播放", isOn: $backgroundPlayback,
+                              caption: "锁屏 / 切到其他 App 时继续播放")
+                    .onChange(of: backgroundPlayback) { _ in
+                        PlayerManager.applyAudioMixPreference(mixesWithOthers)
+                    }
             }
         }
     }
@@ -4700,21 +4715,14 @@ private struct PlayerSettingsLiquidGlass<S: Shape>: View {
     }
 
     var body: some View {
-        if #available(iOS 26, *), uiStyle == .liquid {
-            GlassEffectContainer {
-                shape
-                    .fill(.clear)
-                    .glassEffect(.clear, in: shape)
-            }
-        } else {
-            switch uiStyle {
-            case .clear, .liquid:
-                shape.fill(.ultraThinMaterial)
-            case .compact:
-                shape.fill(Color.beansGlassFill.opacity(0.74))
-            case .nativeClean:
-                shape.fill(Color.primary.opacity(0.038))
-            }
+        // 设置页滚动时避免多张卡片叠加 Liquid Glass 实时效果（之前滑动掉帧）
+        switch uiStyle {
+        case .clear, .liquid:
+            shape.fill(.ultraThinMaterial)
+        case .compact:
+            shape.fill(Color.beansGlassFill.opacity(0.74))
+        case .nativeClean:
+            shape.fill(Color.primary.opacity(0.038))
         }
     }
 

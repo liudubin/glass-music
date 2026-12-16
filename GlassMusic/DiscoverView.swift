@@ -10,6 +10,7 @@ private enum DiscoverRoute: Hashable {
 }
 
 struct DiscoverView: View {
+    @ObservedObject private var avatarStore = ProfileAvatarStore.shared
     @EnvironmentObject private var theme: ThemeStore
     @EnvironmentObject private var auth: AuthStore
     @EnvironmentObject private var player: PlayerManager
@@ -295,7 +296,12 @@ struct DiscoverView: View {
                 } label: {
                     ZStack {
                         Circle().fill(Color.beansGlassFill)
-                        if let avatarURL = currentAvatarURL {
+                        if let image = ProfileAvatarStore.loadImage() {
+                            Image(uiImage: image)
+                                .resizable()
+                                .scaledToFill()
+                                .clipShape(Circle())
+                        } else if let avatarURL = currentAvatarURL {
                             AsyncImage(url: avatarURL) { phase in
                                 if case .success(let image) = phase {
                                     image.resizable().scaledToFill()
