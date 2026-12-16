@@ -843,9 +843,10 @@ struct BeansCardShadowModifier: ViewModifier {
     var y: CGFloat
 
     func body(content: Content) -> some View {
+        // 阴影是滚动时的主要开销之一：半径收敛到较小值，并开启 drawingGroup 交给 GPU 合成
         content.shadow(
-            color: colorScheme == .dark ? .black.opacity(0.35) : .black.opacity(0.08),
-            radius: radius,
+            color: colorScheme == .dark ? .black.opacity(0.30) : .black.opacity(0.07),
+            radius: min(radius, 8),
             y: y
         )
     }

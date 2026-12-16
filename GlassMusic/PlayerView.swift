@@ -831,9 +831,9 @@ struct PlayerView: View {
             }
             .foregroundStyle(palette.text)
 
-            // 7 个倍速按钮均分面板宽度（之前固定 36pt 宽导致总宽 288 > 面板内容宽 264，
-            // 最右侧 1.75x / 2x 被圆角裁掉，点了像“倍速切换失效”）
-            HStack(spacing: 4) {
+            // 倍速按钮两行排列（0.5–1.25 / 1.5–2），每个按钮足够宽，不会再被裁掉或点不到
+            let columns = Array(repeating: GridItem(.flexible(), spacing: 6), count: 4)
+            LazyVGrid(columns: columns, spacing: 6) {
                 ForEach(rateOptions, id: \.self) { option in
                     let selected = abs(player.rate - option) < 0.01
                     Button {
@@ -841,12 +841,12 @@ struct PlayerView: View {
                         BeansHaptics.select()
                     } label: {
                         Text(rateLabel(option))
-                            .font(BeansFont.appFont(10, .semibold))
+                            .font(BeansFont.appFont(11, .semibold))
                             .foregroundStyle(selected ? Color.white : palette.text)
                             .lineLimit(1)
                             .minimumScaleFactor(0.7)
                             .frame(maxWidth: .infinity)
-                            .frame(height: 28)
+                            .frame(height: 30)
                             .background {
                                 Capsule().fill(selected ? controlAccent : Color.white.opacity(0.08))
                             }

@@ -179,6 +179,9 @@ struct WallpaperImage: View {
 // MARK: - 全局容器（跟随全局 UI 样式）
 
 struct BeansGlass<S: Shape>: View {
+    /// 是否允许 Liquid Glass 实时折射效果。默认关闭：改为系统磨砂材质，
+    /// 滚动帧率更稳；播放页等需要强调效果的地方可用 forceLiquid 单独开启。
+    static var liquidEffectsEnabled = false
     @AppStorage("beans.uiStyle") private var uiStyleRaw = BeansUIStyle.liquid.rawValue
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
 
@@ -199,13 +202,15 @@ struct BeansGlass<S: Shape>: View {
                 // 系统「降低透明度」：玻璃退化为不透明底色，保证文字对比度
                 shape
                     .fill(Color.beansGlassFill.opacity(0.96))
-            } else if #available(iOS 26, *) {
+            } else if #available(iOS 26, *), BeansGlass.liquidEffectsEnabled {
                 GlassEffectContainer {
                     shape
                         .fill(.clear)
                         .glassEffect(.clear, in: shape)
                 }
             } else {
+                // Liquid Glass 实时折射效果在滚动列表里叠加多个时会明显掉帧，
+                // 列表 / 设置等滚动页面统一用更轻的系统磨砂材质
                 shape
                     .fill(.ultraThinMaterial)
             }
@@ -277,20 +282,12 @@ struct GlassCard<Content: View>: View {
                 .clipShape(RoundedRectangle(cornerRadius: resolvedCornerRadius, style: .continuous))
                 .beansCardShadow(radius: 9, y: 3)
         } else if isLiquid {
-            if #available(iOS 26, *) {
-                GlassEffectContainer {
-                    content()
-                        .padding(resolvedPadding)
-                        .glassEffect(.clear, in: .rect(cornerRadius: resolvedCornerRadius))
-                }
+            // 卡片不再叠加 Liquid Glass 实时效果（多个卡片滚动时掉帧），统一用轻量磨砂材质
+            content()
+                .padding(resolvedPadding)
+                .background(RoundedRectangle(cornerRadius: resolvedCornerRadius, style: .continuous).fill(.ultraThinMaterial))
+                .clipShape(RoundedRectangle(cornerRadius: resolvedCornerRadius, style: .continuous))
                 .beansCardShadow(radius: 9, y: 3)
-            } else {
-                content()
-                    .padding(resolvedPadding)
-                    .background(RoundedRectangle(cornerRadius: resolvedCornerRadius, style: .continuous).fill(.ultraThinMaterial))
-                    .clipShape(RoundedRectangle(cornerRadius: resolvedCornerRadius, style: .continuous))
-                    .beansCardShadow(radius: 9, y: 3)
-            }
         } else {
             content()
                 .padding(resolvedPadding)

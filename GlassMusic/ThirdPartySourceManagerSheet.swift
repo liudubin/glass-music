@@ -152,7 +152,7 @@ struct ThirdPartySourceManagerSheet: View {
                             .font(BeansFont.appFont(14))
                             .padding(.horizontal, 12)
                             .padding(.vertical, 10)
-                            .background { BeansSurface(shape: RoundedRectangle(cornerRadius: 14, style: .continuous)) }
+                            .background { RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Color.primary.opacity(0.045)) }
                         Button {
                             Task { await importRemoteURL() }
                         } label: {
@@ -481,7 +481,8 @@ private struct SourceRow: View {
         }
         .padding(14)
         .background {
-            BeansSurface(shape: RoundedRectangle(cornerRadius: 18, style: .continuous))
+            RoundedRectangle(cornerRadius: 18, style: .continuous)
+                .fill(Color.primary.opacity(0.045))
         }
     }
 }
@@ -643,13 +644,13 @@ private struct SourceEditorSheet: View {
                 .font(BeansFont.appFont(14))
                 .padding(.horizontal, 12)
                 .padding(.vertical, 10)
-                .background { BeansSurface(shape: RoundedRectangle(cornerRadius: 14, style: .continuous)) }
+                .background { RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Color.primary.opacity(0.045)) }
 
             TextField(beansLocalized("类型", "Type"), text: $draft.kind)
                 .font(BeansFont.appFont(14))
                 .padding(.horizontal, 12)
                 .padding(.vertical, 10)
-                .background { BeansSurface(shape: RoundedRectangle(cornerRadius: 14, style: .continuous)) }
+                .background { RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Color.primary.opacity(0.045)) }
 
             Picker(beansLocalized("适用平台", "Platform"), selection: $draft.platform) {
                 ForEach(ThirdPartySourcePlatform.allCases) { platform in
@@ -677,7 +678,7 @@ private struct SourceEditorSheet: View {
                     .autocorrectionDisabled()
                     .padding(.horizontal, 12)
                     .padding(.vertical, 10)
-                    .background { BeansSurface(shape: RoundedRectangle(cornerRadius: 14, style: .continuous)) }
+                    .background { RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Color.primary.opacity(0.045)) }
             }
 
             if draft.kind.lowercased().contains("script") || !draft.scriptText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
@@ -699,7 +700,7 @@ private struct SourceEditorSheet: View {
                                 .padding(.vertical, 16)
                         }
                     }
-                    .background { BeansSurface(shape: RoundedRectangle(cornerRadius: 14, style: .continuous)) }
+                    .background { RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Color.primary.opacity(0.045)) }
                 }
             }
 
@@ -710,7 +711,7 @@ private struct SourceEditorSheet: View {
                     .autocorrectionDisabled()
                     .padding(.horizontal, 12)
                     .padding(.vertical, 10)
-                    .background { BeansSurface(shape: RoundedRectangle(cornerRadius: 14, style: .continuous)) }
+                    .background { RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Color.primary.opacity(0.045)) }
             }
 
             VStack(alignment: .leading, spacing: 8) {
@@ -731,7 +732,7 @@ private struct SourceEditorSheet: View {
                             .padding(.vertical, 16)
                     }
                 }
-                .background { BeansSurface(shape: RoundedRectangle(cornerRadius: 14, style: .continuous)) }
+                .background { RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Color.primary.opacity(0.045)) }
             }
 
             Toggle(isOn: $draft.enabled) {
@@ -744,9 +745,11 @@ private struct SourceEditorSheet: View {
         }
         .padding(16)
         .background {
-            BeansGlass(shape: RoundedRectangle(cornerRadius: 22, style: .continuous))
+            // 编辑页里有长脚本 TextEditor，实时 Liquid Glass 会随输入 / 滚动掉帧；改用轻量磨砂
+            RoundedRectangle(cornerRadius: 22, style: .continuous)
+                .fill(.ultraThinMaterial)
         }
-        .beansCardShadow(radius: 8, y: 3)
+        .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
     }
 }
 

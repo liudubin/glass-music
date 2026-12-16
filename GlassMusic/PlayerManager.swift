@@ -344,14 +344,21 @@ final class PlayerManager: NSObject, ObservableObject {
         )
     }
 
-    /// 把当前 rate 应用到 AVPlayer。已播放时直接设置 rate 最可靠；
-    /// 之前在 iOS 26 上仅调用 playImmediately(atRate:) 偶尔不会改变实际速度。
+    /// 把当前 rate 应用到 AVPlayer。
+    /// 直接设置 rate 在播放中被系统拒绝（item 刚 ready / 刚 seek 完）时不会生效，
+    /// 所以这里用 playImmediately(atRate:) 并在几百毫秒后校正一次。
     private func applyRateToPlayer() {
         guard let player, isPlaying || player.timeControlStatus == .playing else { return }
         let target = Float(rate)
-        player.rate = target
-        if player.timeControlStatus != .playing {
-            player.playImmediately(atRate: target)
+        player.playImmediately(atRate: target)
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) { [weak self, weak player] in
+            guard let self, let player, self.player === player, self.isPlaying else { return }
+            if abs(player.rate - target) > 0.01 {
+                player.rate = target
+                if player.timeControlStatus != .playing {
+                    player.playImmediately(atRate: target)
+                }
+            }
         }
     }
 
