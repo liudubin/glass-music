@@ -389,9 +389,9 @@ private struct ClearSheetBackground: ViewModifier {
 }
 
 /// 泛型类型里不允许 static stored property，所以把标签切换动画常量放在这里。
-/// 调慢后的节奏：约 0.52 秒弹簧。
+/// 调慢后的节奏：约 0.85 秒弹簧。
 private enum TabSwitchMotion {
-    static let animation = Animation.spring(response: 0.52, dampingFraction: 0.88)
+    static let animation = Animation.spring(response: 0.85, dampingFraction: 0.9)
 }
 
 /// 切换底部标签时给页面内容加一个轻微的缩放入场动画。
