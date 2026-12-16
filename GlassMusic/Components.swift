@@ -178,10 +178,13 @@ struct WallpaperImage: View {
 
 // MARK: - 全局容器（跟随全局 UI 样式）
 
+/// 是否允许 Liquid Glass 实时折射效果。默认关闭：改为系统磨砂材质，滚动帧率更稳。
+/// （泛型类型里不能放 static 存储属性，所以单独定义一个枚举）
+private enum BeansGlassEffectPolicy {
+    static let liquidEffectsEnabled = false
+}
+
 struct BeansGlass<S: Shape>: View {
-    /// 是否允许 Liquid Glass 实时折射效果。默认关闭：改为系统磨砂材质，
-    /// 滚动帧率更稳；播放页等需要强调效果的地方可用 forceLiquid 单独开启。
-    static var liquidEffectsEnabled = false
     @AppStorage("beans.uiStyle") private var uiStyleRaw = BeansUIStyle.liquid.rawValue
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
 
@@ -202,7 +205,7 @@ struct BeansGlass<S: Shape>: View {
                 // 系统「降低透明度」：玻璃退化为不透明底色，保证文字对比度
                 shape
                     .fill(Color.beansGlassFill.opacity(0.96))
-            } else if #available(iOS 26, *), BeansGlass.liquidEffectsEnabled {
+            } else if #available(iOS 26, *), BeansGlassEffectPolicy.liquidEffectsEnabled {
                 GlassEffectContainer {
                     shape
                         .fill(.clear)
