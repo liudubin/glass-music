@@ -13,10 +13,25 @@ struct VersionLog: Identifiable {
 
 enum ChangelogStore {
     static var currentVersion: String {
-        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.1.9"
+        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.1.10"
     }
 
     static let logs: [VersionLog] = [
+        VersionLog(
+            id: "2.1.10",
+            version: "2.1.10",
+            title: "倍速面板、加载动画与首页刷新",
+            features: [
+                "加载动画换成 Glass Music 自己的声波柱（五根胶囊围绕中线呼吸，相位错开），替换各页的系统转圈；搜索框 / 列表尾部用小尺寸，缓冲时播放页标题旁也有一个；「减弱动态效果」下显示静态波形",
+                "搜索页热搜下方新增「热门歌单」横滑封面卡（按当前平台取网易云 / QQ / 酷狗的热门歌单），填满原来空着的下半屏，点开即进歌单",
+                "今日推荐大图改为前四首歌封面的 2×2 拼贴（之前是一个巨大的音符占位）"
+            ],
+            fixes: [
+                "修复倍速面板 0.75x / 1x 点不中：真机日志证实顶部弹出时这两格被屏幕上方的层盖住、点按从未到达 App；「更多」面板改为从底部弹出，按钮加宽",
+                "修复首页下拉刷新一直转圈：刷新加 15 秒总时限，接口卡住时保留现有内容并结束刷新；三个平台的网络请求加 30 秒总时长上限（之前只有空闲超时，慢速滴流响应会让转圈停不下来）",
+                "详情页大图到列表之间加连续的深色过渡带，标题区与播放键不再像贴在壁纸上"
+            ]
+        ),
         VersionLog(
             id: "2.1.9",
             version: "2.1.9",
@@ -24,15 +39,10 @@ enum ChangelogStore {
             features: [
                 "榜单 / 今日推荐 / 歌单详情页背景改为跟随全局自定义壁纸与背景色（之前是写死的深黑整页），文字、搜索框与按钮配色跟随主题，浅色模式下也能看清",
                 "移除「更新服务器」设置项：检查更新与下载固定走默认服务器，不可用时自动回退 GitHub 官方 Releases",
-                "启动 2.5 秒后自动检查更新：发现新版本直接弹窗提示，可一键在 App 内下载安装包（每次启动最多提醒一次，演示 / UI 测试模式不弹）",
-                "搜索页热搜下方新增「热门歌单」横滑封面卡（按当前平台取网易云 / QQ / 酷狗的热门歌单），填满原来空着的下半屏，点开即进歌单",
-                "今日推荐大图改为前四首歌封面的 2×2 拼贴（之前是一个巨大的音符占位）"
+                "启动 2.5 秒后自动检查更新：发现新版本直接弹窗提示，可一键在 App 内下载安装包（每次启动最多提醒一次，演示 / UI 测试模式不弹）"
             ],
             fixes: [
-                "修复倍速面板 0.75x / 1x 点不中：真机日志证实顶部弹出时这两格被屏幕上方的层盖住、点按从未到达 App；「更多」面板改为从底部弹出，按钮加宽",
-                "加载动画换成 Glass Music 自己的声波柱（五根胶囊围绕中线呼吸，相位错开），替换各页的系统转圈；搜索框 / 列表尾部用小尺寸，缓冲时播放页标题旁也有一个；「减弱动态效果」下显示静态波形",
                 "详情页大图头向页面背景渐隐溶合，不再硬切到黑色底；iPad / 大屏下大图宽度封顶",
-                "修复首页下拉刷新一直转圈：刷新加 15 秒总时限，接口卡住时保留现有内容并结束刷新；三个平台的网络请求加 30 秒总时长上限（之前只有空闲超时，慢速滴流响应会让转圈停不下来）",
                 "新增音频诊断日志（音频会话、曲目编码与码率、前后台切换、路由与中断），用于排查「切歌后音量变大」「后台播放中断」"
             ]
         ),
@@ -323,7 +333,7 @@ struct UpdateChecker {
     }
 
     static var currentVersion: String {
-        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.1.9"
+        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.1.10"
     }
 
     static var currentBuild: Int {
@@ -635,7 +645,7 @@ struct RuntimeEnvironmentRows: View {
     }
 
     private var appVersion: String {
-        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.1.9"
+        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.1.10"
     }
 
     private var buildNumber: String {
