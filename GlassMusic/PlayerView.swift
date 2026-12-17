@@ -778,6 +778,7 @@ struct PlayerView: View {
                     .clipShape(Circle())
             }
             .buttonStyle(GlassPressButtonStyle())
+            .accessibilityIdentifier("player-more")
             .modifier(Layoutable(part: .topFavorite, enabled: false, data: $layoutData))
         }
         .padding(.horizontal, 20)
@@ -819,6 +820,8 @@ struct PlayerView: View {
                             .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
+                    .accessibilityIdentifier("rate-\(rateLabel(option))")
+                    .accessibilityValue(selected ? "selected" : "unselected")
                 }
             }
 

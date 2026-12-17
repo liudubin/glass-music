@@ -328,6 +328,7 @@ struct ReferencePlaybackView: View {
                                 player.setRate(option)
                                 BeansHaptics.select()
                             }
+                            .accessibilityIdentifier("menu-rate-\(rateTitle(option))")
                         }
                     }
                     Button("定时关闭", action: onSleepTimer)
@@ -343,6 +344,8 @@ struct ReferencePlaybackView: View {
                         .frame(width: 38, height: 38)
                         .contentShape(Rectangle())
                 }
+                .accessibilityIdentifier("reference-more")
+                .accessibilityLabel("更多")
             }
         }
     }
