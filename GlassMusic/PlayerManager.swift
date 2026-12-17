@@ -1674,16 +1674,17 @@ final class PlayerManager: NSObject, ObservableObject {
     static func trackAudioSummary(item: AVPlayerItem) -> String {
         // AVPlayerItem.tracks 是属性数组；显式写出 AVMediaType.audio 避免 .audio 推断失败
         let audioTracks = item.tracks.filter { $0.mediaType == AVMediaType.audio }
-        guard let track = audioTracks.first else {
+        // 格式与码率挂在 AVPlayerItemTrack.assetTrack（AVAssetTrack）上
+        guard let assetTrack = audioTracks.first?.assetTrack else {
             return "audioTrack=未就绪"
         }
         var parts: [String] = ["tracks=\(audioTracks.count)"]
-        if let description = track.formatDescriptions.first,
+        if let description = assetTrack.formatDescriptions.first,
            let asbd = CMAudioFormatDescriptionGetStreamBasicDescription(description as! CMAudioFormatDescription)?.pointee {
             // mFormatID 就是编码的 fourcc（aac / flac / mp3 …）
             parts.append("codec=\(fourCC(asbd.mFormatID)) sr=\(Int(asbd.mSampleRate)) ch=\(asbd.mChannelsPerFrame) bits=\(asbd.mBitsPerChannel)")
         }
-        parts.append("dataRate=\(Int(track.estimatedDataRate / 1000))kbps")
+        parts.append("dataRate=\(Int(assetTrack.estimatedDataRate / 1000))kbps")
         return parts.joined(separator: " ")
     }
 
