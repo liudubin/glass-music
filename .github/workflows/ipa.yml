@@ -1,12 +1,17 @@
 name: IPA
 
-# 打 tag（v*）或手动触发：Release 构建未签名 IPA，发布到 GitHub Release。
-# 未签名、无 entitlement：用轻松签 / 全能签 / Sideloadly 等工具重签后安装。
+# 打 tag（v*）或手动触发：Release 构建未签名 IPA，发布到 GitHub Release，
+# 并自动发布到自建更新服务器（update.json）。未签名、无 entitlement：用轻松签 / 全能签 / Sideloadly 等工具重签后安装。
 
 on:
   push:
     tags: ["v*"]
   workflow_dispatch:
+    inputs:
+      deploy_to_server:
+        description: "同时发布到自建更新服务器（8.163.69.242）；测试构建请关掉，避免推给所有用户"
+        type: boolean
+        default: true
 
 permissions:
   contents: write
@@ -95,6 +100,46 @@ jobs:
           update_release_body: true
           update_release_name: true
           update_release_assets: true
+
+      # 发布到自建更新服务器（App 内「检查更新」默认走这里）：
+      # scp 上传 IPA + publish_update.py + 更新说明，然后在服务器上重新生成 update.json。
+      # 目录是两层 glassmusic（nginx root /var/www/glassmusic + location /glassmusic/），见 server/README.md。
+      # 私钥放在仓库 Secret GLASSMUSIC_SSH_KEY；手动触发时可用 deploy_to_server=false 只出包不发布。
+      - name: Deploy to update server
+        if: github.event_name == 'push' || inputs.deploy_to_server == true
+        env:
+          SSH_KEY: ${{ secrets.GLASSMUSIC_SSH_KEY }}
+          SSH_HOST: 8.163.69.242
+          SSH_USER: root
+          SERVER_DIR: /var/www/glassmusic/glassmusic
+          BASE_URL: http://8.163.69.242/glassmusic
+        run: |
+          set -euo pipefail
+          IPA="${{ steps.package.outputs.ipa }}"
+          NOTES_FILE="$RUNNER_TEMP/notes.txt"
+          # 更新说明取自源码里更新日志的第一条（features + fixes）
+          python3 - <<'PY' > "$NOTES_FILE"
+          import re
+          src = open("GlassMusic/AboutSupport.swift", encoding="utf-8").read()
+          block = src.split("VersionLog(", 1)[1].split("VersionLog(", 1)[0]
+          strings = re.findall(r'"((?:[^"\\]|\\.)*)"', block)
+          # 依次为 id、version、title、features...、fixes...
+          print("\n".join(strings[2:]))
+          PY
+          echo "=== notes ==="; cat "$NOTES_FILE"
+          mkdir -p ~/.ssh && chmod 700 ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/glassmusic_ci && chmod 600 ~/.ssh/glassmusic_ci
+          SSH_OPTS=(-i ~/.ssh/glassmusic_ci -o StrictHostKeyChecking=accept-new -o ConnectTimeout=30)
+          scp "${SSH_OPTS[@]}" "$IPA" server/publish_update.py "$NOTES_FILE" "$SSH_USER@$SSH_HOST:/tmp/"
+          ssh "${SSH_OPTS[@]}" "$SSH_USER@$SSH_HOST" "set -e
+            mkdir -p '$SERVER_DIR'
+            mv -f '/tmp/$IPA' '$SERVER_DIR/'
+            cp -f /tmp/publish_update.py '$SERVER_DIR/publish_update.py'
+            chmod 644 '$SERVER_DIR/$IPA'
+            cd '$SERVER_DIR' && python3 publish_update.py --dir '$SERVER_DIR' --base-url '$BASE_URL' --notes-file /tmp/notes.txt
+            cat '$SERVER_DIR/update.json'"
+          echo "=== 公网验证 ==="
+          curl -fsS "$BASE_URL/update.json" | head -8
 
       # Artifact 只是备用下载入口：账号 Artifact 配额满了也不影响 Release 发布。
       - name: Upload artifact (best effort)

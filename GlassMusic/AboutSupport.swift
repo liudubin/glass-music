@@ -13,10 +13,23 @@ struct VersionLog: Identifiable {
 
 enum ChangelogStore {
     static var currentVersion: String {
-        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.1.8"
+        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.1.9"
     }
 
     static let logs: [VersionLog] = [
+        VersionLog(
+            id: "2.1.9",
+            version: "2.1.9",
+            title: "榜单页跟随自定义背景与更新源简化",
+            features: [
+                "榜单 / 今日推荐 / 歌单详情页背景改为跟随全局自定义壁纸与背景色（之前是写死的深黑整页），文字、搜索框与按钮配色跟随主题，浅色模式下也能看清",
+                "移除「更新服务器」设置项：检查更新与下载固定走默认服务器，不可用时自动回退 GitHub 官方 Releases"
+            ],
+            fixes: [
+                "详情页大图头向页面背景渐隐溶合，不再硬切到黑色底；iPad / 大屏下大图宽度封顶",
+                "新增音频诊断日志（音频会话、曲目编码与码率、前后台切换、路由与中断），用于排查「切歌后音量变大」「后台播放中断」"
+            ]
+        ),
         VersionLog(
             id: "2.1.8",
             version: "2.1.8",
@@ -273,32 +286,12 @@ struct UpdateChecker {
     static let releasePageURL = URL(string: "https://github.com/\(repoPath)/releases")!
     private static let releasesAPI = URL(string: "https://api.github.com/repos/\(repoPath)/releases?per_page=20")!
 
-    /// 用户自定义更新服务器（完整 update.json URL）。存储约定：
-    /// - 从未设置过 → 使用内置默认服务器；
-    /// - 存空字符串 → 明确使用 GitHub 官方 Releases；
-    /// - 存非空地址 → 使用该地址。
-    static let serverURLKey = "beans.update.serverURL"
-
-    /// 内置默认更新服务器（阿里云 ECS 广州）：可由用户在设置里修改或切回 GitHub
+    /// 内置默认更新服务器（阿里云 ECS 广州）。2.1.9 起不再提供「更新服务器」设置项：
+    /// 检查更新与本地下载 IPA 固定走这台服务器，失败时自动回退 GitHub 官方 Releases。
+    /// 旧版本写入的 beans.update.serverURL 一律忽略。
     static let builtInServerURLString = "http://8.163.69.242/glassmusic/update.json"
 
-    static var customServerURL: URL? {
-        let defaults = UserDefaults.standard
-        let stored = defaults.object(forKey: serverURLKey) as? String
-        let raw = (stored ?? builtInServerURLString)
-            .trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !raw.isEmpty,
-              let url = URL(string: raw),
-              let scheme = url.scheme?.lowercased(),
-              scheme == "http" || scheme == "https",
-              url.host != nil else { return nil }
-        return url
-    }
-
-    static var customServerDisplayText: String {
-        guard let url = customServerURL else { return "GitHub 官方" }
-        return url.host ?? url.absoluteString
-    }
+    static var defaultServerURL: URL? { URL(string: builtInServerURLString) }
 
     struct ReleaseInfo {
         let version: String
@@ -324,7 +317,7 @@ struct UpdateChecker {
     }
 
     static var currentVersion: String {
-        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.1.8"
+        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.1.9"
     }
 
     static var currentBuild: Int {
@@ -332,17 +325,18 @@ struct UpdateChecker {
     }
 
     static func checkNow() async -> CheckResult {
-        if let custom = customServerURL {
+        // 固定先请求默认服务器；不可用时回退 GitHub 官方 Releases
+        if let server = defaultServerURL {
             do {
-                let release = try await fetchCustomServerRelease(from: custom)
+                let release = try await fetchCustomServerRelease(from: server)
                 return evaluate(release)
             } catch {
-                BeansLogger.shared.log("自定义更新服务器失败：\(error.localizedDescription)，尝试回退 GitHub", level: .error)
+                BeansLogger.shared.log("默认更新服务器失败：\(error.localizedDescription)，尝试回退 GitHub", level: .error)
                 do {
                     let release = try await fetchLatestVersionedRelease()
                     return evaluate(release)
                 } catch {
-                    return .failed("自定义更新服务器：\(error.localizedDescription)\nGitHub：\(error.localizedDescription)")
+                    return .failed("默认更新服务器：\(error.localizedDescription)\nGitHub：\(error.localizedDescription)")
                 }
             }
         }
@@ -635,7 +629,7 @@ struct RuntimeEnvironmentRows: View {
     }
 
     private var appVersion: String {
-        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.1.8"
+        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.1.9"
     }
 
     private var buildNumber: String {
@@ -796,207 +790,6 @@ struct DonationSheet: View {
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     Button(isEnglish ? "Done" : "完成") { dismiss() }
-                }
-            }
-        }
-    }
-}
-
-
-// MARK: - 更新服务器设置
-
-struct UpdateServerSheet: View {
-    @Environment(\.dismiss) private var dismiss
-    @EnvironmentObject private var theme: ThemeStore
-    @AppStorage(UpdateChecker.serverURLKey) private var serverURLRaw = UpdateChecker.builtInServerURLString
-    @State private var draft = ""
-    @State private var testing = false
-    @State private var testResult: String?
-    @State private var testFailed = false
-
-    var body: some View {
-        BeansNavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 14) {
-                    VStack(alignment: .leading, spacing: 10) {
-                        Text("更新服务器地址")
-                            .font(BeansFont.appFont(14, .bold))
-                            .foregroundStyle(Color.beansLabel)
-                        TextField("https://你的服务器/glassmusic/update.json", text: $draft)
-                            .font(BeansFont.appFont(13))
-                            .textInputAutocapitalization(.never)
-                            .autocorrectionDisabled()
-                            .keyboardType(.URL)
-                            .padding(.horizontal, 12)
-                            .padding(.vertical, 10)
-                            .background {
-                                RoundedRectangle(cornerRadius: 12, style: .continuous)
-                                    .fill(Color.primary.opacity(0.05))
-                            }
-                        Text("填写 App 检查更新时请求的完整 JSON 地址。默认使用你自己的服务器；留空 / 点「GitHub」则使用 GitHub 官方 Releases。检查更新与本地下载 IPA 都会走这个地址。")
-                            .font(BeansFont.appFont(11))
-                            .foregroundStyle(Color.beansComment)
-                        HStack(spacing: 10) {
-                            Button {
-                                save()
-                            } label: {
-                                Text("保存")
-                                    .font(BeansFont.appFont(13, .semibold))
-                                    .foregroundStyle(.white)
-                                    .frame(maxWidth: .infinity)
-                                    .padding(.vertical, 10)
-                                    .background(Color.beansAmber, in: Capsule())
-                            }
-                            .buttonStyle(.plain)
-                            Button {
-                                useBuiltInServer()
-                            } label: {
-                                Text("我的服务器")
-                                    .font(BeansFont.appFont(13, .semibold))
-                                    .foregroundStyle(Color.beansLabel)
-                                    .frame(maxWidth: .infinity)
-                                    .padding(.vertical, 10)
-                                    .background(Color.primary.opacity(0.06), in: Capsule())
-                            }
-                            .buttonStyle(.plain)
-                            Button {
-                                resetToGitHub()
-                            } label: {
-                                Text("GitHub")
-                                    .font(BeansFont.appFont(13, .semibold))
-                                    .foregroundStyle(Color.beansLabel)
-                                    .frame(maxWidth: .infinity)
-                                    .padding(.vertical, 10)
-                                    .background(Color.primary.opacity(0.06), in: Capsule())
-                            }
-                            .buttonStyle(.plain)
-                        }
-                        Button {
-                            testServer()
-                        } label: {
-                            HStack(spacing: 6) {
-                                if testing { ProgressView().controlSize(.small) }
-                                Text(testing ? "正在测试…" : "测试连接")
-                            }
-                            .font(BeansFont.appFont(12, .semibold))
-                            .foregroundStyle(Color.beansAmber)
-                        }
-                        .buttonStyle(.plain)
-                        .disabled(testing)
-                        if let testResult {
-                            Text(testResult)
-                                .font(BeansFont.appFont(11))
-                                .foregroundStyle(testFailed ? Color.red.opacity(0.9) : Color.beansSage)
-                                .fixedSize(horizontal: false, vertical: true)
-                        }
-                    }
-                    .padding(14)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .background {
-                        RoundedRectangle(cornerRadius: 16, style: .continuous).fill(.ultraThinMaterial)
-                    }
-
-                    VStack(alignment: .leading, spacing: 8) {
-                        Text("服务器 JSON 格式")
-                            .font(BeansFont.appFont(13, .bold))
-                            .foregroundStyle(Color.beansLabel)
-                        Text("""
-                        {
-                          "version": "2.1.6",
-                          "build": 62,
-                          "ipa_url": "https://你的服务器/glassmusic/GlassMusic-62-unsigned.ipa",
-                          "notes": "更新说明"
-                        }
-                        """)
-                        .font(.system(size: 11, design: .monospaced))
-                        .foregroundStyle(Color.beansLabel)
-                        .padding(10)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .background {
-                            RoundedRectangle(cornerRadius: 10, style: .continuous)
-                                .fill(Color.primary.opacity(0.05))
-                        }
-                        Text("可选字段：name / notes / page_url / ipa_name。也支持 GitHub Releases 格式（tag_name + assets）或 Releases 数组。同版本重新打包时，用 build 字段或 IPA 文件名中的构建号判断是否需要更新。")
-                            .font(BeansFont.appFont(11))
-                            .foregroundStyle(Color.beansComment)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                    .padding(14)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .background {
-                        RoundedRectangle(cornerRadius: 16, style: .continuous).fill(.ultraThinMaterial)
-                    }
-                }
-                .padding(16)
-                .frame(maxWidth: 720)
-                .frame(maxWidth: .infinity)
-            }
-            .background { GlassBackdrop(frosted: true) }
-            .navigationTitle("更新服务器")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("完成") { dismiss() }
-                }
-            }
-        }
-        .onAppear {
-            draft = serverURLRaw
-        }
-    }
-
-    private func save() {
-        serverURLRaw = draft.trimmingCharacters(in: .whitespacesAndNewlines)
-        ToastCenter.shared.show(UpdateChecker.customServerURL == nil ? "已恢复 GitHub 官方更新源" : "更新服务器已保存")
-        dismiss()
-    }
-
-    private func resetToGitHub() {
-        draft = ""
-        serverURLRaw = ""
-        testResult = nil
-        ToastCenter.shared.show("已恢复 GitHub 官方更新源")
-        dismiss()
-    }
-
-    private func useBuiltInServer() {
-        draft = UpdateChecker.builtInServerURLString
-        serverURLRaw = UpdateChecker.builtInServerURLString
-        testResult = nil
-        ToastCenter.shared.show("已切换到我的更新服务器")
-        dismiss()
-    }
-
-    private func testServer() {
-        let raw = draft.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !raw.isEmpty else {
-            testFailed = true
-            testResult = "地址为空：保存后将使用 GitHub 官方更新源"
-            return
-        }
-        guard let url = URL(string: raw), let scheme = url.scheme?.lowercased(),
-              scheme == "http" || scheme == "https", url.host != nil else {
-            testFailed = true
-            testResult = "地址无效，请输入完整的 http(s) URL"
-            return
-        }
-        testing = true
-        testResult = nil
-        Task {
-            do {
-                let release = try await UpdateChecker.fetchCustomServerRelease(from: url)
-                await MainActor.run {
-                    testing = false
-                    testFailed = false
-                    let build = release.buildNumber.map { "（构建 \($0)）" } ?? ""
-                    let ipaNote = release.assetURL == nil ? "；但未找到 IPA 下载地址" : ""
-                    testResult = "连接成功：v\(release.version)\(build)\(ipaNote)"
-                }
-            } catch {
-                await MainActor.run {
-                    testing = false
-                    testFailed = true
-                    testResult = "连接失败：\(error.localizedDescription)"
                 }
             }
         }

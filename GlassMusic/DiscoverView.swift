@@ -1506,7 +1506,7 @@ struct QQTopListDetailView: View {
                             MediaSearchField(text: $searchText)
                             Color.clear.frame(height: 12)
                             ForEach(Array(filteredTracks.enumerated()), id: \.element.identityKey) { index, song in
-                                SongCell(song: song, forceLightText: true) {
+                                SongCell(song: song) {
                                     BeansHaptics.tap()
                                     player.play(songs: filteredTracks, startAt: index)
                                 }
@@ -1521,7 +1521,7 @@ struct QQTopListDetailView: View {
                 }
             }
             }
-            .preferredColorScheme(.dark)
+            // 页面配色跟随全局主题（浅色 / 深色），不再强制深色整页
             .hideSystemNavigationBar()
             .overlay(alignment: .top) {
                 MediaDetailTopBar(avatarURL: detailAvatarURL, onBack: { dismiss() }, onAvatar: { showAccountHub = true })
@@ -1621,7 +1621,7 @@ struct QQPlaylistSongsSheet: View {
                             MediaSearchField(text: $searchText)
                             Color.clear.frame(height: 12)
                             ForEach(Array(filteredTracks.enumerated()), id: \.element.identityKey) { index, song in
-                                SongCell(song: song, forceLightText: true) {
+                                SongCell(song: song) {
                                     BeansHaptics.tap()
                                     player.play(songs: filteredTracks, startAt: index)
                                 }
@@ -1636,7 +1636,7 @@ struct QQPlaylistSongsSheet: View {
                 }
             }
             }
-            .preferredColorScheme(.dark)
+            // 页面配色跟随全局主题（浅色 / 深色），不再强制深色整页
             .hideSystemNavigationBar()
             .overlay(alignment: .top) {
                 MediaDetailTopBar(avatarURL: detailAvatarURL, onBack: { dismiss() }, onAvatar: { showAccountHub = true })
@@ -1708,7 +1708,7 @@ struct DailySongsSheet: View {
                             MediaSearchField(text: $searchText)
                             Color.clear.frame(height: 12)
                             ForEach(Array(filteredSongs.enumerated()), id: \.element.identityKey) { index, song in
-                                SongCell(song: song, forceLightText: true) {
+                                SongCell(song: song) {
                                     BeansHaptics.tap()
                                     player.play(songs: filteredSongs, startAt: index)
                                 }
@@ -1723,7 +1723,7 @@ struct DailySongsSheet: View {
                 }
             }
             }
-            .preferredColorScheme(.dark)
+            // 页面配色跟随全局主题（浅色 / 深色），不再强制深色整页
             .hideSystemNavigationBar()
             .overlay(alignment: .top) {
                 MediaDetailTopBar(avatarURL: detailAvatarURL, onBack: { dismiss() }, onAvatar: { showAccountHub = true })
@@ -1790,7 +1790,7 @@ struct TopListDetailView: View {
                             MediaSearchField(text: $searchText)
                             Color.clear.frame(height: 12)
                             ForEach(Array(filteredTracks.enumerated()), id: \.element.identityKey) { index, song in
-                                SongCell(song: song, forceLightText: true) {
+                                SongCell(song: song) {
                                     BeansHaptics.tap()
                                     player.play(songs: filteredTracks, startAt: index)
                                 }
@@ -1805,7 +1805,7 @@ struct TopListDetailView: View {
                 }
             }
             }
-            .preferredColorScheme(.dark)
+            // 页面配色跟随全局主题（浅色 / 深色），不再强制深色整页
             .hideSystemNavigationBar()
             .overlay(alignment: .top) {
                 MediaDetailTopBar(avatarURL: detailAvatarURL, onBack: { dismiss() }, onAvatar: { showAccountHub = true })
@@ -1937,7 +1937,7 @@ struct KugouTopListDetailView: View {
                             MediaSearchField(text: $searchText)
                             Color.clear.frame(height: 12)
                             ForEach(Array(filteredTracks.enumerated()), id: \.element.identityKey) { index, song in
-                                SongCell(song: song, forceLightText: true) {
+                                SongCell(song: song) {
                                     BeansHaptics.tap()
                                     player.play(songs: filteredTracks, startAt: index)
                                 }
@@ -1952,7 +1952,7 @@ struct KugouTopListDetailView: View {
                 }
             }
             }
-            .preferredColorScheme(.dark)
+            // 页面配色跟随全局主题（浅色 / 深色），不再强制深色整页
             .hideSystemNavigationBar()
             .overlay(alignment: .top) {
                 MediaDetailTopBar(avatarURL: detailAvatarURL, onBack: { dismiss() }, onAvatar: { showAccountHub = true })

@@ -1096,6 +1096,7 @@ final class PlayerManager: NSObject, ObservableObject {
         }
         prepareForSystemPlayback()
         configureAudioSession()
+        BeansLogger.shared.log("音频会话（setupPlayer）：\(Self.audioSessionSummary())｜EQ=\(BeansEqualizer.shared.isEnabled ? "开" : "关")｜后台播放=\(backgroundPlaybackEnabled ? "开" : "关")", level: .info)
         UIApplication.shared.beginReceivingRemoteControlEvents()
         removeCurrentObservers()
         pendingThirdPartyVIPNotice = thirdPartyVIPNotice
@@ -1238,7 +1239,7 @@ final class PlayerManager: NSObject, ObservableObject {
                     self.playbackConfirmed = true
                     if let song = self.currentSong {
                         BeansLogger.shared.log(
-                            "▶ 播放成功确认：\(song.name)｜URL=\(self.playbackURLSummary(url))｜第三方=\(isThirdParty ? "是" : "否")｜itemStatus=\(self.playerItemStatusDescription(item.status))",
+                            "▶ 播放成功确认：\(song.name)｜URL=\(self.playbackURLSummary(url))｜第三方=\(isThirdParty ? "是" : "否")｜itemStatus=\(self.playerItemStatusDescription(item.status))｜音质=\(self.activeThirdPartyQuality?.rawValue ?? self.activeQQOfficialBR ?? "官方默认")｜\(Self.trackAudioSummary(item: item))｜rate=\(player.rate)｜\(Self.audioSessionSummary())",
                             level: .info
                         )
                     }
@@ -1562,6 +1563,7 @@ final class PlayerManager: NSObject, ObservableObject {
                       let item,
                       self.player?.currentItem === item,
                       BeansEqualizer.shared.isEnabled else { return }
+                BeansLogger.shared.log("均衡器：已把音频处理 mix 应用到当前曲目（preamp=\(BeansEqualizer.shared.preampGain)dB）", level: .info)
                 item.audioMix = mix
             }
         }
@@ -1645,6 +1647,47 @@ final class PlayerManager: NSObject, ObservableObject {
         }
     }
 
+    // MARK: - 音频诊断（排查「切歌后音量自己变大」「后台播放中断」这类问题）
+
+    /// 当前音频会话一句话摘要：类别 / 选项 / 采样率 / 系统输出音量 / 输出设备
+    static func audioSessionSummary() -> String {
+        let session = AVAudioSession.sharedInstance()
+        var options: [String] = []
+        if session.categoryOptions.contains(.mixWithOthers) { options.append("mixWithOthers") }
+        if session.categoryOptions.contains(.duckOthers) { options.append("duckOthers") }
+        if session.categoryOptions.contains(.interruptSpokenAudioAndMixWithOthers) { options.append("interruptSpoken") }
+        let routes = session.currentRoute.outputs.map { "\($0.portType.rawValue):\($0.portName)" }.joined(separator: ",")
+        return "category=\(session.category.rawValue) options=[\(options.joined(separator: ","))] sampleRate=\(Int(session.sampleRate)) outputVolume=\(String(format: "%.2f", session.outputVolume)) route=\(routes) otherAudioPlaying=\(session.isOtherAudioPlaying)"
+    }
+
+    private static func fourCC(_ code: FourCharCode) -> String {
+        let bytes = [
+            UInt8((code >> 24) & 0xFF),
+            UInt8((code >> 16) & 0xFF),
+            UInt8((code >> 8) & 0xFF),
+            UInt8(code & 0xFF),
+        ]
+        return String(bytes.map { Character(UnicodeScalar($0)) })
+    }
+
+    /// 当前曲目音频轨参数摘要：编码 / 采样率 / 位深 / 声道 / 码率，用于对比相邻两首歌的响度差异来源
+    static func trackAudioSummary(item: AVPlayerItem) -> String {
+        guard let track = item.tracks.first(where: { $0.mediaType == .audio }) else {
+            return "audioTrack=未就绪"
+        }
+        var parts: [String] = ["tracks=\(item.tracks.count)"]
+        if let description = track.formatDescriptions.first {
+            let fd = description as! CMAudioFormatDescription
+            var text = "codec=\(fourCC(CMAudioFormatDescriptionGetFormatID(fd)))"
+            if let asbd = CMAudioFormatDescriptionGetStreamBasicDescription(fd)?.pointee {
+                text += " sr=\(Int(asbd.mSampleRate)) ch=\(asbd.mChannelsPerFrame) bits=\(asbd.mBitsPerChannel)"
+            }
+            parts.append(text)
+        }
+        parts.append("dataRate=\(Int(track.estimatedDataRate / 1000))kbps")
+        return parts.joined(separator: " ")
+    }
+
     /// 延后初始化系统音频服务，降低自签安装后首次启动时的兼容性风险。
     /// 播放真正开始前由 setupPlayer 兜底调用，因此不会影响播放器功能。
     private func prepareForSystemPlayback() {
@@ -1675,6 +1718,7 @@ final class PlayerManager: NSObject, ObservableObject {
             }
             return
         }
+        BeansLogger.shared.log("输出设备变化：reason=\(notification.userInfo?[AVAudioSessionRouteChangeReasonKey] as? Int ?? -1) isPlaying=\(isPlaying) status=\(player?.timeControlStatus.rawValue ?? -1)｜\(Self.audioSessionSummary())", level: .info)
         sessionConfigured = false
         configureAudioSession()
         if isPlaying, player?.timeControlStatus != .playing {
@@ -1692,6 +1736,7 @@ final class PlayerManager: NSObject, ObservableObject {
     /// 进入后台：保存听歌时长；开启后台播放时保持音频会话激活，并申请一小段后台执行时间保证切换平滑
     func appDidEnterBackground() {
         persistListeningSeconds()
+        BeansLogger.shared.log("进入后台：isPlaying=\(isPlaying) status=\(player?.timeControlStatus.rawValue ?? -1) 后台播放=\(backgroundPlaybackEnabled)｜\(Self.audioSessionSummary())", level: .info)
         guard backgroundPlaybackEnabled else {
             if isPlaying { pausePlayback() }
             return
@@ -1704,6 +1749,7 @@ final class PlayerManager: NSObject, ObservableObject {
 
     /// 回到前台：结束后台任务、重新激活音频会话；如果播放状态被系统打断则恢复播放
     func appDidBecomeActive() {
+        BeansLogger.shared.log("回到前台：isPlaying=\(isPlaying) status=\(player?.timeControlStatus.rawValue ?? -1)｜\(Self.audioSessionSummary())", level: .info)
         endBackgroundPlaybackTask()
         sessionConfigured = false
         configureAudioSession()
@@ -1775,6 +1821,7 @@ final class PlayerManager: NSObject, ObservableObject {
         guard let info = notification.userInfo,
               let rawType = info[AVAudioSessionInterruptionTypeKey] as? UInt,
               let type = AVAudioSession.InterruptionType(rawValue: rawType) else { return }
+        BeansLogger.shared.log("音频中断：\(type == .began ? "开始" : "结束") isPlaying=\(isPlaying) status=\(player?.timeControlStatus.rawValue ?? -1)", level: .info)
         switch type {
         case .began:
             wasPlayingBeforeInterruption = isPlaying

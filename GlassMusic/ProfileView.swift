@@ -1047,7 +1047,6 @@ struct SettingsView: View {
     @State private var pendingUpdateInfo: UpdateChecker.ReleaseInfo?
     @State private var updateDownloading = false
     @State private var updateDownloadedFile: ShareFileItem?
-    @State private var showUpdateServerSheet = false
 
     private var themeMode: BeansThemeMode {
         BeansThemeMode(rawValue: themeModeRaw) ?? .system
@@ -1403,7 +1402,6 @@ struct SettingsView: View {
         let showBackupRow = settingsMatches("备份与恢复", "备份", "恢复", "导出", "导入")
         let showChangelogRow = settingsMatches("更新日志", "更新", "日志", "版本")
         let showUpdateRow = settingsMatches("检查更新", "更新")
-        let showUpdateServerRow = settingsMatches("更新服务器", "服务器", "更新源", "更新地址", "镜像")
         let showFeedbackRow = settingsMatches("问题反馈", "反馈", "问题")
         let showDonateRow = settingsMatches("投喂", "赞助", "捐赠", "请作者", "支持")
         let showDiagnosticsRow = settingsMatches("诊断与日志", "诊断", "日志")
@@ -1414,7 +1412,7 @@ struct SettingsView: View {
         let showVersionRow = settingsMatches("版本", "关于", "版本号")
         let hasAnyMatch = showAccountRow || showPlatformRow || showThemeRow || showWallpaperRow
             || showRefreshRow || showTabOrderRow || showSourceRow || showPlaybackRow || showEqualizerRow
-            || showBackupRow || showChangelogRow || showUpdateRow || showUpdateServerRow || showFeedbackRow
+            || showBackupRow || showChangelogRow || showUpdateRow || showFeedbackRow
             || showDonateRow || showDiagnosticsRow || showCacheRow || showDisclaimerRow || showRuntimeRow
             || showFPSRow || showVersionRow
 
@@ -1572,14 +1570,14 @@ struct SettingsView: View {
                         }
                     }
 
-                    if showChangelogRow || showUpdateRow || showUpdateServerRow || showFeedbackRow || showDonateRow || showDiagnosticsRow || showCacheRow || showDisclaimerRow || showRuntimeRow || showFPSRow || showVersionRow {
+                    if showChangelogRow || showUpdateRow || showFeedbackRow || showDonateRow || showDiagnosticsRow || showCacheRow || showDisclaimerRow || showRuntimeRow || showFPSRow || showVersionRow {
                         SettingsGroupCard(title: "关于与支持") {
                             if showChangelogRow {
                                 SettingsActionRow(icon: "clock.arrow.circlepath", title: "更新日志", trailingText: "v\(appVersionString)") {
                                     showChangelog = true
                                 }
                             }
-                            if showChangelogRow && (showUpdateRow || showUpdateServerRow || showFeedbackRow || showDiagnosticsRow || showCacheRow || showDisclaimerRow || showRuntimeRow || showFPSRow || showVersionRow) {
+                            if showChangelogRow && (showUpdateRow || showFeedbackRow || showDiagnosticsRow || showCacheRow || showDisclaimerRow || showRuntimeRow || showFPSRow || showVersionRow) {
                                 SettingsRowDivider()
                             }
                             if showUpdateRow {
@@ -1587,15 +1585,7 @@ struct SettingsView: View {
                                     runUpdateCheck()
                                 }
                             }
-                            if showUpdateRow && showUpdateServerRow {
-                                SettingsRowDivider()
-                            }
-                            if showUpdateServerRow {
-                                SettingsActionRow(icon: "server.rack", title: "更新服务器", trailingText: UpdateChecker.customServerDisplayText) {
-                                    showUpdateServerSheet = true
-                                }
-                            }
-                            if (showUpdateRow || showUpdateServerRow) && (showFeedbackRow || showDiagnosticsRow || showCacheRow || showDisclaimerRow || showRuntimeRow || showFPSRow || showVersionRow) {
+                            if showUpdateRow && (showFeedbackRow || showDiagnosticsRow || showCacheRow || showDisclaimerRow || showRuntimeRow || showFPSRow || showVersionRow) {
                                 SettingsRowDivider()
                             }
                             if showFeedbackRow {
@@ -1807,10 +1797,6 @@ struct SettingsView: View {
         }
         .sheet(isPresented: $showChangelog) {
             ChangelogSheet()
-                .environmentObject(theme)
-        }
-        .sheet(isPresented: $showUpdateServerSheet) {
-            UpdateServerSheet()
                 .environmentObject(theme)
         }
         .sheet(isPresented: $showDonationSheet) {
