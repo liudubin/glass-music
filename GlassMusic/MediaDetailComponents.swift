@@ -27,51 +27,61 @@ struct MediaHeroHeader: View {
     private var heroWidth: CGFloat { min(UIScreen.main.bounds.width, 520) }
 
     var body: some View {
-        ZStack(alignment: .bottom) {
-            // 封面底部用遮罩渐隐，让方图溶进自定义背景，而不是硬切到某种页面底色
-            coverLayer
-                .frame(width: heroWidth, height: heroWidth)
-                .clipped()
-                .mask {
-                    LinearGradient(
-                        stops: [
-                            .init(color: .black, location: 0.0),
-                            .init(color: .black, location: 0.55),
-                            .init(color: .black.opacity(0.0), location: 1.0),
-                        ],
-                        startPoint: .top, endPoint: .bottom
-                    )
-                }
+        VStack(spacing: 0) {
+            ZStack(alignment: .bottom) {
+                // 封面底部用遮罩渐隐，让方图溶进自定义背景，而不是硬切到某种页面底色
+                coverLayer
+                    .frame(width: heroWidth, height: heroWidth)
+                    .clipped()
+                    .mask {
+                        LinearGradient(
+                            stops: [
+                                .init(color: .black, location: 0.0),
+                                .init(color: .black, location: 0.62),
+                                .init(color: .black.opacity(0.0), location: 1.0),
+                            ],
+                            startPoint: .top, endPoint: .bottom
+                        )
+                    }
 
-            // 底部压暗：给白色标题留出可读性，不依赖固定页面色
-            LinearGradient(
-                stops: [
-                    .init(color: .black.opacity(0.0), location: 0.42),
-                    .init(color: .black.opacity(0.45), location: 0.78),
-                    .init(color: .black.opacity(0.62), location: 1.0),
-                ],
-                startPoint: .top, endPoint: .bottom
-            )
-            .frame(maxWidth: .infinity)
+                // 底部压暗：给白色标题留出可读性，不依赖固定页面色
+                LinearGradient(
+                    stops: [
+                        .init(color: .black.opacity(0.0), location: 0.5),
+                        .init(color: .black.opacity(0.55), location: 0.82),
+                        .init(color: .black.opacity(0.78), location: 1.0),
+                    ],
+                    startPoint: .top, endPoint: .bottom
+                )
+                .frame(maxWidth: .infinity)
+                .frame(width: heroWidth, height: heroWidth)
+
+                VStack(spacing: 6) {
+                    Text(title)
+                        .font(.system(size: 30, weight: .bold))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.55)
+                    Text(subtitle)
+                        .font(.system(size: 15, weight: .medium))
+                        .foregroundStyle(.white.opacity(0.88))
+                    Text("\(count) 首")
+                        .font(.system(size: 12))
+                        .foregroundStyle(.white.opacity(0.6))
+                }
+                .foregroundStyle(.white)
+                .multilineTextAlignment(.center)
+                .padding(.horizontal, 24)
+                .padding(.bottom, 16)
+                .shadow(color: .black.opacity(0.45), radius: 8, y: 2)
+            }
             .frame(width: heroWidth, height: heroWidth)
 
-            VStack(spacing: 6) {
-                Text(title)
-                    .font(.system(size: 30, weight: .bold))
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.55)
-                Text(subtitle)
-                    .font(.system(size: 15, weight: .medium))
-                    .foregroundStyle(.white.opacity(0.88))
-                Text("\(count) 首")
-                    .font(.system(size: 12))
-                    .foregroundStyle(.white.opacity(0.6))
-            }
-            .foregroundStyle(.white)
-            .multilineTextAlignment(.center)
-            .padding(.horizontal, 24)
-            .padding(.bottom, 16)
-            .shadow(color: .black.opacity(0.45), radius: 8, y: 2)
+            // 大图到列表的过渡：深色从大图底部再往下延伸一段再消散，标题区和歌曲列表之间是连续的渐变而不是硬切
+            LinearGradient(
+                colors: [.black.opacity(0.6), .black.opacity(0.0)],
+                startPoint: .top, endPoint: .bottom
+            )
+            .frame(width: heroWidth, height: 40)
         }
         .frame(maxWidth: .infinity)
     }
