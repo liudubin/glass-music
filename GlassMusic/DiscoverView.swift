@@ -1291,23 +1291,52 @@ struct DiscoverView: View {
             errorMessage = nil
         }
 
+        // 首页刷新有硬性截止时间：任一平台接口卡住（机房 / 运营商链路挂起）时，下拉刷新的转圈
+        // 不能一直转；超时就保留现有内容并结束本次刷新，进行中的请求随任务组一起取消。
+        let snapshot: DiscoverCache.Snapshot?
         do {
-            let snapshot = try await fetchSnapshot(for: requestedSource, neteaseCat: requestedCat)
-            guard !Task.isCancelled, requestedSource == source else { return }
-            apply(snapshot)
-            if cacheable, !snapshot.isEmpty {
-                cache.save(snapshot, for: requestedSource)
-            }
-            loading = false
-            errorMessage = nil
-            lastLoadedKey = loadKey
-            lastLoadedAt = Date()
+            snapshot = try await fetchSnapshotWithinDeadline(for: requestedSource, neteaseCat: requestedCat)
         } catch {
             guard !Task.isCancelled, requestedSource == source else { return }
             loading = false
             if !hasAnyData {
                 errorMessage = error.localizedDescription
             }
+            return
+        }
+        guard !Task.isCancelled, requestedSource == source else { return }
+        loading = false
+        if let snapshot {
+            apply(snapshot)
+            if cacheable, !snapshot.isEmpty {
+                cache.save(snapshot, for: requestedSource)
+            }
+            errorMessage = nil
+            lastLoadedKey = loadKey
+            lastLoadedAt = Date()
+        } else if !hasAnyData {
+            errorMessage = beansLocalized("加载超时，请检查网络后下拉重试", "Timed out. Check your network and pull to refresh.")
+        }
+    }
+
+    /// 给 fetchSnapshot 加 15 秒总时限：先完成的生效，另一个任务随即取消
+    private func fetchSnapshotWithinDeadline(for source: SearchProvider, neteaseCat: String) async throws -> DiscoverCache.Snapshot? {
+        await withTaskGroup(of: DiscoverCache.Snapshot?.self) { group in
+            group.addTask {
+                do {
+                    return try await fetchSnapshot(for: source, neteaseCat: neteaseCat)
+                } catch {
+                    BeansLogger.shared.log("首页刷新请求失败：\(error.localizedDescription)", level: .warn)
+                    return nil
+                }
+            }
+            group.addTask {
+                try? await Task.sleep(nanoseconds: 15_000_000_000)
+                return nil
+            }
+            let first = await group.next() ?? nil
+            group.cancelAll()
+            return first
         }
     }
 
@@ -1699,7 +1728,7 @@ struct DailySongsSheet: View {
                 } else {
                     ScrollView {
                         LazyVStack(spacing: 0) {
-                            MediaHeroHeader(coverURL: songs.first?.coverURL, title: "今日推荐", subtitle: beansPlatformName(.netease), count: songs.count)
+                            MediaHeroHeader(coverURL: nil, title: "今日推荐", subtitle: beansPlatformName(.netease), count: songs.count, collageURLs: songs.prefix(4).compactMap(\.coverURL))
                             MediaActionBar(songs: filteredSongs)
                             MediaDetailDescription(text: beansLocalized("根据你听歌偏好，每天为你整理一组推荐歌曲。", "A fresh set of songs picked for your taste, every day."))
                             MediaDetailDivider()

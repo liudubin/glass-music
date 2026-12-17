@@ -34,6 +34,8 @@ final class KugouMusicAPI {
     private init() {
         let config = URLSessionConfiguration.default
         config.timeoutIntervalForRequest = 18
+        // 单次请求的总时长上限：防止慢速滴流响应让 idle 超时一直不触发（首页下拉刷新一直转圈）
+        config.timeoutIntervalForResource = 30
         config.httpShouldSetCookies = false
         session = URLSession(configuration: config)
     }
