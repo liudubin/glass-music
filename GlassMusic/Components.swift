@@ -178,14 +178,23 @@ struct WallpaperImage: View {
 
 // MARK: - 全局容器（跟随全局 UI 样式）
 
-/// 是否允许 Liquid Glass 实时折射效果。默认关闭：改为系统磨砂材质，滚动帧率更稳。
+/// 「液态玻璃实时折射效果」用户开关（我的 → 设置 → 全局 UI 样式）。
+/// 2.1.5 曾为了滚动帧率把它全局硬关、卡片一律改磨砂材质，导致选了「默认液态」
+/// 的用户看到的全是磨砂面板；现恢复为用户可选，默认开启，掉帧时可手动关闭。
 /// （泛型类型里不能放 static 存储属性，所以单独定义一个枚举）
-private enum BeansGlassEffectPolicy {
-    static let liquidEffectsEnabled = false
+enum BeansLiquidGlassPreference {
+    static let key = "beans.liquidGlassEffects"
+    static let defaultValue = true
+
+    /// 未写过该键时返回默认值；@AppStorage 的声明默认值与这里保持一致。
+    static func isEnabled(in defaults: UserDefaults = .standard) -> Bool {
+        defaults.object(forKey: key) == nil ? defaultValue : defaults.bool(forKey: key)
+    }
 }
 
 struct BeansGlass<S: Shape>: View {
     @AppStorage("beans.uiStyle") private var uiStyleRaw = BeansUIStyle.liquid.rawValue
+    @AppStorage(BeansLiquidGlassPreference.key) private var liquidEffects = BeansLiquidGlassPreference.defaultValue
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
 
     let shape: S
@@ -205,15 +214,14 @@ struct BeansGlass<S: Shape>: View {
                 // 系统「降低透明度」：玻璃退化为不透明底色，保证文字对比度
                 shape
                     .fill(Color.beansGlassFill.opacity(0.96))
-            } else if #available(iOS 26, *), BeansGlassEffectPolicy.liquidEffectsEnabled {
+            } else if #available(iOS 26, *), liquidEffects {
                 GlassEffectContainer {
                     shape
                         .fill(.clear)
                         .glassEffect(.clear, in: shape)
                 }
             } else {
-                // Liquid Glass 实时折射效果在滚动列表里叠加多个时会明显掉帧，
-                // 列表 / 设置等滚动页面统一用更轻的系统磨砂材质
+                // 用户关闭了折射效果（或系统版本不支持）：用更轻的系统磨砂材质
                 shape
                     .fill(.ultraThinMaterial)
             }
@@ -254,6 +262,7 @@ struct BeansSurface<S: Shape>: View {
 struct GlassCard<Content: View>: View {
     var cornerRadius: CGFloat = 24
     @AppStorage("beans.uiStyle") private var uiStyleRaw = BeansUIStyle.liquid.rawValue
+    @AppStorage(BeansLiquidGlassPreference.key) private var liquidEffects = BeansLiquidGlassPreference.defaultValue
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @ViewBuilder var content: () -> Content
 
@@ -285,12 +294,22 @@ struct GlassCard<Content: View>: View {
                 .clipShape(RoundedRectangle(cornerRadius: resolvedCornerRadius, style: .continuous))
                 .beansCardShadow(radius: 9, y: 3)
         } else if isLiquid {
-            // 卡片不再叠加 Liquid Glass 实时效果（多个卡片滚动时掉帧），统一用轻量磨砂材质
-            content()
-                .padding(resolvedPadding)
-                .background(RoundedRectangle(cornerRadius: resolvedCornerRadius, style: .continuous).fill(.ultraThinMaterial))
-                .clipShape(RoundedRectangle(cornerRadius: resolvedCornerRadius, style: .continuous))
-                .beansCardShadow(radius: 9, y: 3)
+            if #available(iOS 26, *), liquidEffects {
+                // 液态样式：卡片使用 Liquid Glass 实时折射（与 BeansGlass 共用同一个开关）
+                let cardShape = RoundedRectangle(cornerRadius: resolvedCornerRadius, style: .continuous)
+                GlassEffectContainer {
+                    content()
+                        .padding(resolvedPadding)
+                        .glassEffect(.clear, in: cardShape)
+                }
+            } else {
+                // 用户关闭了折射效果（或系统版本不支持）：统一用轻量磨砂材质
+                content()
+                    .padding(resolvedPadding)
+                    .background(RoundedRectangle(cornerRadius: resolvedCornerRadius, style: .continuous).fill(.ultraThinMaterial))
+                    .clipShape(RoundedRectangle(cornerRadius: resolvedCornerRadius, style: .continuous))
+                    .beansCardShadow(radius: 9, y: 3)
+            }
         } else {
             content()
                 .padding(resolvedPadding)

@@ -13,10 +13,22 @@ struct VersionLog: Identifiable {
 
 enum ChangelogStore {
     static var currentVersion: String {
-        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.1.7"
+        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.1.8"
     }
 
     static let logs: [VersionLog] = [
+        VersionLog(
+            id: "2.1.8",
+            version: "2.1.8",
+            title: "液态玻璃回归与倍速面板修复",
+            features: [
+                "「默认液态 / Apple 简洁」样式下，卡片、列表与面板恢复 Liquid Glass 实时折射效果（iOS 26）；2.1.5 为了滚动帧率把它全局关掉改成了磨砂材质，导致选了液态样式看到的也全是磨砂面板",
+                "我的 → 设置 → 全局 UI 样式新增「液态玻璃实时折射」开关（默认开启）：觉得滑动掉帧时关掉即可换回轻量磨砂材质"
+            ],
+            fixes: [
+                "修复播放页「更多」面板里 0.75x 与 1x 两个倍速按钮点不中：面板改为挂在播放页最顶层，不再被顶部标题 / 提示条盖住；每格点击区域改为整格矩形"
+            ]
+        ),
         VersionLog(
             id: "2.1.7",
             version: "2.1.7",
@@ -312,7 +324,7 @@ struct UpdateChecker {
     }
 
     static var currentVersion: String {
-        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.1.7"
+        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.1.8"
     }
 
     static var currentBuild: Int {
@@ -623,7 +635,7 @@ struct RuntimeEnvironmentRows: View {
     }
 
     private var appVersion: String {
-        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.1.7"
+        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.1.8"
     }
 
     private var buildNumber: String {

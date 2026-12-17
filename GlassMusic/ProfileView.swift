@@ -12,6 +12,7 @@ struct ProfileView: View {
     @AppStorage("beans.uiStyle") private var uiStyleRaw = BeansUIStyle.liquid.rawValue
     @AppStorage("beans.homeHeaderHideSort") private var homeHeaderHideSort = false
     @AppStorage("beans.pauseHomeRendering") private var homeRenderingPaused = false
+    @AppStorage(BeansLiquidGlassPreference.key) private var liquidGlassEffects = BeansLiquidGlassPreference.defaultValue
 
     @State private var showHistory = false
 
@@ -2024,6 +2025,23 @@ struct SettingsView: View {
                         }
                     }
                     .pickerStyle(.segmented)
+                }
+
+                if #available(iOS 26, *) {
+                    Divider().overlay(Color.beansComment.opacity(0.15))
+
+                    Toggle(isOn: $liquidGlassEffects) {
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text("液态玻璃实时折射")
+                                .font(BeansFont.appFont(15))
+                                .foregroundStyle(Color.beansLabel)
+                            Text("开启：「默认液态 / Apple 简洁」下的卡片、列表与面板使用 Liquid Glass 折射效果；关闭：改用轻量磨砂材质，滑动更流畅")
+                                .font(BeansFont.appFont(12))
+                                .foregroundStyle(Color.beansComment)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                    }
+                    .tint(Color.beansAmber)
                 }
 
                 Divider().overlay(Color.beansComment.opacity(0.15))

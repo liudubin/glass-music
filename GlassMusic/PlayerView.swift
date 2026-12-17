@@ -419,24 +419,6 @@ struct PlayerView: View {
                             .transition(.opacity)
                             .zIndex(60)
                     }
-
-                    if showMoreActions {
-                        Color.black.opacity(0.001)
-                            .ignoresSafeArea()
-                            .contentShape(Rectangle())
-                            .onTapGesture {
-                                withAnimation(.spring(response: 0.22, dampingFraction: 0.9)) {
-                                    showMoreActions = false
-                                }
-                            }
-                            .zIndex(70)
-
-                        playerMoreActionsPanel
-                            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-                            .padding(.top, 58)
-                            .zIndex(80)
-                            .transition(.opacity.combined(with: .scale(scale: 0.94, anchor: .top)))
-                    }
                 }
             } else if coverPlayerStyle == .vinyl {
                 GeometryReader { geo in
@@ -457,24 +439,6 @@ struct PlayerView: View {
                                 .frame(maxHeight: .infinity, alignment: .top)
                                 .padding(.top, 54)
                                 .transition(.opacity)
-                        }
-
-                        if showMoreActions {
-                            Color.black.opacity(0.001)
-                                .ignoresSafeArea()
-                                .contentShape(Rectangle())
-                                .onTapGesture {
-                                    withAnimation(.spring(response: 0.22, dampingFraction: 0.9)) {
-                                        showMoreActions = false
-                                    }
-                                }
-                                .zIndex(70)
-
-                            playerMoreActionsPanel
-                                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-                                .padding(.top, 58)
-                                .zIndex(80)
-                                .transition(.opacity.combined(with: .scale(scale: 0.94, anchor: .top)))
                         }
                     }
                 }
@@ -503,24 +467,6 @@ struct PlayerView: View {
                                 .padding(.top, 54)
                                 .transition(.opacity)
                         }
-
-                        if showMoreActions {
-                            Color.black.opacity(0.001)
-                                .ignoresSafeArea()
-                                .contentShape(Rectangle())
-                                .onTapGesture {
-                                    withAnimation(.spring(response: 0.22, dampingFraction: 0.9)) {
-                                        showMoreActions = false
-                                    }
-                                }
-                                .zIndex(70)
-
-                            playerMoreActionsPanel
-                                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-                                .padding(.top, 58)
-                                .zIndex(80)
-                                .transition(.opacity.combined(with: .scale(scale: 0.94, anchor: .top)))
-                        }
                     }
                 }
             }
@@ -531,6 +477,25 @@ struct PlayerView: View {
                 .allowsHitTesting(false)
         }
         .beansEdgeSwipeDismiss { closePlayer() }
+        // 「更多操作」面板统一挂在播放页最顶层（overlay），不再分散在各样式的 ZStack 里靠 zIndex 压住
+        // 其它视图：之前顶部标题 / 提示条会盖住面板正中间的两格，导致 0.75x 与 1x 点不中。
+        .overlay {
+            if showMoreActions {
+                Color.black.opacity(0.001)
+                    .ignoresSafeArea()
+                    .contentShape(Rectangle())
+                    .onTapGesture {
+                        withAnimation(.spring(response: 0.22, dampingFraction: 0.9)) {
+                            showMoreActions = false
+                        }
+                    }
+
+                playerMoreActionsPanel
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+                    .padding(.top, 58)
+                    .transition(.opacity.combined(with: .scale(scale: 0.94, anchor: .top)))
+            }
+        }
         .overlay(alignment: .top) {
             if showMoreSettingsHint {
                 Text("点击顶部中间正在播放的标题，可打开更多设置")
@@ -541,7 +506,7 @@ struct PlayerView: View {
                     .background(.black.opacity(0.58), in: Capsule())
                     .padding(.top, 62)
                     .transition(.opacity.combined(with: .move(edge: .top)))
-                    .zIndex(120)
+                    .allowsHitTesting(false)
             }
         }
         .task(id: song?.identityKey) {
@@ -831,7 +796,8 @@ struct PlayerView: View {
             }
             .foregroundStyle(palette.text)
 
-            // 倍速按钮两行排列（0.5–1.25 / 1.5–2），每个按钮足够宽，不会再被裁掉或点不到
+            // 倍速按钮两行排列（0.5–1.25 / 1.5–2），每格点击区域为整格矩形（胶囊外形只管绘制），
+            // 不会再因为胶囊圆角 / 自定义字体宽度而点不中
             let columns = Array(repeating: GridItem(.flexible(), spacing: 6), count: 4)
             LazyVGrid(columns: columns, spacing: 6) {
                 ForEach(rateOptions, id: \.self) { option in
@@ -846,11 +812,11 @@ struct PlayerView: View {
                             .lineLimit(1)
                             .minimumScaleFactor(0.7)
                             .frame(maxWidth: .infinity)
-                            .frame(height: 30)
+                            .frame(height: 32)
                             .background {
                                 Capsule().fill(selected ? controlAccent : Color.white.opacity(0.08))
                             }
-                            .contentShape(Capsule())
+                            .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
                 }
