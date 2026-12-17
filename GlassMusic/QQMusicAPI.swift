@@ -30,7 +30,7 @@ final class QQMusicAPI {
 
     // MARK: - 基础请求
 
-    private func get(_ urlString: String, referer: String = "https://y.qq.com/", cookie: String = "") async throws -> [String: Any] {
+    private func get(_ urlString: String, referer: String = "https://y.qq.com/", cookie: String = "", relay: Bool = false) async throws -> [String: Any] {
         guard let url = URL(string: urlString) else { throw NetEaseError.unknown("请求地址无效") }
         let startedAt = Date()
         BeansLogger.shared.log("QQ HTTP GET 开始 url=\(Self.sanitizedURL(urlString)) referer=\(referer) cookie=\(Self.cookieSummary(cookie))", level: .debug)
@@ -39,9 +39,9 @@ final class QQMusicAPI {
         request.setValue(referer, forHTTPHeaderField: "Referer")
         request.setValue(cookie.isEmpty ? "uin=0; qqmusic_fromtag=66" : cookie, forHTTPHeaderField: "Cookie")
         do {
-            let (data, response) = try await session.data(for: request)
+            let (data, response) = try await SearchGateway.perform(request, session: session, relay: relay)
             let status = (response as? HTTPURLResponse)?.statusCode ?? -1
-            BeansLogger.shared.log("QQ HTTP GET 完成 status=\(status) bytes=\(data.count) elapsed=\(Self.elapsed(startedAt))", level: .debug)
+            BeansLogger.shared.log("QQ HTTP GET 完成 status=\(status) bytes=\(data.count) relay=\(relay && SearchGateway.isEnabled) elapsed=\(Self.elapsed(startedAt))", level: .debug)
             guard let http = response as? HTTPURLResponse, http.statusCode == 200 else {
                 BeansLogger.shared.log("QQ HTTP GET 非 200 status=\(status) response=\(Self.responseSummary(data))", level: .warn)
                 throw NetEaseError.network
@@ -60,7 +60,7 @@ final class QQMusicAPI {
     }
 
     /// musicu.fcg 统一入口：POST JSON body（与 wp_MusicApi 一致）；登录后附加 QQ Cookie
-    private func musicu(_ payload: [String: Any], cookie: String = "", timeout: TimeInterval = 6) async throws -> [String: Any] {
+    private func musicu(_ payload: [String: Any], cookie: String = "", timeout: TimeInterval = 6, relay: Bool = false) async throws -> [String: Any] {
         guard let body = try? JSONSerialization.data(withJSONObject: payload),
               let url = URL(string: base) else {
             throw NetEaseError.unknown("请求参数错误")
@@ -79,9 +79,9 @@ final class QQMusicAPI {
         let startedAt = Date()
         BeansLogger.shared.log("QQ musicu POST 开始 timeout=\(timeout)s cookie=\(Self.cookieSummary(cookie)) payload=\(Self.jsonSummary(payload))", level: .debug)
         do {
-            let (data, response) = try await session.data(for: request)
+            let (data, response) = try await SearchGateway.perform(request, session: session, relay: relay)
             let status = (response as? HTTPURLResponse)?.statusCode ?? -1
-            BeansLogger.shared.log("QQ musicu POST 完成 status=\(status) bytes=\(data.count) elapsed=\(Self.elapsed(startedAt))", level: .debug)
+            BeansLogger.shared.log("QQ musicu POST 完成 status=\(status) bytes=\(data.count) relay=\(relay && SearchGateway.isEnabled) elapsed=\(Self.elapsed(startedAt))", level: .debug)
             guard let http = response as? HTTPURLResponse, http.statusCode == 200 else {
                 BeansLogger.shared.log("QQ musicu 非 200 status=\(status) response=\(Self.responseSummary(data))", level: .warn)
                 throw NetEaseError.network
@@ -203,6 +203,12 @@ final class QQMusicAPI {
 
     /// 搜索歌曲（client_search_cp，本机与手机网络均可）
     func searchSongs(keyword: String, limit: Int = 30, offset: Int = 0) async throws -> [Song] {
+        // 优先经自建服务器中转 musicu 搜索（c.y.qq.com 的 client_search_cp 对机房 IP 返回 500，musicu 正常）
+        if SearchGateway.isEnabled,
+           let json = try? await musicu(musicuSearchPayload(keyword: keyword, limit: limit, type: .song), relay: true) {
+            let relayed = Self.parseSongItems(nestedArray(json, path: ["req_1", "data", "body", "song", "list"]))
+            if !relayed.isEmpty { return relayed }
+        }
         let pageSize = max(limit, 1)
         let page = max(offset, 0) / pageSize + 1
         guard let url = clientSearchURL(keyword: keyword, limit: pageSize, type: 0, page: page) else {
@@ -212,6 +218,11 @@ final class QQMusicAPI {
         let data = json["data"] as? [String: Any] ?? [:]
         let song = data["song"] as? [String: Any] ?? [:]
         let list = song["list"] as? [[String: Any]] ?? []
+        return Self.parseSongItems(list)
+    }
+
+    /// client_search_cp / musicu 搜索的歌曲条目解析（两边字段一致）
+    static func parseSongItems(_ list: [[String: Any]]) -> [Song] {
         var songs: [Song] = []
         for item in list {
             guard let songid = item["songid"] as? Int, let mid = item["songmid"] as? String else { continue }
@@ -243,7 +254,7 @@ final class QQMusicAPI {
 
     /// 搜索歌手（musicu search_type=1 为主，字段 singerName/singerMID；musicu 被风控返回 2001 时用 smartbox_new 兜底）
     func searchArtists(keyword: String, limit: Int = 30) async throws -> [Artist] {
-        if let json = try? await musicu(musicuSearchPayload(keyword: keyword, limit: limit, type: .artist)) {
+        if let json = try? await musicu(musicuSearchPayload(keyword: keyword, limit: limit, type: .artist), relay: true) {
             let list = nestedArray(json, path: ["req_1", "data", "body", "singer", "list"])
             var artists: [Artist] = []
             for item in list {
@@ -303,7 +314,7 @@ final class QQMusicAPI {
     /// 搜索专辑（client_search_cp t=8 为主，与歌曲搜索同源、数据中心/移动网络均可用；musicu search_type=2 常被风控返回 2001 作为次选）
     func searchAlbums(keyword: String, limit: Int = 30) async throws -> [Album] {
         if let url = clientSearchURL(keyword: keyword, limit: limit, type: 8),
-           let json = try? await get(url.absoluteString, referer: "https://y.qq.com/portal/player.html") {
+           let json = try? await get(url.absoluteString, referer: "https://y.qq.com/portal/player.html", relay: true) {
             let data = json["data"] as? [String: Any] ?? [:]
             let album = data["album"] as? [String: Any] ?? [:]
             let list = album["list"] as? [[String: Any]] ?? []

@@ -38,7 +38,7 @@ final class NetEaseAPI {
 
     // MARK: - 请求
 
-    private func request(_ uri: String, payload: [String: Any], crypto: String) async throws -> [String: Any] {
+    private func request(_ uri: String, payload: [String: Any], crypto: String, viaRelay: Bool = false) async throws -> [String: Any] {
         let url: URL
         let form: String
         var request: URLRequest
@@ -72,7 +72,8 @@ final class NetEaseAPI {
         request.setValue("application/x-www-form-urlencoded", forHTTPHeaderField: "Content-Type")
         request.httpBody = Data(form.utf8)
 
-        let (data, response) = try await session.data(for: request)
+        // 搜索类请求优先经自建服务器中转（见 SearchGateway），失败自动直连
+        let (data, response) = try await SearchGateway.perform(request, session: session, relay: viaRelay)
         guard let http = response as? HTTPURLResponse else { throw NetEaseError.network }
         storeCookies(from: http)
         guard http.statusCode == 200 else {
@@ -376,7 +377,7 @@ final class NetEaseAPI {
     // MARK: - 搜索
 
     func search(keyword: String, limit: Int = 30, offset: Int = 0) async throws -> [Song] {
-        let json = try await request("/api/cloudsearch/pc", payload: ["s": keyword, "type": 1, "limit": limit, "offset": offset, "total": true], crypto: "weapi")
+        let json = try await request("/api/cloudsearch/pc", payload: ["s": keyword, "type": 1, "limit": limit, "offset": offset, "total": true], crypto: "weapi", viaRelay: true)
         let result = json["result"] as? [String: Any] ?? [:]
         let songs = result["songs"] as? [[String: Any]] ?? []
         return songs.compactMap(Song.init(json:))
@@ -384,7 +385,7 @@ final class NetEaseAPI {
 
     /// 搜索歌手（type=100）
     func searchArtists(keyword: String, limit: Int = 30) async throws -> [Artist] {
-        let json = try await request("/api/cloudsearch/pc", payload: ["s": keyword, "type": 100, "limit": limit, "offset": 0, "total": true], crypto: "weapi")
+        let json = try await request("/api/cloudsearch/pc", payload: ["s": keyword, "type": 100, "limit": limit, "offset": 0, "total": true], crypto: "weapi", viaRelay: true)
         let result = json["result"] as? [String: Any] ?? [:]
         let list = result["artists"] as? [[String: Any]] ?? []
         var artists: [Artist] = []
@@ -403,7 +404,7 @@ final class NetEaseAPI {
 
     /// 搜索专辑（type=10）
     func searchAlbums(keyword: String, limit: Int = 30) async throws -> [Album] {
-        let json = try await request("/api/cloudsearch/pc", payload: ["s": keyword, "type": 10, "limit": limit, "offset": 0, "total": true], crypto: "weapi")
+        let json = try await request("/api/cloudsearch/pc", payload: ["s": keyword, "type": 10, "limit": limit, "offset": 0, "total": true], crypto: "weapi", viaRelay: true)
         let result = json["result"] as? [String: Any] ?? [:]
         let list = result["albums"] as? [[String: Any]] ?? []
         var albums: [Album] = []

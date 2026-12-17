@@ -291,6 +291,23 @@ final class KugouMusicAPI {
     /// 酷狗自有移动端搜索接口：搜索结果携带 hash、专辑和封面，可直接复用酷狗播放地址解析。
     /// 优先使用 KuGouMusicApi 的 v3/search/song，现有综合搜索和网页接口作为兜底。
     func searchSongs(keyword: String, limit: Int = 30) async throws -> [Song] {
+        // 优先经自建服务器中转 song_search_v2（机房出口可用）；为空再走原有的 v3 / 综合搜索链路
+        if SearchGateway.isEnabled,
+           var components = URLComponents(string: "https://songsearch.kugou.com/song_search_v2") {
+            components.queryItems = [
+                URLQueryItem(name: "keyword", value: keyword),
+                URLQueryItem(name: "page", value: "1"),
+                URLQueryItem(name: "pagesize", value: "\(min(max(limit, 1), 100))"),
+            ]
+            if let url = components.url,
+               let json = try? await getJSON(url, ua: Self.browserUA, headers: [:], relay: true) {
+                let songs = Self.deepArrays(json, names: ["info", "songs", "song", "list", "data"]).compactMap(Self.mapTrack)
+                if !songs.isEmpty {
+                    BeansLogger.shared.log("酷狗搜索（服务器中转）完成：\(keyword) 结果=\(songs.count)", level: .info)
+                    return songs
+                }
+            }
+        }
         if let upstream = try? await upstreamSearchSongs(keyword: keyword, limit: limit), !upstream.isEmpty {
             BeansLogger.shared.log("酷狗 v3 搜索完成：\(keyword) 结果=\(upstream.count)", level: .info)
             return upstream
@@ -1762,11 +1779,11 @@ final class KugouMusicAPI {
         try await getJSON(url, ua: ua, headers: [:])
     }
 
-    private func getJSON(_ url: URL, ua: String, headers: [String: String]) async throws -> [String: Any] {
+    private func getJSON(_ url: URL, ua: String, headers: [String: String], relay: Bool = false) async throws -> [String: Any] {
         var request = URLRequest(url: url)
         request.setValue(ua, forHTTPHeaderField: "User-Agent")
         headers.forEach { request.setValue($0.value, forHTTPHeaderField: $0.key) }
-        let (data, response) = try await session.data(for: request)
+        let (data, response) = try await SearchGateway.perform(request, session: session, relay: relay)
         guard (response as? HTTPURLResponse)?.statusCode == 200,
               let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { throw NetEaseError.network }
         return obj
