@@ -1672,8 +1672,8 @@ final class PlayerManager: NSObject, ObservableObject {
 
     /// 当前曲目音频轨参数摘要：编码 / 采样率 / 位深 / 声道 / 码率，用于对比相邻两首歌的响度差异来源
     static func trackAudioSummary(item: AVPlayerItem) -> String {
-        // 用 tracks(withMediaType:) 方法而不是 .tracks 属性（后者在新 SDK 上被当成方法引用，编译不过）
-        let audioTracks = item.tracks(withMediaType: .audio)
+        // AVPlayerItem.tracks 是属性数组；显式写出 AVMediaType.audio 避免 .audio 推断失败
+        let audioTracks = item.tracks.filter { $0.mediaType == AVMediaType.audio }
         guard let track = audioTracks.first else {
             return "audioTrack=未就绪"
         }
