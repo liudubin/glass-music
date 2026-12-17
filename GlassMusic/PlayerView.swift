@@ -537,6 +537,11 @@ struct PlayerView: View {
         .onChange(of: layoutData) { newValue in
             PlayerLayoutStore.save(newValue)
         }
+        // 诊断：设置页改动是否传到播放页（用户反馈「播放器设置全部失效」时看这条日志）
+        .onChange(of: lyricFontSize) { value in BeansLogger.shared.log("播放页收到设置：歌词字体=\(value)", level: .info) }
+        .onChange(of: progressBarStyle) { value in BeansLogger.shared.log("播放页收到设置：进度条样式=\(value)", level: .info) }
+        .onChange(of: playerButtonStyleRaw) { value in BeansLogger.shared.log("播放页收到设置：按钮样式=\(value)", level: .info) }
+        .onChange(of: coverPlayerStyleRaw) { value in BeansLogger.shared.log("播放页收到设置：播放器风格=\(value)", level: .info) }
         .onAppear {
             layoutPart = PlayerLayoutPart(rawValue: layoutPartRaw) ?? .progress
             showLyrics = lastLyricsPage
@@ -4017,6 +4022,12 @@ struct PlayerSettingsSheet: View {
             if let path = LyricBackgroundStore.restoreFromBackup(), lyricBackgroundImagePath != path {
                 lyricBackgroundImagePath = path
             }
+        }
+        .onDisappear {
+            BeansLogger.shared.log(
+                "播放器设置关闭：字号=\(fontSize) 行距=\(lineSpacing) 进度条=\(progressBarStyle) 按钮=\(playerButtonStyleRaw) 风格=\(coverPlayerStyleRaw) 圆形封面=\(circularCover) 旋转=\(circularCoverSpin) 翻译=\(lyricTranslation) 后台播放=\(backgroundPlayback) 混音=\(mixesWithOthers)",
+                level: .info
+            )
         }
     }
 
