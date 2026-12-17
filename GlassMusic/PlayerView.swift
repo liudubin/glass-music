@@ -288,8 +288,9 @@ struct PlayerView: View {
         albumTextGlow ? color.opacity((strong ? 0.46 : 0.30) * albumTextGlowIntensity) : .clear
     }
 
+    /// 播放页视觉动画（封面旋转 / 呼吸 / DJ）是否运行；设置页现在是半屏 sheet，开着也要能实时预览
     private var playerVisualsActive: Bool {
-        player.isPlaying && !showPlayerSettings
+        player.isPlaying
     }
 
     private func openPlayerSettings() {
@@ -378,9 +379,7 @@ struct PlayerView: View {
     var body: some View {
         let _ = theme.accent
         Group {
-            if showPlayerSettings {
-                Color.clear.ignoresSafeArea()
-            } else if coverPlayerStyle == .appleMusic {
+            if coverPlayerStyle == .appleMusic {
                 ZStack {
                     ReferencePlaybackView(
                         song: song,
@@ -579,12 +578,13 @@ struct PlayerView: View {
                 CommentsSheet(song: song)
             }
         }
-        // 用独立的全屏呈现而不是 overlay：播放时 PlayerView 会随进度时钟 5Hz 刷新，
-        // 设置在 overlay 里会被一起重建，导致滑动掉帧
-        .fullScreenCover(isPresented: $showPlayerSettings) {
+        // 播放器设置改为半屏 sheet（可上拖到全屏）：播放页在下面继续渲染，改字号 / 颜色 / 样式能实时预览；
+        // medium 高度下播放页可直接点按（切歌 / 播放暂停看效果）。
+        .sheet(isPresented: $showPlayerSettings) {
             PlayerSettingsSheet(onDismiss: closePlayerSettings)
                 .environmentObject(theme)
                 .environmentObject(player)
+                .modifier(PlayerSettingsSheetDetents())
         }
         .sheet(item: $shareFile, onDismiss: cleanupSharedFile) { item in
             ShareSheet(items: [item.url])
@@ -4703,6 +4703,25 @@ private struct PlayerSettingsLiquidGlass<S: Shape>: View {
         }
     }
 
+}
+
+/// 播放器设置 sheet 的呈现方式：中 / 大两档，显示拖动条，中档时允许操作下面的播放页（实时预览）
+private struct PlayerSettingsSheetDetents: ViewModifier {
+    func body(content: Content) -> some View {
+        if #available(iOS 16.4, *) {
+            content
+                .presentationDetents([.medium, .large])
+                .presentationDragIndicator(.visible)
+                .presentationBackgroundInteraction(.enabled(upThrough: .medium))
+                .presentationCornerRadius(28)
+        } else if #available(iOS 16.0, *) {
+            content
+                .presentationDetents([.medium, .large])
+                .presentationDragIndicator(.visible)
+        } else {
+            content
+        }
+    }
 }
 
 // MARK: - 下载文件分享（Identifiable 包装，供 sheet(item:) 使用）
