@@ -24,13 +24,18 @@ final class RatePanelTests: XCTestCase {
 
         let miniPlayer = UITestSupport.element(app, "mini-player")
         XCTAssertTrue(miniPlayer.waitForExistence(timeout: 20), "点歌后没有出现迷你播放器")
-        // iOS 26 的底部配件迷你播放器在 XCUITest 中偶发报告零尺寸 frame，直接点底栏配件位置
-        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.86)).tap()
-        sleep(2)
+        // iOS 26 的底部配件迷你播放器在 XCUITest 中偶发报告零尺寸 frame，直接点底栏配件位置；
+        // 配件有入场动画，等一下再点，没打开就再点一次
+        sleep(1)
+        let more = UITestSupport.element(app, moreIdentifier)
+        for _ in 0..<3 {
+            app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.86)).tap()
+            if more.waitForExistence(timeout: 6) { break }
+            sleep(1)
+        }
         UITestSupport.snapshot(app, name: "rate-player-open-\(style)", test: self)
 
-        let more = UITestSupport.element(app, moreIdentifier)
-        if !more.waitForExistence(timeout: 10) {
+        if !more.exists {
             let buttons = app.descendants(matching: .button).allElementsBoundByIndex.prefix(60)
             print("RATE-TEST buttons on \(style) player page: " + buttons.map { "\($0.identifier)|\($0.label)" }.joined(separator: " ; "))
             XCTFail("\(style) 播放页没有找到 \(moreIdentifier)")
