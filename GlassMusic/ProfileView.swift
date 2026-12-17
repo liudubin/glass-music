@@ -12,7 +12,6 @@ struct ProfileView: View {
     @AppStorage("beans.uiStyle") private var uiStyleRaw = BeansUIStyle.liquid.rawValue
     @AppStorage("beans.homeHeaderHideSort") private var homeHeaderHideSort = false
     @AppStorage("beans.pauseHomeRendering") private var homeRenderingPaused = false
-    @AppStorage(BeansLiquidGlassPreference.key) private var liquidGlassEffects = BeansLiquidGlassPreference.defaultValue
 
     @State private var showHistory = false
 
@@ -985,6 +984,8 @@ struct SettingsView: View {
     @AppStorage("beans.homeGreetingGradientEndHex") private var homeGreetingGradientEndHex = ""
     @AppStorage("beans.homeGreetingFont") private var homeGreetingFontName = ""
     @AppStorage("beans.pauseHomeRendering") private var homeRenderingPaused = false
+    /// 「液态玻璃实时折射」开关（与 BeansGlass / GlassCard 共用同一个键与默认值）
+    @AppStorage(BeansLiquidGlassPreference.key) private var liquidGlassEffects = BeansLiquidGlassPreference.defaultValue
     @State private var settingsVisible = false
     @AppStorage("beans.homeHideUsername") private var homeHideUsername = false
     @AppStorage("beans.homeHeaderHideSort") private var homeHeaderHideSort = false
