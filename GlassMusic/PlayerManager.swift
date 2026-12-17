@@ -1672,10 +1672,12 @@ final class PlayerManager: NSObject, ObservableObject {
 
     /// 当前曲目音频轨参数摘要：编码 / 采样率 / 位深 / 声道 / 码率，用于对比相邻两首歌的响度差异来源
     static func trackAudioSummary(item: AVPlayerItem) -> String {
-        guard let track = item.tracks.first(where: { $0.mediaType == .audio }) else {
+        // 用 tracks(withMediaType:) 方法而不是 .tracks 属性（后者在新 SDK 上被当成方法引用，编译不过）
+        let audioTracks = item.tracks(withMediaType: .audio)
+        guard let track = audioTracks.first else {
             return "audioTrack=未就绪"
         }
-        var parts: [String] = ["tracks=\(item.tracks.count)"]
+        var parts: [String] = ["tracks=\(audioTracks.count)"]
         if let description = track.formatDescriptions.first,
            let asbd = CMAudioFormatDescriptionGetStreamBasicDescription(description as! CMAudioFormatDescription)?.pointee {
             // mFormatID 就是编码的 fourcc（aac / flac / mp3 …）
