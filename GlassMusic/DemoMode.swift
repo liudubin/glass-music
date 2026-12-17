@@ -22,6 +22,13 @@ enum DemoMode {
              coverURL: coverURL("demo-cover-3"), duration: 15, source: .netease),
     ]
 
+    /// 搜索页「热门歌单」演示数据（离线，用内置封面）
+    static let hotPlaylists: [Playlist] = [
+        Playlist(id: -101, name: "液态玻璃 · 晨光合集", coverURL: coverURL("demo-cover-1"), trackCount: 12, source: .netease),
+        Playlist(id: -102, name: "海雾 | 深夜电台", coverURL: coverURL("demo-cover-2"), trackCount: 8, source: .netease),
+        Playlist(id: -103, name: "夜航 · 环节精选", coverURL: coverURL("demo-cover-3"), trackCount: 15, source: .netease),
+    ]
+
     static func isDemoSong(_ song: Song) -> Bool {
         song.id < 0
     }

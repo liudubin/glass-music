@@ -106,6 +106,9 @@ struct SearchView: View {
     @State private var artistResults: [Artist] = []
     @State private var albumResults: [Album] = []
     @State private var hotWords: [String] = []
+    /// 搜索页下半屏的「热门歌单」：热搜只有十来条，页面底部会空一大块
+    @State private var hotPlaylists: [Playlist] = []
+    @State private var selectedPlaylist: Playlist?
     @State private var searching = false
     @State private var errorMessage: String?
     @State private var showAddToPlaylist: Song?
@@ -199,6 +202,12 @@ struct SearchView: View {
         .sheet(item: $selectedArtist) { artist in
             ArtistHomeSheet(artist: artist)
                 .environmentObject(player)
+        }
+        .sheet(item: $selectedPlaylist) { playlist in
+            PlaylistView(playlist: playlist)
+                .environmentObject(player)
+                .environmentObject(auth)
+                .environmentObject(theme)
         }
         .sheet(item: $selectedAlbum) { album in
             AlbumDetailView(album: album)
@@ -521,6 +530,9 @@ struct SearchView: View {
                         }
                     }
                 }
+                if !hotPlaylists.isEmpty {
+                    hotPlaylistStrip
+                }
                 Spacer().frame(height: 130)
             }
             .padding(.horizontal, 20)
@@ -537,6 +549,37 @@ struct SearchView: View {
                 }
         )
         .beansScrollDismissesKeyboard()
+    }
+
+    /// 热门歌单：横向封面卡，点开进歌单页（撑起搜索页下半屏，也给用户另一条发现路径）
+    private var hotPlaylistStrip: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            SectionHeader(title: beansLocalized("热门歌单", "Popular Playlists"))
+            ScrollView(.horizontal, showsIndicators: false) {
+                LazyHStack(alignment: .top, spacing: 12) {
+                    ForEach(hotPlaylists) { playlist in
+                        Button {
+                            BeansHaptics.tap()
+                            selectedPlaylist = playlist
+                        } label: {
+                            VStack(alignment: .leading, spacing: 6) {
+                                CoverImage(url: playlist.coverURL, size: 124, cornerRadius: 14)
+                                Text(playlist.name)
+                                    .font(BeansFont.appFont(12, .medium))
+                                    .foregroundStyle(Color.beansLabel)
+                                    .lineLimit(2)
+                                    .multilineTextAlignment(.leading)
+                                    .frame(width: 124, alignment: .leading)
+                            }
+                        }
+                        .buttonStyle(GlassPressButtonStyle(scale: 0.96))
+                    }
+                }
+                .padding(.horizontal, 20)
+            }
+            // 外层 VStack 有 20pt 水平内边距，这里反向撑开让卡片滚到屏幕边缘
+            .padding(.horizontal, -20)
+        }
     }
 
     /// 热搜前三名渐变配色（更亮眼：橙红 / 金黄 / 冰蓝）
@@ -934,14 +977,33 @@ struct SearchView: View {
     }
 
     private func loadHotWords() async {
+        // 演示 / UI 测试模式不请求歌单接口，用内置演示歌单撑版式
+        let demo = DemoMode.isEnabled
         if provider == .qq {
             if let words = try? await QQMusicAPI.shared.hotKeys() {
                 hotWords = words
             }
+            if demo {
+                hotPlaylists = DemoMode.hotPlaylists
+            } else {
+                hotPlaylists = (try? await QQMusicAPI.shared.hotPlaylists(limit: 8)) ?? []
+            }
         } else if provider == .kugou {
             hotWords = await KugouMusicAPI.shared.hotWords()
-        } else if let words = try? await NetEaseAPI.shared.hotSearch() {
-            hotWords = words
+            if demo {
+                hotPlaylists = DemoMode.hotPlaylists
+            } else {
+                hotPlaylists = (try? await KugouMusicAPI.shared.recommendPlaylists(limit: 8)) ?? []
+            }
+        } else {
+            if let words = try? await NetEaseAPI.shared.hotSearch() {
+                hotWords = words
+            }
+            if demo {
+                hotPlaylists = DemoMode.hotPlaylists
+            } else {
+                hotPlaylists = (try? await NetEaseAPI.shared.topPlaylists(limit: 8)) ?? []
+            }
         }
     }
 
