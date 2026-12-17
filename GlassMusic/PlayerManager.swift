@@ -1676,13 +1676,10 @@ final class PlayerManager: NSObject, ObservableObject {
             return "audioTrack=未就绪"
         }
         var parts: [String] = ["tracks=\(item.tracks.count)"]
-        if let description = track.formatDescriptions.first {
-            let fd = description as! CMAudioFormatDescription
-            var text = "codec=\(fourCC(CMAudioFormatDescriptionGetFormatID(fd)))"
-            if let asbd = CMAudioFormatDescriptionGetStreamBasicDescription(fd)?.pointee {
-                text += " sr=\(Int(asbd.mSampleRate)) ch=\(asbd.mChannelsPerFrame) bits=\(asbd.mBitsPerChannel)"
-            }
-            parts.append(text)
+        if let description = track.formatDescriptions.first,
+           let asbd = CMAudioFormatDescriptionGetStreamBasicDescription(description as! CMAudioFormatDescription)?.pointee {
+            // mFormatID 就是编码的 fourcc（aac / flac / mp3 …）
+            parts.append("codec=\(fourCC(asbd.mFormatID)) sr=\(Int(asbd.mSampleRate)) ch=\(asbd.mChannelsPerFrame) bits=\(asbd.mBitsPerChannel)")
         }
         parts.append("dataRate=\(Int(track.estimatedDataRate / 1000))kbps")
         return parts.joined(separator: " ")
