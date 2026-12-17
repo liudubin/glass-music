@@ -577,36 +577,115 @@ struct DiscoverView: View {
         if isNativeClean {
             nativeCleanTopListsSection
         } else {
-        VStack(alignment: .leading, spacing: 12) {
-            SectionHeader(title: "排行榜")
-            VStack(spacing: 0) {
-                if ranksExpanded {
-                    rankToggleButton(label: "收起", icon: "chevron.up")
-                    Divider().overlay(Color.beansComment.opacity(0.12))
-                }
-                rankRowsContent
-                if !ranksExpanded, visibleRankCount > 3 {
-                    rankToggleButton(label: "展开全部（\(min(visibleRankCount, 10))）", icon: "chevron.down")
-                }
-            }
-            .padding(.horizontal, 14)
-            .padding(.vertical, 6)
-            .background {
-                RoundedRectangle(cornerRadius: 22, style: .continuous)
-                    .fill(Color.black.opacity(0.06))
-                    .background {
-                        BeansGlass(shape: RoundedRectangle(cornerRadius: 22, style: .continuous))
+            // 排行榜：横向封面卡轮播（榜单封面 + 名称 + 更新频率），右上有「展开全部 / 收起」
+            VStack(alignment: .leading, spacing: 12) {
+                HStack(alignment: .firstTextBaseline) {
+                    SectionHeader(title: "排行榜")
+                    Spacer(minLength: 8)
+                    if visibleRankCount > 3 {
+                        rankHeaderToggle
                     }
-                    .overlay {
-                        RoundedRectangle(cornerRadius: 22, style: .continuous)
-                            .strokeBorder(Color.white.opacity(0.18), lineWidth: 0.8)
+                }
+                ScrollView(.horizontal, showsIndicators: false) {
+                    LazyHStack(alignment: .top, spacing: 12) {
+                        rankCardsContent
                     }
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 2)
+                }
+                // 内容区有 16pt 水平内边距，反向撑开让卡片滚到屏幕边缘
+                .padding(.horizontal, -16)
             }
-            .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
-            .beansCardShadow(radius: 9, y: 3)
             .id("rankTopSection")
         }
+    }
+
+    /// 右上角紧凑的展开 / 收起（原来是整行按钮）
+    private var rankHeaderToggle: some View {
+        Button {
+            BeansHaptics.select()
+            withAnimation(.spring(response: 0.35, dampingFraction: 0.86)) { ranksExpanded.toggle() }
+        } label: {
+            HStack(spacing: 4) {
+                Text(ranksExpanded ? beansLocalized("收起", "Collapse") : beansLocalized("全部(\(min(visibleRankCount, 10)))", "All (\(min(visibleRankCount, 10)))"))
+                    .font(BeansFont.appFont(12, .medium))
+                Image(systemName: ranksExpanded ? "chevron.up" : "chevron.down")
+                    .font(.system(size: 10, weight: .semibold))
+            }
+            .foregroundStyle(Color.beansAmber)
+            .padding(.vertical, 6)
+            .contentShape(Rectangle())
         }
+        .buttonStyle(.plain)
+    }
+
+    @ViewBuilder
+    private var rankCardsContent: some View {
+        if source == .netease {
+            ForEach(Array(neteaseTopLists.prefix(displayedRankCount).enumerated()), id: \.element.id) { index, topList in
+                rankCard(index: index, name: beansChartName(topList.name), subtitle: beansChartSubtitle(topList.updateFrequency), coverURL: topList.coverURL) {
+                    BeansHaptics.tap()
+                    openRoute(DiscoverRoute.topList(topList))
+                }
+            }
+        } else if source == .qq {
+            ForEach(Array(qqTopLists.prefix(displayedRankCount).enumerated()), id: \.element.id) { index, info in
+                rankCard(index: index, name: beansChartName(info.name), subtitle: beansChartSubtitle(info.subTitle), coverURL: info.coverURL) {
+                    BeansHaptics.tap()
+                    openRoute(DiscoverRoute.qqTopList(info))
+                }
+            }
+        } else if source == .kugou {
+            ForEach(Array(kugouTopLists.prefix(displayedRankCount).enumerated()), id: \.element.id) { index, info in
+                rankCard(index: index, name: beansChartName(info.name), subtitle: beansChartSubtitle(info.updateFrequency), coverURL: info.coverURL) {
+                    BeansHaptics.tap()
+                    openRoute(DiscoverRoute.kugouTopList(info))
+                }
+            }
+        }
+    }
+
+    /// 榜单卡：150pt 封面 + 底部渐变上的名称 / 更新频率 + 左上角名次胶囊（前三名强调色）
+    private func rankCard(index: Int, name: String, subtitle: String, coverURL: URL?, action: @escaping () -> Void) -> some View {
+        Button {
+            BeansHaptics.tap()
+            action()
+        } label: {
+            ZStack(alignment: .bottomLeading) {
+                CoverImage(url: coverURL, size: 150, cornerRadius: 18)
+                LinearGradient(
+                    colors: [.black.opacity(0.0), .black.opacity(0.22), .black.opacity(0.74)],
+                    startPoint: .top, endPoint: .bottom
+                )
+                .frame(width: 150, height: 150)
+                .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(name)
+                        .font(BeansFont.appFont(14, .bold))
+                        .foregroundStyle(.white)
+                        .lineLimit(1)
+                    Text(subtitle)
+                        .font(BeansFont.appFont(10))
+                        .foregroundStyle(.white.opacity(0.82))
+                        .lineLimit(1)
+                }
+                .padding(10)
+                .frame(width: 150, alignment: .leading)
+
+                Text("\(index + 1)")
+                    .font(BeansFont.appFont(11, .bold, .rounded))
+                    .foregroundStyle(.white)
+                    .padding(.horizontal, 7)
+                    .padding(.vertical, 3)
+                    .background(Capsule().fill(index < 3 ? Color.beansAmber : Color.black.opacity(0.45)))
+                    .padding(6)
+                    .frame(width: 150, height: 150, alignment: .topLeading)
+            }
+            .frame(width: 150, height: 150)
+            .contentShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+        }
+        .buttonStyle(GlassPressButtonStyle(scale: 0.96))
     }
 
     private var nativeCleanTopListsSection: some View {
@@ -679,87 +758,6 @@ struct DiscoverView: View {
 
     /// 排行榜行列表（按平台渲染）
     @ViewBuilder
-    private var rankRowsContent: some View {
-        if source == .netease {
-            ForEach(Array(neteaseTopLists.prefix(displayedRankCount).enumerated()), id: \.element.id) { index, topList in
-                rankRow(index: index, name: beansChartName(topList.name), subtitle: beansChartSubtitle(topList.updateFrequency), coverURL: topList.coverURL) {
-                    BeansHaptics.tap()
-                    openRoute(DiscoverRoute.topList(topList))
-                }
-                Divider().overlay(Color.beansComment.opacity(0.12))
-            }
-        } else if source == .qq {
-            ForEach(Array(qqTopLists.prefix(displayedRankCount).enumerated()), id: \.element.id) { index, info in
-                rankRow(index: index, name: beansChartName(info.name), subtitle: beansChartSubtitle(info.subTitle), coverURL: info.coverURL) {
-                    BeansHaptics.tap()
-                    openRoute(DiscoverRoute.qqTopList(info))
-                }
-                Divider().overlay(Color.beansComment.opacity(0.12))
-            }
-        } else if source == .kugou {
-            ForEach(Array(kugouTopLists.prefix(displayedRankCount).enumerated()), id: \.element.id) { index, info in
-                rankRow(index: index, name: beansChartName(info.name), subtitle: beansChartSubtitle(info.updateFrequency), coverURL: info.coverURL) {
-                    BeansHaptics.tap()
-                    openRoute(DiscoverRoute.kugouTopList(info))
-                }
-                Divider().overlay(Color.beansComment.opacity(0.12))
-            }
-        } else {
-            EmptyView()
-        }
-    }
-
-    /// 展开 / 收起切换按钮
-    private func rankToggleButton(label: String, icon: String) -> some View {
-        Button {
-            BeansHaptics.select()
-            withAnimation(.spring(response: 0.35, dampingFraction: 0.86)) { ranksExpanded.toggle() }
-        } label: {
-            HStack(spacing: 6) {
-                Text(label)
-                    .font(BeansFont.appFont(13, .medium))
-                Image(systemName: icon)
-                    .font(.system(size: 11, weight: .semibold))
-            }
-            .foregroundStyle(Color.beansAmber)
-            .frame(maxWidth: .infinity)
-            .padding(.vertical, 11)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-    }
-
-    private func rankRow(index: Int, name: String, subtitle: String, coverURL: URL?, action: @escaping () -> Void) -> some View {
-        Button {
-            action()
-        } label: {
-            HStack(spacing: 12) {
-                Text("\(index + 1)")
-                    .font(BeansFont.appFont(16, .bold, .rounded))
-                    .foregroundStyle(index < 3 ? Color.beansAmber : Color.beansComment)
-                    .frame(width: 24)
-                CoverImage(url: coverURL, size: 52, cornerRadius: 12)
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(name)
-                        .font(BeansFont.appFont(15, .semibold))
-                        .foregroundStyle(Color.beansLabel)
-                        .lineLimit(1)
-                    Text(subtitle)
-                        .font(BeansFont.appFont(12))
-                        .foregroundStyle(Color.beansComment)
-                        .lineLimit(1)
-                }
-                Spacer(minLength: 8)
-                Image(systemName: "chevron.right")
-                    .font(.system(size: 12, weight: .semibold))
-                    .foregroundStyle(Color.beansComment.opacity(0.6))
-            }
-            .padding(.vertical, 8)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-    }
-
     /// QQ 峰尖榜占位渐变（保留备用）
     private func qqRankGradient(_ name: String) -> LinearGradient {
         let palettes: [[Color]] = [
@@ -1542,9 +1540,16 @@ struct QQTopListDetailView: View {
                             MediaSearchField(text: $searchText)
                             Color.clear.frame(height: 12)
                             ForEach(Array(filteredTracks.enumerated()), id: \.element.identityKey) { index, song in
-                                SongCell(song: song) {
-                                    BeansHaptics.tap()
-                                    player.play(songs: filteredTracks, startAt: index)
+                                // 榜单带名次：前三名强调色，其余弱化
+                                HStack(spacing: 10) {
+                                    Text("\(index + 1)")
+                                        .font(BeansFont.appFont(13, .bold, .rounded))
+                                        .foregroundStyle(index < 3 ? Color.beansAmber : Color.beansComment.opacity(0.8))
+                                        .frame(width: 22, alignment: .trailing)
+                                    SongCell(song: song) {
+                                        BeansHaptics.tap()
+                                        player.play(songs: filteredTracks, startAt: index)
+                                    }
                                 }
                                 .padding(.horizontal, 16)
                                 .padding(.vertical, 2)
@@ -1826,9 +1831,16 @@ struct TopListDetailView: View {
                             MediaSearchField(text: $searchText)
                             Color.clear.frame(height: 12)
                             ForEach(Array(filteredTracks.enumerated()), id: \.element.identityKey) { index, song in
-                                SongCell(song: song) {
-                                    BeansHaptics.tap()
-                                    player.play(songs: filteredTracks, startAt: index)
+                                // 榜单带名次：前三名强调色，其余弱化
+                                HStack(spacing: 10) {
+                                    Text("\(index + 1)")
+                                        .font(BeansFont.appFont(13, .bold, .rounded))
+                                        .foregroundStyle(index < 3 ? Color.beansAmber : Color.beansComment.opacity(0.8))
+                                        .frame(width: 22, alignment: .trailing)
+                                    SongCell(song: song) {
+                                        BeansHaptics.tap()
+                                        player.play(songs: filteredTracks, startAt: index)
+                                    }
                                 }
                                 .padding(.horizontal, 16)
                                 .padding(.vertical, 2)
@@ -1973,9 +1985,16 @@ struct KugouTopListDetailView: View {
                             MediaSearchField(text: $searchText)
                             Color.clear.frame(height: 12)
                             ForEach(Array(filteredTracks.enumerated()), id: \.element.identityKey) { index, song in
-                                SongCell(song: song) {
-                                    BeansHaptics.tap()
-                                    player.play(songs: filteredTracks, startAt: index)
+                                // 榜单带名次：前三名强调色，其余弱化
+                                HStack(spacing: 10) {
+                                    Text("\(index + 1)")
+                                        .font(BeansFont.appFont(13, .bold, .rounded))
+                                        .foregroundStyle(index < 3 ? Color.beansAmber : Color.beansComment.opacity(0.8))
+                                        .frame(width: 22, alignment: .trailing)
+                                    SongCell(song: song) {
+                                        BeansHaptics.tap()
+                                        player.play(songs: filteredTracks, startAt: index)
+                                    }
                                 }
                                 .padding(.horizontal, 16)
                                 .padding(.vertical, 2)

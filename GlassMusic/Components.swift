@@ -769,11 +769,8 @@ struct ErrorStateView: View {
 
 // MARK: - 加载动画
 
-/// 加载指示：五根胶囊「声波柱」围绕中线呼吸，相位依次错开，像正在播放的波形；
-/// 这是 Glass Music 自己的加载符号（与「我的」页声波头像、播放页声波按钮同一母题），
-/// 替换掉各页面原来的系统转圈。
-/// - TimelineView 驱动（30fps，仅在显示时刷新），不用 repeatForever，没有延迟漂移问题；
-/// - 「减弱动态效果」开启时暂停在静态波形剪影上；颜色默认跟随全局强调色。
+/// 加载指示：五根胶囊组成的静态「声波」剪影（与「我的」页声波头像、播放页声波按钮同一母题），
+/// 不做循环动画——按反馈取消所有转圈 / 呼吸动画，只保留一个稳定的占位符号加「加载中…」文字。
 struct BeansLoader: View {
     enum Size {
         case regular   // 整页 / 区块加载
@@ -784,31 +781,23 @@ struct BeansLoader: View {
     var size: Size = .regular
     var color: Color = Color.beansAmber
 
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
     private var barWidth: CGFloat { size == .regular ? 4 : (size == .compact ? 3 : 2) }
     private var spacing: CGFloat { size == .regular ? 5 : (size == .compact ? 3 : 2) }
     private var minHeight: CGFloat { size == .regular ? 8 : (size == .compact ? 6 : 4) }
     private var maxHeight: CGFloat { size == .regular ? 28 : (size == .compact ? 18 : 12) }
-    /// 减弱动态效果时的静态剪影：中间高、两侧低
+    /// 静态剪影：中间高、两侧低
     private let restWave: [Double] = [0.35, 0.7, 1.0, 0.6, 0.3]
 
     var body: some View {
-        TimelineView(.animation(minimumInterval: 1.0 / 30.0, paused: reduceMotion)) { context in
-            let t = context.date.timeIntervalSinceReferenceDate
-            HStack(alignment: .center, spacing: spacing) {
-                ForEach(0..<5, id: \.self) { index in
-                    let phase = t * 2 * Double.pi / 1.1 + Double(index) * 0.55
-                    let wave = (sin(phase) + 1) / 2
-                    let amount = reduceMotion ? restWave[index] : wave
-                    let height = minHeight + (maxHeight - minHeight) * amount
-                    Capsule()
-                        .fill(color.opacity(0.6 + 0.2 * Double(2 - abs(index - 2))))
-                        .frame(width: barWidth, height: height)
-                }
+        HStack(alignment: .center, spacing: spacing) {
+            ForEach(0..<5, id: \.self) { index in
+                let height = minHeight + (maxHeight - minHeight) * restWave[index]
+                Capsule()
+                    .fill(color.opacity(0.6 + 0.2 * Double(2 - abs(index - 2))))
+                    .frame(width: barWidth, height: height)
             }
-            .frame(height: maxHeight)
         }
+        .frame(height: maxHeight)
         .accessibilityLabel(Text(beansLocalized("加载中", "Loading")))
     }
 }
