@@ -6,6 +6,7 @@ import UIKit
 /// 启动 2.5 秒后自动检查一次更新；发现新版本时由界面层弹窗提示，可直接在 App 内下载 IPA。
 /// 手动「检查更新」与这里共用同一套下载流程（Documents/Updates → 系统分享面板）。
 /// UI 测试 / 演示模式（-UITestMode）下不自动检查，避免弹窗挡住测试与截图。
+@MainActor
 final class UpdatePromptCenter: ObservableObject {
     static let shared = UpdatePromptCenter()
 
