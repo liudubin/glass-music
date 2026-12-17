@@ -13,10 +13,18 @@ struct VersionLog: Identifiable {
 
 enum ChangelogStore {
     static var currentVersion: String {
-        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.1.11"
+        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.1.12"
     }
 
     static let logs: [VersionLog] = [
+        VersionLog(
+            id: "2.1.12",
+            version: "2.1.12",
+            title: "播放器设置实时预览修正",
+            fixes: [
+                "打开播放器设置时自动切到歌词页（关闭后恢复原样）：日志证实字号 / 行距 / 发光 / 倾斜这些设置都正确传到了播放页，但之前设置面板挡着的正是封面页，歌词类设置的变化根本看不到"
+            ]
+        ),
         VersionLog(
             id: "2.1.11",
             version: "2.1.11",
@@ -348,7 +356,7 @@ struct UpdateChecker {
     }
 
     static var currentVersion: String {
-        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.1.11"
+        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.1.12"
     }
 
     static var currentBuild: Int {
@@ -660,7 +668,7 @@ struct RuntimeEnvironmentRows: View {
     }
 
     private var appVersion: String {
-        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.1.11"
+        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.1.12"
     }
 
     private var buildNumber: String {

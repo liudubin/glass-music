@@ -293,7 +293,15 @@ struct PlayerView: View {
         player.isPlaying
     }
 
+    /// 打开设置前的歌词页状态：设置开着时强制显示歌词页，字号 / 行距 / 配色 / 发光这些才能实时看到
+    @State private var lyricsShownBeforeSettings: Bool?
+
     private func openPlayerSettings() {
+        lyricsShownBeforeSettings = showLyrics
+        // 日志证实设置能传到播放页，但封面页看不到歌词类设置的变化：设置期间切到歌词页做预览
+        if song != nil, !showLyrics {
+            withAnimation(.easeInOut(duration: 0.22)) { showLyrics = true }
+        }
         withAnimation(.spring(response: 0.42, dampingFraction: 0.86, blendDuration: 0.08)) {
             showPlayerSettings = true
         }
@@ -302,6 +310,15 @@ struct PlayerView: View {
     private func closePlayerSettings() {
         withAnimation(.easeOut(duration: 0.24)) {
             showPlayerSettings = false
+        }
+    }
+
+    /// 设置面板关闭（点完成或下拉）后恢复之前的歌词页 / 封面页状态
+    private func restoreLyricsPageAfterSettings() {
+        guard let previous = lyricsShownBeforeSettings else { return }
+        lyricsShownBeforeSettings = nil
+        if showLyrics != previous {
+            withAnimation(.easeInOut(duration: 0.22)) { showLyrics = previous }
         }
     }
 
@@ -536,6 +553,9 @@ struct PlayerView: View {
         }
         .onChange(of: layoutData) { newValue in
             PlayerLayoutStore.save(newValue)
+        }
+        .onChange(of: showPlayerSettings) { shown in
+            if !shown { restoreLyricsPageAfterSettings() }
         }
         // 诊断：设置页改动是否传到播放页（用户反馈「播放器设置全部失效」时看这条日志）
         .onChange(of: lyricFontSize) { value in BeansLogger.shared.log("播放页收到设置：歌词字体=\(value)", level: .info) }
