@@ -477,8 +477,9 @@ struct PlayerView: View {
                 .allowsHitTesting(false)
         }
         .beansEdgeSwipeDismiss { closePlayer() }
-        // 「更多操作」面板统一挂在播放页最顶层（overlay），不再分散在各样式的 ZStack 里靠 zIndex 压住
-        // 其它视图：之前顶部标题 / 提示条会盖住面板正中间的两格，导致 0.75x 与 1x 点不中。
+        // 「更多操作」面板挂在播放页最顶层（overlay）并从底部弹出：
+        // 真机日志证实顶部弹出的版本里第一行中间两格（0.75x / 1x）被屏幕上方的东西盖住，
+        // 点按从未到达 App；底部区域没有系统层，按钮一定能点到。
         .overlay {
             if showMoreActions {
                 Color.black.opacity(0.001)
@@ -491,9 +492,10 @@ struct PlayerView: View {
                     }
 
                 playerMoreActionsPanel
-                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-                    .padding(.top, 58)
-                    .transition(.opacity.combined(with: .scale(scale: 0.94, anchor: .top)))
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
+                    .padding(.horizontal, 16)
+                    .padding(.bottom, 12)
+                    .transition(.opacity.combined(with: .move(edge: .bottom)))
             }
         }
         .overlay(alignment: .top) {
@@ -717,10 +719,15 @@ struct PlayerView: View {
             Spacer(minLength: 0)
 
             VStack(spacing: 2) {
-                Text(LocalizedStringKey(player.isBuffering ? "加载中…" : (player.isPlaying ? "正在播放" : "已暂停")))
-                    .font(BeansFont.appFont(12, .semibold))
-                    .foregroundStyle(palette.secondary)
-                    .lineLimit(1)
+                HStack(spacing: 6) {
+                    if player.isBuffering {
+                        BeansLoader(size: .mini, color: palette.secondary)
+                    }
+                    Text(LocalizedStringKey(player.isBuffering ? "加载中…" : (player.isPlaying ? "正在播放" : "已暂停")))
+                        .font(BeansFont.appFont(12, .semibold))
+                        .foregroundStyle(palette.secondary)
+                        .lineLimit(1)
+                }
                 Text(headerSubtitle)
                     .font(BeansFont.appFont(10))
                     .foregroundStyle(palette.secondary.opacity(0.85))
@@ -799,8 +806,8 @@ struct PlayerView: View {
 
             // 倍速按钮两行排列（0.5–1.25 / 1.5–2），每格点击区域为整格矩形（胶囊外形只管绘制），
             // 不会再因为胶囊圆角 / 自定义字体宽度而点不中
-            let columns = Array(repeating: GridItem(.flexible(), spacing: 6), count: 4)
-            LazyVGrid(columns: columns, spacing: 6) {
+            let columns = Array(repeating: GridItem(.flexible(minimum: 56), spacing: 8), count: 4)
+            LazyVGrid(columns: columns, spacing: 8) {
                 ForEach(rateOptions, id: \.self) { option in
                     let selected = abs(player.rate - option) < 0.01
                     Button {
@@ -846,13 +853,14 @@ struct PlayerView: View {
                 openPlayerSettings()
             }
         }
-        .padding(14)
-        .frame(width: 292)
+        .padding(16)
+        .frame(maxWidth: 440)
+        .frame(maxWidth: .infinity)
         .background {
-            BeansGlass(shape: RoundedRectangle(cornerRadius: 22, style: .continuous))
+            BeansGlass(shape: RoundedRectangle(cornerRadius: 26, style: .continuous))
         }
-        .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
-        .beansCardShadow(radius: 14, y: 8)
+        .clipShape(RoundedRectangle(cornerRadius: 26, style: .continuous))
+        .beansCardShadow(radius: 16, y: 8)
     }
 
     private func moreActionRow(_ title: String, systemName: String, action: @escaping () -> Void) -> some View {

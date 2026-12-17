@@ -980,9 +980,7 @@ struct DiscoverView: View {
                         Image(systemName: icon)
                             .font(.system(size: 15, weight: .bold))
                         if let loadingKey, recommendationActionLoading == loadingKey {
-                            ProgressView()
-                                .tint(.white)
-                                .scaleEffect(0.72)
+                            BeansLoader(size: .mini, color: .white)
                         }
                     }
                     .foregroundStyle(.white.opacity(0.92))
@@ -2126,9 +2124,7 @@ private struct HomeUnifiedSearchSheet: View {
             .frame(maxWidth: .infinity)
 
             ZStack {
-                ProgressView()
-                    .controlSize(.small)
-                    .tint(Color.beansAmber)
+                BeansLoader(size: .compact)
                     .opacity(searching ? 1 : 0)
             }
             .frame(width: 20, height: 22)

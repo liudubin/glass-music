@@ -351,9 +351,7 @@ struct SearchView: View {
             .frame(height: 32)
             .frame(maxWidth: .infinity)
             ZStack {
-                ProgressView()
-                    .controlSize(.small)
-                    .tint(Color.beansAmber)
+                BeansLoader(size: .compact)
                     .opacity(searching ? 1 : 0)
             }
             .frame(width: 20, height: 22)
@@ -687,9 +685,7 @@ struct SearchView: View {
                 .beansScrollDismissesKeyboard()
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .overlay(alignment: .top) {
-                    ProgressView()
-                        .controlSize(.small)
-                        .tint(Color.beansAmber)
+                    BeansLoader(size: .compact)
                         .padding(.top, 10)
                         .opacity(searching || pluginSearching ? 1 : 0)
                 }
@@ -825,9 +821,7 @@ struct SearchView: View {
                 .beansScrollDismissesKeyboard()
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .overlay(alignment: .top) {
-                    ProgressView()
-                        .controlSize(.small)
-                        .tint(Color.beansAmber)
+                    BeansLoader(size: .compact)
                         .padding(.top, 10)
                         .opacity(searching ? 1 : 0)
                 }
@@ -909,9 +903,7 @@ struct SearchView: View {
                 .beansScrollDismissesKeyboard()
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .overlay(alignment: .top) {
-                    ProgressView()
-                        .controlSize(.small)
-                        .tint(Color.beansAmber)
+                    BeansLoader(size: .compact)
                         .padding(.top, 10)
                         .opacity(searching ? 1 : 0)
                 }
