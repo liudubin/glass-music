@@ -36,9 +36,10 @@ final class RatePanelTests: XCTestCase {
         UITestSupport.snapshot(app, name: "rate-player-open-\(style)", test: self)
 
         if !more.exists {
-            let buttons = app.descendants(matching: .button).allElementsBoundByIndex.prefix(60)
-            print("RATE-TEST buttons on \(style) player page: " + buttons.map { "\($0.identifier)|\($0.label)" }.joined(separator: " ; "))
-            XCTFail("\(style) 播放页没有找到 \(moreIdentifier)")
+            let buttons = app.descendants(matching: .button).allElementsBoundByIndex.prefix(40)
+            let texts = app.staticTexts.allElementsBoundByIndex.prefix(30).map(\.label)
+            let dump = "buttons=" + buttons.map { "\($0.identifier)|\($0.label)" }.joined(separator: " ; ") + " || texts=" + texts.joined(separator: " ; ")
+            XCTFail("\(style) 播放页没有找到 \(moreIdentifier)｜\(String(dump.prefix(1500)))")
         }
         return more
     }
