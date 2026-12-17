@@ -625,7 +625,8 @@ final class NetEaseAPI {
     }
 
     func topPlaylists(limit: Int = 10) async throws -> [Playlist] {
-        let json = try await request("/api/top/playlist", payload: ["limit": limit, "order": "hot", "cat": "全部", "total": true], crypto: "weapi")
+        // 之前用的 /api/top/playlist 已下线（返回 404「接口未找到」），热门歌单请走 /api/playlist/list
+        let json = try await request("/api/playlist/list", payload: ["cat": "全部", "order": "hot", "limit": limit, "offset": 0, "total": true], crypto: "weapi")
         let list = json["playlists"] as? [[String: Any]] ?? []
         return list.compactMap(Playlist.init(json:))
     }
