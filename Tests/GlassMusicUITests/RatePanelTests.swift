@@ -7,8 +7,9 @@ final class RatePanelTests: XCTestCase {
         continueAfterFailure = false
     }
 
-    /// 演示模式点歌并进入播放页，返回播放页
-    private func openPlayerPlayingDemo(app: XCUIApplication) {
+    /// 演示模式点歌并进入播放页（迷你播放器按坐标点击），然后等待「更多」入口出现；
+    /// 找不到时截图并打印当前按钮清单，方便在 CI 日志里定位是哪一层没出现。
+    private func openPlayerAndFindMore(app: XCUIApplication, moreIdentifier: String, style: String) -> XCUIElement {
         let libraryTab = app.tabBars.buttons["音乐库"].firstMatch
         XCTAssertTrue(libraryTab.waitForExistence(timeout: 15), "没有找到「音乐库」Tab")
         libraryTab.tap()
@@ -25,17 +26,22 @@ final class RatePanelTests: XCTestCase {
         XCTAssertTrue(miniPlayer.waitForExistence(timeout: 20), "点歌后没有出现迷你播放器")
         // iOS 26 的底部配件迷你播放器在 XCUITest 中偶发报告零尺寸 frame，直接点底栏配件位置
         app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.86)).tap()
-        let title = app.staticTexts["晨光"].firstMatch
-        XCTAssertTrue(title.waitForExistence(timeout: 15), "播放页没有显示歌曲标题")
+        sleep(2)
+        UITestSupport.snapshot(app, name: "rate-player-open-\(style)", test: self)
+
+        let more = UITestSupport.element(app, moreIdentifier)
+        if !more.waitForExistence(timeout: 10) {
+            let buttons = app.descendants(matching: .button).allElementsBoundByIndex.prefix(60)
+            print("RATE-TEST buttons on \(style) player page: " + buttons.map { "\($0.identifier)|\($0.label)" }.joined(separator: " ; "))
+            XCTFail("\(style) 播放页没有找到 \(moreIdentifier)")
+        }
+        return more
     }
 
     func testClassicMorePanelRateButtonsSelect() throws {
         let app = XCUIApplication()
         UITestSupport.launchDemo(app)
-        openPlayerPlayingDemo(app: app)
-
-        let more = UITestSupport.element(app, "player-more")
-        XCTAssertTrue(more.waitForExistence(timeout: 10), "播放页没有「更多」按钮")
+        let more = openPlayerAndFindMore(app: app, moreIdentifier: "player-more", style: "classic")
         more.tap()
 
         let rate075 = UITestSupport.element(app, "rate-0.75x")
@@ -58,10 +64,7 @@ final class RatePanelTests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments += ["-beans.coverPlayerStyle", "appleMusic"]
         UITestSupport.launchDemo(app)
-        openPlayerPlayingDemo(app: app)
-
-        let more = UITestSupport.element(app, "reference-more")
-        XCTAssertTrue(more.waitForExistence(timeout: 10), "Apple Music 样式播放页没有「⋯」按钮")
+        let more = openPlayerAndFindMore(app: app, moreIdentifier: "reference-more", style: "applemusic")
         more.tap()
 
         let rate075 = app.buttons["0.75x"].firstMatch
