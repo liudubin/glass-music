@@ -38,22 +38,26 @@
    登录服务器后：
 
    ```bash
-   sudo mkdir -p /var/www/glassmusic
-   sudo mv /tmp/GlassMusic-63-unsigned.ipa /var/www/glassmusic/
-   sudo cp /tmp/publish_update.py /var/www/glassmusic/
+   # 注意是两层 glassmusic：nginx 示例是 root /var/www/glassmusic + location /glassmusic/，
+   # 所以 URL /glassmusic/update.json 对应磁盘上的 /var/www/glassmusic/glassmusic/update.json。
+   # 少一层会传成功但公网仍是旧包（update.json 404 或指向旧版本）。
+   sudo mkdir -p /var/www/glassmusic/glassmusic
+   sudo mv /tmp/GlassMusic-63-unsigned.ipa /var/www/glassmusic/glassmusic/
+   sudo cp /tmp/publish_update.py /var/www/glassmusic/glassmusic/
    ```
 
 4. 生成 `update.json`（把 `BASE_URL` 换成你的公网地址；如果用域名就写域名）：
 
    ```bash
-   cd /var/www/glassmusic
+   cd /var/www/glassmusic/glassmusic
    sudo python3 publish_update.py \
-     --dir /var/www/glassmusic \
+     --dir /var/www/glassmusic/glassmusic \
      --base-url http://<公网IP>/glassmusic \
      --notes "修复若干问题"
    ```
 
-   脚本会输出类似 `wrote /var/www/glassmusic/update.json: version=2.1.6 build=63 ...`。
+   脚本会输出类似 `wrote /var/www/glassmusic/glassmusic/update.json: version=2.1.6 build=63 ...`。
+   传完用 `curl http://<公网IP>/glassmusic/update.json` 确认 `version`/`build` 已是新值。
 
 5. 配置 nginx：
 
@@ -77,7 +81,7 @@
 
 ## 以后发新版
 
-1. 把新的 `GlassMusic-<构建号>-unsigned.ipa` 上传到 `/var/www/glassmusic/`；
+1. 把新的 `GlassMusic-<构建号>-unsigned.ipa` 上传到 `/var/www/glassmusic/glassmusic/`（与 `update.json` 同目录）；
 2. 重新执行第 4 步的 `publish_update.py`（也可加 `--notes-file notes.txt` 写更新说明）；
 3. App 里「检查更新」即可看到新版本并本地下载，下载完成会弹出系统分享面板。
 
