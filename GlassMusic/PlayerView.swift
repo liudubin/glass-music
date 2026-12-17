@@ -288,9 +288,10 @@ struct PlayerView: View {
         albumTextGlow ? color.opacity((strong ? 0.46 : 0.30) * albumTextGlowIntensity) : .clear
     }
 
-    /// 播放页视觉动画（封面旋转 / 呼吸 / DJ）是否运行；设置页现在是半屏 sheet，开着也要能实时预览
+    /// 播放页视觉动画（封面旋转 / 光晕 / DJ）是否运行；设置面板打开时暂停，
+    /// 否则面板下面的 Canvas 光晕 + 5Hz 进度重建会让面板滑动掉帧（字号 / 颜色等静态设置仍可实时预览）
     private var playerVisualsActive: Bool {
-        player.isPlaying
+        player.isPlaying && !showPlayerSettings
     }
 
     /// 打开设置前的歌词页状态：设置开着时强制显示歌词页，字号 / 行距 / 配色 / 发光这些才能实时看到
@@ -555,7 +556,12 @@ struct PlayerView: View {
             PlayerLayoutStore.save(newValue)
         }
         .onChange(of: showPlayerSettings) { shown in
+            player.suppressProgressPublishing = shown
             if !shown { restoreLyricsPageAfterSettings() }
+        }
+        .onDisappear {
+            // 播放页被移除时兜底恢复进度发布，避免设置面板还开着时进度一直不刷新
+            player.suppressProgressPublishing = false
         }
         // 诊断：设置页改动是否传到播放页（用户反馈「播放器设置全部失效」时看这条日志）
         .onChange(of: lyricFontSize) { value in BeansLogger.shared.log("播放页收到设置：歌词字体=\(value)", level: .info) }

@@ -93,6 +93,9 @@ final class PlayerManager: NSObject, ObservableObject {
     private var pendingThirdPartyVIPNotice: ThirdPartyVIPNotice?
     private var sessionConfigured = false
     private var systemPlaybackPrepared = false
+    /// 播放器设置面板打开时暂停进度发布：面板下面还在实时渲染播放页做预览，
+    /// 5Hz 的进度刷新会让整个播放页跟着重建、面板滑动掉帧（面板不需要看进度）。
+    var suppressProgressPublishing = false
     private var routeObserverInstalled = false
     private var interruptionObserverInstalled = false
     private var remoteCommandsInstalled = false
@@ -1282,7 +1285,9 @@ final class PlayerManager: NSObject, ObservableObject {
             if time.seconds.isFinite {
                 if abs(time.seconds - self.lastPublishedProgress) >= 0.18 {
                     self.lastPublishedProgress = time.seconds
-                    self.progress = time.seconds
+                    if !self.suppressProgressPublishing {
+                        self.progress = time.seconds
+                    }
                     if abs(time.seconds - self.lastPersistedProgress) >= 2.0 {
                         self.lastPersistedProgress = time.seconds
                         self.savePersistedPlaybackState()
