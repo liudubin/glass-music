@@ -1045,8 +1045,7 @@ struct SettingsView: View {
     @State private var updateAlertMessage = ""
     @State private var updateAlertURL: URL?
     @State private var pendingUpdateInfo: UpdateChecker.ReleaseInfo?
-    @State private var updateDownloading = false
-    @State private var updateDownloadedFile: ShareFileItem?
+    @ObservedObject private var updateCenter = UpdatePromptCenter.shared
 
     private var themeMode: BeansThemeMode {
         BeansThemeMode(rawValue: themeModeRaw) ?? .system
@@ -1308,7 +1307,7 @@ struct SettingsView: View {
     }
 
     private func runUpdateCheck() {
-        guard !checkingUpdate, !updateDownloading else { return }
+        guard !checkingUpdate, !updateCenter.isDownloading else { return }
         checkingUpdate = true
         Task {
             let result = await UpdateChecker.checkNow()
@@ -1336,41 +1335,9 @@ struct SettingsView: View {
         }
     }
 
-    /// 在 App 内下载最新 IPA 到 Documents/Updates，完成后弹出系统分享面板（可发给签名工具 / 保存到文件）
+    /// 下载流程与启动弹窗共用（UpdatePromptCenter）
     private func startUpdateDownload(_ info: UpdateChecker.ReleaseInfo) {
-        guard !updateDownloading else { return }
-        guard let assetURL = info.assetURL else {
-            ToastCenter.shared.show("未找到 IPA 下载地址", duration: 3)
-            return
-        }
-        updateDownloading = true
-        ToastCenter.shared.show("开始下载 v\(info.version)…")
-        Task {
-            do {
-                let (tempURL, response) = try await URLSession.shared.download(from: assetURL)
-                guard let http = response as? HTTPURLResponse, http.statusCode == 200 else {
-                    throw URLError(.badServerResponse)
-                }
-                let fm = FileManager.default
-                let docs = fm.urls(for: .documentDirectory, in: .userDomainMask)[0]
-                let dir = docs.appendingPathComponent("Updates", isDirectory: true)
-                try fm.createDirectory(at: dir, withIntermediateDirectories: true)
-                let name = info.assetName ?? "GlassMusic-\(info.version)-unsigned.ipa"
-                let dest = dir.appendingPathComponent(name)
-                if fm.fileExists(atPath: dest.path) { try fm.removeItem(at: dest) }
-                try fm.moveItem(at: tempURL, to: dest)
-                await MainActor.run {
-                    updateDownloading = false
-                    updateDownloadedFile = ShareFileItem(url: dest)
-                    ToastCenter.shared.show("更新已下载到本地")
-                }
-            } catch {
-                await MainActor.run {
-                    updateDownloading = false
-                    ToastCenter.shared.show("更新下载失败，请稍后重试", duration: 3)
-                }
-            }
-        }
+        updateCenter.startDownload(info)
     }
 
     private var appVersionString: String {
@@ -1581,7 +1548,7 @@ struct SettingsView: View {
                                 SettingsRowDivider()
                             }
                             if showUpdateRow {
-                                SettingsActionRow(icon: "checkmark.circle.fill", title: updateDownloading ? "正在下载更新…" : (checkingUpdate ? "正在检查…" : "检查更新")) {
+                                SettingsActionRow(icon: "checkmark.circle.fill", title: updateCenter.isDownloading ? "正在下载更新…" : (checkingUpdate ? "正在检查…" : "检查更新")) {
                                     runUpdateCheck()
                                 }
                             }
@@ -1818,7 +1785,8 @@ struct SettingsView: View {
         } message: {
             Text(updateAlertMessage)
         }
-        .sheet(item: $updateDownloadedFile) { item in
+        // 下载完成后在设置页内直接弹分享面板（与启动更新弹窗共用下载状态）
+        .sheet(item: $updateCenter.downloadedFile) { item in
             ShareSheet(items: [item.url])
         }
         .fullScreenCover(isPresented: $showRestorePicker) {

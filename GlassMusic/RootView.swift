@@ -168,10 +168,13 @@ struct RootView: View {
             // 启动已完成：标记本次启动正常（供下次启动检测闪退）
             CrashReporter.shared.markLaunchCompleted()
             HighRefreshKeeper.shared.configure(enabled: enableHighRefresh)
+            // 启动后自动检查更新，发现新版本弹窗提示（演示 / UI 测试模式不弹）
+            UpdatePromptCenter.shared.scheduleLaunchCheck()
         }
         .onChange(of: enableHighRefresh) { newValue in
             HighRefreshKeeper.shared.configure(enabled: newValue)
         }
+        .beansUpdatePrompt()
     }
 
     private var legacyFloatingTabBar: some View {
