@@ -13,18 +13,28 @@ struct VersionLog: Identifiable {
 
 enum ChangelogStore {
     static var currentVersion: String {
-        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.1.10"
+        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.1.11"
     }
 
     static let logs: [VersionLog] = [
+        VersionLog(
+            id: "2.1.11",
+            version: "2.1.11",
+            title: "首页刷新与今日推荐大图",
+            features: [
+                "今日推荐大图回到单张封面（取消 2.1.10 的四图拼贴），保留大图到列表的渐变过渡"
+            ],
+            fixes: [
+                "修复首页下拉刷新后声波加载动画一直不结束：刷新任务被取消（例如下拉时点开了播放页）或平台切换时没有复位加载态，现在任何退出路径都会结束加载；刷新超时 / 取消都会写进日志"
+            ]
+        ),
         VersionLog(
             id: "2.1.10",
             version: "2.1.10",
             title: "倍速面板、加载动画与首页刷新",
             features: [
                 "加载动画换成 Glass Music 自己的声波柱（五根胶囊围绕中线呼吸，相位错开），替换各页的系统转圈；搜索框 / 列表尾部用小尺寸，缓冲时播放页标题旁也有一个；「减弱动态效果」下显示静态波形",
-                "搜索页热搜下方新增「热门歌单」横滑封面卡（按当前平台取网易云 / QQ / 酷狗的热门歌单），填满原来空着的下半屏，点开即进歌单",
-                "今日推荐大图改为前四首歌封面的 2×2 拼贴（之前是一个巨大的音符占位）"
+                "搜索页热搜下方新增「热门歌单」横滑封面卡（按当前平台取网易云 / QQ / 酷狗的热门歌单），填满原来空着的下半屏，点开即进歌单"
             ],
             fixes: [
                 "修复倍速面板 0.75x / 1x 点不中：真机日志证实顶部弹出时这两格被屏幕上方的层盖住、点按从未到达 App；「更多」面板改为从底部弹出，按钮加宽",
@@ -333,7 +343,7 @@ struct UpdateChecker {
     }
 
     static var currentVersion: String {
-        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.1.10"
+        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.1.11"
     }
 
     static var currentBuild: Int {
@@ -645,7 +655,7 @@ struct RuntimeEnvironmentRows: View {
     }
 
     private var appVersion: String {
-        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.1.10"
+        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.1.11"
     }
 
     private var buildNumber: String {

@@ -1272,8 +1272,11 @@ struct DiscoverView: View {
         }
         activeLoadKey = loadKey
         defer {
+            // 成功、失败、超时、被取消（如下拉时打开了播放页导致任务取消）都要结束加载态，
+            // 否则声波加载动画会一直停在页面上
             if activeLoadKey == loadKey {
                 activeLoadKey = nil
+                loading = false
             }
         }
         let cacheable = requestedCat == "全部" || requestedSource != .netease
@@ -1304,7 +1307,10 @@ struct DiscoverView: View {
             }
             return
         }
-        guard !Task.isCancelled, requestedSource == source else { return }
+        guard !Task.isCancelled, requestedSource == source else {
+            BeansLogger.shared.log("首页刷新被取消或平台已切换：\(requestedSource.rawValue)｜\(requestedCat)", level: .debug)
+            return
+        }
         loading = false
         if let snapshot {
             apply(snapshot)
@@ -1316,6 +1322,9 @@ struct DiscoverView: View {
             lastLoadedAt = Date()
         } else if !hasAnyData {
             errorMessage = beansLocalized("加载超时，请检查网络后下拉重试", "Timed out. Check your network and pull to refresh.")
+        }
+        if snapshot == nil {
+            BeansLogger.shared.log("首页刷新 15 秒内未完成（\(requestedSource.rawValue)｜\(requestedCat)），保留现有内容", level: .warn)
         }
     }
 
@@ -1728,7 +1737,7 @@ struct DailySongsSheet: View {
                 } else {
                     ScrollView {
                         LazyVStack(spacing: 0) {
-                            MediaHeroHeader(coverURL: nil, title: "今日推荐", subtitle: beansPlatformName(.netease), count: songs.count, collageURLs: songs.prefix(4).compactMap(\.coverURL))
+                            MediaHeroHeader(coverURL: songs.first?.coverURL, title: "今日推荐", subtitle: beansPlatformName(.netease), count: songs.count)
                             MediaActionBar(songs: filteredSongs)
                             MediaDetailDescription(text: beansLocalized("根据你听歌偏好，每天为你整理一组推荐歌曲。", "A fresh set of songs picked for your taste, every day."))
                             MediaDetailDivider()

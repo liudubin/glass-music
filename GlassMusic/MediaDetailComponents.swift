@@ -20,8 +20,6 @@ struct MediaHeroHeader: View {
     let title: String
     let subtitle: String
     let count: Int
-    /// 没有整张封面时（今日推荐 / 合集）用前四首歌的封面拼 2×2 大图，比一个巨大的音符占位有内容
-    var collageURLs: [URL] = []
 
     /// 大图边长：手机全宽；iPad / 台前调度等宽窗口下封顶，避免整屏都是封面
     private var heroWidth: CGFloat { min(UIScreen.main.bounds.width, 520) }
@@ -96,39 +94,9 @@ struct MediaHeroHeader: View {
                     placeholder
                 }
             }
-        } else if !collageURLs.isEmpty {
-            collage
         } else {
             placeholder
         }
-    }
-
-    /// 2×2 封面拼贴：每格固定半个大图边长，缺图用中性底色
-    private var collage: some View {
-        let urls = Array(collageURLs.prefix(4))
-        let half = heroWidth / 2
-        return ZStack {
-            ForEach(Array(urls.enumerated()), id: \.offset) { index, url in
-                collageCell(url: url, size: half)
-                    .frame(width: heroWidth, height: heroWidth, alignment: Self.collageAlignment[index])
-            }
-        }
-        .frame(width: heroWidth, height: heroWidth)
-        .background(Color.beansLabel.opacity(0.06))
-    }
-
-    private static let collageAlignment: [Alignment] = [.topLeading, .topTrailing, .bottomLeading, .bottomTrailing]
-
-    private func collageCell(url: URL, size: CGFloat) -> some View {
-        AsyncImage(url: url) { phase in
-            if case .success(let image) = phase {
-                image.resizable().scaledToFill()
-            } else {
-                Rectangle().fill(Color.beansLabel.opacity(0.08))
-            }
-        }
-        .frame(width: size, height: size)
-        .clipped()
     }
 
     private var placeholder: some View {
