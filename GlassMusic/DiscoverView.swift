@@ -1546,7 +1546,7 @@ struct QQTopListDetailView: View {
                                         .font(BeansFont.appFont(13, .bold, .rounded))
                                         .foregroundStyle(index < 3 ? Color.beansAmber : Color.beansComment.opacity(0.8))
                                         .frame(width: 22, alignment: .trailing)
-                                    SongCell(song: song) {
+                                    SongCell(song: song, forceLightText: true) {
                                         BeansHaptics.tap()
                                         player.play(songs: filteredTracks, startAt: index)
                                     }
@@ -1562,7 +1562,8 @@ struct QQTopListDetailView: View {
                 }
             }
             }
-            // 页面配色跟随全局主题（浅色 / 深色），不再强制深色整页
+            // 按参考样式：详情页为深色版式（全宽封面 + 渐隐 + 白字），背景仍跟随自定义壁纸并压暗
+            .preferredColorScheme(.dark)
             .hideSystemNavigationBar()
             .overlay(alignment: .top) {
                 MediaDetailTopBar(avatarURL: detailAvatarURL, onBack: { dismiss() }, onAvatar: { showAccountHub = true })
@@ -1662,7 +1663,7 @@ struct QQPlaylistSongsSheet: View {
                             MediaSearchField(text: $searchText)
                             Color.clear.frame(height: 12)
                             ForEach(Array(filteredTracks.enumerated()), id: \.element.identityKey) { index, song in
-                                SongCell(song: song) {
+                                SongCell(song: song, forceLightText: true) {
                                     BeansHaptics.tap()
                                     player.play(songs: filteredTracks, startAt: index)
                                 }
@@ -1677,7 +1678,8 @@ struct QQPlaylistSongsSheet: View {
                 }
             }
             }
-            // 页面配色跟随全局主题（浅色 / 深色），不再强制深色整页
+            // 按参考样式：详情页为深色版式（全宽封面 + 渐隐 + 白字），背景仍跟随自定义壁纸并压暗
+            .preferredColorScheme(.dark)
             .hideSystemNavigationBar()
             .overlay(alignment: .top) {
                 MediaDetailTopBar(avatarURL: detailAvatarURL, onBack: { dismiss() }, onAvatar: { showAccountHub = true })
@@ -1749,7 +1751,7 @@ struct DailySongsSheet: View {
                             MediaSearchField(text: $searchText)
                             Color.clear.frame(height: 12)
                             ForEach(Array(filteredSongs.enumerated()), id: \.element.identityKey) { index, song in
-                                SongCell(song: song) {
+                                SongCell(song: song, forceLightText: true) {
                                     BeansHaptics.tap()
                                     player.play(songs: filteredSongs, startAt: index)
                                 }
@@ -1764,7 +1766,8 @@ struct DailySongsSheet: View {
                 }
             }
             }
-            // 页面配色跟随全局主题（浅色 / 深色），不再强制深色整页
+            // 按参考样式：详情页为深色版式（全宽封面 + 渐隐 + 白字），背景仍跟随自定义壁纸并压暗
+            .preferredColorScheme(.dark)
             .hideSystemNavigationBar()
             .overlay(alignment: .top) {
                 MediaDetailTopBar(avatarURL: detailAvatarURL, onBack: { dismiss() }, onAvatar: { showAccountHub = true })
@@ -1837,7 +1840,7 @@ struct TopListDetailView: View {
                                         .font(BeansFont.appFont(13, .bold, .rounded))
                                         .foregroundStyle(index < 3 ? Color.beansAmber : Color.beansComment.opacity(0.8))
                                         .frame(width: 22, alignment: .trailing)
-                                    SongCell(song: song) {
+                                    SongCell(song: song, forceLightText: true) {
                                         BeansHaptics.tap()
                                         player.play(songs: filteredTracks, startAt: index)
                                     }
@@ -1853,7 +1856,8 @@ struct TopListDetailView: View {
                 }
             }
             }
-            // 页面配色跟随全局主题（浅色 / 深色），不再强制深色整页
+            // 按参考样式：详情页为深色版式（全宽封面 + 渐隐 + 白字），背景仍跟随自定义壁纸并压暗
+            .preferredColorScheme(.dark)
             .hideSystemNavigationBar()
             .overlay(alignment: .top) {
                 MediaDetailTopBar(avatarURL: detailAvatarURL, onBack: { dismiss() }, onAvatar: { showAccountHub = true })
@@ -1991,7 +1995,7 @@ struct KugouTopListDetailView: View {
                                         .font(BeansFont.appFont(13, .bold, .rounded))
                                         .foregroundStyle(index < 3 ? Color.beansAmber : Color.beansComment.opacity(0.8))
                                         .frame(width: 22, alignment: .trailing)
-                                    SongCell(song: song) {
+                                    SongCell(song: song, forceLightText: true) {
                                         BeansHaptics.tap()
                                         player.play(songs: filteredTracks, startAt: index)
                                     }
@@ -2007,7 +2011,8 @@ struct KugouTopListDetailView: View {
                 }
             }
             }
-            // 页面配色跟随全局主题（浅色 / 深色），不再强制深色整页
+            // 按参考样式：详情页为深色版式（全宽封面 + 渐隐 + 白字），背景仍跟随自定义壁纸并压暗
+            .preferredColorScheme(.dark)
             .hideSystemNavigationBar()
             .overlay(alignment: .top) {
                 MediaDetailTopBar(avatarURL: detailAvatarURL, onBack: { dismiss() }, onAvatar: { showAccountHub = true })

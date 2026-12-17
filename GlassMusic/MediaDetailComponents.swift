@@ -1,85 +1,58 @@
 import SwiftUI
 import UIKit
 
-// MARK: - 榜单 / 今日推荐详情页（全宽方图 + 渐隐）
+// MARK: - 榜单 / 今日推荐详情页（深色大图版式：全宽方图 + 渐隐 + 深色整页）
 
-/// 详情页背景：跟随全局自定义壁纸 / 背景色（与音乐库、搜索、我的页面一致），
-/// 「同步到全部页面」关闭或未设置自定义背景时回落到默认氛围渐变。
-/// 2.1.9 之前这里是写死的深黑色整页，导致用户换了壁纸只有榜单页不跟随。
+/// 深色整页背景
 struct MediaDetailBackground: View {
-    @EnvironmentObject private var theme: ThemeStore
-
     var body: some View {
-        GlassBackdrop(customColor: theme.backgroundSyncAll ? theme.customBackground : nil)
+        Color(red: 0.07, green: 0.07, blue: 0.08)
+            .ignoresSafeArea()
     }
 }
 
-/// 大图头：全宽正方形封面 + 向下渐隐溶入页面背景 + 居中标题 / 平台 / 曲数
+/// 大图头：全宽正方形封面 + 从下部渐隐到页面底色 + 居中标题 / 平台 / 曲数
 struct MediaHeroHeader: View {
     let coverURL: URL?
     let title: String
     let subtitle: String
     let count: Int
 
-    /// 大图边长：手机全宽；iPad / 台前调度等宽窗口下封顶，避免整屏都是封面
-    private var heroWidth: CGFloat { min(UIScreen.main.bounds.width, 520) }
-
     var body: some View {
-        VStack(spacing: 0) {
-            ZStack(alignment: .bottom) {
-                // 封面底部用遮罩渐隐，让方图溶进自定义背景，而不是硬切到某种页面底色
-                coverLayer
-                    .frame(width: heroWidth, height: heroWidth)
-                    .clipped()
-                    .mask {
-                        LinearGradient(
-                            stops: [
-                                .init(color: .black, location: 0.0),
-                                .init(color: .black, location: 0.62),
-                                .init(color: .black.opacity(0.0), location: 1.0),
-                            ],
-                            startPoint: .top, endPoint: .bottom
-                        )
-                    }
-
-                // 底部压暗：给白色标题留出可读性，不依赖固定页面色
-                LinearGradient(
-                    stops: [
-                        .init(color: .black.opacity(0.0), location: 0.5),
-                        .init(color: .black.opacity(0.55), location: 0.82),
-                        .init(color: .black.opacity(0.78), location: 1.0),
-                    ],
-                    startPoint: .top, endPoint: .bottom
-                )
+        ZStack(alignment: .bottom) {
+            coverLayer
                 .frame(maxWidth: .infinity)
-                .frame(width: heroWidth, height: heroWidth)
+                .frame(height: UIScreen.main.bounds.width)
+                .clipped()
 
-                VStack(spacing: 6) {
-                    Text(title)
-                        .font(.system(size: 30, weight: .bold))
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.55)
-                    Text(subtitle)
-                        .font(.system(size: 15, weight: .medium))
-                        .foregroundStyle(.white.opacity(0.88))
-                    Text("\(count) 首")
-                        .font(.system(size: 12))
-                        .foregroundStyle(.white.opacity(0.6))
-                }
-                .foregroundStyle(.white)
-                .multilineTextAlignment(.center)
-                .padding(.horizontal, 24)
-                .padding(.bottom, 16)
-                .shadow(color: .black.opacity(0.45), radius: 8, y: 2)
-            }
-            .frame(width: heroWidth, height: heroWidth)
-
-            // 大图到列表的过渡：深色从大图底部再往下延伸一段再消散，标题区和歌曲列表之间是连续的渐变而不是硬切
             LinearGradient(
-                colors: [.black.opacity(0.6), .black.opacity(0.0)],
+                stops: [
+                    .init(color: .black.opacity(0.0), location: 0.40),
+                    .init(color: .black.opacity(0.55), location: 0.72),
+                    .init(color: Color(red: 0.07, green: 0.07, blue: 0.08), location: 1.0),
+                ],
                 startPoint: .top, endPoint: .bottom
             )
-            .frame(width: heroWidth, height: 40)
+            .frame(maxWidth: .infinity)
+            .frame(height: UIScreen.main.bounds.width)
+
+            VStack(spacing: 6) {
+                Text(title)
+                    .font(.system(size: 30, weight: .bold))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.55)
+                Text(subtitle)
+                    .font(.system(size: 15, weight: .medium))
+                    .foregroundStyle(.white.opacity(0.88))
+                Text("\(count) 首")
+                    .font(.system(size: 12))
+                    .foregroundStyle(.white.opacity(0.6))
+            }
+            .foregroundStyle(.white)
+            .multilineTextAlignment(.center)
+            .padding(.horizontal, 24)
+            .padding(.bottom, 16)
+            .shadow(color: .black.opacity(0.45), radius: 8, y: 2)
         }
         .frame(maxWidth: .infinity)
     }
@@ -138,7 +111,6 @@ struct MediaActionBar: View {
                 .foregroundStyle(.black)
                 .frame(width: 176, height: 50)
                 .background(Capsule().fill(.white))
-                .shadow(color: .black.opacity(0.16), radius: 10, y: 4)
             }
             .buttonStyle(GlassPressButtonStyle(scale: 0.96))
             roundButton(systemName: "arrow.down") {
@@ -153,10 +125,10 @@ struct MediaActionBar: View {
         Button(action: action) {
             Image(systemName: systemName)
                 .font(.system(size: 17, weight: .semibold))
-                .foregroundStyle(Color.beansLabel)
+                .foregroundStyle(.white)
                 .frame(width: 48, height: 48)
-                .background(Circle().fill(Color.beansGlassFill.opacity(0.6)))
-                .overlay(Circle().strokeBorder(Color.beansLabel.opacity(0.10), lineWidth: 0.6))
+                .background(Circle().fill(Color.white.opacity(0.14)))
+                .overlay(Circle().strokeBorder(Color.white.opacity(0.10), lineWidth: 0.6))
         }
         .buttonStyle(GlassPressButtonStyle(scale: 0.92))
     }
@@ -186,7 +158,7 @@ struct MediaDetailDescription: View {
     var body: some View {
         Text(text)
             .font(.system(size: 13))
-            .foregroundStyle(Color.beansComment)
+            .foregroundStyle(.white.opacity(0.75))
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, 16)
             .padding(.top, 16)
@@ -201,11 +173,11 @@ struct MediaSearchField: View {
         HStack(spacing: 10) {
             Image(systemName: "magnifyingglass")
                 .font(.system(size: 16))
-                .foregroundStyle(Color.beansComment)
+                .foregroundStyle(.white.opacity(0.55))
             TextField(beansLocalized("搜索歌曲", "Search songs"), text: $text)
                 .font(.system(size: 15))
-                .foregroundStyle(Color.beansLabel)
-                .tint(Color.beansAmber)
+                .foregroundStyle(.white)
+                .tint(.white)
                 .autocorrectionDisabled()
                 .textInputAutocapitalization(.never)
             if !text.isEmpty {
@@ -214,18 +186,18 @@ struct MediaSearchField: View {
                 } label: {
                     Image(systemName: "xmark.circle.fill")
                         .font(.system(size: 15))
-                        .foregroundStyle(Color.beansComment)
+                        .foregroundStyle(.white.opacity(0.5))
                 }
                 .buttonStyle(.plain)
             } else {
                 Image(systemName: "star")
                     .font(.system(size: 15))
-                    .foregroundStyle(Color.beansLabel.opacity(0.75))
+                    .foregroundStyle(.white.opacity(0.85))
             }
         }
         .padding(.horizontal, 16)
         .frame(height: 46)
-        .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Color.beansGlassFill.opacity(0.55)))
+        .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Color.white.opacity(0.06)))
         .padding(.horizontal, 16)
         .padding(.top, 14)
     }
@@ -235,7 +207,7 @@ struct MediaSearchField: View {
 struct MediaDetailDivider: View {
     var body: some View {
         Rectangle()
-            .fill(Color.beansComment.opacity(0.15))
+            .fill(Color.white.opacity(0.12))
             .frame(height: 1)
             .padding(.horizontal, 16)
             .padding(.top, 16)
