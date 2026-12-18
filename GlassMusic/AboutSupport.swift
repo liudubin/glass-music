@@ -13,10 +13,19 @@ struct VersionLog: Identifiable {
 
 enum ChangelogStore {
     static var currentVersion: String {
-        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.1.19"
+        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.1.20"
     }
 
     static let logs: [VersionLog] = [
+        VersionLog(
+            id: "2.1.20",
+            version: "2.1.20",
+            title: "去掉封面占位图标",
+            features: [],
+            fixes: [
+                "无封面地址时不再显示波形占位图标，只保留玻璃底色（播放器大封面的提示文字不受影响）"
+            ]
+        ),
         VersionLog(
             id: "2.1.19",
             version: "2.1.19",
@@ -426,7 +435,7 @@ struct UpdateChecker {
     }
 
     static var currentVersion: String {
-        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.1.19"
+        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.1.20"
     }
 
     static var currentBuild: Int {
@@ -813,7 +822,7 @@ struct RuntimeEnvironmentRows: View {
     }
 
     private var appVersion: String {
-        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.1.19"
+        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.1.20"
     }
 
     private var buildNumber: String {

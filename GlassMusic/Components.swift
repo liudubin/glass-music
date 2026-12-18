@@ -578,10 +578,8 @@ struct CoverImage: View {
                     .lineLimit(2)
                     .padding(.horizontal, 8)
             } else {
-                // 中性等待图标（不再使用音乐音符）
-                Image(systemName: "waveform")
-                    .font(.system(size: size * 0.28, weight: .medium))
-                    .foregroundStyle(Color.beansComment)
+                // 无封面地址时不再显示占位波形图标，只保留底部的玻璃底色
+                EmptyView()
             }
         }
         .frame(width: size, height: size)
