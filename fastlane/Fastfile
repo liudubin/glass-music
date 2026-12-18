@@ -26,11 +26,6 @@ platform :ios do
     UI.user_error!("Build number must exceed #{latest}") if number <= latest
 
     name = "GlassMusic AppStore #{team}"
-    get_provisioning_profile(
-      api_key: api, app_identifier: bundle, team_id: team,
-      provisioning_name: name, ignore_profiles_with_different_name: true,
-      output_path: ENV.fetch("RUNNER_TEMP"), filename: "GlassMusic.mobileprovision"
-    )
     ipa = build_app(
       project: "GlassMusic.xcodeproj", scheme: "GlassMusic", configuration: "Release",
       export_method: "app-store", output_directory: ENV.fetch("RUNNER_TEMP"),
