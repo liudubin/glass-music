@@ -553,7 +553,7 @@ struct CoverImage: View {
                             // 封面加载中：动态声波（大小随封面尺寸），不用系统转圈
                             ZStack {
                                 placeholderIcon
-                                BeansLoader(size: loaderSize, color: Color.beansAmber)
+                                BeansLoader(size: .compact, color: Color.beansAmber)
                             }
                         }
                     @unknown default:
@@ -564,13 +564,6 @@ struct CoverImage: View {
                 .clipShape(RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
             }
             .clipShape(RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
-    }
-
-    /// 封面加载中声波的尺寸：大封面用常规，列表缩略图用小号
-    private var loaderSize: BeansLoader.Size {
-        if size >= 160 { return .regular }
-        if size >= 56 { return .compact }
-        return .mini
     }
 
     private var placeholderIcon: some View {
