@@ -891,6 +891,7 @@ struct PlayerView: View {
                 showMoreActions = false
                 openPlayerSettings()
             }
+            .accessibilityIdentifier("player-settings-open")
         }
         .padding(16)
         .frame(maxWidth: 440)
@@ -3977,6 +3978,7 @@ struct PlayerSettingsSheet: View {
             .background {
                 GlassBackdrop(frosted: true)
             }
+            .accessibilityIdentifier("player-settings-scroll")
             .navigationTitle("播放器设置")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -4043,6 +4045,7 @@ struct PlayerSettingsSheet: View {
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(GlassPressButtonStyle(scale: 0.98))
+                .accessibilityIdentifier("player-settings-section-\(title)")
 
                 if isExpanded.wrappedValue {
                     content()
@@ -4714,16 +4717,43 @@ private struct PlayerSettingsSheetDetents: ViewModifier {
             content
                 .presentationDetents([.medium, .large])
                 .presentationDragIndicator(.visible)
+                .presentationContentInteraction(.scrolls)
                 .presentationBackgroundInteraction(.enabled(upThrough: .medium))
                 .presentationCornerRadius(28)
         } else if #available(iOS 16.0, *) {
             content
                 .presentationDetents([.medium, .large])
                 .presentationDragIndicator(.visible)
+                .background(LegacySettingsScrollPreference())
         } else {
             content
         }
     }
+}
+
+/// iOS 16.0–16.3 没有 presentationContentInteraction。只调整当前设置面板，仍可拖动顶部横条展开。
+private struct LegacySettingsScrollPreference: UIViewControllerRepresentable {
+    final class Controller: UIViewController {
+        override func viewWillAppear(_ animated: Bool) {
+            super.viewWillAppear(animated)
+            var host = parent
+            while let current = host {
+                if let sheet = current.sheetPresentationController {
+                    sheet.prefersScrollingExpandsWhenScrolledToEdge = false
+                    return
+                }
+                host = current.parent
+            }
+        }
+    }
+
+    func makeUIViewController(context: Context) -> Controller {
+        let controller = Controller()
+        controller.view.isUserInteractionEnabled = false
+        return controller
+    }
+
+    func updateUIViewController(_ controller: Controller, context: Context) {}
 }
 
 // MARK: - 下载文件分享（Identifiable 包装，供 sheet(item:) 使用）
