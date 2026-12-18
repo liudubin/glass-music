@@ -40,9 +40,6 @@ iOS 多平台音乐播放器：网易云 / QQ 音乐 / 酷狗三家聚合，iOS 
 | --- | --- | --- |
 | <a href="https://github.com/liudubin/glass-music/releases/download/ci-latest/01-discover-light.png"><img src="https://github.com/liudubin/glass-music/releases/download/ci-latest/01-discover-light.png" alt="首页 · 推荐" width="230"></a> | <a href="https://github.com/liudubin/glass-music/releases/download/ci-latest/02-search-light.png"><img src="https://github.com/liudubin/glass-music/releases/download/ci-latest/02-search-light.png" alt="搜索" width="230"></a> | <a href="https://github.com/liudubin/glass-music/releases/download/ci-latest/06-player-light.png"><img src="https://github.com/liudubin/glass-music/releases/download/ci-latest/06-player-light.png" alt="播放页" width="230"></a> |
 
-| 我的 | 音乐库 | 设置 |
-| --- | --- | --- |
-| <a href="https://github.com/liudubin/glass-music/releases/download/ci-latest/03-profile-light.png"><img src="https://github.com/liudubin/glass-music/releases/download/ci-latest/03-profile-light.png" alt="我的" width="230"></a> | <a href="https://github.com/liudubin/glass-music/releases/download/ci-latest/04-library-light.png"><img src="https://github.com/liudubin/glass-music/releases/download/ci-latest/04-library-light.png" alt="音乐库" width="230"></a> | <a href="https://github.com/liudubin/glass-music/releases/download/ci-latest/08-settings-light.png"><img src="https://github.com/liudubin/glass-music/releases/download/ci-latest/08-settings-light.png" alt="设置" width="230"></a> |
 
 ## 安装
 
