@@ -101,7 +101,7 @@ final class DownloadManager {
                     request,
                     title: "\(song.name) - \(song.artists)"
                 )
-                response = downloadResponse
+                response = downloadResponse ?? URLResponse(url: resolved.url, mimeType: nil, expectedContentLength: -1, textEncodingName: nil)
                 if let http = response as? HTTPURLResponse, !(200...299).contains(http.statusCode) {
                     lastError = NetEaseError.unknown("下载失败（HTTP \(http.statusCode)）")
                     continue
