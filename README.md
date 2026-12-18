@@ -1,6 +1,6 @@
 # Glass Music
 
-iOS 多平台音乐播放器：网易云 / QQ 音乐 / 酷狗三家聚合，iOS 26 液态玻璃界面，ProMotion 120Hz，支持多账号同时登录、导入第三方音源、深度自定义播放器外观，以及自建服务器的在线更新。
+iOS 多平台音乐播放器：网易云 / QQ 音乐 / 酷狗三家聚合，iOS 26 液态玻璃界面，ProMotion 120Hz，支持多账号同时登录、导入第三方音源、深度自定义播放器外观。
 
 ## 功能
 
@@ -26,9 +26,6 @@ iOS 多平台音乐播放器：网易云 / QQ 音乐 / 酷狗三家聚合，iOS 
 - **播放器设置（半屏实时预览）**：经典封面 / Apple Music / 黑胶唱盘三种风格；封面圆形与旋转；歌词字号、行距、对齐、偏移、翻译、发光、模糊、3D 倾斜、自定义配色与渐变、歌词背景图；进度条 4 种样式、按钮样式与颜色、背景光晕、浮尘与 DJ 光效；组件自由布局（拖动 / 缩放）；Apple Music 样式下每个组件可单独调整位置与大小。
 - 所有等待动画统一为「声波」加载指示（下拉刷新、区块加载、封面占位），「减弱动态效果」下自动静态；「降低透明度」下玻璃自动退化。
 
-### 更新
-- 启动 2.5 秒后自动检查更新，发现新版本弹窗提示，可在 App 内直接下载安装包（带进度）并通过系统分享面板交给签名工具；也可在「我的 → 设置 → 检查更新」手动触发。
-- 更新源自建服务器（部署见 [server/README.md](server/README.md)），不可用时自动回退 GitHub Releases。
 
 ### 其它
 - 诊断日志：App 内查看 / 分享日志，记录播放链路、音频会话、前后台切换等，便于排查问题。
@@ -43,9 +40,6 @@ iOS 多平台音乐播放器：网易云 / QQ 音乐 / 酷狗三家聚合，iOS 
 | --- | --- | --- |
 | <a href="https://github.com/liudubin/glass-music/releases/download/ci-latest/01-discover-light.png"><img src="https://github.com/liudubin/glass-music/releases/download/ci-latest/01-discover-light.png" alt="首页 · 推荐" width="230"></a> | <a href="https://github.com/liudubin/glass-music/releases/download/ci-latest/02-search-light.png"><img src="https://github.com/liudubin/glass-music/releases/download/ci-latest/02-search-light.png" alt="搜索" width="230"></a> | <a href="https://github.com/liudubin/glass-music/releases/download/ci-latest/06-player-light.png"><img src="https://github.com/liudubin/glass-music/releases/download/ci-latest/06-player-light.png" alt="播放页" width="230"></a> |
 
-| 我的 | 音乐库 | 设置 |
-| --- | --- | --- |
-| <a href="https://github.com/liudubin/glass-music/releases/download/ci-latest/03-profile-light.png"><img src="https://github.com/liudubin/glass-music/releases/download/ci-latest/03-profile-light.png" alt="我的" width="230"></a> | <a href="https://github.com/liudubin/glass-music/releases/download/ci-latest/04-library-light.png"><img src="https://github.com/liudubin/glass-music/releases/download/ci-latest/04-library-light.png" alt="音乐库" width="230"></a> | <a href="https://github.com/liudubin/glass-music/releases/download/ci-latest/08-settings-light.png"><img src="https://github.com/liudubin/glass-music/releases/download/ci-latest/08-settings-light.png" alt="设置" width="230"></a> |
 
 ## 安装
 
