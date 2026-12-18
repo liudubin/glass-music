@@ -89,7 +89,7 @@ struct SavedAccountsSection: View {
             }
             Spacer(minLength: 8)
             if switchingID == account.id {
-                ProgressView().tint(Color.beansAmber)
+                BeansLoader(size: .mini)
             } else if !isCurrent {
                 Button {
                     BeansHaptics.tap()

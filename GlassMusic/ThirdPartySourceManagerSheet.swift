@@ -438,7 +438,7 @@ private struct SourceRow: View {
                     } label: {
                         HStack(spacing: 4) {
                             if testing {
-                                ProgressView().controlSize(.small)
+                                BeansLoader(size: .mini)
                             } else {
                                 Image(systemName: "bolt.horizontal")
                             }

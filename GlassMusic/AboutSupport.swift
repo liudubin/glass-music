@@ -13,16 +13,25 @@ struct VersionLog: Identifiable {
 
 enum ChangelogStore {
     static var currentVersion: String {
-        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.1.16"
+        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.1.17"
     }
 
     static let logs: [VersionLog] = [
+        VersionLog(
+            id: "2.1.17",
+            version: "2.1.17",
+            title: "封面加载改为声波",
+            features: [],
+            fixes: [
+                "封面加载中的占位从系统转圈改为动态声波（大小随封面：大封面常规、缩略图小号）；账号切换、登录、音源测试、网页登录里的最后几个转圈也一并换成声波，App 内不再有系统转圈"
+            ]
+        ),
         VersionLog(
             id: "2.1.16",
             version: "2.1.16",
             title: "声波下拉刷新与后台保活",
             features: [
-                "首页 / 音乐库的下拉刷新改为声波加载动画（五根声波柱在拉动时起伏），替换系统的转圈；区块加载 / 搜索框内的等待也统一为动态声波（「减弱动态效果」开启时保持静态）",
+                "所有等待动画统一为动态声波（「减弱动态效果」开启时保持静态）：首页 / 音乐库的下拉刷新、区块加载、搜索框内、封面加载中的占位、账号切换 / 登录 / 音源测试的小转圈全部替换系统转圈",
                 "播放器设置新增「后台保活」开关（默认关）：切到后台后即使没在播放也保持 App 运行，不丢页面状态；靠循环一段无声音频实现，不影响别的 App 出声，耗电会略有增加"
             ],
             fixes: []
@@ -396,7 +405,7 @@ struct UpdateChecker {
     }
 
     static var currentVersion: String {
-        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.1.16"
+        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.1.17"
     }
 
     static var currentBuild: Int {
@@ -783,7 +792,7 @@ struct RuntimeEnvironmentRows: View {
     }
 
     private var appVersion: String {
-        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.1.16"
+        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.1.17"
     }
 
     private var buildNumber: String {

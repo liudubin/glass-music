@@ -48,7 +48,7 @@ struct QQWebLoginPanel: View {
             } label: {
                 HStack(spacing: 6) {
                     if syncing {
-                        ProgressView().tint(.white)
+                        BeansLoader(size: .compact, color: .white)
                     } else {
                         Image(systemName: "arrow.triangle.2.circlepath")
                     }

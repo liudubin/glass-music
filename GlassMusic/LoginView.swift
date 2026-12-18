@@ -96,7 +96,7 @@ struct LoginView: View {
             if let key {
                 QRCodeView(text: NetEaseAPI.shared.qrLoginURL(key: key))
             } else {
-                ProgressView().tint(Color.beansAmber)
+                BeansLoader(size: .compact)
             }
             if status == .expired || isError {
                 VStack(spacing: 10) {
