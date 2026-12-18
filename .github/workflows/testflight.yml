@@ -1,0 +1,73 @@
+name: TestFlight
+
+on:
+  workflow_dispatch:
+    inputs:
+      build_number:
+        description: "可选，留空时使用 App Store Connect 上当前版本的下一构建号"
+        type: string
+        required: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: glassmusic-testflight
+  cancel-in-progress: false
+
+jobs:
+  upload:
+    runs-on: macos-26
+    timeout-minutes: 60
+    environment: testflight
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
+      FASTLANE_SKIP_UPDATE_CHECK: "1"
+      FASTLANE_OPT_OUT_USAGE: "1"
+      BUNDLE_ID: com.liudubin.glassmusic
+      TEAM_ID: 3Z86B2NH78
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Prepare build tools
+        run: |
+          set -euo pipefail
+          xcodebuild -version
+          command -v xcodegen || brew install xcodegen
+          command -v fastlane || brew install fastlane
+          xcodegen generate
+
+      - name: Import distribution identity into a temporary keychain
+        env:
+          P12_BASE64: ${{ secrets.DISTRIBUTION_P12_BASE64 }}
+          P12_PASSWORD: ${{ secrets.DISTRIBUTION_P12_PASSWORD }}
+        run: |
+          set -euo pipefail
+          umask 077
+          : "${P12_BASE64:?Missing distribution certificate}" "${P12_PASSWORD:?Missing certificate password}"
+          kc="$RUNNER_TEMP/testflight.keychain-db"
+          password=$(openssl rand -hex 32)
+          security create-keychain -p "$password" "$kc"
+          security set-keychain-settings -lut 3600 "$kc"
+          security unlock-keychain -p "$password" "$kc"
+          security list-keychains -d user -s "$kc" "$HOME/Library/Keychains/login.keychain-db"
+          trap 'rm -f "$RUNNER_TEMP/signing.p12"' EXIT
+          printf '%s' "$P12_BASE64" | base64 -D > "$RUNNER_TEMP/signing.p12"
+          security import "$RUNNER_TEMP/signing.p12" -k "$kc" -P "$P12_PASSWORD" -T /usr/bin/codesign
+          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$password" "$kc" >/dev/null
+          security find-identity -v -p codesigning "$kc" | grep -F "($TEAM_ID)"
+
+      - name: Archive and upload to App Store Connect
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_BASE64: ${{ secrets.ASC_KEY_BASE64 }}
+          BUILD_NUMBER: ${{ inputs.build_number }}
+        run: fastlane ios beta
+
+      - name: Remove temporary keychain
+        if: always()
+        run: |
+          kc="$RUNNER_TEMP/testflight.keychain-db"
+          if [[ -f "$kc" ]]; then security delete-keychain "$kc"; fi
