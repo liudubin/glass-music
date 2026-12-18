@@ -19,16 +19,17 @@ jobs:
           xcodegen generate
           xcodebuild build -project GlassMusic.xcodeproj -scheme GlassMusic -configuration Debug -destination 'generic/platform=iOS Simulator' -derivedDataPath build CODE_SIGNING_ALLOWED=NO 2>&1 | xcbeautify
       - name: Capture native screens
+        timeout-minutes: 14
         run: |
           set -euo pipefail
           app=build/Build/Products/Debug-iphonesimulator/GlassMusic.app
           plutil -extract CFBundleShortVersionString raw "$app/Info.plist" | grep -Fx 2.1.19
           plutil -extract CFBundleVersion raw "$app/Info.plist" | grep -Fx 229
-          runtime=$(xcrun simctl list runtimes -j | python3 -c 'import sys,json; print([x["identifier"] for x in json.load(sys.stdin)["runtimes"] if x["isAvailable"] and "iOS-26" in x["identifier"]][-1])')
-          for device in iPhone-17-Pro-Max iPhone-14-Plus; do
-            id=$(xcrun simctl create "Store-$device" "com.apple.CoreSimulator.SimDeviceType.$device" "$runtime") || continue
-            xcrun simctl boot "$id"
-            xcrun simctl bootstatus "$id" -b
+          xcrun simctl list devices available -j > devices.json
+          id=$(python3 -c 'import json; print(next(d["udid"] for k,v in json.load(open("devices.json"))["devices"].items() if "iOS-26" in k for d in v if d["name"]=="iPhone 17 Pro Max"))')
+          for device in iPhone-17-Pro-Max; do
+            xcrun simctl boot "$id" || true
+            python3 -c 'import subprocess,sys; subprocess.run(["xcrun","simctl","bootstatus",sys.argv[1],"-b"],timeout=360,check=True)' "$id"
             xcrun simctl install "$id" "$app"
             xcrun simctl status_bar "$id" override --time 9:41 --batteryState charged --batteryLevel 100 --wifiBars 3 || true
             mkdir -p "shots/$device"
@@ -44,10 +45,10 @@ jobs:
               esac
               xcrun simctl ui "$id" appearance "$theme"
               SIMCTL_CHILD_STORE_PAGE="$page" xcrun simctl launch --terminate-running-process "$id" com.liudubin.glassmusic -UITestMode -beans.coverPlayerStyle "$style" -beans.player.lastLyricsPage "$lyrics" -beans.playerMoreSettingsHintSeen YES -AppleLanguages '(zh-Hans)' -AppleLocale zh_CN
-              sleep 8
+              sleep 12
               xcrun simctl io "$id" screenshot "shots/$device/$page.png"
             done
-            xcrun simctl shutdown "$id"
+            ls -lh "shots/$device"
           done
       - uses: actions/upload-artifact@v4
         id: save
