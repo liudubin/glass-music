@@ -139,12 +139,14 @@ struct MediaActionBar: View {
         BeansHaptics.medium()
         ToastCenter.shared.show("开始下载 \(songs.count) 首（\(quality.displayName)）")
         Task {
+            await MainActor.run { DownloadProgressCenter.shared.beginBatch(total: songs.count) }
             var ok = 0
             for song in songs {
                 let result = await DownloadManager.shared.download(song: song, quality: quality)
                 if case .success = result { ok += 1 }
             }
             await MainActor.run {
+                DownloadProgressCenter.shared.endBatch()
                 ToastCenter.shared.show(ok > 0 ? "已下载 \(ok) 首" : "下载失败，请检查网络后重试", duration: 3)
             }
         }

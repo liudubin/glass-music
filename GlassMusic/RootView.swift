@@ -175,6 +175,15 @@ struct RootView: View {
             HighRefreshKeeper.shared.configure(enabled: newValue)
         }
         .beansUpdatePrompt()
+        // 下载进度横幅（歌曲下载 / 更新包下载）挂在顶部，所有页面可见
+        .overlay(alignment: .top) {
+            if showPlayer {
+                EmptyView()
+            } else {
+                DownloadProgressBanner()
+                    .padding(.top, 58)
+            }
+        }
     }
 
     private var legacyFloatingTabBar: some View {

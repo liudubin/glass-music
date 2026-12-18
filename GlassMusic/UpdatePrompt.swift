@@ -75,7 +75,10 @@ final class UpdatePromptCenter: ObservableObject {
         ToastCenter.shared.show("开始下载 v\(info.version)…")
         Task {
             do {
-                let (tempURL, response) = try await URLSession.shared.download(from: assetURL)
+                let (tempURL, response) = try await ProgressiveDownload.download(
+                    URLRequest(url: assetURL),
+                    title: "Glass Music v\(info.version) 安装包"
+                )
                 guard let http = response as? HTTPURLResponse, http.statusCode == 200 else {
                     throw URLError(.badServerResponse)
                 }

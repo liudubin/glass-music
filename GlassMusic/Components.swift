@@ -822,6 +822,79 @@ struct LoadingStateView: View {
     }
 }
 
+// MARK: - 下载进度横幅
+
+/// 顶部悬浮的下载进度条：有下载（歌曲 / 更新包）时出现，显示当前文件、已接收字节、批量进度；
+/// 多个任务同时进行时取第一个展示，其余以「+N」标注。
+struct DownloadProgressBanner: View {
+    @ObservedObject private var center = DownloadProgressCenter.shared
+    @State private var appeared = false
+
+    var body: some View {
+        if center.isActive, let first = center.items.first {
+            HStack(spacing: 10) {
+                Image(systemName: "arrow.down.circle.fill")
+                    .font(.system(size: 16, weight: .semibold))
+                    .foregroundStyle(Color.beansAmber)
+                VStack(alignment: .leading, spacing: 4) {
+                    HStack(spacing: 6) {
+                        Text(first.title)
+                            .font(BeansFont.appFont(12, .semibold))
+                            .foregroundStyle(Color.beansLabel)
+                            .lineLimit(1)
+                        if center.items.count > 1 {
+                            Text("+\(center.items.count - 1)")
+                                .font(BeansFont.appFont(11, .semibold))
+                                .foregroundStyle(Color.beansComment)
+                        }
+                        Spacer(minLength: 0)
+                        Text(batchOrSizeText(first))
+                            .font(BeansFont.appFont(11))
+                            .foregroundStyle(Color.beansComment)
+                            .lineLimit(1)
+                    }
+                    GeometryReader { geo in
+                        ZStack(alignment: .leading) {
+                            Capsule().fill(Color.beansLabel.opacity(0.10))
+                            Capsule()
+                                .fill(Color.beansAmber)
+                                .frame(width: max(6, geo.size.width * CGFloat(first.fraction ?? 0)))
+                        }
+                    }
+                    .frame(height: 4)
+                }
+            }
+            .padding(.horizontal, 14)
+            .padding(.vertical, 10)
+            .background {
+                BeansGlass(shape: Capsule())
+            }
+            .clipShape(Capsule())
+            .beansCardShadow(radius: 12, y: 6)
+            .padding(.horizontal, 24)
+            .transition(.opacity.combined(with: .move(edge: .top)))
+            .onAppear { appeared = true }
+            .accessibilityElement(children: .combine)
+        }
+    }
+
+    private func batchOrSizeText(_ item: DownloadProgressItem) -> String {
+        var parts: [String] = []
+        if center.batchTotal > 0 {
+            parts.append("\(min(center.batchDone + 1, center.batchTotal))/\(center.batchTotal)")
+        }
+        if let fraction = item.fraction {
+            parts.append("\(Int((fraction * 100).rounded()))%")
+        }
+        if let total = item.totalText {
+            parts.append("\(item.receivedText)/\(total)")
+        } else {
+            parts.append(item.receivedText)
+        }
+        return parts.joined(separator: " · ")
+    }
+}
+
 // MARK: - 二维码
 
 struct QRCodeView: View {

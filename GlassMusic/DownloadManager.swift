@@ -1,4 +1,5 @@
 import Foundation
+import Combine
 
 // MARK: - 下载音质
 
@@ -95,7 +96,11 @@ final class DownloadManager {
             let response: URLResponse
             do {
                 let request = downloadRequest(for: resolved.url, song: song)
-                let (downloaded, downloadResponse) = try await URLSession.shared.download(for: request)
+                // 带进度：字节数实时进 DownloadProgressCenter，首页顶部横幅显示
+                let (downloaded, downloadResponse) = try await ProgressiveDownload.download(
+                    request,
+                    title: "\(song.name) - \(song.artists)"
+                )
                 response = downloadResponse
                 if let http = response as? HTTPURLResponse, !(200...299).contains(http.statusCode) {
                     lastError = NetEaseError.unknown("下载失败（HTTP \(http.statusCode)）")
@@ -297,5 +302,142 @@ final class DownloadManager {
         let path = url.path.isEmpty ? "/" : url.path
         let shortPath = path.count > 64 ? String(path.prefix(64)) + "..." : path
         return "\(host)\(shortPath)"
+    }
+}
+
+
+// MARK: - 下载进度
+
+/// 一个进行中的下载项（歌曲下载 / 更新包下载共用）
+struct DownloadProgressItem: Identifiable, Equatable {
+    let id: UUID
+    let title: String
+    var received: Int64
+    /// <= 0 表示服务器没给总长度
+    var total: Int64
+
+    var fraction: Double? {
+        guard total > 0 else { return nil }
+        return min(1, max(0, Double(received) / Double(total)))
+    }
+
+    var receivedText: String {
+        ByteCountFormatter.string(fromByteCount: received, countStyle: .file)
+    }
+
+    var totalText: String? {
+        guard total > 0 else { return nil }
+        return ByteCountFormatter.string(fromByteCount: total, countStyle: .file)
+    }
+}
+
+/// 下载进度中心：进行中的下载列表 + 批量下载计数，供顶部横幅观察
+@MainActor
+final class DownloadProgressCenter: ObservableObject {
+    static let shared = DownloadProgressCenter()
+
+    @Published private(set) var items: [DownloadProgressItem] = []
+    /// 批量下载（如榜单「下载全部」）的总数 / 已完成数；单首下载时都是 0
+    @Published private(set) var batchTotal = 0
+    @Published private(set) var batchDone = 0
+
+    private init() {}
+
+    var isActive: Bool { !items.isEmpty }
+
+    func add(_ item: DownloadProgressItem) {
+        items.removeAll { $0.id == item.id }
+        items.append(item)
+    }
+
+    func update(id: UUID, received: Int64, total: Int64) {
+        guard let index = items.firstIndex(where: { $0.id == id }) else { return }
+        items[index].received = received
+        items[index].total = total
+    }
+
+    func remove(id: UUID) {
+        items.removeAll { $0.id == id }
+        if batchTotal > 0 { batchDone = min(batchTotal, batchDone + 1) }
+    }
+
+    func beginBatch(total: Int) {
+        batchTotal = max(total, 0)
+        batchDone = 0
+    }
+
+    /// 批量结束后保留几秒「已完成」再清零，让横幅显示一下收尾
+    func endBatch() {
+        let done = batchDone, total = batchTotal
+        Task { @MainActor in
+            try? await Task.sleep(nanoseconds: 2_500_000_000)
+            if batchTotal == total && batchDone == done {
+                batchTotal = 0
+                batchDone = 0
+            }
+        }
+    }
+}
+
+/// 带进度的 URLSession 下载（download(for:) 拿不到字节数，需要 delegate）
+enum ProgressiveDownload {
+    static func download(_ request: URLRequest, title: String) async throws -> (url: URL, response: URLResponse?) {
+        let id = UUID()
+        await DownloadProgressCenter.shared.add(DownloadProgressItem(id: id, title: title, received: 0, total: 0))
+        let delegate = ProgressDownloadDelegate { received, total in
+            Task { @MainActor in
+                DownloadProgressCenter.shared.update(id: id, received: received, total: total)
+            }
+        }
+        let session = URLSession(configuration: .ephemeral, delegate: delegate, delegateQueue: nil)
+        defer { session.finishTasksAndInvalidate() }
+        do {
+            let result = try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<(URL, URLResponse?), Error>) in
+                delegate.continuation = continuation
+                let task = session.downloadTask(with: request)
+                task.resume()
+            }
+            await DownloadProgressCenter.shared.remove(id: id)
+            return result
+        } catch {
+            await DownloadProgressCenter.shared.remove(id: id)
+            throw error
+        }
+    }
+}
+
+private final class ProgressDownloadDelegate: NSObject, URLSessionDownloadDelegate {
+    let onProgress: (Int64, Int64) -> Void
+    var continuation: CheckedContinuation<(URL, URLResponse?), Error>?
+
+    init(onProgress: @escaping (Int64, Int64) -> Void) {
+        self.onProgress = onProgress
+    }
+
+    func urlSession(_ session: URLSession, downloadTask: URLSessionDownloadTask,
+                    didWriteData bytesWritten: Int64, totalBytesWritten: Int64, totalBytesExpectedToWrite: Int64) {
+        onProgress(totalBytesWritten, totalBytesExpectedToWrite)
+    }
+
+    func urlSession(_ session: URLSession, downloadTask: URLSessionDownloadTask, didFinishDownloadingTo location: URL) {
+        // 回调返回后系统会删掉临时文件，先搬到自己的临时路径
+        let moved = FileManager.default.temporaryDirectory
+            .appendingPathComponent("BeansDownload-\(UUID().uuidString)", isDirectory: true)
+        try? FileManager.default.createDirectory(at: moved, withIntermediateDirectories: true)
+        let dest = moved.appendingPathComponent(location.lastPathComponent.isEmpty ? "file" : location.lastPathComponent)
+        do {
+            try FileManager.default.moveItem(at: location, to: dest)
+            continuation?.resume(returning: (dest, downloadTask.response))
+        } catch {
+            continuation?.resume(throwing: error)
+        }
+        continuation = nil
+    }
+
+    func urlSession(_ session: URLSession, task: URLSessionTask, didCompleteWithError error: Error?) {
+        if let error {
+            continuation?.resume(throwing: error)
+            continuation = nil
+        }
     }
 }

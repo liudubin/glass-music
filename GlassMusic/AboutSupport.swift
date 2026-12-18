@@ -13,10 +13,19 @@ struct VersionLog: Identifiable {
 
 enum ChangelogStore {
     static var currentVersion: String {
-        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.1.12"
+        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.1.13"
     }
 
     static let logs: [VersionLog] = [
+        VersionLog(
+            id: "2.1.13",
+            version: "2.1.13",
+            title: "下载进度显示",
+            features: [
+                "新增下载进度：下载歌曲 / 榜单「下载全部」/ 应用内下载更新包时，顶部出现进度横幅，显示当前文件、百分比、已接收大小和批量进度（第几首 / 共几首），多个任务同时进行时标注 +N"
+            ],
+            fixes: []
+        ),
         VersionLog(
             id: "2.1.12",
             version: "2.1.12",
@@ -358,7 +367,7 @@ struct UpdateChecker {
     }
 
     static var currentVersion: String {
-        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.1.12"
+        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.1.13"
     }
 
     static var currentBuild: Int {
@@ -670,7 +679,7 @@ struct RuntimeEnvironmentRows: View {
     }
 
     private var appVersion: String {
-        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.1.12"
+        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.1.13"
     }
 
     private var buildNumber: String {
