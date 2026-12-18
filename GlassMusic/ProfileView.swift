@@ -266,6 +266,27 @@ struct ProfileView: View {
                             VIPBadgeView(text: badge)
                         }
                     }
+                    // 昵称下方：设备专属 ID（点击复制完整 ID）
+                    Button {
+                        BeansHaptics.tap()
+                        UIPasteboard.general.string = DeviceIdentity.rawID
+                        ToastCenter.shared.show("已复制专属ID")
+                    } label: {
+                        HStack(spacing: 5) {
+                            Image(systemName: "number")
+                                .font(.system(size: 10, weight: .semibold))
+                            Text("专属ID \(DeviceIdentity.displayID)")
+                                .font(BeansFont.appFont(11, .medium))
+                                .lineLimit(1)
+                        }
+                        .foregroundStyle(Color.beansComment)
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 4)
+                        .background { Capsule().fill(Color.beansLabel.opacity(0.07)) }
+                        .contentShape(Capsule())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier("profile-device-id")
                 }
                 Spacer(minLength: 8)
                 Button {
