@@ -2,7 +2,7 @@
 
 用你自己的服务器（阿里云 ECS 等）给 Glass Music 提供「检查更新 + 本地下载 IPA」。App 里填写 `update.json` 的完整地址后，检查更新与下载都走你的服务器，不再依赖 GitHub。
 
-> 当前 App（2.1.7+）内置默认更新服务器：`http://8.163.69.242/glassmusic/update.json`。需要在服务器上完成下面的部署并放行 80 端口；App 里可随时修改地址或切回 GitHub 官方。
+> 当前 App（2.1.7+）内置默认更新服务器：`http://8.163.69.242/glassmusic/update.json`。需要在服务器上完成下面的部署并放行 80 端口；2.1.9 起设置里不再提供地址修改，App 固定请求这台服务器，不可用时自动回退 GitHub Releases。打 `v*` 标签后 IPA 工作流会自动把安装包上传到这里并刷新 `update.json`（需要仓库 Secret `GLASSMUSIC_SSH_KEY`，见根目录 README）。
 
 ## 文件
 
