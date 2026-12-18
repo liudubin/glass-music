@@ -891,7 +891,6 @@ struct PlayerView: View {
                 showMoreActions = false
                 openPlayerSettings()
             }
-            .accessibilityIdentifier("player-settings-open")
         }
         .padding(16)
         .frame(maxWidth: 440)
@@ -4709,6 +4708,22 @@ private struct PlayerSettingsLiquidGlass<S: Shape>: View {
     }
 
 }
+
+#if DEBUG
+/// 单独验证系统半屏手势，避免依赖底部配件坐标和正在播放的动画。
+struct PlayerSettingsTestHost: View {
+    @State private var presented = false
+
+    var body: some View {
+        Color.clear
+            .onAppear { presented = true }
+            .sheet(isPresented: $presented) {
+                PlayerSettingsSheet()
+                    .modifier(PlayerSettingsSheetDetents())
+            }
+    }
+}
+#endif
 
 /// 播放器设置 sheet 的呈现方式：中 / 大两档，显示拖动条，中档时允许操作下面的播放页（实时预览）
 private struct PlayerSettingsSheetDetents: ViewModifier {

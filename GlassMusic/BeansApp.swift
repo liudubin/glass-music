@@ -34,10 +34,23 @@ struct BeansApp: App {
         DemoMode.install()
     }
 
+    @ViewBuilder
+    private var launchView: some View {
+        #if DEBUG
+        if DemoMode.isEnabled && ProcessInfo.processInfo.arguments.contains("-UITestPlayerSettings") {
+            PlayerSettingsTestHost()
+        } else {
+            RootView()
+        }
+        #else
+        RootView()
+        #endif
+    }
+
     var body: some Scene {
         WindowGroup {
             ZStack {
-                RootView()
+                launchView
                     .environmentObject(auth)
                     .environmentObject(player)
                     .environmentObject(theme)
