@@ -780,6 +780,10 @@ struct BeansLoader: View {
 
     var size: Size = .regular
     var color: Color = Color.beansAmber
+    /// 下拉刷新时让声波动起来（其余加载态保持静态剪影）
+    var animating = false
+
+    @State private var phase = false
 
     private var barWidth: CGFloat { size == .regular ? 4 : (size == .compact ? 3 : 2) }
     private var spacing: CGFloat { size == .regular ? 5 : (size == .compact ? 3 : 2) }
@@ -787,18 +791,139 @@ struct BeansLoader: View {
     private var maxHeight: CGFloat { size == .regular ? 28 : (size == .compact ? 18 : 12) }
     /// 静态剪影：中间高、两侧低
     private let restWave: [Double] = [0.35, 0.7, 1.0, 0.6, 0.3]
+    /// 动画时的反相：两侧高、中间低
+    private let peakWave: [Double] = [1.0, 0.45, 0.7, 1.0, 0.5]
 
     var body: some View {
         HStack(alignment: .center, spacing: spacing) {
             ForEach(0..<5, id: \.self) { index in
-                let height = minHeight + (maxHeight - minHeight) * restWave[index]
+                let amount = animating && phase ? peakWave[index] : restWave[index]
                 Capsule()
                     .fill(color.opacity(0.6 + 0.2 * Double(2 - abs(index - 2))))
-                    .frame(width: barWidth, height: height)
+                    .frame(width: barWidth, height: minHeight + (maxHeight - minHeight) * amount)
+                    .animation(
+                        animating && phase
+                            ? .easeInOut(duration: 0.42).repeatForever(autoreverses: true).delay(Double(index) * 0.08)
+                            : .easeInOut(duration: 0.2),
+                        value: phase
+                    )
             }
         }
         .frame(height: maxHeight)
+        .onAppear { if animating { phase = true } }
+        .onChange(of: animating) { on in phase = on }
         .accessibilityLabel(Text(beansLocalized("加载中", "Loading")))
+    }
+}
+
+// MARK: - 下拉刷新（声波指示器，替代系统转圈）
+
+private struct WaveRefreshOffsetKey: PreferenceKey {
+    static var defaultValue: CGFloat = 0
+    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) { value = nextValue() }
+}
+
+/// 下拉刷新状态：用内容在滚动区里的纵向偏移推算拉动距离，松手超过阈值就触发刷新
+final class WaveRefreshState: ObservableObject {
+    let threshold: CGFloat = 68
+    @Published private(set) var pull: CGFloat = 0
+    @Published private(set) var refreshing = false
+    private var baseline: CGFloat?
+    private var baselineSettleUntil = Date.distantPast
+    private var baselineTask: DispatchWorkItem?
+
+    /// 顶部声波区域的高度（刷新中固定为阈值，平时跟随拉动距离）
+    var headerHeight: CGFloat { refreshing ? threshold : max(0, min(pull, threshold * 1.25)) }
+    /// 声波透明度：拉动过程中渐显
+    var progress: CGFloat { refreshing ? 1 : min(1, max(0, pull / threshold)) }
+
+    func update(offset: CGFloat) {
+        // 第一次拿到偏移时先记为基线（内容顶部在滚动区里的静止位置），之后按差值算拉动距离
+        let rest: CGFloat
+        if let current = baseline, Date() >= baselineSettleUntil {
+            rest = current
+        } else {
+            // 首次拿到偏移后的 0.5 秒内布局 / 安全区还可能变化，这段时间持续把最新值当基线
+            if baseline == nil { baselineSettleUntil = Date().addingTimeInterval(0.5) }
+            baseline = offset
+            rest = offset
+        }
+        if !refreshing {
+            let delta = offset - rest
+            pull = delta > 0 ? delta : 0
+        }
+    }
+
+    func contentOffset() -> CGFloat { -headerHeight }
+
+    func release(_ action: () async -> Void) async {
+        let started: Bool = await MainActor.run {
+            guard !refreshing, pull >= threshold else { return false }
+            withAnimation(.spring(response: 0.32, dampingFraction: 0.82)) { refreshing = true }
+            return true
+        }
+        guard started else { return }
+        await action()
+        await MainActor.run {
+            withAnimation(.spring(response: 0.36, dampingFraction: 0.86)) {
+                refreshing = false
+                pull = 0
+            }
+            // 停稳后重置基线
+            baselineTask?.cancel()
+            let task = DispatchWorkItem { [weak self] in self?.baseline = nil }
+            baselineTask = task
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.6, execute: task)
+        }
+    }
+}
+
+/// 放在滚动内容最顶部：高度 = 拉动距离 / 阈值，里面是会动的声波；同时上报自身在滚动区里的偏移
+struct WaveRefreshHeader: View {
+    @ObservedObject var state: WaveRefreshState
+
+    var body: some View {
+        GeometryReader { geo in
+            Color.clear.preference(key: WaveRefreshOffsetKey.self, value: geo.frame(in: .named("beansWaveRefresh")).minY)
+        }
+        .frame(height: state.headerHeight)
+        .overlay {
+            if state.headerHeight > 4 {
+                BeansLoader(size: .compact, animating: true)
+                    .opacity(state.progress)
+                    .frame(maxWidth: .infinity)
+            }
+        }
+        .clipped()
+        .onPreferenceChange(WaveRefreshOffsetKey.self) { offset in
+            state.update(offset: offset)
+        }
+    }
+}
+
+struct WaveRefreshModifier: ViewModifier {
+    let state: WaveRefreshState
+    let action: () async -> Void
+
+    func body(content: Content) -> some View {
+        content
+            .coordinateSpace(name: "beansWaveRefresh")
+            .simultaneousGesture(
+                DragGesture(minimumDistance: 14, coordinateSpace: .local)
+                    .onEnded { _ in
+                        Task { @MainActor in
+                            guard state.pull >= state.threshold, !state.refreshing else { return }
+                            await state.release(action)
+                        }
+                    }
+            )
+    }
+}
+
+extension View {
+    /// 声波下拉刷新：滚动区顶部放 WaveRefreshHeader，内容用 state.contentOffset() 反向偏移
+    func waveRefresh(_ state: WaveRefreshState, action: @escaping () async -> Void) -> some View {
+        modifier(WaveRefreshModifier(state: state, action: action))
     }
 }
 

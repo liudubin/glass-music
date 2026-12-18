@@ -71,6 +71,7 @@ struct LibraryView: View {
     @State private var showDeleteConfirm = false
     @State private var source: LibraryProvider = .netease
     @State private var showLibrarySwitcher = false
+    @StateObject private var libraryRefreshState = WaveRefreshState()
     @AppStorage("beans.homeHeaderHideSort") private var hideSortButton = false
     @AppStorage(PlatformPreferenceStore.hidePickerKey) private var hidePlatformPicker = false
     @State private var qqPlaylists: [Playlist] = []
@@ -148,6 +149,8 @@ struct LibraryView: View {
                 .hidden()
             }
             ScrollView {
+                VStack(spacing: 0) {
+                WaveRefreshHeader(state: libraryRefreshState)
                 LazyVStack(alignment: .leading, spacing: isNativeClean ? 30 : 24) {
                     if isNativeClean {
                         appleHeader
@@ -180,6 +183,8 @@ struct LibraryView: View {
                 .padding(.bottom, 190)
                 .frame(maxWidth: 860)
                 .frame(maxWidth: .infinity)
+                .offset(y: libraryRefreshState.contentOffset())
+                }
             }
             .beansScrollIndicatorsHidden()
             .simultaneousGesture(
@@ -192,7 +197,7 @@ struct LibraryView: View {
                         }
                     }
             )
-            .refreshable {
+            .waveRefresh(libraryRefreshState) {
                 await refreshCurrentSource(force: true)
             }
         }

@@ -1097,6 +1097,8 @@ final class PlayerManager: NSObject, ObservableObject {
                 attemptedQQOfficialBRsBySong[songKey, default: []].formUnion(attemptedQQOfficialBRs)
             }
         }
+        // 开始播放前先停掉后台保活的无声音频，并按用户设置恢复会话
+        BackgroundKeepAlive.shared.stop()
         prepareForSystemPlayback()
         configureAudioSession()
         BeansLogger.shared.log("音频会话（setupPlayer）：\(Self.audioSessionSummary())｜EQ=\(BeansEqualizer.shared.isEnabled ? "开" : "关")｜后台播放=\(backgroundPlaybackEnabled ? "开" : "关")", level: .info)

@@ -62,11 +62,14 @@ struct BeansApp: App {
             .onChange(of: scenePhase) { phase in
                 switch phase {
                 case .active:
-                    // 回到前台：恢复音频会话、结束后台任务、刷新锁屏 / 灵动岛
+                    // 回到前台：恢复音频会话、结束后台任务、刷新锁屏 / 灵动岛；停掉后台保活的无声音频
+                    BackgroundKeepAlive.shared.stop()
                     player.appDidBecomeActive()
                 case .background:
                     // 进入后台：落盘听歌时长；开启后台播放时保持音频会话与后台执行时间
                     player.appDidEnterBackground()
+                    // 后台保活（设置里可选）：没在播放时循环一段无声音频，避免被系统挂起
+                    BackgroundKeepAlive.shared.startIfEnabled()
                 case .inactive:
                     player.persistListeningSeconds()
                 @unknown default:

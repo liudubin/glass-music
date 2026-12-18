@@ -3738,6 +3738,7 @@ struct PlayerSettingsSheet: View {
     @AppStorage("beans.lyricBackground.syncCover") private var lyricBackgroundSyncCover = false
     @AppStorage("beans.audio.mixothers.v1") private var mixesWithOthers = false
     @AppStorage("beans.player.backgroundPlayback") private var backgroundPlayback = true
+    @AppStorage("beans.keepAlive") private var keepAlive = false
     @AppStorage("beans.playerButtonStyle") private var playerButtonStyleRaw = BeansPlayerButtonStyle.glass.rawValue
     @AppStorage("beans.albumTitleColorHex") private var albumTitleColorHex = ""
     @AppStorage("beans.albumArtistColorHex") private var albumArtistColorHex = ""
@@ -4240,6 +4241,12 @@ struct PlayerSettingsSheet: View {
                               caption: "锁屏 / 切到其他 App 时继续播放")
                     .onChange(of: backgroundPlayback) { _ in
                         PlayerManager.applyAudioMixPreference(mixesWithOthers)
+                    }
+                Divider().opacity(0.35)
+                settingToggle("后台保活", isOn: $keepAlive,
+                              caption: "切到后台后即使没在播放也保持运行（循环一段无声音频），耗电会略有增加")
+                    .onChange(of: keepAlive) { enabled in
+                        if !enabled { BackgroundKeepAlive.shared.stop() }
                     }
             }
         }

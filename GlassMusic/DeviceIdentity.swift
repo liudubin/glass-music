@@ -6,7 +6,7 @@ import CryptoKit
 /// iOS 不允许 App 读取真实 UDID（那需要苹果的设备证书接口），这里用系统能拿到的
 /// `identifierForVendor`（本机对本厂商的唯一 UUID）作为种子，首次生成后写进钥匙串，
 /// 之后卸载重装 / 覆盖安装都保持不变；极端情况下拿不到任何标识时退回随机 UUID。
-/// 展示用短号 = 完整 ID 的 SHA-256 前 8 位（XXXX-XXXX），不直接暴露原始 UUID。
+/// 展示用号码 = 完整 ID 的 SHA-256 前 8 字节取模得到的 12 位纯数字，不直接暴露原始 UUID。
 enum DeviceIdentity {
     private static let service = "com.liudubin.glassmusic.device"
     private static let account = "exclusiveDeviceID"
@@ -21,14 +21,14 @@ enum DeviceIdentity {
         return generated
     }()
 
-    /// 展示用短号
+    /// 展示用号码：完整 ID 的 SHA-256 前 8 字节取模得到的 12 位纯数字
     static let displayID: String = {
         let digest = SHA256.hash(data: Data(rawID.utf8))
-        let hex = digest.map { String(format: "%02X", $0) }.joined()
-        let start = hex.startIndex
-        let first = hex[start..<hex.index(start, offsetBy: 4)]
-        let second = hex[hex.index(start, offsetBy: 4)..<hex.index(start, offsetBy: 8)]
-        return "\(first)-\(second)"
+        var value: UInt64 = 0
+        for byte in digest.prefix(8) {
+            value = value << 8 | UInt64(byte)
+        }
+        return String(format: "%012llu", value % 1_000_000_000_000)
     }()
 
     // MARK: - 钥匙串

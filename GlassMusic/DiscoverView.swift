@@ -98,6 +98,8 @@ struct DiscoverView: View {
     @State private var neteaseCat = "全部"
     /// 官方歌单分类列表
     @State private var playlistCats: [String] = []
+    /// 声波下拉刷新（替代系统转圈）
+    @StateObject private var homeRefreshState = WaveRefreshState()
 
     var body: some View {
         let _ = theme.accent
@@ -122,6 +124,8 @@ struct DiscoverView: View {
             ScrollView {
                 if !homeRenderingPaused {
                     ScrollViewReader { proxy in
+                    VStack(spacing: 0) {
+                    WaveRefreshHeader(state: homeRefreshState)
                     VStack(alignment: .leading, spacing: isNativeClean ? 34 : 26) {
                         header
                         if !hidePlatformPicker {
@@ -159,6 +163,8 @@ struct DiscoverView: View {
                     .padding(.bottom, 190)
                     .frame(maxWidth: 860)
                     .frame(maxWidth: .infinity)
+                    .offset(y: homeRefreshState.contentOffset())
+                    }
                     }
                 }
             }
@@ -173,7 +179,7 @@ struct DiscoverView: View {
                         }
                     }
             )
-            .refreshable {
+            .waveRefresh(homeRefreshState) {
                 guard !homeRenderingPaused else { return }
                 await load(force: true)
             }

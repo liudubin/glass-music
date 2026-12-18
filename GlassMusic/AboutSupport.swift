@@ -13,10 +13,20 @@ struct VersionLog: Identifiable {
 
 enum ChangelogStore {
     static var currentVersion: String {
-        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.1.15"
+        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.1.16"
     }
 
     static let logs: [VersionLog] = [
+        VersionLog(
+            id: "2.1.16",
+            version: "2.1.16",
+            title: "声波下拉刷新与后台保活",
+            features: [
+                "首页 / 音乐库的下拉刷新改为声波加载动画（五根声波柱在拉动时起伏），替换系统的转圈；其余加载态仍是静态声波剪影",
+                "播放器设置新增「后台保活」开关（默认关）：切到后台后即使没在播放也保持 App 运行，不丢页面状态；靠循环一段无声音频实现，不影响别的 App 出声，耗电会略有增加"
+            ],
+            fixes: []
+        ),
         VersionLog(
             id: "2.1.15",
             version: "2.1.15",
@@ -386,7 +396,7 @@ struct UpdateChecker {
     }
 
     static var currentVersion: String {
-        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.1.15"
+        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.1.16"
     }
 
     static var currentBuild: Int {
@@ -773,7 +783,7 @@ struct RuntimeEnvironmentRows: View {
     }
 
     private var appVersion: String {
-        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.1.15"
+        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.1.16"
     }
 
     private var buildNumber: String {
