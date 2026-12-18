@@ -18,9 +18,10 @@ final class BackgroundKeepAlive {
 
     var isActive: Bool { player?.isPlaying == true }
 
-    func startIfEnabled() {
+    /// - Parameter isPlaying: 正在播放时不需要保活（后台音频本身就会让 App 保持运行）
+    func startIfEnabled(isPlaying: Bool) {
         guard isEnabled, player == nil else { return }
-        guard !PlayerManager.shared.isPlaying else { return }
+        guard !isPlaying else { return }
         guard let url = Self.silentFileURL() else {
             BeansLogger.shared.log("后台保活：无声音频文件生成失败", level: .error)
             return
@@ -44,8 +45,9 @@ final class BackgroundKeepAlive {
         guard let current = player else { return }
         current.stop()
         player = nil
-        // 恢复用户原本的会话配置（是否与其他音频混音）
-        PlayerManager.applyAudioMixPreference(PlayerManager.shared.mixesWithOthers)
+        // 恢复用户原本的会话配置（是否与其他音频混音，键与 PlayerManager.mixesWithOthers 一致）
+        let mixes = UserDefaults.standard.object(forKey: "beans.audio.mixothers.v1") as? Bool ?? false
+        PlayerManager.applyAudioMixPreference(mixes)
         BeansLogger.shared.log("后台保活：已停止", level: .info)
     }
 

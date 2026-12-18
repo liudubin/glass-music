@@ -69,7 +69,7 @@ struct BeansApp: App {
                     // 进入后台：落盘听歌时长；开启后台播放时保持音频会话与后台执行时间
                     player.appDidEnterBackground()
                     // 后台保活（设置里可选）：没在播放时循环一段无声音频，避免被系统挂起
-                    BackgroundKeepAlive.shared.startIfEnabled()
+                    BackgroundKeepAlive.shared.startIfEnabled(isPlaying: player.isPlaying)
                 case .inactive:
                     player.persistListeningSeconds()
                 @unknown default:
