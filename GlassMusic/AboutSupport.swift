@@ -13,10 +13,21 @@ struct VersionLog: Identifiable {
 
 enum ChangelogStore {
     static var currentVersion: String {
-        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.1.18"
+        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.1.19"
     }
 
     static let logs: [VersionLog] = [
+        VersionLog(
+            id: "2.1.19",
+            version: "2.1.19",
+            title: "修复缓存清理后仍有残留",
+            features: [],
+            fixes: [
+                "清理「诊断日志」后不再立即写回一条日志文件，避免刚清完又显示几 KB",
+                "清理「首页与详情数据」改为同步删除，立刻归零（之前异步删除，界面马上读还是旧值）",
+                "清理后 0.6 秒再重测一次，规避 URLCache 磁盘统计的短暂滞后"
+            ]
+        ),
         VersionLog(
             id: "2.1.18",
             version: "2.1.18",
@@ -415,7 +426,7 @@ struct UpdateChecker {
     }
 
     static var currentVersion: String {
-        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.1.18"
+        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.1.19"
     }
 
     static var currentBuild: Int {
@@ -802,7 +813,7 @@ struct RuntimeEnvironmentRows: View {
     }
 
     private var appVersion: String {
-        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.1.18"
+        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.1.19"
     }
 
     private var buildNumber: String {

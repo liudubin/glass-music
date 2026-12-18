@@ -1094,6 +1094,10 @@ struct SettingsView: View {
                 cacheClearingCategory = nil
                 cacheClearMessage = "已清理「\(category.rawValue)」，当前缓存 \(AppCacheManager.formatted(remaining))"
                 refreshCacheSizes()
+                // URLCache 的磁盘统计在 removeAllCachedResponses 后可能短暂滞后，0.6s 后再量一次
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { [weak self] in
+                    self?.refreshCacheSizes()
+                }
             }
         }
     }

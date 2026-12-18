@@ -92,13 +92,16 @@ final class BeansLogger: ObservableObject {
     /// 清空内存日志与日志文件
     func clear() {
         lock.lock()
-        recentEntries = []
+        recentEntries = [BeansLogEntry(date: Date(), level: .info, message: "日志已清空")]
+        let snapshot = recentEntries
         lock.unlock()
         DispatchQueue.main.async { [weak self] in
-            self?.entries = []
+            self?.entries = snapshot
         }
-        try? FileManager.default.removeItem(at: logDirectory)
-        log("日志已清空", level: .info)
+        // 先拿到目录再删（getter 会顺带创建目录）；删除后不再写文件，
+        // 否则刚清完又生成一个日志文件，「诊断日志」缓存会一直显示几 KB
+        let dir = logDirectoryURL
+        try? FileManager.default.removeItem(at: dir)
     }
 
     // MARK: - 文件持久化
