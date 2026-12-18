@@ -832,46 +832,49 @@ struct DownloadProgressBanner: View {
 
     var body: some View {
         if center.isActive, let first = center.items.first {
-            HStack(spacing: 10) {
+            // 紧凑版：宽度随内容、封顶 270pt，只占顶部一小块，不压住下面的标题区
+            HStack(spacing: 8) {
                 Image(systemName: "arrow.down.circle.fill")
-                    .font(.system(size: 16, weight: .semibold))
+                    .font(.system(size: 13, weight: .semibold))
                     .foregroundStyle(Color.beansAmber)
-                VStack(alignment: .leading, spacing: 4) {
-                    HStack(spacing: 6) {
+                VStack(alignment: .leading, spacing: 3) {
+                    HStack(spacing: 5) {
                         Text(first.title)
-                            .font(BeansFont.appFont(12, .semibold))
+                            .font(BeansFont.appFont(11, .semibold))
                             .foregroundStyle(Color.beansLabel)
                             .lineLimit(1)
+                            .truncationMode(.middle)
                         if center.items.count > 1 {
                             Text("+\(center.items.count - 1)")
-                                .font(BeansFont.appFont(11, .semibold))
+                                .font(BeansFont.appFont(10, .semibold))
                                 .foregroundStyle(Color.beansComment)
                         }
-                        Spacer(minLength: 0)
                         Text(batchOrSizeText(first))
-                            .font(BeansFont.appFont(11))
+                            .font(BeansFont.appFont(10))
                             .foregroundStyle(Color.beansComment)
                             .lineLimit(1)
+                            .layoutPriority(1)
                     }
                     GeometryReader { geo in
                         ZStack(alignment: .leading) {
                             Capsule().fill(Color.beansLabel.opacity(0.10))
                             Capsule()
                                 .fill(Color.beansAmber)
-                                .frame(width: max(6, geo.size.width * CGFloat(first.fraction ?? 0)))
+                                .frame(width: max(4, geo.size.width * CGFloat(first.fraction ?? 0)))
                         }
                     }
-                    .frame(height: 4)
+                    .frame(height: 3)
                 }
             }
-            .padding(.horizontal, 14)
-            .padding(.vertical, 10)
+            .padding(.horizontal, 11)
+            .padding(.vertical, 7)
+            .frame(maxWidth: 270)
             .background {
                 BeansGlass(shape: Capsule())
             }
             .clipShape(Capsule())
-            .beansCardShadow(radius: 12, y: 6)
-            .padding(.horizontal, 24)
+            .beansCardShadow(radius: 10, y: 5)
+            .padding(.top, -6)
             .transition(.opacity.combined(with: .move(edge: .top)))
             .onAppear { appeared = true }
             .accessibilityElement(children: .combine)
