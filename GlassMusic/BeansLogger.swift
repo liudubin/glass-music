@@ -103,6 +103,8 @@ final class BeansLogger: ObservableObject {
 
     // MARK: - 文件持久化
 
+    var logDirectoryURL: URL { logDirectory }
+
     private var logDirectory: URL {
         let dir = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
             .appendingPathComponent("BeansLogs", isDirectory: true)

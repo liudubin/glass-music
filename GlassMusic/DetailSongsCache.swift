@@ -47,6 +47,11 @@ final class DetailSongsCache {
     }
 
     /// 清空全部详情缓存
+    /// 持久化占用（字节），供设置页「缓存清理」显示
+    func storageSize() -> Int64 {
+        Int64(defaults.data(forKey: storageKey)?.count ?? 0)
+    }
+
     func clear() {
         lock.lock()
         entries = [:]

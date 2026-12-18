@@ -13,10 +13,20 @@ struct VersionLog: Identifiable {
 
 enum ChangelogStore {
     static var currentVersion: String {
-        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.1.13"
+        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.1.14"
     }
 
     static let logs: [VersionLog] = [
+        VersionLog(
+            id: "2.1.14",
+            version: "2.1.14",
+            title: "缓存清理逐项化",
+            features: [
+                "设置页「缓存清理」改为逐项列表：网络响应与图片 / 首页与详情数据 / 诊断日志 / 临时文件各自显示内存与磁盘占用，可单独清理；底部「清理全部缓存」与刷新按钮",
+                "运行环境补充界面尺寸与设备标识"
+            ],
+            fixes: []
+        ),
         VersionLog(
             id: "2.1.13",
             version: "2.1.13",
@@ -367,7 +377,7 @@ struct UpdateChecker {
     }
 
     static var currentVersion: String {
-        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.1.13"
+        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.1.14"
     }
 
     static var currentBuild: Int {
@@ -617,7 +627,82 @@ enum AppCacheManager {
         ByteCountFormatter.string(fromByteCount: max(0, bytes), countStyle: .file)
     }
 
-    private static func directorySize(_ url: URL) -> Int64 {
+    // MARK: 分类统计（设置页「缓存清理」逐项显示 + 单独清理）
+
+    enum Category: String, CaseIterable, Identifiable {
+        case network = "网络响应与图片"
+        case detail = "首页与详情数据"
+        case logs = "诊断日志"
+        case temporary = "临时文件"
+
+        var id: String { rawValue }
+
+        var icon: String {
+            switch self {
+            case .network: return "globe"
+            case .detail: return "square.stack.3d.up"
+            case .logs: return "doc.text.magnifyingglass"
+            case .temporary: return "clock.arrow.circlepath"
+            }
+        }
+
+        var subtitle: String {
+            switch self {
+            case .network: return "接口响应与封面图片（内存 + 磁盘）"
+            case .detail: return "歌单 / 榜单详情与首页快照，不含账号与收藏"
+            case .logs: return "App 内诊断日志文件"
+            case .temporary: return "下载 / 分享产生的临时文件"
+            }
+        }
+
+        /// 只在某类有数据时可清理
+        var clearable: Bool { true }
+    }
+
+    struct CategorySize: Equatable {
+        var memory: Int64 = 0
+        var disk: Int64 = 0
+        var total: Int64 { memory + disk }
+
+        var text: String {
+            var parts: [String] = []
+            if memory > 0 { parts.append("内存 \(formatted(memory))") }
+            parts.append(formatted(disk))
+            return parts.joined(separator: " · ")
+        }
+    }
+
+    /// 逐类大小（在后台线程调用）
+    static func sizes() -> [Category: CategorySize] {
+        var result: [Category: CategorySize] = [:]
+        let urlCache = URLCache.shared
+        result[.network] = CategorySize(memory: Int64(urlCache.currentMemoryUsage), disk: Int64(urlCache.currentDiskUsage))
+        result[.detail] = CategorySize(disk: DetailSongsCache.shared.storageSize())
+        result[.logs] = CategorySize(disk: directorySize(BeansLogger.shared.logDirectoryURL))
+        result[.temporary] = CategorySize(disk: directorySize(FileManager.default.temporaryDirectory))
+        return result
+    }
+
+    /// 只清理某一类；返回清理后的总缓存
+    @discardableResult
+    static func clear(_ category: Category) -> Int64 {
+        switch category {
+        case .network:
+            URLCache.shared.removeAllCachedResponses()
+            BeansImageFileCache.removeAll()
+            PlayerManager.clearNowPlayingArtworkCache()
+        case .detail:
+            DetailSongsCache.shared.clear()
+            DiscoverCache.shared.clear()
+        case .logs:
+            BeansLogger.shared.clear()
+        case .temporary:
+            removeContents(of: FileManager.default.temporaryDirectory)
+        }
+        return totalSize()
+    }
+
+    static func directorySize(_ url: URL) -> Int64 {
         let fm = FileManager.default
         guard let enumerator = fm.enumerator(
             at: url,
@@ -679,7 +764,7 @@ struct RuntimeEnvironmentRows: View {
     }
 
     private var appVersion: String {
-        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.1.13"
+        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.1.14"
     }
 
     private var buildNumber: String {
@@ -703,6 +788,9 @@ struct RuntimeEnvironmentRows: View {
             row("界面样式", uiStyleTitle)
             row("主题模式", themeModeTitle)
             row("最高帧率", "\(max(UIScreen.main.maximumFramesPerSecond, 60)) Hz")
+            let screen = UIScreen.main.bounds
+            row("界面尺寸", "\(Int(screen.width)) × \(Int(screen.height)) @\(Int(UIScreen.main.scale))x")
+            row("设备标识", DeviceIdentity.displayID)
         }
     }
 

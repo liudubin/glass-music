@@ -1060,6 +1060,43 @@ struct SettingsView: View {
     @State private var cacheSizeGeneration = 0
     @State private var cacheClearing = false
     @State private var cacheClearMessage: String?
+    /// 逐类缓存大小（网络 / 详情数据 / 日志 / 临时文件）
+    @State private var cacheCategorySizes: [AppCacheManager.Category: AppCacheManager.CategorySize] = [:]
+    @State private var cacheClearingCategory: AppCacheManager.Category?
+
+    /// 后台统计总缓存与分类大小
+    private func refreshCacheSizes() {
+        cacheSizeGeneration += 1
+        let generation = cacheSizeGeneration
+        cacheSizeLoading = true
+        DispatchQueue.global(qos: .userInitiated).async {
+            let size = AppCacheManager.totalSize()
+            let sizes = AppCacheManager.sizes()
+            DispatchQueue.main.async {
+                guard generation == cacheSizeGeneration else { return }
+                cacheSizeBytes = size
+                cacheCategorySizes = sizes
+                cacheSizeLoading = false
+            }
+        }
+    }
+
+    /// 清理某一类缓存
+    private func clearCacheCategory(_ category: AppCacheManager.Category) {
+        guard cacheClearingCategory == nil, !cacheClearing else { return }
+        BeansHaptics.medium()
+        cacheClearingCategory = category
+        cacheClearMessage = nil
+        DispatchQueue.global(qos: .userInitiated).async {
+            let remaining = AppCacheManager.clear(category)
+            DispatchQueue.main.async {
+                cacheSizeBytes = remaining
+                cacheClearingCategory = nil
+                cacheClearMessage = "已清理「\(category.rawValue)」，当前缓存 \(AppCacheManager.formatted(remaining))"
+                refreshCacheSizes()
+            }
+        }
+    }
     @State private var checkingUpdate = false
     @State private var showUpdateAlert = false
     @State private var updateAlertTitle = ""
@@ -1604,17 +1641,7 @@ struct SettingsView: View {
                                 SettingsActionRow(icon: "externaldrive.fill", title: "缓存清理", trailingText: cacheSizeLoading ? "计算中…" : AppCacheManager.formatted(cacheSizeBytes), chevron: cacheExpanded ? .up : .down) {
                                     BeansHaptics.select()
                                     if !cacheExpanded {
-                                        cacheSizeGeneration += 1
-                                        let generation = cacheSizeGeneration
-                                        cacheSizeLoading = true
-                                        DispatchQueue.global(qos: .userInitiated).async {
-                                            let size = AppCacheManager.totalSize()
-                                            DispatchQueue.main.async {
-                                                guard generation == cacheSizeGeneration else { return }
-                                                cacheSizeBytes = size
-                                                cacheSizeLoading = false
-                                            }
-                                        }
+                                        refreshCacheSizes()
                                     }
                                     withAnimation(.spring(response: 0.42, dampingFraction: 0.86)) {
                                         cacheExpanded.toggle()
@@ -1622,38 +1649,99 @@ struct SettingsView: View {
                                 }
                                 if cacheExpanded || isSearchingSettings {
                                     SettingsRowDivider()
-                                    VStack(alignment: .leading, spacing: 10) {
-                                        Text("清理网络请求、图片解码、详情/主页数据与临时文件缓存，不会删除账号、歌单和本地音乐。")
+                                    // 分类缓存：每一行显示名称、内存/磁盘占用和单独的清理按钮，底部是「清理全部」+ 刷新
+                                    VStack(alignment: .leading, spacing: 0) {
+                                        ForEach(Array(AppCacheManager.Category.allCases.enumerated()), id: \.element.id) { index, category in
+                                            if index > 0 {
+                                                Divider().overlay(Color.beansComment.opacity(0.12))
+                                            }
+                                            HStack(spacing: 12) {
+                                                Image(systemName: category.icon)
+                                                    .font(.system(size: 14))
+                                                    .foregroundStyle(Color.beansAmber)
+                                                    .frame(width: 24)
+                                                VStack(alignment: .leading, spacing: 2) {
+                                                    Text(category.rawValue)
+                                                        .font(BeansFont.appFont(13.5, .medium))
+                                                        .foregroundStyle(Color.beansLabel)
+                                                    Text(category.subtitle)
+                                                        .font(BeansFont.appFont(11))
+                                                        .foregroundStyle(Color.beansComment)
+                                                        .lineLimit(1)
+                                                }
+                                                Spacer(minLength: 8)
+                                                Text(cacheSizeLoading && cacheCategorySizes[category] == nil
+                                                     ? "计算中…"
+                                                     : (cacheCategorySizes[category]?.text ?? "—"))
+                                                    .font(BeansFont.appFont(12, .medium))
+                                                    .foregroundStyle(Color.beansComment)
+                                                    .lineLimit(1)
+                                                Button {
+                                                    clearCacheCategory(category)
+                                                } label: {
+                                                    Image(systemName: "trash")
+                                                        .font(.system(size: 14, weight: .semibold))
+                                                        .foregroundStyle((cacheCategorySizes[category]?.total ?? 0) > 0 ? Color.beansAmber : Color.beansComment.opacity(0.4))
+                                                        .frame(width: 34, height: 34)
+                                                        .contentShape(Rectangle())
+                                                }
+                                                .buttonStyle(GlassPressButtonStyle(scale: 0.9))
+                                                .disabled(cacheClearingCategory != nil || cacheClearing || (cacheCategorySizes[category]?.total ?? 0) == 0)
+                                                .opacity(cacheClearingCategory == category ? 0.4 : 1)
+                                                .accessibilityIdentifier("cache-clear-\(category.id)")
+                                            }
+                                            .padding(.vertical, 8)
+                                        }
+                                        Divider().overlay(Color.beansComment.opacity(0.12))
+                                        HStack(spacing: 12) {
+                                            Button {
+                                                guard !cacheClearing, cacheClearingCategory == nil else { return }
+                                                BeansHaptics.medium()
+                                                cacheClearing = true
+                                                cacheClearMessage = nil
+                                                cacheSizeGeneration += 1
+                                                DispatchQueue.global(qos: .userInitiated).async {
+                                                    let remaining = AppCacheManager.clear()
+                                                    DispatchQueue.main.async {
+                                                        cacheSizeBytes = remaining
+                                                        cacheClearing = false
+                                                        cacheClearMessage = "已清理全部缓存，当前缓存 \(AppCacheManager.formatted(remaining))"
+                                                        ToastCenter.shared.show("缓存已清理")
+                                                        refreshCacheSizes()
+                                                    }
+                                                }
+                                            } label: {
+                                                Label(cacheClearing ? "正在清理…" : "清理全部缓存", systemImage: "trash")
+                                                    .font(BeansFont.appFont(14, .semibold))
+                                                    .foregroundStyle(Color.beansLabel)
+                                                    .frame(maxWidth: .infinity)
+                                                    .padding(.vertical, 11)
+                                                    .background { BeansGlass(shape: RoundedRectangle(cornerRadius: 14, style: .continuous)) }
+                                                    .contentShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                                            }
+                                            .buttonStyle(GlassPressButtonStyle(scale: 0.96))
+                                            .disabled(cacheClearing || cacheClearingCategory != nil)
+                                            Button {
+                                                BeansHaptics.tap()
+                                                refreshCacheSizes()
+                                            } label: {
+                                                Image(systemName: "arrow.clockwise")
+                                                    .font(.system(size: 15, weight: .semibold))
+                                                    .foregroundStyle(Color.beansAmber)
+                                                    .frame(width: 44, height: 44)
+                                                    .background { BeansGlass(shape: RoundedRectangle(cornerRadius: 14, style: .continuous)) }
+                                                    .contentShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                                            }
+                                            .buttonStyle(GlassPressButtonStyle(scale: 0.94))
+                                            .disabled(cacheSizeLoading)
+                                            .accessibilityIdentifier("cache-refresh")
+                                        }
+                                        .padding(.top, 4)
+                                        Text("清理不会删除账号、歌单、本地音乐与自定义壁纸。")
                                             .font(BeansFont.appFont(11.5))
                                             .foregroundStyle(Color.beansComment)
                                             .fixedSize(horizontal: false, vertical: true)
-                                        Button {
-                                            guard !cacheClearing else { return }
-                                            BeansHaptics.medium()
-                                            cacheClearing = true
-                                            cacheClearMessage = nil
-                                            cacheSizeGeneration += 1
-                                            DispatchQueue.global(qos: .userInitiated).async {
-                                                let remaining = AppCacheManager.clear()
-                                                DispatchQueue.main.async {
-                                                    cacheSizeBytes = remaining
-                                                    cacheSizeLoading = false
-                                                    cacheClearing = false
-                                                    cacheClearMessage = "已清理缓存，当前缓存 \(AppCacheManager.formatted(remaining))"
-                                                    ToastCenter.shared.show("缓存已清理")
-                                                }
-                                            }
-                                        } label: {
-                                            Label(cacheClearing ? "正在清理…" : "清理缓存", systemImage: "trash")
-                                                .font(BeansFont.appFont(14, .semibold))
-                                                .foregroundStyle(Color.beansLabel)
-                                                .frame(maxWidth: .infinity)
-                                                .padding(.vertical, 11)
-                                                .background { BeansGlass(shape: RoundedRectangle(cornerRadius: 14, style: .continuous)) }
-                                                .contentShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-                                        }
-                                        .buttonStyle(GlassPressButtonStyle(scale: 0.96))
-                                        .disabled(cacheClearing)
+                                            .padding(.top, 2)
                                         if let cacheClearMessage {
                                             Text(cacheClearMessage)
                                                 .font(BeansFont.appFont(11.5, .medium))
