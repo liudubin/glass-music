@@ -1,6 +1,6 @@
 # Glass Music 更新服务器部署包
 
-用你自己的服务器（阿里云 ECS 等）给 Glass Music 提供「检查更新 + 本地下载 IPA」。App 里填写 `update.json` 的完整地址后，检查更新与下载都走你的服务器，不再依赖 GitHub。
+用你自己的服务器（阿里云 ECS 等）给 Glass Music 提供「检查更新 + 本地下载 IPA」。App 内置了默认服务器地址，部署好下面这套后，检查更新与下载都走你的服务器，不再依赖 GitHub。
 
 > 当前 App（2.1.7+）内置默认更新服务器：`http://8.163.69.242/glassmusic/update.json`。需要在服务器上完成下面的部署并放行 80 端口；2.1.9 起设置里不再提供地址修改，App 固定请求这台服务器，不可用时自动回退 GitHub Releases。打 `v*` 标签后 IPA 工作流会自动把安装包上传到这里并刷新 `update.json`（需要仓库 Secret `GLASSMUSIC_SSH_KEY`，见根目录 README）。
 
@@ -76,10 +76,11 @@
    curl -I http://<公网IP>/glassmusic/GlassMusic-63-unsigned.ipa
    ```
 
-8. 在 App 里填写：**我的 → 设置 → 关于与支持 → 更新服务器**，填入
-   `http://<公网IP>/glassmusic/update.json`，点「测试连接」确认成功后「保存」。
+8. 验证：App 里「我的 → 设置 → 检查更新」应能看到当前版本；App 启动 2.5 秒后也会自动请求这台服务器。
 
 ## 以后发新版
+
+日常发版走自动流程：在仓库打 `v*` 标签 → IPA 工作流构建、发布 Release，并通过 SSH（仓库 Secret `GLASSMUSIC_SSH_KEY`）自动把安装包上传到 `/var/www/glassmusic/glassmusic/`、重新生成 `update.json`。手动更新（脚本兜底）步骤：
 
 1. 把新的 `GlassMusic-<构建号>-unsigned.ipa` 上传到 `/var/www/glassmusic/glassmusic/`（与 `update.json` 同目录）；
 2. 重新执行第 4 步的 `publish_update.py`（也可加 `--notes-file notes.txt` 写更新说明）；
