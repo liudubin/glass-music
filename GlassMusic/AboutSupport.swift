@@ -13,10 +13,20 @@ struct VersionLog: Identifiable {
 
 enum ChangelogStore {
     static var currentVersion: String {
-        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.1.21"
+        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.1.22"
     }
 
     static let logs: [VersionLog] = [
+        VersionLog(
+            id: "2.1.22",
+            version: "2.1.22",
+            title: "自适应高刷与可选单曲音源",
+            features: [
+                "圆形封面和黑胶旋转在支持的设备上最高可达 120 帧，升温时降至最高 60 帧，低电量模式或关闭高刷时最高 30 帧",
+                "第三方音源的「链接」页新增 Audius 和 Openverse，手动导入后可搜索和播放单曲"
+            ],
+            fixes: []
+        ),
         VersionLog(
             id: "2.1.21",
             version: "2.1.21",
@@ -448,7 +458,7 @@ struct UpdateChecker {
     }
 
     static var currentVersion: String {
-        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.1.21"
+        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.1.22"
     }
 
     static var currentBuild: Int {
@@ -835,7 +845,7 @@ struct RuntimeEnvironmentRows: View {
     }
 
     private var appVersion: String {
-        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.1.21"
+        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.1.22"
     }
 
     private var buildNumber: String {
