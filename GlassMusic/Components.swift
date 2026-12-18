@@ -769,8 +769,8 @@ struct ErrorStateView: View {
 
 // MARK: - 加载动画
 
-/// 加载指示：五根胶囊组成的静态「声波」剪影（与「我的」页声波头像、播放页声波按钮同一母题），
-/// 不做循环动画——按反馈取消所有转圈 / 呼吸动画，只保留一个稳定的占位符号加「加载中…」文字。
+/// 加载指示：五根胶囊组成的「声波」（与「我的」页声波头像、播放页声波按钮同一母题），
+/// 柱子以错开的相位在两种波形间往复起伏；「减弱动态效果」开启时保持静态剪影。
 struct BeansLoader: View {
     enum Size {
         case regular   // 整页 / 区块加载
@@ -780,10 +780,12 @@ struct BeansLoader: View {
 
     var size: Size = .regular
     var color: Color = Color.beansAmber
-    /// 下拉刷新时让声波动起来（其余加载态保持静态剪影）
-    var animating = false
+    /// 声波是否起伏：所有加载态（区块 / 搜索框内 / 下拉刷新）都动态显示
+    var animating = true
 
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var phase = false
+    private var shouldAnimate: Bool { animating && !reduceMotion }
 
     private var barWidth: CGFloat { size == .regular ? 4 : (size == .compact ? 3 : 2) }
     private var spacing: CGFloat { size == .regular ? 5 : (size == .compact ? 3 : 2) }
@@ -797,12 +799,12 @@ struct BeansLoader: View {
     var body: some View {
         HStack(alignment: .center, spacing: spacing) {
             ForEach(0..<5, id: \.self) { index in
-                let amount = animating && phase ? peakWave[index] : restWave[index]
+                let amount = shouldAnimate && phase ? peakWave[index] : restWave[index]
                 Capsule()
                     .fill(color.opacity(0.6 + 0.2 * Double(2 - abs(index - 2))))
                     .frame(width: barWidth, height: minHeight + (maxHeight - minHeight) * amount)
                     .animation(
-                        animating && phase
+                        shouldAnimate && phase
                             ? .easeInOut(duration: 0.42).repeatForever(autoreverses: true).delay(Double(index) * 0.08)
                             : .easeInOut(duration: 0.2),
                         value: phase
@@ -810,8 +812,9 @@ struct BeansLoader: View {
             }
         }
         .frame(height: maxHeight)
-        .onAppear { if animating { phase = true } }
-        .onChange(of: animating) { on in phase = on }
+        .onAppear { if shouldAnimate { phase = true } }
+        .onChange(of: animating) { _ in phase = shouldAnimate }
+        .onChange(of: reduceMotion) { _ in phase = shouldAnimate }
         .accessibilityLabel(Text(beansLocalized("加载中", "Loading")))
     }
 }
