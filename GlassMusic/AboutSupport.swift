@@ -13,10 +13,19 @@ struct VersionLog: Identifiable {
 
 enum ChangelogStore {
     static var currentVersion: String {
-        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.1.14"
+        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.1.15"
     }
 
     static let logs: [VersionLog] = [
+        VersionLog(
+            id: "2.1.15",
+            version: "2.1.15",
+            title: "下载横幅缩小",
+            features: [],
+            fixes: [
+                "下载进度横幅改为紧凑小胶囊：宽度随内容、最宽 270pt，字号与进度条都缩小一档，不再压住首页标题区"
+            ]
+        ),
         VersionLog(
             id: "2.1.14",
             version: "2.1.14",
@@ -377,7 +386,7 @@ struct UpdateChecker {
     }
 
     static var currentVersion: String {
-        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.1.14"
+        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.1.15"
     }
 
     static var currentBuild: Int {
@@ -764,7 +773,7 @@ struct RuntimeEnvironmentRows: View {
     }
 
     private var appVersion: String {
-        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.1.14"
+        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.1.15"
     }
 
     private var buildNumber: String {
