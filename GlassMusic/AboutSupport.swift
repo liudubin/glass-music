@@ -13,10 +13,23 @@ struct VersionLog: Identifiable {
 
 enum ChangelogStore {
     static var currentVersion: String {
-        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.1.20"
+        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.1.21"
     }
 
     static let logs: [VersionLog] = [
+        VersionLog(
+            id: "2.1.21",
+            version: "2.1.21",
+            title: "优化播放功耗与半屏设置滚动",
+            features: [
+                "封面旋转可选最高 60 或 30 帧，设备过热时暂停装饰动画"
+            ],
+            fixes: [
+                "减少空闲刷新和歌词重绘，避免播放过程中反复保存整条队列",
+                "修复半屏滑动设置选项时面板自动展开的问题，仍可拖动顶部横条展开",
+                "修复切歌时旧进度回写和锁屏恢复播放后静音保活未停止的问题"
+            ]
+        ),
         VersionLog(
             id: "2.1.20",
             version: "2.1.20",
@@ -435,7 +448,7 @@ struct UpdateChecker {
     }
 
     static var currentVersion: String {
-        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.1.20"
+        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.1.21"
     }
 
     static var currentBuild: Int {
@@ -822,7 +835,7 @@ struct RuntimeEnvironmentRows: View {
     }
 
     private var appVersion: String {
-        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.1.20"
+        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.1.21"
     }
 
     private var buildNumber: String {

@@ -104,6 +104,7 @@ jobs:
             -only-testing:GlassMusicTests \
             -only-testing:GlassMusicUITests/SmokeTests \
             -only-testing:GlassMusicUITests/DemoFlowTests \
+            -only-testing:GlassMusicUITests/RatePanelTests/testPlayerSettingsScrollsWithoutExpandingMediumSheet \
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGNING_REQUIRED=NO \
             CODE_SIGN_IDENTITY="" \
