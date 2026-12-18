@@ -52,6 +52,8 @@
 "⚠ 检测到上次运行异常退出（疑似闪退）。崩溃详情见 crash-*.log，可导出反馈排查" = "Abnormal exit detected from the last run. Crash details are saved in crash-*.log and can be exported for troubleshooting.";
 "✓ 网易云登录成功，正在同步…" = "✓ NetEase Cloud sign-in successful. Syncing…";
 "✓ QQ 音乐登录成功" = "✓ QQ Music sign-in successful";
+"封面高刷新率" = "High refresh rate for covers";
+"旋转动画最高 60 帧，关闭后最高 30 帧" = "Rotate at up to 60 fps, or 30 fps when off";
 "120Hz 高刷新" = "120Hz High Refresh Rate";
 "3D 倾斜" = "3D";
 "9 套主题一键换肤，色盘任选颜色，全 App 跟随" = "Switch between 9 themes, pick any palette color, and apply it across the app.";

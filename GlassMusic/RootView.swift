@@ -44,8 +44,6 @@ struct RootView: View {
     /// 底栏是否显示文字（关闭后只显示图标）
     @AppStorage("beans.tabLabelsVisible") private var tabLabelsVisible = true
     @AppStorage("beans.homeSource") private var homeSourceRaw = SearchProvider.netease.rawValue
-    /// 强制高刷新率：用于修复部分页面被系统稳定在 60Hz 的问题。
-    @AppStorage("beans.enableHighRefresh") private var enableHighRefresh = true
     @AppStorage("beans.legacyTabCornerRadius") private var legacyTabCornerRadius = 32.0
     @AppStorage("beans.legacyTabWidth") private var legacyTabWidth = 356.0
     @AppStorage("beans.legacyTabOffsetX") private var legacyTabOffsetX = 0.0
@@ -133,11 +131,6 @@ struct RootView: View {
                     }
             }
         }
-        .background {
-            HighRefreshConfigurator()
-                .frame(width: 0, height: 0)
-                .allowsHitTesting(false)
-        }
         .preferredColorScheme(themeMode.colorScheme)
         .confirmationDialog("主页平台", isPresented: $showHomePlatformMenu, titleVisibility: .visible) {
             platformSelectionMenu
@@ -167,12 +160,8 @@ struct RootView: View {
         .onAppear {
             // 启动已完成：标记本次启动正常（供下次启动检测闪退）
             CrashReporter.shared.markLaunchCompleted()
-            HighRefreshKeeper.shared.configure(enabled: enableHighRefresh)
             // 启动后自动检查更新，发现新版本弹窗提示（演示 / UI 测试模式不弹）
             UpdatePromptCenter.shared.scheduleLaunchCheck()
-        }
-        .onChange(of: enableHighRefresh) { newValue in
-            HighRefreshKeeper.shared.configure(enabled: newValue)
         }
         .beansUpdatePrompt()
         // 下载进度横幅（歌曲下载 / 更新包下载）挂在顶部，所有页面可见

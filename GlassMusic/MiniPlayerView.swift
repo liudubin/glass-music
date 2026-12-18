@@ -10,7 +10,7 @@ struct MiniPlayerView: View {
 
     @EnvironmentObject private var theme: ThemeStore
     @EnvironmentObject private var player: PlayerManager
-    @EnvironmentObject private var clock: PlaybackClock
+    @State private var activeLine: Int?
     @Binding var showPlayer: Bool
     var presentation: Presentation = .dock
     var transitionNamespace: Namespace.ID?
@@ -24,22 +24,9 @@ struct MiniPlayerView: View {
     private var containerRadius: CGFloat { 18 }
     private var verticalPadding: CGFloat { 4 }
 
-    /// 二分查找当前播放到的歌词行（歌词按时间升序）
     private var currentLyricLine: LyricLine? {
-        guard !miniLyrics.isEmpty else { return nil }
-        var low = 0
-        var high = miniLyrics.count - 1
-        var answer: LyricLine?
-        while low <= high {
-            let mid = (low + high) / 2
-            if miniLyrics[mid].time <= LyricTiming.effectiveProgress(clock.progress, userOffset: lyricOffset) {
-                answer = miniLyrics[mid]
-                low = mid + 1
-            } else {
-                high = mid - 1
-            }
-        }
-        return answer
+        guard let activeLine, miniLyrics.indices.contains(activeLine) else { return nil }
+        return miniLyrics[activeLine]
     }
 
     var body: some View {
@@ -118,6 +105,9 @@ struct MiniPlayerView: View {
         .padding(.leading, presentation == .accessory ? 8 : 10)
         .padding(.trailing, presentation == .accessory ? 4 : 6)
         .padding(.vertical, verticalPadding)
+        .background {
+            LyricClockObserver(lines: miniLyrics, offset: lyricOffset, index: $activeLine)
+        }
         .background {
             if presentation.showsCardSurface {
                 // 普通底部浮层：保留卡片质感与阴影。

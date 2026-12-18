@@ -546,6 +546,21 @@ enum LyricTiming {
         return max(0, progress + offset)
     }
 
+    static func lineIndex(in lines: [LyricLine], progress: Double, offset: Double) -> Int? {
+        let time = effectiveProgress(progress, userOffset: offset)
+        var low = 0
+        var high = lines.count
+        while low < high {
+            let mid = (low + high) / 2
+            if lines[mid].time <= time {
+                low = mid + 1
+            } else {
+                high = mid
+            }
+        }
+        return low == 0 ? nil : low - 1
+    }
+
     static func seekTime(for line: LyricLine, userOffset: Double? = nil) -> Double {
         let offset = userOffset ?? UserDefaults.standard.double(forKey: userOffsetKey)
         return max(0, line.time - offset)
