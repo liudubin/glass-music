@@ -73,6 +73,10 @@ tools/                   图标 / 演示素材等资源生成脚本
 .github/workflows/       CI / IPA / 截图工作流
 ```
 
+## 隐私政策
+
+本应用的信息处理方式见 [PRIVACY.md](PRIVACY.md)。
+
 ## 致谢与许可
 
 - 基于 [Beans Music](https://github.com/XIaodou0416/Beans-Music)（MIT License）修改，修改说明见 [NOTICE](NOTICE)，许可见 [LICENSE](LICENSE)。
