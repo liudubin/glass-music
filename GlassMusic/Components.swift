@@ -960,77 +960,73 @@ struct LoadingStateView: View {
 
 // MARK: - 下载进度横幅
 
-/// 顶部悬浮的下载进度条：有下载（歌曲 / 更新包）时出现，显示当前文件、已接收字节、批量进度；
-/// 多个任务同时进行时取第一个展示，其余以「+N」标注。
+/// 顶部悬浮的下载进度胶囊：有下载（歌曲 / 更新包）时出现。单行「图标 + 进度 + 大小」，
+/// 进度直接铺在胶囊底色里（已下载部分为强调色淡层），批量时显示「第几首 / 共几首」。
 struct DownloadProgressBanner: View {
     @ObservedObject private var center = DownloadProgressCenter.shared
-    @State private var appeared = false
 
     var body: some View {
         if center.isActive, let first = center.items.first {
-            // 紧凑版：宽度随内容、封顶 270pt，只占顶部一小块，不压住下面的标题区
-            HStack(spacing: 8) {
+            let fraction = first.fraction ?? 0
+            HStack(spacing: 6) {
                 Image(systemName: "arrow.down.circle.fill")
-                    .font(.system(size: 13, weight: .semibold))
+                    .font(.system(size: 12, weight: .semibold))
                     .foregroundStyle(Color.beansAmber)
-                VStack(alignment: .leading, spacing: 3) {
-                    HStack(spacing: 5) {
-                        Text(first.title)
-                            .font(BeansFont.appFont(11, .semibold))
-                            .foregroundStyle(Color.beansLabel)
-                            .lineLimit(1)
-                            .truncationMode(.middle)
-                        if center.items.count > 1 {
-                            Text("+\(center.items.count - 1)")
-                                .font(BeansFont.appFont(10, .semibold))
-                                .foregroundStyle(Color.beansComment)
-                        }
-                        Text(batchOrSizeText(first))
-                            .font(BeansFont.appFont(10))
-                            .foregroundStyle(Color.beansComment)
-                            .lineLimit(1)
-                            .layoutPriority(1)
-                    }
-                    GeometryReader { geo in
-                        ZStack(alignment: .leading) {
-                            Capsule().fill(Color.beansLabel.opacity(0.10))
-                            Capsule()
-                                .fill(Color.beansAmber)
-                                .frame(width: max(4, geo.size.width * CGFloat(first.fraction ?? 0)))
-                        }
-                    }
-                    .frame(height: 3)
+                Text(progressText(first))
+                    .font(BeansFont.appFont(11, .semibold))
+                    .foregroundStyle(Color.beansLabel)
+                    .lineLimit(1)
+                    .fixedSize()
+                Text(sizeText(first))
+                    .font(BeansFont.appFont(10))
+                    .foregroundStyle(Color.beansComment)
+                    .lineLimit(1)
+                    .fixedSize()
+                if center.items.count > 1 {
+                    Text("+\(center.items.count - 1)")
+                        .font(BeansFont.appFont(10, .semibold))
+                        .foregroundStyle(Color.beansComment)
                 }
             }
-            .padding(.horizontal, 11)
+            .padding(.horizontal, 12)
             .padding(.vertical, 7)
-            .frame(maxWidth: 270)
             .background {
-                BeansGlass(shape: Capsule())
+                ZStack(alignment: .leading) {
+                    BeansGlass(shape: Capsule())
+                    // 已下载部分：强调色淡层从左往右铺满
+                    GeometryReader { geo in
+                        Capsule()
+                            .fill(Color.beansAmber.opacity(0.24))
+                            .frame(width: max(0, geo.size.width * CGFloat(fraction)))
+                    }
+                }
             }
             .clipShape(Capsule())
-            .beansCardShadow(radius: 10, y: 5)
+            .beansCardShadow(radius: 9, y: 5)
             .padding(.top, -6)
             .transition(.opacity.combined(with: .move(edge: .top)))
-            .onAppear { appeared = true }
             .accessibilityElement(children: .combine)
+            .accessibilityLabel("\(first.title) \(progressText(first))")
         }
     }
 
-    private func batchOrSizeText(_ item: DownloadProgressItem) -> String {
-        var parts: [String] = []
+    private func progressText(_ item: DownloadProgressItem) -> String {
         if center.batchTotal > 0 {
-            parts.append("\(min(center.batchDone + 1, center.batchTotal))/\(center.batchTotal)")
+            return "\(min(center.batchDone + 1, center.batchTotal))/\(center.batchTotal) · \(percentText(item))"
         }
+        return percentText(item)
+    }
+
+    private func percentText(_ item: DownloadProgressItem) -> String {
         if let fraction = item.fraction {
-            parts.append("\(Int((fraction * 100).rounded()))%")
+            return "\(Int((fraction * 100).rounded()))%"
         }
-        if let total = item.totalText {
-            parts.append("\(item.receivedText)/\(total)")
-        } else {
-            parts.append(item.receivedText)
-        }
-        return parts.joined(separator: " · ")
+        return item.receivedText
+    }
+
+    private func sizeText(_ item: DownloadProgressItem) -> String {
+        guard let total = item.totalText else { return "" }
+        return "\(item.receivedText)/\(total)"
     }
 }
 

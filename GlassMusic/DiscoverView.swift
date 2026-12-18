@@ -320,7 +320,7 @@ struct DiscoverView: View {
                             avatarPlaceholder
                         }
                     }
-                    .frame(width: 44, height: 44)
+                    .frame(width: 38, height: 38)
                     .overlay {
                         Circle().strokeBorder(Color.white.opacity(0.14), lineWidth: 0.8)
                     }
@@ -329,13 +329,13 @@ struct DiscoverView: View {
                 .accessibilityIdentifier("home-avatar")
 
                 if !homeHeaderHideSort {
-                    GlassIconButton(systemName: "arrow.up.arrow.down") {
+                    GlassIconButton(systemName: "arrow.up.arrow.down", size: 38) {
                         BeansHaptics.tap()
                         showSectionSort = true
                     }
                 }
                 if !homeHeaderHideRefresh {
-                    GlassIconButton(systemName: "arrow.clockwise") {
+                    GlassIconButton(systemName: "arrow.clockwise", size: 38) {
                         BeansHaptics.tap()
                         Task { await load(force: true) }
                     }
@@ -377,11 +377,11 @@ struct DiscoverView: View {
                 } else {
                     Circle().fill(Color.beansGlassFill)
                     Image(systemName: source.icon)
-                        .font(.system(size: 20, weight: .semibold))
+                        .font(.system(size: 17, weight: .semibold))
                         .foregroundStyle(isNativeClean ? Color.primary : Color.beansLabel)
                 }
             }
-            .frame(width: 44, height: 44)
+            .frame(width: 38, height: 38)
             .clipShape(Circle())
             .overlay {
                 Circle().strokeBorder(Color.white.opacity(0.14), lineWidth: 0.8)
