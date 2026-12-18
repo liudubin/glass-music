@@ -145,6 +145,7 @@ struct ThirdPartySourceManagerSheet: View {
                     }
                 case .url:
                     VStack(alignment: .leading, spacing: 10) {
+                        musicPresets
                         TextField(beansLocalized("输入远程音源地址", "Enter remote source URL"), text: $importURL)
                             .textInputAutocapitalization(.never)
                             .autocorrectionDisabled()
@@ -220,6 +221,38 @@ struct ThirdPartySourceManagerSheet: View {
         .beansCardShadow(radius: 8, y: 3)
     }
 
+    private var musicPresets: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(beansLocalized("可选单曲音源 · 点选网址后确认导入", "Music sources · Select a URL, then confirm import"))
+                .font(BeansFont.appFont(13, .semibold))
+            ForEach(PublicMusicSource.allCases) { preset in
+                Button {
+                    importURL = preset.rawValue
+                    importStatus = nil
+                } label: {
+                    HStack {
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text(preset.name).font(BeansFont.appFont(14, .semibold))
+                            Text(preset.rawValue)
+                                .font(BeansFont.appFont(11))
+                                .foregroundStyle(Color.beansComment)
+                                .multilineTextAlignment(.leading)
+                        }
+                        Spacer()
+                        Image(systemName: importURL == preset.rawValue ? "checkmark.circle.fill" : "plus.circle")
+                            .foregroundStyle(Color.beansAmber)
+                    }
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+            }
+            Text(beansLocalized("导入后可按歌名搜索。已启用的音源会收到搜索词。",
+                                "Search by song title after importing. Enabled sources receive your search terms."))
+                .font(BeansFont.appFont(11))
+                .foregroundStyle(Color.beansComment)
+        }
+    }
+
     private var sourceListCard: some View {
         let visibleSources = store.managementVisibleSources
         return VStack(alignment: .leading, spacing: 12) {
@@ -283,8 +316,25 @@ struct ThirdPartySourceManagerSheet: View {
         }
     }
 
+    @MainActor
+    private func importMusicPreset(_ preset: PublicMusicSource) {
+        guard !store.sources.contains(where: { $0.id == preset.id }) else {
+            importStatus = beansLocalized("已导入过该音源，请在音源列表管理", "Already imported. Manage it in the source list.")
+            return
+        }
+        MusicFreePluginManager.shared.invalidate(pluginID: preset.id)
+        store.addSource(preset.source)
+        importURL = ""
+        importStatus = beansLocalized("已导入 \(preset.name)", "Imported \(preset.name)")
+        BeansHaptics.success()
+    }
+
     private func importRemoteURL() async {
         let trimmed = importURL.trimmingCharacters(in: .whitespacesAndNewlines)
+        if let preset = PublicMusicSource(rawValue: trimmed) {
+            await importMusicPreset(preset)
+            return
+        }
         guard let url = URL(string: trimmed) else {
             await showImportError(message: ThirdPartySourceImportError.invalidURL.localizedDescription)
             return
