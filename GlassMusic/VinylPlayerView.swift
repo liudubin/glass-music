@@ -42,13 +42,13 @@ private struct RecordRotationState: Equatable, Sendable {
 struct VinylTurntableView: View {
     let coverURL: URL?
     let isPlaying: Bool
+    let frameInterval: TimeInterval
     let trackId: Int?
     let size: CGFloat
     var onTap: (() -> Void)? = nil
     var onNextTrack: (() -> Void)? = nil
     var onPreviousTrack: (() -> Void)? = nil
 
-    @AppStorage("beans.enableHighRefresh") private var enableHighRefresh = true
     @State private var rotationState = RecordRotationState()
     @State private var dragOffset: CGFloat = 0
     @State private var isDragging = false
@@ -61,7 +61,7 @@ struct VinylTurntableView: View {
         let stageHeight = discSize + armHeight * 0.38
 
         return ZStack(alignment: .top) {
-            TimelineView(.animation(minimumInterval: enableHighRefresh ? 1.0 / 60 : 1.0 / 30, paused: !isPlaying || isDragging || isTransitioningTrack)) { timeline in
+            TimelineView(.animation(minimumInterval: frameInterval, paused: !isPlaying || isDragging || isTransitioningTrack)) { timeline in
                 let currentAngle = rotationState.currentAngle(at: timeline.date)
                 VinylRecordView(coverURL: coverURL, size: discSize)
                     .rotationEffect(.degrees(currentAngle))

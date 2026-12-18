@@ -291,6 +291,15 @@ struct PlayerView: View {
 
     @Environment(\.scenePhase) private var scenePhase
     @State private var thermalState = ProcessInfo.processInfo.thermalState
+    @State private var lowPowerMode = ProcessInfo.processInfo.isLowPowerModeEnabled
+    @AppStorage("beans.enableHighRefresh") private var enableHighRefresh = true
+
+    private var rotationFrameInterval: TimeInterval {
+        let limit = RotationFrameRate.limit(maximum: UIScreen.main.maximumFramesPerSecond,
+                                            highRefresh: enableHighRefresh, lowPower: lowPowerMode,
+                                            thermalState: thermalState)
+        return 1.0 / Double(limit)
+    }
 
     // 只暂停装饰动画，音频、歌词同步和拖动进度不受影响。
     private var playerVisualsActive: Bool {
@@ -499,6 +508,10 @@ struct PlayerView: View {
                     .receive(on: DispatchQueue.main)) { _ in
                     thermalState = ProcessInfo.processInfo.thermalState
                 }
+                .onReceive(NotificationCenter.default.publisher(for: .NSProcessInfoPowerStateDidChange)
+                    .receive(on: DispatchQueue.main)) { _ in
+                    lowPowerMode = ProcessInfo.processInfo.isLowPowerModeEnabled
+                }
         }
         .beansEdgeSwipeDismiss { closePlayer() }
         // 「更多操作」面板挂在播放页最顶层（overlay）并从底部弹出：
@@ -577,6 +590,7 @@ struct PlayerView: View {
         .onChange(of: coverPlayerStyleRaw) { value in BeansLogger.shared.log("播放页收到设置：播放器风格=\(value)", level: .info) }
         .onAppear {
             thermalState = ProcessInfo.processInfo.thermalState
+            lowPowerMode = ProcessInfo.processInfo.isLowPowerModeEnabled
             layoutPart = PlayerLayoutPart(rawValue: layoutPartRaw) ?? .progress
             showLyrics = lastLyricsPage
             if let path = LyricBackgroundStore.restoreFromBackup(), lyricBackgroundImagePath != path {
@@ -983,6 +997,7 @@ struct PlayerView: View {
             VinylTurntableView(
                 coverURL: song?.coverURL,
                 isPlaying: playerVisualsActive,
+                frameInterval: rotationFrameInterval,
                 trackId: song?.id,
                 size: size,
                 onTap: { toggleLyrics() },
@@ -1453,7 +1468,7 @@ struct PlayerView: View {
                     CoverImage(url: song?.coverURL, size: size, cornerRadius: coverRadius, emptyHint: player.isBuffering ? "等待开始播放…" : nil)
                         .matchedGeometryEffect(id: "playerCover", in: coverNS)
                         .id(song?.identityKey ?? "empty-cover")
-                        .modifier(CoverSpin(enabled: circularCover && circularCoverSpin, isPlaying: playerVisualsActive))
+                        .modifier(CoverSpin(frameInterval: rotationFrameInterval, enabled: circularCover && circularCoverSpin, isPlaying: playerVisualsActive))
                         .overlay {
                             RoundedRectangle(cornerRadius: coverRadius, style: .continuous)
                                 .strokeBorder(.white.opacity(0.28), lineWidth: 1)
@@ -1583,7 +1598,7 @@ struct PlayerView: View {
                         )
                         .frame(width: panelWidth - 28, height: coverHeight)
                         .clipped()
-                        .modifier(CoverSpin(enabled: circularCover && circularCoverSpin, isPlaying: playerVisualsActive))
+                        .modifier(CoverSpin(frameInterval: rotationFrameInterval, enabled: circularCover && circularCoverSpin, isPlaying: playerVisualsActive))
                         .scaleEffect(coverSwitchPulse ? 0.96 : 1)
                         .blur(radius: coverSwitchPulse ? 1.5 : 0)
                         .rotation3DEffect(.degrees(Double(coverDrag.height / -24)), axis: (x: 1, y: 0, z: 0), perspective: 0.45)
@@ -1860,7 +1875,7 @@ struct PlayerView: View {
                 } label: {
                     CoverImage(url: song?.coverURL, size: 48, cornerRadius: circularCover ? 24 : 12)
                         .matchedGeometryEffect(id: "playerCover", in: coverNS)
-                        .modifier(CoverSpin(enabled: circularCover && circularCoverSpin, isPlaying: playerVisualsActive))
+                        .modifier(CoverSpin(frameInterval: rotationFrameInterval, enabled: circularCover && circularCoverSpin, isPlaying: playerVisualsActive))
                         .overlay {
                             RoundedRectangle(cornerRadius: circularCover ? 24 : 12, style: .continuous)
                                 .strokeBorder(.white.opacity(0.2), lineWidth: 1)
@@ -4796,15 +4811,29 @@ struct ShareSheet: UIViewControllerRepresentable {
     func updateUIViewController(_ uiViewController: UIActivityViewController, context: Context) {}
 }
 
+// 只限制旋转动画的刷新上限，实际节奏由系统调度。严重发热时 playerVisualsActive 暂停动画。
+enum RotationFrameRate {
+    static func limit(maximum: Int, highRefresh: Bool, lowPower: Bool,
+                      thermalState: ProcessInfo.ThermalState) -> Int {
+        let cap: Int
+        if !highRefresh || lowPower {
+            cap = 30
+        } else {
+            cap = thermalState == .nominal ? 120 : 60
+        }
+        return max(1, min(maximum, cap))
+    }
+}
+
 // MARK: - 圆形封面旋转（播放中匀速旋转，暂停即停）
 struct CoverSpin: ViewModifier {
-    @AppStorage("beans.enableHighRefresh") private var enableHighRefresh = true
+    let frameInterval: TimeInterval
     let enabled: Bool
     let isPlaying: Bool
 
     func body(content: Content) -> some View {
         if enabled {
-            TimelineView(.animation(minimumInterval: enableHighRefresh ? 1.0 / 60 : 1.0 / 30, paused: !isPlaying)) { context in
+            TimelineView(.animation(minimumInterval: frameInterval, paused: !isPlaying)) { context in
                 let angle = (context.date.timeIntervalSinceReferenceDate * 15)
                     .truncatingRemainder(dividingBy: 360)
                 return content
