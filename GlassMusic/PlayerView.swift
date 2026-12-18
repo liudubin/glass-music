@@ -571,6 +571,11 @@ struct PlayerView: View {
         .onAppear {
             layoutPart = PlayerLayoutPart(rawValue: layoutPartRaw) ?? .progress
             showLyrics = lastLyricsPage
+            #if DEBUG
+            if DemoMode.isEnabled, ProcessInfo.processInfo.environment["STORE_PAGE"] == "settings" {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 1) { openPlayerSettings() }
+            }
+            #endif
             if let path = LyricBackgroundStore.restoreFromBackup(), lyricBackgroundImagePath != path {
                 lyricBackgroundImagePath = path
             }

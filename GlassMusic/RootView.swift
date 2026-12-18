@@ -167,6 +167,18 @@ struct RootView: View {
         .onAppear {
             // 启动已完成：标记本次启动正常（供下次启动检测闪退）
             CrashReporter.shared.markLaunchCompleted()
+            #if DEBUG
+            if DemoMode.isEnabled, let page = ProcessInfo.processInfo.environment["STORE_PAGE"] {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 1) {
+                    if let tab = RootTab(rawValue: page) {
+                        selection = tab
+                    } else {
+                        player.play(songs: DemoMode.songs, startAt: page == "vinyl" ? 2 : 0)
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { showPlayer = true }
+                    }
+                }
+            }
+            #endif
             HighRefreshKeeper.shared.configure(enabled: enableHighRefresh)
             // 启动后自动检查更新，发现新版本弹窗提示（演示 / UI 测试模式不弹）
             UpdatePromptCenter.shared.scheduleLaunchCheck()

@@ -1,0 +1,68 @@
+name: Capture 229
+on:
+  push:
+    branches: [capture/store-229]
+permissions:
+  contents: write
+jobs:
+  capture:
+    runs-on: macos-26
+    timeout-minutes: 35
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build simulator app
+        run: |
+          set -eo pipefail
+          brew install xcodegen
+          xcodegen generate
+          xcodebuild build -project GlassMusic.xcodeproj -scheme GlassMusic -configuration Debug -destination 'generic/platform=iOS Simulator' -derivedDataPath build CODE_SIGNING_ALLOWED=NO 2>&1 | xcbeautify
+      - name: Capture native screens
+        run: |
+          set -euo pipefail
+          app=build/Build/Products/Debug-iphonesimulator/GlassMusic.app
+          plutil -extract CFBundleShortVersionString raw "$app/Info.plist" | grep -Fx 2.1.19
+          plutil -extract CFBundleVersion raw "$app/Info.plist" | grep -Fx 229
+          runtime=$(xcrun simctl list runtimes -j | python3 -c 'import sys,json; print([x["identifier"] for x in json.load(sys.stdin)["runtimes"] if x["isAvailable"] and "iOS-26" in x["identifier"]][-1])')
+          for device in iPhone-17-Pro-Max iPhone-14-Plus; do
+            id=$(xcrun simctl create "Store-$device" "com.apple.CoreSimulator.SimDeviceType.$device" "$runtime") || continue
+            xcrun simctl boot "$id"
+            xcrun simctl bootstatus "$id" -b
+            xcrun simctl install "$id" "$app"
+            xcrun simctl status_bar "$id" override --time 9:41 --batteryState charged --batteryLevel 100 --wifiBars 3 || true
+            mkdir -p "shots/$device"
+            for page in discover cover vinyl lyrics settings library search; do
+              theme=light
+              style=classic
+              lyrics=NO
+              case "$page" in
+                vinyl) style=vinyl; theme=dark ;;
+                lyrics) lyrics=YES; theme=dark ;;
+                settings) lyrics=YES ;;
+                library|discover) theme=dark ;;
+              esac
+              xcrun simctl ui "$id" appearance "$theme"
+              SIMCTL_CHILD_STORE_PAGE="$page" xcrun simctl launch --terminate-running-process "$id" com.liudubin.glassmusic -UITestMode -beans.coverPlayerStyle "$style" -beans.player.lastLyricsPage "$lyrics" -beans.playerMoreSettingsHintSeen YES -AppleLanguages '(zh-Hans)' -AppleLocale zh_CN
+              sleep 8
+              xcrun simctl io "$id" screenshot "shots/$device/$page.png"
+            done
+            xcrun simctl shutdown "$id"
+          done
+      - uses: actions/upload-artifact@v4
+        id: save
+        if: always()
+        continue-on-error: true
+        with:
+          name: store229
+          path: shots
+          if-no-files-found: error
+      - name: Preserve demo screenshots if artifact storage is full
+        if: always() && steps.save.outcome == 'failure'
+        run: |
+          test -d shots
+          git config user.name github-actions
+          git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          git add -f shots
+          git commit -m 'Store 229 simulator captures [skip ci]'
+          git push origin HEAD:refs/heads/capture/output-$GITHUB_RUN_ID
