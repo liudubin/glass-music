@@ -2,8 +2,6 @@
 
 iOS 多平台音乐播放器：网易云 / QQ 音乐 / 酷狗三家聚合，iOS 26 液态玻璃界面，ProMotion 120Hz，支持多账号同时登录、导入第三方音源、深度自定义播放器外观，以及自建服务器的在线更新。
 
-基于 [Beans Music](https://github.com/XIaodou0416/Beans-Music)（MIT）修改，见 [NOTICE](NOTICE) 与 [LICENSE](LICENSE)。仅供个人学习与自用；音乐版权归各平台所有。
-
 ## 功能
 
 ### 三平台聚合
@@ -30,7 +28,7 @@ iOS 多平台音乐播放器：网易云 / QQ 音乐 / 酷狗三家聚合，iOS 
 
 ### 更新
 - 启动 2.5 秒后自动检查更新，发现新版本弹窗提示，可在 App 内直接下载安装包（带进度）并通过系统分享面板交给签名工具；也可在「我的 → 设置 → 检查更新」手动触发。
-- 更新源自建服务器（见 [server/README.md](server/README.md)），不可用时自动回退 GitHub Releases。
+- 更新源自建服务器（部署见 [server/README.md](server/README.md)），不可用时自动回退 GitHub Releases。
 
 ### 其它
 - 诊断日志：App 内查看 / 分享日志，记录播放链路、音频会话、前后台切换等，便于排查问题。
@@ -66,3 +64,8 @@ server/                  自建更新服务器部署包（发布脚本 + nginx �
 tools/                   图标 / 演示素材等资源生成脚本
 .github/workflows/       CI / IPA / 截图工作流
 ```
+
+## 致谢与许可
+
+- 基于 [Beans Music](https://github.com/XIaodou0416/Beans-Music)（MIT License）修改，修改说明见 [NOTICE](NOTICE)，许可见 [LICENSE](LICENSE)。
+- 仅供个人学习与自用；音乐、商标及平台服务归各平台所有，请遵守各平台服务条款。
