@@ -99,7 +99,15 @@ struct RootView: View {
                     tabContent(tab)
                 }
                     .tabItem {
-                        TabBarItemLabel(title: tabLabelsVisible ? tab.title : "", tab: tab, styleRaw: iconStyleRaw)
+                        if let asset = (AppIconStyle(rawValue: iconStyleRaw) ?? .ktClay).tabAsset(for: tab.iconSlot) {
+                            Label {
+                                Text(tabLabelsVisible ? tab.title : "")
+                            } icon: {
+                                Image(asset)
+                            }
+                        } else {
+                            Label(tabLabelsVisible ? tab.title : "", systemImage: tab.icon)
+                        }
                     }
                     .tag(tab)
             }
@@ -725,22 +733,3 @@ struct TabBarAppearanceConfigurator: UIViewControllerRepresentable {
 }
 
 
-/// 系统底栏（iOS 26 的 TabView tabItem）的标签：把当前图标风格渲染成 UIImage 后交给 tabItem
-private struct TabBarItemLabel: View {
-    let title: String
-    let tab: RootTab
-    let styleRaw: String
-
-    var body: some View {
-        let style = AppIconStyle(rawValue: styleRaw) ?? .ktClay
-        if let ui = AppIconArtCache.shared.image(slot: tab.iconSlot, size: 30, style: style) {
-            Label {
-                Text(title)
-            } icon: {
-                Image(uiImage: ui).renderingMode(.original)
-            }
-        } else {
-            Label(title, systemImage: tab.icon)
-        }
-    }
-}

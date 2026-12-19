@@ -1,0 +1,26 @@
+{
+  "images": [
+    {
+      "idiom": "universal",
+      "scale": "1x",
+      "filename": "TabIcon_cuteClay_library.png"
+    },
+    {
+      "idiom": "universal",
+      "scale": "2x",
+      "filename": "TabIcon_cuteClay_library@2x.png"
+    },
+    {
+      "idiom": "universal",
+      "scale": "3x",
+      "filename": "TabIcon_cuteClay_library@3x.png"
+    }
+  ],
+  "info": {
+    "author": "xcode",
+    "version": 1
+  },
+  "properties": {
+    "template-rendering-intent": "original"
+  }
+}

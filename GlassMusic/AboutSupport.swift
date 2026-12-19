@@ -13,10 +13,20 @@ struct VersionLog: Identifiable {
 
 enum ChangelogStore {
     static var currentVersion: String {
-        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0.1.1"
+        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0.1.2"
     }
 
     static let logs: [VersionLog] = [
+        VersionLog(
+            id: "0.1.2",
+            version: "0.1.2",
+            title: "修复底栏图标黑块",
+            features: [],
+            fixes: [
+                "修复 iOS 26 系统底栏（tabItem）里自定义图标显示成黑色方块、文字也不显示的问题：改为每套风格 × 4 个 Tab 各用一个「原色渲染」的图标资源，选项卡文字恢复显示；图标风格切换继续即时生效",
+                "iOS 26 以下的自绘胶囊底栏保持不变"
+            ]
+        ),
         VersionLog(
             id: "0.1.1",
             version: "0.1.1",
@@ -567,7 +577,7 @@ struct UpdateChecker {
     }
 
     static var currentVersion: String {
-        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0.1.1"
+        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0.1.2"
     }
 
     static var currentBuild: Int {
@@ -954,7 +964,7 @@ struct RuntimeEnvironmentRows: View {
     }
 
     private var appVersion: String {
-        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0.1.1"
+        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0.1.2"
     }
 
     private var buildNumber: String {

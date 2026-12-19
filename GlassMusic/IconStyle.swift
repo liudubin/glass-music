@@ -143,26 +143,21 @@ struct BeansIcon: View {
     }
 }
 
-/// 把某个风格的图标渲染成 UIImage（系统底栏的 tabItem 只认 Image，所以先渲染再给）
-@MainActor
-final class AppIconArtCache {
-    static let shared = AppIconArtCache()
-    private var cache: [String: UIImage] = [:]
-
-    func image(slot: BeansIconSlot, size: CGFloat, style: AppIconStyle) -> UIImage? {
-        guard let sheet = style.sheet else { return nil }
-        guard #available(iOS 16.0, *) else { return nil }
-        let key = "\(style.rawValue)-\(slot.rawValue)-\(Int(size))"
-        if let cached = cache[key] { return cached }
-        let content = IconSheetCrop(sheet: sheet, rect: style.rects[slot.rawValue])
-            .frame(width: size, height: size)
-            .clipShape(RoundedRectangle(cornerRadius: size * 0.23, style: .continuous))
-        let renderer = ImageRenderer(content: content)
-        renderer.scale = 3
-        renderer.isOpaque = false
-        guard let ui = renderer.uiImage else { return nil }
-        cache[key] = ui
-        return ui
+/// 系统底栏（iOS 26 TabView 的 tabItem）用的原色 Tab 图标资源名。
+/// tabItem 里的 Image 默认会按模板渲染成纯色块，所以每套风格 × 4 个 Tab 各备一个
+/// template-rendering-intent = original 的 imageset。
+extension AppIconStyle {
+    func tabAsset(for slot: BeansIconSlot) -> String? {
+        let name: String
+        switch slot {
+        case .home: name = "home"
+        case .search: name = "search"
+        case .library: name = "library"
+        case .profile: name = "profile"
+        default: return nil
+        }
+        guard self != .system else { return nil }
+        return "TabIcon_\(rawValue)_\(name)"
     }
 }
 
