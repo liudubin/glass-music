@@ -696,54 +696,32 @@ struct SectionHeader: View {
     var titleColor: Color = Color.beansLabel
     var trailingColor: Color = Color.beansComment
     var onTrailingTap: (() -> Void)?
-    /// 标题居中（首页用；其它页面保持左对齐）
-    var centered: Bool = false
 
     private var isNativeClean: Bool {
         BeansUIStyle(rawValue: uiStyleRaw) == .nativeClean
     }
 
     var body: some View {
-        if centered {
-            ZStack(alignment: .center) {
-                Text(LocalizedStringKey(title))
-                    .font(BeansFont.appFont(isNativeClean ? 26 : 21, .bold))
-                    .foregroundStyle(titleColor)
-                    .frame(maxWidth: .infinity, alignment: .center)
-                if let trailing {
-                    HStack {
-                        Spacer()
-                        trailingButton(trailing)
+        HStack(alignment: .firstTextBaseline, spacing: 8) {
+            Text(LocalizedStringKey(title))
+                .font(BeansFont.appFont(isNativeClean ? 26 : 21, .bold))
+                .foregroundStyle(titleColor)
+            Spacer()
+            if let trailing {
+                Button {
+                    onTrailingTap?()
+                } label: {
+                    HStack(spacing: 3) {
+                        Text(LocalizedStringKey(trailing))
+                            .font(BeansFont.appFont(13, .medium))
+                        Image(systemName: "chevron.right")
+                            .font(.system(size: 10, weight: .semibold))
                     }
+                    .foregroundStyle(trailingColor)
                 }
-            }
-        } else {
-            HStack(alignment: .firstTextBaseline, spacing: 8) {
-                Text(LocalizedStringKey(title))
-                    .font(BeansFont.appFont(isNativeClean ? 26 : 21, .bold))
-                    .foregroundStyle(titleColor)
-                Spacer()
-                if let trailing {
-                    trailingButton(trailing)
-                }
+                .buttonStyle(GlassPressButtonStyle(scale: 0.9))
             }
         }
-    }
-
-    @ViewBuilder
-    private func trailingButton(_ trailing: String) -> some View {
-        Button {
-            onTrailingTap?()
-        } label: {
-            HStack(spacing: 3) {
-                Text(LocalizedStringKey(trailing))
-                    .font(BeansFont.appFont(13, .medium))
-                Image(systemName: "chevron.right")
-                    .font(.system(size: 10, weight: .semibold))
-            }
-            .foregroundStyle(trailingColor)
-        }
-        .buttonStyle(GlassPressButtonStyle(scale: 0.9))
     }
 }
 
