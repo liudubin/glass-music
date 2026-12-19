@@ -826,48 +826,157 @@ struct DiscoverView: View {
     }
 
     private var neteaseRecommendationCards: some View {
-        VStack(alignment: .leading, spacing: 14) {
+        VStack(alignment: .leading, spacing: 12) {
             SectionHeader(title: "推荐")
-            ScrollView(.horizontal, showsIndicators: false) {
-                LazyHStack(spacing: 14) {
-                    neteaseRecommendationCard(
-                        title: "每日推荐",
-                        subtitle: dailyRecommendationSubtitle,
-                        icon: "calendar",
-                        coverURL: dailySongs.first?.coverURL,
-                        gradient: [Color(red: 0.95, green: 0.36, blue: 0.28), Color(red: 0.96, green: 0.68, blue: 0.30)],
-                        loadingKey: nil
-                    ) {
-                        BeansHaptics.tap()
-                        openRoute(DiscoverRoute.dailySongs(dailySongs))
-                    }
-
-                    neteaseRecommendationCard(
-                        title: "私人漫游",
-                        subtitle: "从喜欢的歌开始漫游",
-                        icon: "wave.3.right.circle.fill",
-                        coverURL: nil,
-                        gradient: [Color(red: 0.16, green: 0.22, blue: 0.42), Color(red: 0.41, green: 0.28, blue: 0.65)],
-                        loadingKey: "fm"
-                    ) {
-                        startPersonalFM()
-                    }
-
-                    neteaseRecommendationCard(
-                        title: "心动模式",
-                        subtitle: "你的红心歌曲和相似推荐",
-                        icon: "heart.circle.fill",
-                        coverURL: nil,
-                        gradient: [Color(red: 0.84, green: 0.16, blue: 0.38), Color(red: 0.98, green: 0.43, blue: 0.35)],
-                        loadingKey: "heartbeat"
-                    ) {
-                        startHeartbeatMode()
-                    }
+            // 每日推荐：全宽主卡（大日期 + 标题 + 副标题 + 第一首封面缩略图）
+            dailyHeroCard
+            // 私人漫游 / 心动模式：两张并排的半宽卡
+            HStack(spacing: 12) {
+                recommendHalfCard(
+                    title: "私人漫游",
+                    subtitle: "从喜欢的歌开始漫游",
+                    icon: "wave.3.right.circle.fill",
+                    gradient: [Color(red: 0.16, green: 0.22, blue: 0.42), Color(red: 0.41, green: 0.28, blue: 0.65)],
+                    loadingKey: "fm"
+                ) {
+                    startPersonalFM()
                 }
-                .padding(.vertical, 3)
+                recommendHalfCard(
+                    title: "心动模式",
+                    subtitle: "你的红心歌曲和相似推荐",
+                    icon: "heart.circle.fill",
+                    gradient: [Color(red: 0.84, green: 0.16, blue: 0.38), Color(red: 0.98, green: 0.43, blue: 0.35)],
+                    loadingKey: "heartbeat"
+                ) {
+                    startHeartbeatMode()
+                }
             }
-            .padding(.trailing, isNativeClean ? -24 : 0)
         }
+    }
+
+    /// 首页「每日推荐」主卡：全宽圆角卡片，左侧大号日期 + 文案，右侧第一首的封面
+    private var dailyHeroCard: some View {
+        Button {
+            BeansHaptics.tap()
+            openRoute(DiscoverRoute.dailySongs(dailySongs))
+        } label: {
+            ZStack(alignment: .trailing) {
+                RoundedRectangle(cornerRadius: 22, style: .continuous)
+                    .fill(
+                        LinearGradient(
+                            colors: [Color(red: 0.95, green: 0.36, blue: 0.28), Color(red: 0.96, green: 0.68, blue: 0.30)],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        )
+                    )
+                    .overlay(alignment: .bottomLeading) {
+                        Circle()
+                            .fill(.white.opacity(0.12))
+                            .frame(width: 150, height: 150)
+                            .offset(x: -46, y: 64)
+                    }
+                HStack(spacing: 14) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(Self.dayNumberText())
+                            .font(BeansFont.appFont(isNativeClean ? 54 : 50, .bold, .rounded))
+                            .foregroundStyle(.white.opacity(0.96))
+                            .lineLimit(1)
+                        Text("每日推荐")
+                            .font(BeansFont.appFont(18, .bold))
+                            .foregroundStyle(.white)
+                        Text(dailyRecommendationSubtitle)
+                            .font(BeansFont.appFont(11.5, .semibold))
+                            .foregroundStyle(.white.opacity(0.82))
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.8)
+                    }
+                    Spacer(minLength: 8)
+                    Group {
+                        if let cover = dailySongs.first?.coverURL {
+                            CoverImage(url: cover, size: 96, cornerRadius: 16)
+                                .shadow(color: .black.opacity(0.22), radius: 12, y: 6)
+                        } else {
+                            RoundedRectangle(cornerRadius: 16, style: .continuous)
+                                .fill(.white.opacity(0.18))
+                                .frame(width: 96, height: 96)
+                                .overlay {
+                                    Image(systemName: "calendar")
+                                        .font(.system(size: 34, weight: .semibold))
+                                        .foregroundStyle(.white.opacity(0.75))
+                                }
+                        }
+                    }
+                    .padding(.trailing, 16)
+                }
+                .padding(.leading, 18)
+                .padding(.vertical, 14)
+            }
+            .frame(height: 136)
+            .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+            .shadow(color: Color(red: 0.95, green: 0.36, blue: 0.28).opacity(0.28), radius: 16, x: 0, y: 8)
+            .contentShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+        }
+        .buttonStyle(GlassPressButtonStyle(scale: 0.97))
+        .accessibilityIdentifier("home-daily-hero")
+    }
+
+    private static func dayNumberText() -> String {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.dateFormat = "dd"
+        return formatter.string(from: Date())
+    }
+
+    /// 首页「私人漫游 / 心动模式」半宽卡：图标 + 标题 + 副标题
+    private func recommendHalfCard(
+        title: String,
+        subtitle: String,
+        icon: String,
+        gradient: [Color],
+        loadingKey: String?,
+        action: @escaping () -> Void
+    ) -> some View {
+        Button(action: action) {
+            ZStack(alignment: .bottomLeading) {
+                RoundedRectangle(cornerRadius: 18, style: .continuous)
+                    .fill(LinearGradient(colors: gradient, startPoint: .topLeading, endPoint: .bottomTrailing))
+                    .overlay(alignment: .topTrailing) {
+                        Circle()
+                            .fill(.white.opacity(0.14))
+                            .frame(width: 76, height: 76)
+                            .blur(radius: 2)
+                            .offset(x: 20, y: -22)
+                    }
+                VStack(alignment: .leading, spacing: 4) {
+                    HStack(spacing: 6) {
+                        Image(systemName: icon)
+                            .font(.system(size: 15, weight: .bold))
+                        if let loadingKey, recommendationActionLoading == loadingKey {
+                            BeansLoader(size: .mini, color: .white)
+                        }
+                    }
+                    .foregroundStyle(.white.opacity(0.92))
+                    Spacer(minLength: 0)
+                    Text(title)
+                        .font(BeansFont.appFont(16, .bold))
+                        .foregroundStyle(.white)
+                        .lineLimit(1)
+                    Text(subtitle)
+                        .font(BeansFont.appFont(11, .semibold))
+                        .foregroundStyle(.white.opacity(0.78))
+                        .lineLimit(2)
+                        .minimumScaleFactor(0.8)
+                }
+                .padding(12)
+            }
+            .frame(height: 116)
+            .frame(maxWidth: .infinity)
+            .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+            .shadow(color: .black.opacity(0.12), radius: 12, x: 0, y: 6)
+            .contentShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+        }
+        .buttonStyle(GlassPressButtonStyle(scale: 0.96))
+        .disabled(loadingKey != nil && recommendationActionLoading != nil)
     }
 
     private var dailySongCards: some View {

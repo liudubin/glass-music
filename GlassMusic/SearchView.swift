@@ -230,25 +230,36 @@ struct SearchView: View {
                     showSearchProviderSwitcher.toggle()
                 }
             } label: {
-                ZStack {
+                HStack(spacing: 6) {
                     if let imageName = provider.brandImageName {
                         Image(imageName)
                             .resizable()
                             .scaledToFill()
+                            .frame(width: 22, height: 22)
+                            .clipShape(Circle())
                     } else {
                         Circle().fill(Color.beansGlassFill)
-                        Image(systemName: provider.icon)
-                            .font(.system(size: 18, weight: .semibold))
-                            .foregroundStyle(Color.beansLabel)
+                            .frame(width: 22, height: 22)
+                            .overlay {
+                                Image(systemName: provider.icon)
+                                    .font(.system(size: 11, weight: .semibold))
+                                    .foregroundStyle(Color.beansLabel)
+                            }
                     }
+                    Text(LocalizedStringKey(provider.rawValue))
+                        .font(BeansFont.appFont(13, .semibold))
+                        .foregroundStyle(Color.beansLabel)
+                        .lineLimit(1)
+                    Image(systemName: "chevron.down")
+                        .font(.system(size: 10, weight: .bold))
+                        .foregroundStyle(Color.beansComment)
                 }
-                .frame(width: 44, height: 44)
-                .clipShape(Circle())
-                .overlay {
-                    Circle().strokeBorder(Color.white.opacity(0.14), lineWidth: 0.8)
-                }
+                .padding(.horizontal, 9)
+                .padding(.vertical, 6)
+                .background { BeansGlass(shape: Capsule()) }
+                .overlay { Capsule().strokeBorder(Color.white.opacity(0.14), lineWidth: 0.8) }
             }
-            .buttonStyle(GlassPressButtonStyle(scale: 0.92))
+            .buttonStyle(GlassPressButtonStyle(scale: 0.94))
             .disabled(searchProviders.count < 2)
             .overlay(alignment: .topTrailing) {
                 if showSearchProviderSwitcher {
@@ -515,20 +526,22 @@ struct SearchView: View {
                 if hotWords.isEmpty {
                     LoadingStateView()
                 } else {
-                    if #available(iOS 16, *) {
-                        FlowLayout(spacing: 10) {
-                            ForEach(Array(hotWords.enumerated()), id: \.offset) { index, word in
-                                hotTag(index: index, word: word)
+                    let half = (hotWords.count + 1) / 2
+                    HStack(alignment: .top, spacing: 10) {
+                        VStack(alignment: .leading, spacing: 0) {
+                            ForEach(Array(hotWords.prefix(half).enumerated()), id: \.offset) { index, word in
+                                hotRow(index: index, word: word)
                             }
                         }
-                    } else {
-                        // iOS 15 降级：自适应网格实现流式标签
-                        LazyVGrid(columns: [GridItem(.adaptive(minimum: 92), spacing: 10)], alignment: .leading, spacing: 10) {
-                            ForEach(Array(hotWords.enumerated()), id: \.offset) { index, word in
-                                hotTag(index: index, word: word)
+                        VStack(alignment: .leading, spacing: 0) {
+                            ForEach(Array(hotWords.dropFirst(half).enumerated()), id: \.offset) { offset, word in
+                                hotRow(index: hotRankIndex(offset: offset, half: half), word: word)
                             }
                         }
                     }
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 6)
+                    .background { BeansGlass(shape: RoundedRectangle(cornerRadius: 22, style: .continuous)) }
                 }
                 if !hotPlaylists.isEmpty {
                     hotPlaylistStrip
@@ -588,10 +601,11 @@ struct SearchView: View {
         [Color(red: 1.00, green: 0.82, blue: 0.30), Color(red: 0.98, green: 0.56, blue: 0.12)],
         [Color(red: 0.55, green: 0.85, blue: 1.00), Color(red: 0.30, green: 0.52, blue: 0.98)],
     ]
-    private let hotRankIcons = ["crown.fill", "flame.fill", "sparkles"]
 
-    /// 热搜标签：前三名渐变发光圆标（更亮眼），其余为普通序号
-    private func hotTag(index: Int, word: String) -> some View {
+    private func hotRankIndex(offset: Int, half: Int) -> Int { offset + half }
+
+    /// 热搜榜一行：名次（前三名彩色圆标）+ 词条
+    private func hotRow(index: Int, word: String) -> some View {
         let top3 = index < 3
         return Button {
             BeansHaptics.tap()
@@ -600,7 +614,7 @@ struct SearchView: View {
             debounceTask?.cancel()
             Task { await startSearch(word) }
         } label: {
-            HStack(spacing: 7) {
+            HStack(spacing: 8) {
                 if top3 {
                     ZStack {
                         Circle()
@@ -610,37 +624,28 @@ struct SearchView: View {
                                     startPoint: .topLeading, endPoint: .bottomTrailing
                                 )
                             )
-                            .frame(width: 24, height: 24)
-                            .shadow(color: hotRankColors[index][0].opacity(0.6), radius: 6, y: 2)
-                            .overlay {
-                                Circle().strokeBorder(.white.opacity(0.6), lineWidth: 1)
-                            }
-                        Image(systemName: hotRankIcons[index])
-                            .font(.system(size: 10, weight: .bold))
+                            .frame(width: 22, height: 22)
+                        Text("\(index + 1)")
+                            .font(BeansFont.appFont(11, .bold, .rounded))
                             .foregroundStyle(.white)
                     }
                 } else {
                     Text("\(index + 1)")
-                        .font(BeansFont.appFont(11, .bold, .rounded))
+                        .font(BeansFont.appFont(11.5, .bold, .rounded))
                         .foregroundStyle(Color.beansComment)
-                        .frame(width: 18, height: 18)
+                        .frame(width: 22, alignment: .center)
                 }
                 Text(word)
-                    .font(BeansFont.appFont(top3 ? 15 : 14, top3 ? .bold : .medium))
-                    .foregroundStyle(top3 ? Color.beansLabel : Color.beansComment)
+                    .font(BeansFont.appFont(top3 ? 14 : 13, top3 ? .semibold : .medium))
+                    .foregroundStyle(top3 ? Color.beansLabel : Color.beansLabel.opacity(0.86))
+                    .lineLimit(1)
+                    .truncationMode(.tail)
+                Spacer(minLength: 0)
             }
-            .padding(.horizontal, 14)
-            .padding(.vertical, 9)
-            .background {
-                BeansGlass(shape: Capsule())
-            }
-            .overlay {
-                if top3 {
-                    Capsule().strokeBorder(.white.opacity(0.22), lineWidth: 0.8)
-                }
-            }
+            .padding(.vertical, 7)
+            .contentShape(Rectangle())
         }
-        .buttonStyle(GlassPressButtonStyle(scale: 0.92))
+        .buttonStyle(.plain)
     }
 
     // MARK: - 结果区
