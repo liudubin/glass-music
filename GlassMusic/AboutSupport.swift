@@ -13,10 +13,20 @@ struct VersionLog: Identifiable {
 
 enum ChangelogStore {
     static var currentVersion: String {
-        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0.1.3"
+        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0.1.4"
     }
 
     static let logs: [VersionLog] = [
+        VersionLog(
+            id: "0.1.4",
+            version: "0.1.4",
+            title: "修复图标裁剪与哆啦A梦总表",
+            features: [],
+            fixes: [
+                "修复「图标风格」预览 / 「我的」页快捷卡片把相邻图标裁进来（边缘带一条别人图标）的问题：裁剪区改成每个图标自己的包围盒，并在方形区域内居中显示",
+                "补齐哆啦A梦图标总表缺失的资源描述文件，选中「哆啦A梦」风格后快捷卡片、设置按钮、风格预览都能正常显示"
+            ]
+        ),
         VersionLog(
             id: "0.1.3",
             version: "0.1.3",
@@ -588,7 +598,7 @@ struct UpdateChecker {
     }
 
     static var currentVersion: String {
-        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0.1.3"
+        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0.1.4"
     }
 
     static var currentBuild: Int {
@@ -975,7 +985,7 @@ struct RuntimeEnvironmentRows: View {
     }
 
     private var appVersion: String {
-        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0.1.3"
+        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0.1.4"
     }
 
     private var buildNumber: String {
