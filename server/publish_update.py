@@ -57,14 +57,17 @@ def main():
             continue
         if not version:
             continue
-        candidates.append((version_tuple(version), build, version, ipa))
+        candidates.append((ipa.stat().st_mtime, version_tuple(version), build, version, ipa))
 
     if not candidates:
         sys.exit(f"no valid GlassMusic IPA found in {directory}")
 
-    # pick highest version; for the same version pick the highest build number
-    candidates.sort(key=lambda item: (item[0], item[1]))
-    _, build, version, ipa = candidates[-1]
+    # 选最近上传的 IPA（按文件修改时间）：版本号会被重置（例如 2.1.x → 0.1.0），
+    # 按版本号取最大会永远选中服务器上遗留的旧版本；同一次部署刚 scp 上来的文件 mtime 最新。
+    candidates.sort(key=lambda item: (item[0], item[1], item[2]))
+    for mtime, _vt, _build, _version, _ipa in candidates:
+        print(f"candidate {_ipa.name}: version={_version} build={_build} mtime={int(mtime)}")
+    _, _, build, version, ipa = candidates[-1]
 
     notes = args.notes
     if args.notes_file:
