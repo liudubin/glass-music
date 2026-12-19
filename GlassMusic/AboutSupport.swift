@@ -13,28 +13,18 @@ struct VersionLog: Identifiable {
 
 enum ChangelogStore {
     static var currentVersion: String {
-        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0.1.2"
+        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0.1.1"
     }
 
     static let logs: [VersionLog] = [
         VersionLog(
-            id: "0.1.2",
-            version: "0.1.2",
-            title: "图标可以自己选了",
-            features: [
-                "设置 → 外观与界面 → 图标风格：可在「KT猫·黏土 / 可爱黏土 / 软糖3D / 液态玻璃 / 极简线条 / 圆润双色 / 系统符号」7 种风格之间切换，点一下立即生效",
-                "切换同时作用于底部 Tab 图标、「我的」页四张快捷卡片图标和设置按钮",
-                "每套图标以一张 4+6 图标总表保存，按归一化矩形裁剪显示，安装包体积增加很小"
-            ],
-            fixes: []
-        ),
-        VersionLog(
             id: "0.1.1",
             version: "0.1.1",
-            title: "KT 猫风格图标",
+            title: "KT 猫风格图标，还能自己选",
             features: [
                 "换用新的可爱图标：底部四个 Tab（主页 / 搜索 / 音乐库 / 我的）用上 KT 猫软糖黏土风格的圆角奶油底贴纸图；「我的」页的音乐收藏 / 播放历史 / 自定义字体 / 账号与登录四张卡片与设置按钮同步换新",
-                "图标资源（@1x/@2x/@3x）写进 Assets.xcassets，旧自定义底栏（iOS 26 以下）与系统底栏都生效"
+                "设置 → 外观与界面 → 图标风格：可在「KT猫·黏土 / 可爱黏土 / 软糖3D / 液态玻璃 / 极简线条 / 圆润双色 / 系统符号」7 种风格之间切换，点一下立即生效",
+                "切换同时作用于底部 Tab 图标、「我的」页四张快捷卡片图标和设置按钮；单图标（@1x/@2x/@3x）与图标总表资源都保留在 Assets.xcassets 里"
             ],
             fixes: []
         ),
@@ -577,7 +567,7 @@ struct UpdateChecker {
     }
 
     static var currentVersion: String {
-        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0.1.2"
+        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0.1.1"
     }
 
     static var currentBuild: Int {
@@ -964,7 +954,7 @@ struct RuntimeEnvironmentRows: View {
     }
 
     private var appVersion: String {
-        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0.1.2"
+        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0.1.1"
     }
 
     private var buildNumber: String {
