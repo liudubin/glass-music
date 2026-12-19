@@ -105,9 +105,7 @@ struct ProfileView: View {
                         BeansHaptics.select()
                         cycleThemeMode()
                     } label: {
-                        Image(systemName: "moon.stars.fill")
-                            .font(.system(size: 15, weight: .semibold))
-                            .foregroundStyle(Color.beansAmber)
+                        ThemeModeIcon()
                             .frame(width: 40, height: 40)
                             .background { BeansGlass(shape: Circle()) }
                     }
