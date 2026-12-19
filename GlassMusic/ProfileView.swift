@@ -297,16 +297,14 @@ struct ProfileView: View {
                     .buttonStyle(.plain)
                     .accessibilityIdentifier("profile-account-hub")
 
-                    // 设备专属 ID（点击复制完整 ID）
+                    // 设备 ID（4 位数字，点击复制完整 ID）
                     Button {
                         BeansHaptics.tap()
                         UIPasteboard.general.string = DeviceIdentity.rawID
-                        ToastCenter.shared.show("已复制专属ID")
+                        ToastCenter.shared.show("已复制ID")
                     } label: {
-                        HStack(spacing: 5) {
-                            Image(systemName: "number")
-                                .font(.system(size: 9.5, weight: .semibold))
-                            Text("专属ID \(DeviceIdentity.displayID)")
+                        HStack(spacing: 4) {
+                            Text("ID \(DeviceIdentity.displayID)")
                                 .font(BeansFont.appFont(10.5, .medium))
                                 .lineLimit(1)
                             Image(systemName: "chevron.right")

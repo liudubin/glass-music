@@ -13,10 +13,19 @@ struct VersionLog: Identifiable {
 
 enum ChangelogStore {
     static var currentVersion: String {
-        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.1.28"
+        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.1.29"
     }
 
     static let logs: [VersionLog] = [
+        VersionLog(
+            id: "2.1.29",
+            version: "2.1.29",
+            title: "资料卡细节调整",
+            features: [],
+            fixes: [
+                "「我的」页资料卡小调整；播放器设置里「后台保活」相关文案保持不变"
+            ]
+        ),
         VersionLog(
             id: "2.1.28",
             version: "2.1.28",
@@ -518,7 +527,7 @@ struct UpdateChecker {
     }
 
     static var currentVersion: String {
-        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.1.28"
+        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.1.29"
     }
 
     static var currentBuild: Int {
@@ -905,7 +914,7 @@ struct RuntimeEnvironmentRows: View {
     }
 
     private var appVersion: String {
-        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.1.28"
+        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.1.29"
     }
 
     private var buildNumber: String {
@@ -931,7 +940,7 @@ struct RuntimeEnvironmentRows: View {
             row("最高帧率", "\(max(UIScreen.main.maximumFramesPerSecond, 60)) Hz")
             let screen = UIScreen.main.bounds
             row("界面尺寸", "\(Int(screen.width)) × \(Int(screen.height)) @\(Int(UIScreen.main.scale))x")
-            row("设备标识", DeviceIdentity.displayID)
+            row("设备标识", "ID \(DeviceIdentity.displayID)")
         }
     }
 
