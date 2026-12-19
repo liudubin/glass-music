@@ -29,6 +29,7 @@ final class UpdatePromptCenter: ObservableObject {
     /// 本次启动内已经弹过（或用户已处理）的版本号，避免回前台后重复弹
     private var promptedVersions: Set<String> = []
     private var alertVisible = false
+    private var presentRetryCount = 0
 
     private init() {}
 
@@ -38,8 +39,8 @@ final class UpdatePromptCenter: ObservableObject {
         launchCheckScheduled = true
         launchCheckTask?.cancel()
         launchCheckTask = Task { [weak self] in
-            // 让首帧与恢复播放先完成，不在启动瞬间抢网络
-            try? await Task.sleep(nanoseconds: 2_500_000_000)
+            // 只留极短延迟让首帧出来，检查完立刻弹窗（不再等 2.5 秒）
+            try? await Task.sleep(nanoseconds: 150_000_000)
             guard !Task.isCancelled else { return }
             await self?.runCheck()
         }
@@ -71,6 +72,7 @@ final class UpdatePromptCenter: ObservableObject {
             return
         }
         pendingInfo = info
+        presentRetryCount = 0
         presentPromptIfPossible()
     }
 
@@ -78,9 +80,13 @@ final class UpdatePromptCenter: ObservableObject {
     func presentPromptIfPossible() {
         guard let info = pendingInfo, !alertVisible else { return }
         guard let host = Self.topViewController() else { return }
-        // 顶层已经是别的弹窗（例如系统弹窗）就先不弹，等下次回到前台再补
-        if host.presentedViewController is UIAlertController { return }
+        // 顶层已经是别的弹窗（例如启动时的首次弹窗）：每隔 1 秒重试，直到能弹
+        if host.presentedViewController is UIAlertController {
+            schedulePresentRetry()
+            return
+        }
         alertVisible = true
+        presentRetryCount = 0
         let alert = UIAlertController(
             title: "发现新版本 v\(info.version)",
             message: promptMessage,
@@ -108,6 +114,18 @@ final class UpdatePromptCenter: ObservableObject {
             Task { @MainActor in
                 guard let self, alert.presentingViewController == nil else { return }
                 self.alertVisible = false
+                self.schedulePresentRetry()
+            }
+        }
+    }
+
+    /// 被别的弹窗 / 转场挡住时，每 1 秒重试一次（最多 15 次）
+    private func schedulePresentRetry() {
+        guard pendingInfo != nil, !alertVisible, presentRetryCount < 15 else { return }
+        presentRetryCount += 1
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) { [weak self] in
+            Task { @MainActor in
+                self?.presentPromptIfPossible()
             }
         }
     }
