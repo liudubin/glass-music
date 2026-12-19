@@ -585,7 +585,7 @@ struct DiscoverView: View {
         } else {
             // 排行榜：横向封面卡轮播（榜单封面 + 名称 + 更新频率），右上有「展开全部 / 收起」
             VStack(alignment: .leading, spacing: 12) {
-                ZStack(alignment: .firstTextBaseline) {
+                ZStack(alignment: .center) {
                     SectionHeader(title: "排行榜", centered: true)
                     if visibleRankCount > 3 {
                         HStack {

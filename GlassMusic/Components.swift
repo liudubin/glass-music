@@ -705,7 +705,7 @@ struct SectionHeader: View {
 
     var body: some View {
         if centered {
-            ZStack(alignment: .firstTextBaseline) {
+            ZStack(alignment: .center) {
                 Text(LocalizedStringKey(title))
                     .font(BeansFont.appFont(isNativeClean ? 26 : 21, .bold))
                     .foregroundStyle(titleColor)
