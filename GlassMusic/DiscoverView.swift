@@ -85,7 +85,6 @@ struct DiscoverView: View {
     @State private var qqTopLists: [QQTopInfo] = []
     @State private var kugouTopLists: [KugouTopInfo] = []
     /// 排行榜展开状态：收起显示前 3，展开显示前 10
-    @State private var ranksExpanded = false
     /// 歌单广场展开状态：收起显示前 6，展开显示全部
     @State private var playlistsExpanded = false
     /// 首页加载去重：SwiftUI 视图刷新时 .task 可能被重复触发，避免网络请求风暴。
@@ -554,7 +553,7 @@ struct DiscoverView: View {
         return list
     }
 
-    /// 每平台排行榜最多 10 个（收起只显示前 3，展开显示前 10）
+    /// 每平台排行榜最多 10 个（首页横滑卡直接展示前 10 个，不再有展开 / 收起按钮）
     private var visibleRankCount: Int {
         switch source {
         case .netease: return neteaseTopLists.count
@@ -564,7 +563,7 @@ struct DiscoverView: View {
     }
 
     private var displayedRankCount: Int {
-        ranksExpanded ? min(visibleRankCount, 10) : min(visibleRankCount, 3)
+        min(visibleRankCount, 10)
     }
 
     /// 当前平台是否有排行榜数据（网易云用 topLists，QQ 用 qqTopLists）
@@ -585,13 +584,7 @@ struct DiscoverView: View {
         } else {
             // 排行榜：横向封面卡轮播（榜单封面 + 名称 + 更新频率），右上有「展开全部 / 收起」
             VStack(alignment: .leading, spacing: 12) {
-                HStack(alignment: .firstTextBaseline) {
-                    SectionHeader(title: "排行榜")
-                    Spacer(minLength: 8)
-                    if visibleRankCount > 3 {
-                        rankHeaderToggle
-                    }
-                }
+                SectionHeader(title: "排行榜")
                 ScrollView(.horizontal, showsIndicators: false) {
                     LazyHStack(alignment: .top, spacing: 12) {
                         rankCardsContent
@@ -604,25 +597,6 @@ struct DiscoverView: View {
             }
             .id("rankTopSection")
         }
-    }
-
-    /// 右上角紧凑的展开 / 收起（原来是整行按钮）
-    private var rankHeaderToggle: some View {
-        Button {
-            BeansHaptics.select()
-            withAnimation(.spring(response: 0.35, dampingFraction: 0.86)) { ranksExpanded.toggle() }
-        } label: {
-            HStack(spacing: 4) {
-                Text(ranksExpanded ? beansLocalized("收起", "Collapse") : beansLocalized("全部(\(min(visibleRankCount, 10)))", "All (\(min(visibleRankCount, 10)))"))
-                    .font(BeansFont.appFont(12, .medium))
-                Image(systemName: ranksExpanded ? "chevron.up" : "chevron.down")
-                    .font(.system(size: 10, weight: .semibold))
-            }
-            .foregroundStyle(Color.beansAmber)
-            .padding(.vertical, 6)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
     }
 
     @ViewBuilder

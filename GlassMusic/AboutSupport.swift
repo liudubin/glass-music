@@ -13,10 +13,19 @@ struct VersionLog: Identifiable {
 
 enum ChangelogStore {
     static var currentVersion: String {
-        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.1.30"
+        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.1.31"
     }
 
     static let logs: [VersionLog] = [
+        VersionLog(
+            id: "2.1.31",
+            version: "2.1.31",
+            title: "去掉排行榜「全部」按钮",
+            features: [],
+            fixes: [
+                "首页排行榜去掉右上角的「全部(4) ⌄」展开 / 收起按钮，横滑卡直接展示该平台前 10 个榜单"
+            ]
+        ),
         VersionLog(
             id: "2.1.30",
             version: "2.1.30",
@@ -538,7 +547,7 @@ struct UpdateChecker {
     }
 
     static var currentVersion: String {
-        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.1.30"
+        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.1.31"
     }
 
     static var currentBuild: Int {
@@ -925,7 +934,7 @@ struct RuntimeEnvironmentRows: View {
     }
 
     private var appVersion: String {
-        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.1.30"
+        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.1.31"
     }
 
     private var buildNumber: String {
