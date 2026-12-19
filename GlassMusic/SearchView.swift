@@ -145,12 +145,6 @@ struct SearchView: View {
                     .padding(.horizontal, 20)
                     .padding(.bottom, 10)
 
-                if !hidePlatformPicker {
-                    providerPicker
-                        .padding(.horizontal, 20)
-                        .padding(.bottom, 8)
-                }
-
                 contentArea
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
@@ -514,7 +508,7 @@ struct SearchView: View {
 
     private var hotSection: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 16) {
+            VStack(alignment: .leading, spacing: 18) {
                 SearchHistorySection { word in
                     keyword = word
                     searchController.dismissKeyboard()
@@ -522,33 +516,52 @@ struct SearchView: View {
                     historyStore.record(word)
                     Task { await startSearch(word) }
                 }
-                SectionHeader(title: provider == .netease ? "网易云音乐热搜" : provider == .qq ? "QQ音乐热搜" : "酷狗音乐热搜")
-                if hotWords.isEmpty {
-                    LoadingStateView()
-                } else {
-                    let half = (hotWords.count + 1) / 2
-                    HStack(alignment: .top, spacing: 10) {
-                        VStack(alignment: .leading, spacing: 0) {
-                            ForEach(Array(hotWords.prefix(half).enumerated()), id: \.offset) { index, word in
-                                hotRow(index: index, word: word)
-                            }
-                        }
-                        VStack(alignment: .leading, spacing: 0) {
-                            ForEach(Array(hotWords.dropFirst(half).enumerated()), id: \.offset) { offset, word in
-                                hotRow(index: hotRankIndex(offset: offset, half: half), word: word)
-                            }
-                        }
+
+                // 热搜榜：一张玻璃卡，标题在卡片内，两栏排列（左 1..n/2，右 n/2+1..n）
+                VStack(alignment: .leading, spacing: 4) {
+                    HStack(alignment: .firstTextBaseline) {
+                        Text(beansLocalized("热搜榜", "Trending"))
+                            .font(BeansFont.appFont(16, .bold))
+                            .foregroundStyle(Color.beansLabel)
+                        Spacer()
+                        Text(LocalizedStringKey(provider.rawValue))
+                            .font(BeansFont.appFont(11))
+                            .foregroundStyle(Color.beansComment)
                     }
-                    .padding(.horizontal, 12)
-                    .padding(.vertical, 6)
-                    .background { BeansGlass(shape: RoundedRectangle(cornerRadius: 22, style: .continuous)) }
+                    .padding(.horizontal, 4)
+                    .padding(.bottom, 2)
+
+                    if hotWords.isEmpty {
+                        LoadingStateView(compact: true)
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 18)
+                    } else {
+                        let half = (hotWords.count + 1) / 2
+                        HStack(alignment: .top, spacing: 10) {
+                            VStack(alignment: .leading, spacing: 0) {
+                                ForEach(Array(hotWords.prefix(half).enumerated()), id: \.offset) { index, word in
+                                    hotRow(index: index, word: word)
+                                }
+                            }
+                            VStack(alignment: .leading, spacing: 0) {
+                                ForEach(Array(hotWords.dropFirst(half).enumerated()), id: \.offset) { offset, word in
+                                    hotRow(index: hotRankIndex(offset: offset, half: half), word: word)
+                                }
+                            }
+                        }
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 6)
+                        .background { BeansGlass(shape: RoundedRectangle(cornerRadius: 20, style: .continuous)) }
+                    }
                 }
+
                 if !hotPlaylists.isEmpty {
-                    hotPlaylistStrip
+                    hotPlaylistGrid
                 }
                 Spacer().frame(height: 130)
             }
             .padding(.horizontal, 20)
+            .padding(.top, 4)
         }
         .beansScrollIndicatorsHidden()
         .simultaneousGesture(
@@ -564,34 +577,46 @@ struct SearchView: View {
         .beansScrollDismissesKeyboard()
     }
 
-    /// 热门歌单：横向封面卡，点开进歌单页（撑起搜索页下半屏，也给用户另一条发现路径）
-    private var hotPlaylistStrip: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            SectionHeader(title: beansLocalized("热门歌单", "Popular Playlists"))
-            ScrollView(.horizontal, showsIndicators: false) {
-                LazyHStack(alignment: .top, spacing: 12) {
-                    ForEach(hotPlaylists) { playlist in
-                        Button {
-                            BeansHaptics.tap()
-                            selectedPlaylist = playlist
-                        } label: {
-                            VStack(alignment: .leading, spacing: 6) {
-                                CoverImage(url: playlist.coverURL, size: 124, cornerRadius: 14)
-                                Text(playlist.name)
-                                    .font(BeansFont.appFont(12, .medium))
-                                    .foregroundStyle(Color.beansLabel)
-                                    .lineLimit(2)
-                                    .multilineTextAlignment(.leading)
-                                    .frame(width: 124, alignment: .leading)
+    /// 热门歌单：两列网格（大封面 + 名称 + 首数），比横滑条更能填满页面
+    private var hotPlaylistGrid: some View {
+        let side = (min(UIScreen.main.bounds.width, 860) - 40 - 12) / 2
+        return VStack(alignment: .leading, spacing: 10) {
+            HStack(alignment: .firstTextBaseline) {
+                Text(beansLocalized("热门歌单", "Popular Playlists"))
+                    .font(BeansFont.appFont(16, .bold))
+                    .foregroundStyle(Color.beansLabel)
+                Spacer()
+                Text(beansLocalized("\(min(hotPlaylists.count, 6)) 个", "\(min(hotPlaylists.count, 6)) lists"))
+                    .font(BeansFont.appFont(11))
+                    .foregroundStyle(Color.beansComment)
+            }
+            .padding(.horizontal, 4)
+            LazyVGrid(columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)], spacing: 14) {
+                ForEach(hotPlaylists.prefix(6)) { playlist in
+                    Button {
+                        BeansHaptics.tap()
+                        selectedPlaylist = playlist
+                    } label: {
+                        VStack(alignment: .leading, spacing: 7) {
+                            CoverImage(url: playlist.coverURL, size: max(120, side), cornerRadius: 18)
+                                .frame(maxWidth: .infinity)
+                            Text(playlist.name)
+                                .font(BeansFont.appFont(13, .medium))
+                                .foregroundStyle(Color.beansLabel)
+                                .lineLimit(2)
+                                .multilineTextAlignment(.leading)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                            if playlist.trackCount > 0 {
+                                Text(beansSongCountText(playlist.trackCount))
+                                    .font(BeansFont.appFont(11))
+                                    .foregroundStyle(Color.beansComment)
+                                    .lineLimit(1)
                             }
                         }
-                        .buttonStyle(GlassPressButtonStyle(scale: 0.96))
                     }
+                    .buttonStyle(GlassPressButtonStyle(scale: 0.96))
                 }
-                .padding(.horizontal, 20)
             }
-            // 外层 VStack 有 20pt 水平内边距，这里反向撑开让卡片滚到屏幕边缘
-            .padding(.horizontal, -20)
         }
     }
 

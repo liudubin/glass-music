@@ -13,10 +13,21 @@ struct VersionLog: Identifiable {
 
 enum ChangelogStore {
     static var currentVersion: String {
-        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.1.27"
+        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.1.28"
     }
 
     static let logs: [VersionLog] = [
+        VersionLog(
+            id: "2.1.28",
+            version: "2.1.28",
+            title: "搜索页再设计",
+            features: [
+                "搜索页默认页重排：去掉和右上角胶囊重复的分段平台条；「热搜榜」做成一张玻璃卡（标题 + 平台名放在卡片顶部，两栏榜单 1–10 / 11–20）",
+                "「热门歌单」从横滑条改成两列大封面网格（最多 6 个，带歌单名与首数），把页面下方填满，不再留大片空白",
+                "加载态在热搜卡片里改用紧凑声波"
+            ],
+            fixes: []
+        ),
         VersionLog(
             id: "2.1.27",
             version: "2.1.27",
@@ -507,7 +518,7 @@ struct UpdateChecker {
     }
 
     static var currentVersion: String {
-        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.1.27"
+        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.1.28"
     }
 
     static var currentBuild: Int {
@@ -894,7 +905,7 @@ struct RuntimeEnvironmentRows: View {
     }
 
     private var appVersion: String {
-        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.1.27"
+        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.1.28"
     }
 
     private var buildNumber: String {
