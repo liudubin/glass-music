@@ -20,41 +20,47 @@ final class UpdatePromptCenter: ObservableObject {
     /// 下载完成后弹出系统分享面板
     @Published var downloadedFile: ShareFileItem?
 
-    private var checkedThisLaunch = false
-    private var checkFailed = false
+    private var launchCheckScheduled = false
+    private var isChecking = false
+    private var lastCheckAt: Date?
     private var launchCheckTask: Task<Void, Never>?
+    /// 前台轮询：开着 App 时每 5 分钟静默查一次更新，这样新版本发出来后切回前台就能弹窗
+    private var foregroundPollTask: Task<Void, Never>?
     /// 本次启动内已经弹过（或用户已处理）的版本号，避免回前台后重复弹
     private var promptedVersions: Set<String> = []
     private var alertVisible = false
 
     private init() {}
 
-    /// 每次启动最多自动检查一次（回到前台不重复打扰；失败时下次回前台再试）
+    /// 启动 2.5 秒后检查一次更新（只安排一次）
     func scheduleLaunchCheck() {
-        guard !checkedThisLaunch, !DemoMode.isEnabled else { return }
-        checkedThisLaunch = true
-        checkFailed = false
+        guard !launchCheckScheduled, !DemoMode.isEnabled else { return }
+        launchCheckScheduled = true
         launchCheckTask?.cancel()
         launchCheckTask = Task { [weak self] in
             // 让首帧与恢复播放先完成，不在启动瞬间抢网络
             try? await Task.sleep(nanoseconds: 2_500_000_000)
             guard !Task.isCancelled else { return }
-            let result = await UpdateChecker.checkNow()
-            guard !Task.isCancelled else { return }
-            await MainActor.run {
-                guard let self else { return }
-                switch result {
-                case .update(let info):
-                    self.checkFailed = false
-                    self.announce(info)
-                case .upToDate:
-                    self.checkFailed = false
-                case .failed(let reason):
-                    // 网络还没就绪等情况：标记失败，回到前台时再试一次
-                    self.checkFailed = true
-                    BeansLogger.shared.log("启动检查更新失败：\(reason ?? "未知")", level: .warn)
-                }
-            }
+            await self?.runCheck()
+        }
+    }
+
+    /// 静默检查一次更新（启动后 / 回到前台 / 前台轮询都走这里）
+    private func runCheck() async {
+        guard !DemoMode.isEnabled, !isChecking else { return }
+        isChecking = true
+        lastCheckAt = Date()
+        let result = await UpdateChecker.checkNow()
+        isChecking = false
+        lastCheckAt = Date()
+        switch result {
+        case .update(let info):
+            announce(info)
+        case .upToDate:
+            break
+        case .failed(let reason):
+            // 网络没就绪等情况：不弹任何东西，下次回前台会再试
+            BeansLogger.shared.log("自动检查更新失败：\(reason ?? "未知")", level: .warn)
         }
     }
 
@@ -72,6 +78,8 @@ final class UpdatePromptCenter: ObservableObject {
     func presentPromptIfPossible() {
         guard let info = pendingInfo, !alertVisible else { return }
         guard let host = Self.topViewController() else { return }
+        // 顶层已经是别的弹窗（例如系统弹窗）就先不弹，等下次回到前台再补
+        if host.presentedViewController is UIAlertController { return }
         alertVisible = true
         let alert = UIAlertController(
             title: "发现新版本 v\(info.version)",
@@ -95,18 +103,43 @@ final class UpdatePromptCenter: ObservableObject {
                 self.startDownload(info)
             }
         })
-        host.present(alert, animated: true)
+        host.present(alert, animated: true) { [weak self] in
+            // present 失败（正在转场等）时释放锁，下次回前台还能再弹
+            Task { @MainActor in
+                guard let self, alert.presentingViewController == nil else { return }
+                self.alertVisible = false
+            }
+        }
     }
 
-    /// 回到前台时调用：有挂起的弹窗就补弹；上次检查失败（或还没检查过）就再检查一次
+    /// 回到前台时调用：有挂起的弹窗就补弹；否则看距离上次检查是否超过 30 秒，超过就静默再查一次
+    /// （应用一直没被杀掉时，新版本发出来也能在这次切回前台时立刻弹窗）
     func handleBecomeActive() {
         guard !DemoMode.isEnabled else { return }
+        startForegroundPolling()
         if pendingInfo != nil {
             presentPromptIfPossible()
             return
         }
-        if checkFailed || !checkedThisLaunch {
-            scheduleLaunchCheck()
+        if let last = lastCheckAt, Date().timeIntervalSince(last) < 30 { return }
+        Task { [weak self] in await self?.runCheck() }
+    }
+
+    /// 进入后台时调用：停掉前台轮询
+    func handleEnterBackground() {
+        foregroundPollTask?.cancel()
+        foregroundPollTask = nil
+    }
+
+    /// 前台时每 5 分钟静默查一次
+    private func startForegroundPolling() {
+        guard foregroundPollTask == nil else { return }
+        foregroundPollTask = Task { [weak self] in
+            while !Task.isCancelled {
+                try? await Task.sleep(nanoseconds: 300_000_000_000)
+                guard !Task.isCancelled else { return }
+                await self?.runCheck()
+            }
         }
     }
 

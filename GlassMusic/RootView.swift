@@ -176,9 +176,11 @@ struct RootView: View {
             UpdatePromptCenter.shared.scheduleLaunchCheck()
         }
         .onChange(of: scenePhase) { phase in
-            // 回到前台：有挂起的更新弹窗就补弹；上次检查失败（如网络未就绪）就再查一次
+            // 回到前台：有挂起的更新弹窗就补弹，否则静默查一次；进后台停掉前台轮询
             if phase == .active {
                 UpdatePromptCenter.shared.handleBecomeActive()
+            } else if phase == .background {
+                UpdatePromptCenter.shared.handleEnterBackground()
             }
         }
         .beansUpdatePrompt()
