@@ -13,10 +13,19 @@ struct VersionLog: Identifiable {
 
 enum ChangelogStore {
     static var currentVersion: String {
-        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.1.31"
+        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0.1.0"
     }
 
     static let logs: [VersionLog] = [
+        VersionLog(
+            id: "0.1.0",
+            version: "0.1.0",
+            title: "版本号重置为 0.1.0",
+            features: [
+                "版本号重新起算：从 2.1.x 改为 0.1.0（首个公开测试版）"
+            ],
+            fixes: []
+        ),
         VersionLog(
             id: "2.1.31",
             version: "2.1.31",
@@ -547,7 +556,7 @@ struct UpdateChecker {
     }
 
     static var currentVersion: String {
-        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.1.31"
+        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0.1.0"
     }
 
     static var currentBuild: Int {
@@ -934,7 +943,7 @@ struct RuntimeEnvironmentRows: View {
     }
 
     private var appVersion: String {
-        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.1.31"
+        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0.1.0"
     }
 
     private var buildNumber: String {
