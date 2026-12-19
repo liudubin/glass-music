@@ -39,10 +39,5 @@ struct HistoryView: View {
                 }
             }
         }
-        .background {
-            HighRefreshConfigurator()
-                .frame(width: 0, height: 0)
-                .allowsHitTesting(false)
-        }
     }
 }

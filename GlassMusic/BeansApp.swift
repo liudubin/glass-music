@@ -17,9 +17,6 @@ struct BeansApp: App {
         _ = CrashReporter.shared
         // 主页暂停只应在设置页打开期间生效，避免异常退出后把暂停状态永久写入本地。
         UserDefaults.standard.set(false, forKey: "beans.pauseHomeRendering")
-        // 新安装默认开启高刷新率；老用户保留自己手动关闭的选择。
-        HighRefreshKeeper.registerDefaults()
-        HighRefreshKeeper.shared.configureFromDefaults()
         UserDefaults.standard.register(defaults: [
             "beans.uiStyle": BeansUIStyle.nativeClean.rawValue,
             "beans.coverPlayerStyle": BeansCoverPlayerStyle.classic.rawValue,
@@ -37,10 +34,23 @@ struct BeansApp: App {
         DemoMode.install()
     }
 
+    @ViewBuilder
+    private var launchView: some View {
+        #if DEBUG
+        if DemoMode.isEnabled && ProcessInfo.processInfo.arguments.contains("-UITestPlayerSettings") {
+            PlayerSettingsTestHost()
+        } else {
+            RootView()
+        }
+        #else
+        RootView()
+        #endif
+    }
+
     var body: some Scene {
         WindowGroup {
             ZStack {
-                RootView()
+                launchView
                     .environmentObject(auth)
                     .environmentObject(player)
                     .environmentObject(theme)

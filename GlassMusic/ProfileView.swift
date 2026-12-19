@@ -175,11 +175,6 @@ struct ProfileView: View {
                 await qqAuth.fetchVIPStatus()
             }
         }
-        .background {
-            HighRefreshConfigurator()
-                .frame(width: 0, height: 0)
-                .allowsHitTesting(false)
-        }
         .sheet(isPresented: $showHistory) {
             HistoryView()
                 .environmentObject(player)
@@ -1423,7 +1418,7 @@ struct SettingsView: View {
         let showPlatformRow = settingsMatches("平台显示", "平台", "显示")
         let showThemeRow = settingsMatches("主题模式", "主题", "界面", "语言", "UI 样式", "样式", "强调色", "主题色", "底栏", "VIP 图标")
         let showWallpaperRow = settingsMatches("动态壁纸", "壁纸", "背景", "字体", "问候", "文字颜色", "主文字", "注释", "字号", "模糊", "渐变", "逐行", "上传字体")
-        let showRefreshRow = settingsMatches("高刷新率", "刷新率", "120", "Hz", "帧率")
+        let showRefreshRow = settingsMatches("封面高刷新率", "旋转", "刷新率", "自适应", "120", "60", "30", "Hz", "帧率")
         let showTabOrderRow = settingsMatches("标签栏", "tab", "底部", "导航", "排序", "顺序")
         let showSourceRow = settingsMatches("音源与音质", "音源", "音质", "播放来源", "网络", "第三方", "导入音源", "统一音质", "播放失败", "切换平台", "官方", "播放音质", "管理")
         let showPlaybackRow = settingsMatches("播放设置", "触感", "同时播放", "自动播放", "会员歌", "提醒", "恢复上次")
@@ -1521,7 +1516,7 @@ struct SettingsView: View {
                                 SettingsRowDivider()
                             }
                             if showRefreshRow {
-                                SettingsToggleRow(icon: "speedometer", title: "高刷新率", subtitle: "最高 120 Hz", isOn: $enableHighRefresh)
+                                SettingsToggleRow(icon: "speedometer", title: "封面高刷新率", subtitle: "自适应最高 120 帧，关闭后最高 30 帧", isOn: $enableHighRefresh)
                             }
                             if showRefreshRow && showTabOrderRow {
                                 SettingsRowDivider()
@@ -2732,25 +2727,7 @@ struct SettingsView: View {
 
                 Divider().overlay(Color.beansComment.opacity(0.15))
 
-                HStack(spacing: 12) {
-                    Image(systemName: "speedometer")
-                        .font(.system(size: 14))
-                        .foregroundStyle(Color.beansAmber)
-                        .frame(width: 28)
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("120Hz 高刷新")
-                            .font(BeansFont.appFont(15))
-                            .foregroundStyle(Color.beansLabel)
-                    }
-                    Spacer()
-                    Image(systemName: "checkmark.circle.fill")
-                        .font(.system(size: 17))
-                        .foregroundStyle(Color.beansAmber)
-                }
-                .onAppear {
-                    enableHighRefresh = true
-                    HighRefreshKeeper.shared.configure(enabled: true)
-                }
+                SettingsToggleRow(icon: "speedometer", title: "封面高刷新率", subtitle: "自适应最高 120 帧，关闭后最高 30 帧", isOn: $enableHighRefresh)
 
                 Divider().overlay(Color.beansComment.opacity(0.15))
 

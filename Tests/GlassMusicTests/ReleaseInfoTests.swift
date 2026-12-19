@@ -112,3 +112,13 @@ final class PlaybackClockTests: XCTestCase {
         XCTAssertEqual(clock.progress, 5, accuracy: 0.001)
     }
 }
+
+final class RotationFrameRateTests: XCTestCase {
+    func testAdaptiveLimits() {
+        XCTAssertEqual(RotationFrameRate.limit(maximum: 120, highRefresh: true, lowPower: false, thermalState: .nominal), 120)
+        XCTAssertEqual(RotationFrameRate.limit(maximum: 60, highRefresh: true, lowPower: false, thermalState: .nominal), 60)
+        XCTAssertEqual(RotationFrameRate.limit(maximum: 120, highRefresh: true, lowPower: false, thermalState: .fair), 60)
+        XCTAssertEqual(RotationFrameRate.limit(maximum: 120, highRefresh: true, lowPower: true, thermalState: .nominal), 30)
+        XCTAssertEqual(RotationFrameRate.limit(maximum: 120, highRefresh: false, lowPower: false, thermalState: .nominal), 30)
+    }
+}

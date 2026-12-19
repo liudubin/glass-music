@@ -16,13 +16,13 @@ private struct ReferencePlaybackPresentationMetrics {
 struct ReferencePlaybackView: View {
     @EnvironmentObject private var theme: ThemeStore
     @EnvironmentObject private var player: PlayerManager
-    @EnvironmentObject private var clock: PlaybackClock
     @Environment(\.colorScheme) private var colorScheme
     @ObservedObject private var localLibrary = LocalLibraryStore.shared
     @ObservedObject private var appleLayout = AppleMusicLayoutStore.shared
 
     let song: Song?
     let lyrics: [LyricLine]
+    let currentPlaybackLyricIndex: Int?
     @Binding var showLyrics: Bool
     let onFavorite: () -> Void
     let onQueue: () -> Void
@@ -83,11 +83,6 @@ struct ReferencePlaybackView: View {
                 }
             }
             .frame(width: geometry.size.width, height: geometry.size.height)
-        }
-        .background {
-            HighRefreshConfigurator()
-                .frame(width: 0, height: 0)
-                .allowsHitTesting(false)
         }
         .onDisappear { resumeTask?.cancel() }
     }
@@ -474,24 +469,6 @@ struct ReferencePlaybackView: View {
         let start = max(current - 1, 0)
         let end = min(start + 3, lyrics.count)
         return Array(lyrics[start..<end])
-    }
-
-    private var currentPlaybackLyricIndex: Int? {
-        guard !lyrics.isEmpty else { return nil }
-        let progress = LyricTiming.effectiveProgress(clock.progress, userOffset: lyricOffset)
-        var low = 0
-        var high = lyrics.count - 1
-        var answer: Int?
-        while low <= high {
-            let mid = (low + high) / 2
-            if lyrics[mid].time <= progress {
-                answer = mid
-                low = mid + 1
-            } else {
-                high = mid - 1
-            }
-        }
-        return answer
     }
 
     private var currentPlaybackLyricID: UUID? {

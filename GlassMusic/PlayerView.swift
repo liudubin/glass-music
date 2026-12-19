@@ -1,11 +1,12 @@
 import SwiftUI
+import Combine
 import UIKit
 
 
 struct PlayerView: View {
     @EnvironmentObject private var theme: ThemeStore
     @EnvironmentObject private var player: PlayerManager
-    @EnvironmentObject private var clock: PlaybackClock
+    @State private var activeLine: Int?
     @EnvironmentObject private var auth: AuthStore
     @EnvironmentObject private var favorites: FavoritesStore
     @ObservedObject private var localLibrary = LocalLibraryStore.shared
@@ -288,10 +289,22 @@ struct PlayerView: View {
         albumTextGlow ? color.opacity((strong ? 0.46 : 0.30) * albumTextGlowIntensity) : .clear
     }
 
-    /// 播放页视觉动画（封面旋转 / 光晕 / DJ）是否运行；设置面板打开时暂停，
-    /// 否则面板下面的 Canvas 光晕 + 5Hz 进度重建会让面板滑动掉帧（字号 / 颜色等静态设置仍可实时预览）
+    @Environment(\.scenePhase) private var scenePhase
+    @State private var thermalState = ProcessInfo.processInfo.thermalState
+    @State private var lowPowerMode = ProcessInfo.processInfo.isLowPowerModeEnabled
+    @AppStorage("beans.enableHighRefresh") private var enableHighRefresh = true
+
+    private var rotationFrameInterval: TimeInterval {
+        let limit = RotationFrameRate.limit(maximum: UIScreen.main.maximumFramesPerSecond,
+                                            highRefresh: enableHighRefresh, lowPower: lowPowerMode,
+                                            thermalState: thermalState)
+        return 1.0 / Double(limit)
+    }
+
+    // 只暂停装饰动画，音频、歌词同步和拖动进度不受影响。
     private var playerVisualsActive: Bool {
-        player.isPlaying && !showPlayerSettings
+        player.isPlaying && scenePhase == .active && !showPlayerSettings && !showQueue && !showComments
+            && thermalState != .serious && thermalState != .critical
     }
 
     /// 打开设置前的歌词页状态：设置开着时强制显示歌词页，字号 / 行距 / 配色 / 发光这些才能实时看到
@@ -402,6 +415,7 @@ struct PlayerView: View {
                     ReferencePlaybackView(
                         song: song,
                         lyrics: lyrics,
+                        currentPlaybackLyricIndex: playbackLineIndex,
                         showLyrics: $showLyrics,
                         onFavorite: {
                             guard let song else { return }
@@ -489,9 +503,15 @@ struct PlayerView: View {
             }
         }
         .background {
-            HighRefreshConfigurator()
-                .frame(width: 0, height: 0)
-                .allowsHitTesting(false)
+            LyricClockObserver(lines: lyrics, offset: lyricOffset, index: $activeLine)
+                .onReceive(NotificationCenter.default.publisher(for: ProcessInfo.thermalStateDidChangeNotification)
+                    .receive(on: DispatchQueue.main)) { _ in
+                    thermalState = ProcessInfo.processInfo.thermalState
+                }
+                .onReceive(NotificationCenter.default.publisher(for: .NSProcessInfoPowerStateDidChange)
+                    .receive(on: DispatchQueue.main)) { _ in
+                    lowPowerMode = ProcessInfo.processInfo.isLowPowerModeEnabled
+                }
         }
         .beansEdgeSwipeDismiss { closePlayer() }
         // 「更多操作」面板挂在播放页最顶层（overlay）并从底部弹出：
@@ -569,6 +589,8 @@ struct PlayerView: View {
         .onChange(of: playerButtonStyleRaw) { value in BeansLogger.shared.log("播放页收到设置：按钮样式=\(value)", level: .info) }
         .onChange(of: coverPlayerStyleRaw) { value in BeansLogger.shared.log("播放页收到设置：播放器风格=\(value)", level: .info) }
         .onAppear {
+            thermalState = ProcessInfo.processInfo.thermalState
+            lowPowerMode = ProcessInfo.processInfo.isLowPowerModeEnabled
             layoutPart = PlayerLayoutPart(rawValue: layoutPartRaw) ?? .progress
             showLyrics = lastLyricsPage
             if let path = LyricBackgroundStore.restoreFromBackup(), lyricBackgroundImagePath != path {
@@ -975,6 +997,7 @@ struct PlayerView: View {
             VinylTurntableView(
                 coverURL: song?.coverURL,
                 isPlaying: playerVisualsActive,
+                frameInterval: rotationFrameInterval,
                 trackId: song?.id,
                 size: size,
                 onTap: { toggleLyrics() },
@@ -1173,7 +1196,7 @@ struct PlayerView: View {
                                 vinylScrollToCurrentLyric(proxy: proxy, animated: false)
                             }
                         }
-                        .onChange(of: vinylCurrentLyricIndex) { _ in
+                        .onChange(of: playbackLineIndex) { _ in
                             guard !vinylIsDraggingLyrics else { return }
                             vinylScrollToCurrentLyric(proxy: proxy, animated: true)
                         }
@@ -1319,26 +1342,13 @@ struct PlayerView: View {
         .animation(.spring(response: 0.28, dampingFraction: 0.88), value: isFocused)
     }
 
-    private var vinylCurrentLyricIndex: Int? {
-        guard !lyrics.isEmpty else { return nil }
-        let progress = LyricTiming.effectiveProgress(clock.progress, userOffset: lyricOffset)
-        var low = 0
-        var high = lyrics.count - 1
-        var answer: Int?
-        while low <= high {
-            let mid = (low + high) / 2
-            if lyrics[mid].time <= progress {
-                answer = mid
-                low = mid + 1
-            } else {
-                high = mid - 1
-            }
-        }
-        return answer
+    private var playbackLineIndex: Int? {
+        guard let activeLine, lyrics.indices.contains(activeLine) else { return nil }
+        return activeLine
     }
 
     private var vinylCurrentVisualIndex: Int? {
-        vinylIsDraggingLyrics ? vinylFocusedLyricIndex : (vinylFocusedLyricIndex ?? vinylCurrentLyricIndex)
+        vinylIsDraggingLyrics ? vinylFocusedLyricIndex : (vinylFocusedLyricIndex ?? playbackLineIndex)
     }
 
     private var vinylLyricsLineSlotHeight: CGFloat {
@@ -1364,7 +1374,7 @@ struct PlayerView: View {
     }
 
     private func vinylScrollToCurrentLyric(proxy: ScrollViewProxy, animated: Bool) {
-        guard let index = vinylCurrentLyricIndex else { return }
+        guard let index = playbackLineIndex else { return }
         let action = { proxy.scrollTo(index, anchor: vinylLyricsFocusAnchor) }
         if animated {
             withAnimation(.timingCurve(0.22, 1, 0.36, 1, duration: 0.38)) { action() }
@@ -1375,7 +1385,7 @@ struct PlayerView: View {
 
     private func vinylScheduleLyricsResume(proxy: ScrollViewProxy) {
         vinylLyricsResumeTask?.cancel()
-        let target = vinylFocusedLyricIndex ?? vinylCurrentLyricIndex
+        let target = vinylFocusedLyricIndex ?? playbackLineIndex
         if let target {
             withAnimation(.timingCurve(0.22, 1, 0.36, 1, duration: 0.34)) {
                 proxy.scrollTo(target, anchor: vinylLyricsFocusAnchor)
@@ -1458,7 +1468,7 @@ struct PlayerView: View {
                     CoverImage(url: song?.coverURL, size: size, cornerRadius: coverRadius, emptyHint: player.isBuffering ? "等待开始播放…" : nil)
                         .matchedGeometryEffect(id: "playerCover", in: coverNS)
                         .id(song?.identityKey ?? "empty-cover")
-                        .modifier(CoverSpin(enabled: circularCover && circularCoverSpin, isPlaying: playerVisualsActive))
+                        .modifier(CoverSpin(frameInterval: rotationFrameInterval, enabled: circularCover && circularCoverSpin, isPlaying: playerVisualsActive))
                         .overlay {
                             RoundedRectangle(cornerRadius: coverRadius, style: .continuous)
                                 .strokeBorder(.white.opacity(0.28), lineWidth: 1)
@@ -1588,7 +1598,7 @@ struct PlayerView: View {
                         )
                         .frame(width: panelWidth - 28, height: coverHeight)
                         .clipped()
-                        .modifier(CoverSpin(enabled: circularCover && circularCoverSpin, isPlaying: playerVisualsActive))
+                        .modifier(CoverSpin(frameInterval: rotationFrameInterval, enabled: circularCover && circularCoverSpin, isPlaying: playerVisualsActive))
                         .scaleEffect(coverSwitchPulse ? 0.96 : 1)
                         .blur(radius: coverSwitchPulse ? 1.5 : 0)
                         .rotation3DEffect(.degrees(Double(coverDrag.height / -24)), axis: (x: 1, y: 0, z: 0), perspective: 0.45)
@@ -1835,28 +1845,10 @@ struct PlayerView: View {
         let isCurrent: Bool
     }
 
-    /// 当前歌词行索引（二分查找，与歌词面板一致）
-    private var previewCurrentIndex: Int? {
-        guard !lyrics.isEmpty else { return nil }
-        var low = 0
-        var high = lyrics.count - 1
-        var answer: Int?
-        while low <= high {
-            let mid = (low + high) / 2
-            if lyrics[mid].time <= LyricTiming.effectiveProgress(clock.progress, userOffset: lyricOffset) {
-                answer = mid
-                low = mid + 1
-            } else {
-                high = mid - 1
-            }
-        }
-        return answer
-    }
-
     private var lyricPreviewRows: [LyricPreviewRow] {
         guard !lyrics.isEmpty else { return [] }
         var rows: [LyricPreviewRow] = []
-        if let idx = previewCurrentIndex {
+        if let idx = playbackLineIndex {
             let start = max(0, idx - 2)
             for i in start..<min(lyrics.count, start + 5) {
                 let text = lyrics[i].text
@@ -1883,7 +1875,7 @@ struct PlayerView: View {
                 } label: {
                     CoverImage(url: song?.coverURL, size: 48, cornerRadius: circularCover ? 24 : 12)
                         .matchedGeometryEffect(id: "playerCover", in: coverNS)
-                        .modifier(CoverSpin(enabled: circularCover && circularCoverSpin, isPlaying: playerVisualsActive))
+                        .modifier(CoverSpin(frameInterval: rotationFrameInterval, enabled: circularCover && circularCoverSpin, isPlaying: playerVisualsActive))
                         .overlay {
                             RoundedRectangle(cornerRadius: circularCover ? 24 : 12, style: .continuous)
                                 .strokeBorder(.white.opacity(0.2), lineWidth: 1)
@@ -1915,7 +1907,7 @@ struct PlayerView: View {
                             .truncationMode(.tail)
                             .contentShape(Rectangle())
                             .onTapGesture { openArtistHome() }
-                        Text(beansTimeString(clock.progress))
+                        PlaybackTimeLabel()
                             .font(BeansFont.appFont(11, .medium))
                             .foregroundStyle(palette.secondary.opacity(0.78))
                             .monospacedDigit()
@@ -1951,7 +1943,7 @@ struct PlayerView: View {
                         blurAmount: CGFloat(lyricBlurAmount),
                         tilt: CGFloat(lyricTilt),
                         tiltY: CGFloat(lyricTiltY),
-                        lyricOffset: CGFloat(lyricOffset)
+                        currentIndex: playbackLineIndex
                     ) { line in
                         BeansHaptics.tap()
                         player.seek(to: LyricTiming.seekTime(for: line, userOffset: lyricOffset))
@@ -2181,17 +2173,18 @@ struct PlayerView: View {
         let trackColor: Color = isAppleMusicStyle ? .white.opacity(0.18) : palette.secondary.opacity(0.26)
         let timeColor: Color = isAppleMusicStyle ? .white.opacity(0.58) : palette.secondary
         return VStack(spacing: 1) {
-            SeekBar(accent: accentOverride ?? progressAccent, track: trackColor, style: styleOverride ?? progressBarStyle)
+            SeekBar(accent: accentOverride ?? progressAccent, track: trackColor,
+                    style: styleOverride ?? progressBarStyle, animate: playerVisualsActive)
             HStack(spacing: 6) {
                 if !isAppleMusicStyle {
                     seekPillButton("gobackward.15") { player.seekBy(-15) }
                 }
-                Text(beansTimeString(clock.progress))
+                PlaybackTimeLabel()
                     .font(BeansFont.appFont(10, .regular, .monospaced))
                     .foregroundStyle(timeColor)
                     .frame(minWidth: 34, alignment: .leading)
                 Spacer(minLength: 0)
-                Text(beansTimeString(clock.duration))
+                PlaybackTimeLabel(showDuration: true)
                     .font(BeansFont.appFont(10, .regular, .monospaced))
                     .foregroundStyle(timeColor)
                     .frame(minWidth: 34, alignment: .trailing)
@@ -3049,7 +3042,7 @@ private struct VinylKumoneScrubber: View {
             HStack {
                 Text(beansTimeString(currentProgress))
                 Spacer(minLength: 0)
-                Text(beansTimeString(clock.duration))
+                PlaybackTimeLabel(showDuration: true)
             }
             .font(BeansFont.appFont(10, .regular, .monospaced))
             .foregroundStyle(.white.opacity(0.55))
@@ -3067,6 +3060,7 @@ struct SeekBar: View {
     let track: Color
     /// 进度条样式：0 流光 / 1 辉光 / 2 极光 / 3 波浪
     var style: Int = 0
+    let animate: Bool
 
     @State private var scrubbing = false
     @State private var scrubValue: Double = 0
@@ -3140,7 +3134,7 @@ struct SeekBar: View {
                         .animation(.spring(response: 0.25, dampingFraction: 0.7), value: scrubbing)
                 case 3:
                     // 波浪：正弦波形，已播放段高亮发光
-                    WaveBar(ratio: ratio, accent: accent, track: track, width: width, isPlaying: player.isPlaying)
+                    WaveBar(ratio: ratio, accent: accent, track: track, width: width, isPlaying: animate)
                 default:
                     // 流光：清透轨道 + 渐变已播放段 + 顶部高光 + 游动光点
                     Capsule()
@@ -3165,7 +3159,7 @@ struct SeekBar: View {
                                 .frame(height: 2.5)
                                 .clipShape(Capsule())
                         }
-                    if player.isPlaying {
+                    if animate {
                         // 游动光点仅在播放中运行，暂停后不保留 repeatForever 动画。
                         ZStack {
                             Circle()
@@ -3215,9 +3209,9 @@ struct SeekBar: View {
             }
             .frame(width: width, height: 42)
             .onAppear {
-                if player.isPlaying, flowPhase == 0 { flowPhase = 1 }
+                if animate, flowPhase == 0 { flowPhase = 1 }
             }
-            .onChange(of: player.isPlaying) { playing in
+            .onChange(of: animate) { playing in
                 flowPhase = playing ? 1 : 0
             }
             .contentShape(Rectangle())
@@ -3338,8 +3332,6 @@ private struct LyricCenterPreferenceKey: PreferenceKey {
 // MARK: - 歌词（居中显示 + 逐行高亮 + 自动滚动 + 点击跳转）
 
 struct LyricsSection: View {
-    @EnvironmentObject private var player: PlayerManager
-    @EnvironmentObject private var clock: PlaybackClock
     let lyrics: [LyricLine]
     let accent: Color
     let secondary: Color
@@ -3365,8 +3357,7 @@ struct LyricsSection: View {
     var tilt: CGFloat = 0
     /// 歌词左右倾斜角度（绕 Y 轴，负值向左、正值向右，0 = 关闭）
     var tiltY: CGFloat = 0
-    /// 歌词进度偏移（秒）：正数提前、负数延后
-    var lyricOffset: CGFloat = 0
+    let currentIndex: Int?
     let onTapLine: (LyricLine) -> Void
 
     /// 长按歌词进入多选复制模式（可多选 / 全选复制）
@@ -3378,24 +3369,6 @@ struct LyricsSection: View {
     /// 歌词手动滚动时，以视口中心最近的一行作为视觉焦点。
     @State private var focusedIndex: Int?
     @State private var viewportHeight: CGFloat = 0
-
-    /// 二分查找当前行（歌词按时间升序），避免逐行扫描降低 CPU
-    private var currentIndex: Int? {
-        guard !lyrics.isEmpty else { return nil }
-        var low = 0
-        var high = lyrics.count - 1
-        var answer: Int?
-        while low <= high {
-            let mid = (low + high) / 2
-            if lyrics[mid].time <= LyricTiming.effectiveProgress(clock.progress, userOffset: Double(lyricOffset)) {
-                answer = mid
-                low = mid + 1
-            } else {
-                high = mid - 1
-            }
-        }
-        return answer
-    }
 
     var body: some View {
         ScrollViewReader { proxy in
@@ -4019,6 +3992,7 @@ struct PlayerSettingsSheet: View {
             .background {
                 GlassBackdrop(frosted: true)
             }
+            .accessibilityIdentifier("player-settings-scroll")
             .navigationTitle("播放器设置")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -4085,6 +4059,7 @@ struct PlayerSettingsSheet: View {
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(GlassPressButtonStyle(scale: 0.98))
+                .accessibilityIdentifier("player-settings-section-\(title)")
 
                 if isExpanded.wrappedValue {
                     content()
@@ -4749,6 +4724,22 @@ private struct PlayerSettingsLiquidGlass<S: Shape>: View {
 
 }
 
+#if DEBUG
+/// 单独验证系统半屏手势，避免依赖底部配件坐标和正在播放的动画。
+struct PlayerSettingsTestHost: View {
+    @State private var presented = false
+
+    var body: some View {
+        Color.clear
+            .onAppear { presented = true }
+            .sheet(isPresented: $presented) {
+                PlayerSettingsSheet()
+                    .modifier(PlayerSettingsSheetDetents())
+            }
+    }
+}
+#endif
+
 /// 播放器设置 sheet 的呈现方式：中 / 大两档，显示拖动条，中档时允许操作下面的播放页（实时预览）
 private struct PlayerSettingsSheetDetents: ViewModifier {
     func body(content: Content) -> some View {
@@ -4756,16 +4747,43 @@ private struct PlayerSettingsSheetDetents: ViewModifier {
             content
                 .presentationDetents([.medium, .large])
                 .presentationDragIndicator(.visible)
+                .presentationContentInteraction(.scrolls)
                 .presentationBackgroundInteraction(.enabled(upThrough: .medium))
                 .presentationCornerRadius(28)
         } else if #available(iOS 16.0, *) {
             content
                 .presentationDetents([.medium, .large])
                 .presentationDragIndicator(.visible)
+                .background(LegacySettingsScrollPreference())
         } else {
             content
         }
     }
+}
+
+/// iOS 16.0–16.3 没有 presentationContentInteraction。只调整当前设置面板，仍可拖动顶部横条展开。
+private struct LegacySettingsScrollPreference: UIViewControllerRepresentable {
+    final class Controller: UIViewController {
+        override func viewWillAppear(_ animated: Bool) {
+            super.viewWillAppear(animated)
+            var host = parent
+            while let current = host {
+                if let sheet = current.sheetPresentationController {
+                    sheet.prefersScrollingExpandsWhenScrolledToEdge = false
+                    return
+                }
+                host = current.parent
+            }
+        }
+    }
+
+    func makeUIViewController(context: Context) -> Controller {
+        let controller = Controller()
+        controller.view.isUserInteractionEnabled = false
+        return controller
+    }
+
+    func updateUIViewController(_ controller: Controller, context: Context) {}
 }
 
 // MARK: - 下载文件分享（Identifiable 包装，供 sheet(item:) 使用）
@@ -4793,14 +4811,29 @@ struct ShareSheet: UIViewControllerRepresentable {
     func updateUIViewController(_ uiViewController: UIActivityViewController, context: Context) {}
 }
 
+// 只限制旋转动画的刷新上限，实际节奏由系统调度。严重发热时 playerVisualsActive 暂停动画。
+enum RotationFrameRate {
+    static func limit(maximum: Int, highRefresh: Bool, lowPower: Bool,
+                      thermalState: ProcessInfo.ThermalState) -> Int {
+        let cap: Int
+        if !highRefresh || lowPower {
+            cap = 30
+        } else {
+            cap = thermalState == .nominal ? 120 : 60
+        }
+        return max(1, min(maximum, cap))
+    }
+}
+
 // MARK: - 圆形封面旋转（播放中匀速旋转，暂停即停）
 struct CoverSpin: ViewModifier {
+    let frameInterval: TimeInterval
     let enabled: Bool
     let isPlaying: Bool
 
     func body(content: Content) -> some View {
         if enabled {
-            TimelineView(.animation(minimumInterval: 1.0 / 60.0, paused: !isPlaying)) { context in
+            TimelineView(.animation(minimumInterval: frameInterval, paused: !isPlaying)) { context in
                 let angle = (context.date.timeIntervalSinceReferenceDate * 15)
                     .truncatingRemainder(dividingBy: 360)
                 return content
@@ -4809,5 +4842,31 @@ struct CoverSpin: ViewModifier {
         } else {
             content
         }
+    }
+}
+
+
+private struct PlaybackTimeLabel: View {
+    @EnvironmentObject private var clock: PlaybackClock
+    var showDuration = false
+
+    var body: some View {
+        Text(beansTimeString(showDuration ? clock.duration : clock.progress))
+    }
+}
+
+// 仅这个子视图订阅进度，歌词换行时才通知外层播放器。
+struct LyricClockObserver: View {
+    @EnvironmentObject private var clock: PlaybackClock
+    let lines: [LyricLine]
+    let offset: Double
+    @Binding var index: Int?
+
+    var body: some View {
+        let current = LyricTiming.lineIndex(in: lines, progress: clock.progress, offset: offset)
+        Color.clear
+            .allowsHitTesting(false)
+            .onAppear { index = current }
+            .onChange(of: current) { index = $0 }
     }
 }

@@ -8,8 +8,8 @@ options:
 settings:
   base:
     SWIFT_VERSION: "5.0"
-    MARKETING_VERSION: "2.1.21"
-    CURRENT_PROJECT_VERSION: "231"
+    MARKETING_VERSION: "2.1.23"
+    CURRENT_PROJECT_VERSION: "233"
 
 targets:
   GlassMusic:

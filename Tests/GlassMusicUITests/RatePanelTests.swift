@@ -44,6 +44,23 @@ final class RatePanelTests: XCTestCase {
         return more
     }
 
+    func testPlayerSettingsScrollsWithoutExpandingMediumSheet() throws {
+        guard #available(iOS 16, *) else { throw XCTSkip("需要支持半屏的系统") }
+        let app = XCUIApplication()
+        app.launchArguments += ["-UITestPlayerSettings", "-beans.playerSettings.playbackExpanded", "YES"]
+        UITestSupport.launchDemo(app)
+        let list = app.scrollViews["player-settings-scroll"].firstMatch
+        let first = app.buttons["player-settings-section-播放"].firstMatch
+        XCTAssertTrue(list.waitForExistence(timeout: 10))
+        XCTAssertTrue(first.waitForExistence(timeout: 10))
+        let initial = list.frame
+        XCTAssertGreaterThan(initial.minY, app.frame.height * 0.3)
+        XCTAssertTrue(first.isHittable)
+        list.swipeUp()
+        XCTAssertEqual(list.frame.minY, initial.minY, accuracy: 10, "滑动选项不应展开面板")
+        XCTAssertFalse(first.exists && first.isHittable, "设置列表应向上滚动")
+    }
+
     func testClassicMorePanelRateButtonsSelect() throws {
         let app = XCUIApplication()
         UITestSupport.launchDemo(app)

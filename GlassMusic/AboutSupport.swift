@@ -13,17 +13,40 @@ struct VersionLog: Identifiable {
 
 enum ChangelogStore {
     static var currentVersion: String {
-        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.1.21"
+        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.1.23"
     }
 
     static let logs: [VersionLog] = [
         VersionLog(
-            id: "2.1.21",
-            version: "2.1.21",
+            id: "2.1.23",
+            version: "2.1.23",
             title: "首页文字居中",
             features: [],
             fixes: [
                 "首页文字改为居中对齐：区块标题（排行榜 / 推荐 / 推荐歌单）、推荐卡片（每日推荐 / 私人漫游 等）、榜单卡片、每日推荐歌曲卡、歌单广场卡片的文字全部居中；「全部(4)」展开按钮浮在标题行右侧"
+            ]
+        ),
+        VersionLog(
+            id: "2.1.22",
+            version: "2.1.22",
+            title: "自适应高刷与可选单曲音源",
+            features: [
+                "圆形封面和黑胶旋转在支持的设备上最高可达 120 帧，升温时降至最高 60 帧，低电量模式或关闭高刷时最高 30 帧",
+                "第三方音源的「链接」页新增 Audius 和 Openverse，手动导入后可搜索和播放单曲"
+            ],
+            fixes: []
+        ),
+        VersionLog(
+            id: "2.1.21",
+            version: "2.1.21",
+            title: "优化播放功耗与半屏设置滚动",
+            features: [
+                "封面旋转可选最高 60 或 30 帧，设备过热时暂停装饰动画"
+            ],
+            fixes: [
+                "减少空闲刷新和歌词重绘，避免播放过程中反复保存整条队列",
+                "修复半屏滑动设置选项时面板自动展开的问题，仍可拖动顶部横条展开",
+                "修复切歌时旧进度回写和锁屏恢复播放后静音保活未停止的问题"
             ]
         ),
         VersionLog(
@@ -444,7 +467,7 @@ struct UpdateChecker {
     }
 
     static var currentVersion: String {
-        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.1.21"
+        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.1.23"
     }
 
     static var currentBuild: Int {
@@ -831,7 +854,7 @@ struct RuntimeEnvironmentRows: View {
     }
 
     private var appVersion: String {
-        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.1.21"
+        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.1.23"
     }
 
     private var buildNumber: String {

@@ -50,7 +50,9 @@ final class PlaybackClock: ObservableObject {
 }
 
 final class PlayerManager: NSObject, ObservableObject {
-    @Published var queue: [Song] = []
+    @Published var queue: [Song] = [] {
+        didSet { playbackStore.invalidateQueue() }
+    }
     @Published var currentIndex = 0
     @Published var isPlaying = false
     @Published var isBuffering = false
@@ -140,7 +142,7 @@ final class PlayerManager: NSObject, ObservableObject {
     private let historyKey = "beans.history"
     private let countsKey = "beans.playcounts"
     private let listeningSecondsKey = "beans.player.listeningSeconds.v1"
-    private let playbackStateKey = "beans.player.playbackState.v1"
+    private let playbackStore = PlaybackStateStore()
     private let audioMixKey = "beans.audio.mixothers.v1"
     static let backgroundPlaybackKey = "beans.player.backgroundPlayback"
     private let playModeKey = "beans.player.playMode"
@@ -158,14 +160,6 @@ final class PlayerManager: NSObject, ObservableObject {
     private struct ThirdPartyVIPNotice {
         let songKey: String
         let message: String
-    }
-
-    private struct PersistedPlaybackState: Codable {
-        let queue: [Song]
-        let currentIndex: Int
-        let progress: Double
-        let duration: Double
-        let savedAt: Date
     }
 
     var currentSong: Song? {
@@ -362,6 +356,8 @@ final class PlayerManager: NSObject, ObservableObject {
         }
         guard let player else { return }
         if startPlayback || isPlaying || player.timeControlStatus == .playing {
+            // 从锁屏恢复已有播放器不会经过 setupPlayer。
+            BackgroundKeepAlive.shared.stop()
             if player.timeControlStatus == .playing {
                 player.rate = target
             } else {
@@ -534,7 +530,9 @@ final class PlayerManager: NSObject, ObservableObject {
         qqThirdPartyFallbackSongKey = nil
         let initialProgress = max(0, min(resumeAt ?? 0, max(song.duration, 0)))
         // 切歌立即暂停旧音频，避免新歌加载期间旧歌继续播放造成“切歌卡住”感
+        removeCurrentObservers()
         player?.pause()
+        player = nil
         duration = song.duration
         progress = initialProgress
         isPlaying = false
@@ -1269,8 +1267,8 @@ final class PlayerManager: NSObject, ObservableObject {
             bumpPlayCount(song)
             lastCountedSongID = song.identityKey
         }
-        timeObserver = player.addPeriodicTimeObserver(forInterval: CMTime(seconds: 0.2, preferredTimescale: 600), queue: .main) { [weak self] time in
-            guard let self, let player = self.player else { return }
+        timeObserver = player.addPeriodicTimeObserver(forInterval: CMTime(seconds: 0.2, preferredTimescale: 600), queue: .main) { [weak self, weak player] time in
+            guard let self, let player, self.player === player else { return }
             // 听歌时长：只统计真正在出声的时间（缓冲 / 暂停不计），按墙钟时间段累计，
             // 这样切后台、锁屏后继续播放也能准确计入
             self.syncListeningSegment()
@@ -1307,8 +1305,8 @@ final class PlayerManager: NSObject, ObservableObject {
                 self.isBuffering = waiting
             }
         }
-        endObserver = NotificationCenter.default.addObserver(forName: .AVPlayerItemDidPlayToEndTime, object: item, queue: .main) { [weak self] _ in
-            guard let self else { return }
+        endObserver = NotificationCenter.default.addObserver(forName: .AVPlayerItemDidPlayToEndTime, object: item, queue: .main) { [weak self, weak player] _ in
+            guard let self, let player, self.player === player else { return }
             if self.playMode == .repeatOne {
                 self.restartCurrent()
             } else {
@@ -1541,6 +1539,7 @@ final class PlayerManager: NSObject, ObservableObject {
         playbackConfirmed = false
         pendingThirdPartyVIPNotice = nil
         lastPublishedProgress = -1
+        lastPersistedProgress = -1
     }
 
     /// 均衡器通过 AVAudioMix 的音频处理 tap 工作，不改动 URL、队列或播放器状态。
@@ -1882,26 +1881,11 @@ final class PlayerManager: NSObject, ObservableObject {
     }
 
     private func savePersistedPlaybackState() {
-        guard !queue.isEmpty, queue.indices.contains(currentIndex) else {
-            defaults.removeObject(forKey: playbackStateKey)
-            return
-        }
-        let state = PersistedPlaybackState(
-            queue: queue,
-            currentIndex: currentIndex,
-            progress: progress,
-            duration: duration,
-            savedAt: Date()
-        )
-        if let data = try? JSONEncoder().encode(state) {
-            defaults.set(data, forKey: playbackStateKey)
-        }
+        playbackStore.save(queue: queue, currentIndex: currentIndex, progress: progress, duration: duration)
     }
 
     private func restorePersistedPlaybackState() {
-        guard let data = defaults.data(forKey: playbackStateKey),
-              let saved = try? JSONDecoder().decode(PersistedPlaybackState.self, from: data),
-              !saved.queue.isEmpty else { return }
+        guard let saved = playbackStore.restore() else { return }
         queue = saved.queue
         currentIndex = min(max(saved.currentIndex, 0), saved.queue.count - 1)
         duration = max(saved.duration, currentSong?.duration ?? 0)
