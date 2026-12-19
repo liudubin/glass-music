@@ -126,9 +126,7 @@ struct SettingsActionRow: View {
         let _ = rowFontScale
         Button(action: action) {
             HStack(spacing: 14) {
-                Image(systemName: icon)
-                    .font(.system(size: 18, weight: .medium))
-                    .foregroundStyle(Color.beansAmber)
+                BeansSettingsIcon(icon: icon)
                     .frame(width: 30)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(LocalizedStringKey(title))
@@ -182,9 +180,7 @@ struct SettingsToggleRow: View {
     var body: some View {
         let _ = rowFontScale
         HStack(spacing: 14) {
-            Image(systemName: icon)
-                .font(.system(size: 18, weight: .medium))
-                .foregroundStyle(Color.beansAmber)
+            BeansSettingsIcon(icon: icon)
                 .frame(width: 30)
             VStack(alignment: .leading, spacing: 2) {
                 Text(LocalizedStringKey(title))

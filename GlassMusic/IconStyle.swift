@@ -205,3 +205,112 @@ struct ThemeModeIcon: View {
         }
     }
 }
+
+
+// MARK: - 设置页图标（每套风格一张 3 行 × 6 列共 18 个图标的总表）
+
+/// 设置页里的图标位（顺序与 SettingsSheet 总表一致：3 行 × 6 列）
+enum SettingsIconSlot: Int, CaseIterable {
+    case account, platform, theme, wallpaper, refresh, tabOrder, audio, play, equalizer
+    case backup, changelog, update, feedback, donate, diagnostics, cache, disclaimer, runtime
+
+    /// 从设置行传入的 SF Symbol 名映射到图标位
+    init?(symbol: String) {
+        switch symbol {
+        case "person.crop.circle.badge.checkmark": self = .account
+        case "checklist": self = .platform
+        case "paintpalette.fill": self = .theme
+        case "wand.and.stars": self = .wallpaper
+        case "speedometer": self = .refresh
+        case "arrow.up.arrow.down": self = .tabOrder
+        case "waveform": self = .audio
+        case "play.circle.fill": self = .play
+        case "slider.horizontal.3": self = .equalizer
+        case "externaldrive.fill": self = .backup
+        case "clock.arrow.circlepath": self = .changelog
+        case "checkmark.circle.fill": self = .update
+        case "text.bubble.fill": self = .feedback
+        case "heart.circle.fill": self = .donate
+        case "stethoscope": self = .diagnostics
+        case "archivebox.fill": self = .cache
+        case "exclamationmark.triangle.fill": self = .disclaimer
+        case "iphone": self = .runtime
+        default: return nil
+        }
+    }
+}
+
+extension AppIconStyle {
+    /// 设置页图标总表资源名；nil 表示用 SF Symbols
+    var settingsSheet: String? {
+        switch self {
+        case .ktClay: return "SettingsSheetKTClay"
+        case .cuteClay: return "SettingsSheetCuteClay"
+        case .clay3D: return "SettingsSheetClay3D"
+        case .doraemon: return "SettingsSheetDoraemon"
+        case .system: return nil
+        }
+    }
+
+    /// 18 个设置图标在总表里的归一化裁剪区（与 SettingsIconSlot.allCases 顺序一致）
+    var settingsRects: [CGRect] {
+        switch self {
+        case .ktClay:
+            return Self.makeRects([
+                [0.02832, 0.19043, 0.13867, 0.1582], [0.19336, 0.18555, 0.1416, 0.16211], [0.35156, 0.19629, 0.1416, 0.14746], [0.51465, 0.19922, 0.13672, 0.14648],
+                [0.6709, 0.19727, 0.15332, 0.13477], [0.84766, 0.20996, 0.13867, 0.12402], [0.02637, 0.4209, 0.14453, 0.14648], [0.18555, 0.41504, 0.14355, 0.15918],
+                [0.35156, 0.41992, 0.14551, 0.14746], [0.5127, 0.42578, 0.13867, 0.14551], [0.67383, 0.41504, 0.15625, 0.16113], [0.84082, 0.41504, 0.14355, 0.15918],
+                [0.01172, 0.6416, 0.16211, 0.15332], [0.18848, 0.64355, 0.13965, 0.15234], [0.35449, 0.64258, 0.13965, 0.15332], [0.50879, 0.64551, 0.14551, 0.14355],
+                [0.66992, 0.64844, 0.16016, 0.1416], [0.86328, 0.63672, 0.11816, 0.16309],
+            ])
+        case .cuteClay:
+            return Self.makeRects([
+                [0.02832, 0.21777, 0.14941, 0.15234], [0.19727, 0.21973, 0.13379, 0.15137], [0.34961, 0.22559, 0.15039, 0.14453], [0.52246, 0.21777, 0.12598, 0.15234],
+                [0.67188, 0.22754, 0.14844, 0.14648], [0.83691, 0.22656, 0.15234, 0.14258], [0.02051, 0.43262, 0.15625, 0.14551], [0.18848, 0.43066, 0.15137, 0.14941],
+                [0.36133, 0.43262, 0.13477, 0.13867], [0.5166, 0.42969, 0.13965, 0.15137], [0.66992, 0.42578, 0.1582, 0.15723], [0.83887, 0.43066, 0.14844, 0.14746],
+                [0.02051, 0.63965, 0.15723, 0.14551], [0.18848, 0.63672, 0.15137, 0.14844], [0.35742, 0.6377, 0.14551, 0.1543], [0.51172, 0.65137, 0.15137, 0.12891],
+                [0.67188, 0.64258, 0.15723, 0.14258], [0.85938, 0.63672, 0.11133, 0.15234],
+            ])
+        case .clay3D:
+            return Self.makeRects([
+                [0.02832, 0.20605, 0.14844, 0.14453], [0.19727, 0.20996, 0.13574, 0.13965], [0.35449, 0.21289, 0.14453, 0.13672], [0.52246, 0.20703, 0.12695, 0.14355],
+                [0.6709, 0.21484, 0.14941, 0.13086], [0.83594, 0.21191, 0.15332, 0.1416], [0.02344, 0.42773, 0.15039, 0.1416], [0.19141, 0.4248, 0.14844, 0.14941],
+                [0.3623, 0.43164, 0.12891, 0.13281], [0.52148, 0.42383, 0.12891, 0.15137], [0.6748, 0.42285, 0.14844, 0.15234], [0.84277, 0.42383, 0.14746, 0.15039],
+                [0.02344, 0.64551, 0.15332, 0.13477], [0.18848, 0.63867, 0.15137, 0.15137], [0.36133, 0.6377, 0.14062, 0.15625], [0.50977, 0.64648, 0.15137, 0.14258],
+                [0.67383, 0.64355, 0.15527, 0.14258], [0.85938, 0.63574, 0.10645, 0.15332],
+            ])
+        case .doraemon:
+            return Self.makeRects([
+                [0.01367, 0.1748, 0.16504, 0.16797], [0.19336, 0.16504, 0.13574, 0.17871], [0.3457, 0.18359, 0.15723, 0.15527], [0.51172, 0.17676, 0.13477, 0.16016],
+                [0.66211, 0.18359, 0.16699, 0.15234], [0.83496, 0.18555, 0.15625, 0.14551], [0.01074, 0.40234, 0.16699, 0.14941], [0.1875, 0.40332, 0.14844, 0.14844],
+                [0.35352, 0.41016, 0.14062, 0.13477], [0.51562, 0.39746, 0.13867, 0.16211], [0.66504, 0.39648, 0.17383, 0.16309], [0.84473, 0.40625, 0.14453, 0.14551],
+                [0.01172, 0.6377, 0.16602, 0.14453], [0.18652, 0.62207, 0.1543, 0.1543], [0.35547, 0.61523, 0.15039, 0.17383], [0.51172, 0.63477, 0.1543, 0.1416],
+                [0.6709, 0.62305, 0.16895, 0.15918], [0.85449, 0.61035, 0.12988, 0.18848],
+            ])
+        case .system:
+            return []
+        }
+    }
+}
+
+/// 设置行左侧的图标：跟随图标风格显示对应的可爱图标；「系统符号」风格或没有对应图标位时退回 SF Symbol
+struct BeansSettingsIcon: View {
+    let icon: String
+    var size: CGFloat = 28
+    @AppStorage("beans.iconStyle") private var styleRaw = AppIconStyle.ktClay.rawValue
+
+    var body: some View {
+        let style = AppIconStyle(rawValue: styleRaw) ?? .ktClay
+        if let sheet = style.settingsSheet,
+           let slot = SettingsIconSlot(symbol: icon),
+           slot.rawValue < style.settingsRects.count {
+            IconSheetCrop(sheet: sheet, rect: style.settingsRects[slot.rawValue])
+                .frame(width: size, height: size)
+        } else {
+            Image(systemName: icon)
+                .font(.system(size: 18, weight: .medium))
+                .foregroundStyle(Color.beansAmber)
+                .frame(width: 30)
+        }
+    }
+}

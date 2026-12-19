@@ -1668,7 +1668,7 @@ struct SettingsView: View {
                                 SettingsRowDivider()
                             }
                             if showCacheRow {
-                                SettingsActionRow(icon: "externaldrive.fill", title: "缓存清理", trailingText: cacheSizeLoading ? "计算中…" : AppCacheManager.formatted(cacheSizeBytes), chevron: cacheExpanded ? .up : .down) {
+                                SettingsActionRow(icon: "archivebox.fill", title: "缓存清理", trailingText: cacheSizeLoading ? "计算中…" : AppCacheManager.formatted(cacheSizeBytes), chevron: cacheExpanded ? .up : .down) {
                                     BeansHaptics.select()
                                     if !cacheExpanded {
                                         refreshCacheSizes()
