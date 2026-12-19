@@ -13,10 +13,21 @@ struct VersionLog: Identifiable {
 
 enum ChangelogStore {
     static var currentVersion: String {
-        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.1.25"
+        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.1.26"
     }
 
     static let logs: [VersionLog] = [
+        VersionLog(
+            id: "2.1.26",
+            version: "2.1.26",
+            title: "「我的」页布局重设计",
+            features: [
+                "资料卡重排：头像（点击换头像，长按可恢复账号头像）+ 昵称 / 会员标 / 账号状态 + 专属 ID 胶囊（点击复制）+ 底部三项统计（听歌时长 / 最近播放 / 音乐收藏），已登录平台标签保留在卡片内",
+                "快捷入口改为 2×2 卡片：音乐收藏、播放历史、自定义字体、账号与登录，每张卡片带图标、标题与实时副标题（收藏 / 历史首数、字体状态、账号状态）",
+                "去掉右上角单独的波形换头像按钮（改由头像上的相机角标承担）；页面底部补回「Glass Music · 仅供学习交流」署名"
+            ],
+            fixes: []
+        ),
         VersionLog(
             id: "2.1.25",
             version: "2.1.25",
@@ -485,7 +496,7 @@ struct UpdateChecker {
     }
 
     static var currentVersion: String {
-        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.1.25"
+        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.1.26"
     }
 
     static var currentBuild: Int {
@@ -872,7 +883,7 @@ struct RuntimeEnvironmentRows: View {
     }
 
     private var appVersion: String {
-        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.1.25"
+        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.1.26"
     }
 
     private var buildNumber: String {
