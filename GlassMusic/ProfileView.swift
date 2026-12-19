@@ -118,11 +118,13 @@ struct ProfileView: View {
                         BeansHaptics.tap()
                         showSettings = true
                     } label: {
-                        Image(systemName: "gearshape.fill")
-                            .font(.system(size: 15, weight: .semibold))
-                            .foregroundStyle(Color.beansAmber)
-                            .frame(width: 40, height: 40)
-                            .background { BeansGlass(shape: Circle()) }
+                        Image("IconSettings")
+                            .resizable()
+                            .interpolation(.high)
+                            .scaledToFit()
+                            .frame(width: 38, height: 38)
+                            .clipShape(Circle())
+                            .shadow(color: .black.opacity(0.12), radius: 5, y: 2)
                     }
                     .buttonStyle(GlassPressButtonStyle(scale: 0.92))
                     .accessibilityIdentifier("profile-settings-button")
@@ -445,28 +447,28 @@ struct ProfileView: View {
     private var quickEntriesGrid: some View {
         LazyVGrid(columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)], spacing: 12) {
             quickEntryCard(
-                icon: "square.stack.3d.up.fill",
+                asset: "IconFav",
                 title: "音乐收藏",
                 subtitle: favoritesCount > 0 ? "\(favoritesCount) 首" : "还没有收藏",
                 identifier: "profile-entry-favorites"
             ) { showFavoritesSheet = true }
 
             quickEntryCard(
-                icon: "clock.arrow.circlepath",
+                asset: "IconHistory",
                 title: "播放历史",
                 subtitle: player.history.isEmpty ? "暂无记录" : "\(player.history.count) 首",
                 identifier: "profile-entry-history"
             ) { showHistory = true }
 
             quickEntryCard(
-                icon: "textformat",
+                asset: "IconFont",
                 title: "自定义字体",
                 subtitle: FontManager.installedFontName == nil ? "默认字体" : "已启用",
                 identifier: "profile-entry-font"
             ) { showCustomFontSheet = true }
 
             quickEntryCard(
-                icon: hasVisibleAccountLogin ? "checkmark.seal.fill" : "globe",
+                asset: "TabIconProfile",
                 title: "账号与登录",
                 subtitle: hasVisibleAccountLogin ? accountStatusLine : "登录 \(platformPrefs.summaryText)",
                 identifier: "profile-entry-accounts"
@@ -477,18 +479,19 @@ struct ProfileView: View {
         }
     }
 
-    private func quickEntryCard(icon: String, title: String, subtitle: String, identifier: String, action: @escaping () -> Void) -> some View {
+    private func quickEntryCard(asset: String, title: String, subtitle: String, identifier: String, action: @escaping () -> Void) -> some View {
         Button {
             BeansHaptics.tap()
             action()
         } label: {
             VStack(alignment: .leading, spacing: 8) {
                 HStack {
-                    Image(systemName: icon)
-                        .font(.system(size: 15, weight: .semibold))
-                        .foregroundStyle(Color.beansAmber)
-                        .frame(width: 34, height: 34)
-                        .background(Color.beansAmber.opacity(0.12), in: RoundedRectangle(cornerRadius: 11, style: .continuous))
+                    Image(asset)
+                        .resizable()
+                        .interpolation(.high)
+                        .scaledToFit()
+                        .frame(width: 40, height: 40)
+                        .shadow(color: .black.opacity(0.10), radius: 4, y: 2)
                     Spacer(minLength: 0)
                     Image(systemName: "chevron.right")
                         .font(.system(size: 11, weight: .semibold))

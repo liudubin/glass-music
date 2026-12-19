@@ -26,6 +26,16 @@ enum RootTab: String, CaseIterable, Identifiable {
         case .profile: return "person.crop.circle"
         }
     }
+
+    /// KT 猫软糖黏土风格的底栏图标（Assets 里的圆角奶油底贴纸图）
+    var iconAsset: String {
+        switch self {
+        case .discover: return "TabIconHome"
+        case .search: return "TabIconSearch"
+        case .library: return "TabIconLibrary"
+        case .profile: return "TabIconProfile"
+        }
+    }
 }
 struct RootView: View {
     @EnvironmentObject private var theme: ThemeStore
@@ -97,7 +107,13 @@ struct RootView: View {
                 TabSwitchAnimator(tab: tab, selection: selection) {
                     tabContent(tab)
                 }
-                    .tabItem { Label(tabLabelsVisible ? tab.title : "", systemImage: tab.icon) }
+                    .tabItem {
+                        Label {
+                            Text(tabLabelsVisible ? tab.title : "")
+                        } icon: {
+                            Image(tab.iconAsset).renderingMode(.original)
+                        }
+                    }
                     .tag(tab)
             }
         }
@@ -197,7 +213,7 @@ struct RootView: View {
 
             KumoneGlassTabBar(
                 items: orderedTabs.map {
-                    KumoneGlassTabBar.Item(tab: $0, title: $0.title, icon: $0.icon)
+                    KumoneGlassTabBar.Item(tab: $0, title: $0.title, icon: $0.icon, asset: $0.iconAsset)
                 },
                 selection: $selection,
                 labelsVisible: tabLabelsVisible,
@@ -458,6 +474,7 @@ private struct KumoneGlassTabBar: View {
         let tab: RootTab
         let title: String
         let icon: String
+        var asset: String?
         var id: RootTab { tab }
     }
 
@@ -516,9 +533,21 @@ private struct KumoneGlassTabBar: View {
     private func itemLabel(_ item: Item) -> some View {
         let isSelected = selection == item.tab
         return VStack(spacing: 3) {
-            Image(systemName: item.icon)
-                .font(.system(size: 23, weight: .semibold))
-                .symbolVariant(.fill)
+            if let asset = item.asset {
+                // 自定义图标：奶油底圆角贴纸，选中时略放大 + 柔光
+                Image(asset)
+                    .resizable()
+                    .interpolation(.high)
+                    .scaledToFit()
+                    .frame(width: isSelected ? 30 : 28, height: isSelected ? 30 : 28)
+                    .opacity(isSelected ? 1 : 0.78)
+                    .saturation(isSelected ? 1 : 0.9)
+                    .shadow(color: isSelected ? Color.beansAmber.opacity(0.35) : .clear, radius: 6, y: 2)
+            } else {
+                Image(systemName: item.icon)
+                    .font(.system(size: 23, weight: .semibold))
+                    .symbolVariant(.fill)
+            }
             if labelsVisible {
                 Text(item.title)
                     .font(.system(size: 10, weight: .semibold))
