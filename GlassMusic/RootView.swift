@@ -26,16 +26,6 @@ enum RootTab: String, CaseIterable, Identifiable {
         case .profile: return "person.crop.circle"
         }
     }
-
-    /// KT 猫软糖黏土风格的底栏图标（Assets 里的圆角奶油底贴纸图）
-    var iconAsset: String {
-        switch self {
-        case .discover: return "TabIconHome"
-        case .search: return "TabIconSearch"
-        case .library: return "TabIconLibrary"
-        case .profile: return "TabIconProfile"
-        }
-    }
 }
 struct RootView: View {
     @EnvironmentObject private var theme: ThemeStore
@@ -60,6 +50,7 @@ struct RootView: View {
     @AppStorage("beans.legacyTabOffsetX") private var legacyTabOffsetX = 0.0
     @AppStorage("beans.legacyTabOffsetY") private var legacyTabOffsetY = 0.0
     @AppStorage("beans.uiStyle") private var uiStyleRaw = BeansUIStyle.liquid.rawValue
+    @AppStorage("beans.iconStyle") private var iconStyleRaw = AppIconStyle.ktClay.rawValue
     @State private var showHomePlatformMenu = false
     private var themeMode: BeansThemeMode {
         BeansThemeMode(rawValue: themeModeRaw) ?? .system
@@ -108,11 +99,7 @@ struct RootView: View {
                     tabContent(tab)
                 }
                     .tabItem {
-                        Label {
-                            Text(tabLabelsVisible ? tab.title : "")
-                        } icon: {
-                            Image(tab.iconAsset).renderingMode(.original)
-                        }
+                        TabBarItemLabel(title: tabLabelsVisible ? tab.title : "", tab: tab, styleRaw: iconStyleRaw)
                     }
                     .tag(tab)
             }
@@ -213,7 +200,7 @@ struct RootView: View {
 
             KumoneGlassTabBar(
                 items: orderedTabs.map {
-                    KumoneGlassTabBar.Item(tab: $0, title: $0.title, icon: $0.icon, asset: $0.iconAsset)
+                    KumoneGlassTabBar.Item(tab: $0, title: $0.title, icon: $0.icon, slot: $0.iconSlot)
                 },
                 selection: $selection,
                 labelsVisible: tabLabelsVisible,
@@ -474,7 +461,7 @@ private struct KumoneGlassTabBar: View {
         let tab: RootTab
         let title: String
         let icon: String
-        var asset: String?
+        var slot: BeansIconSlot
         var id: RootTab { tab }
     }
 
@@ -533,21 +520,11 @@ private struct KumoneGlassTabBar: View {
     private func itemLabel(_ item: Item) -> some View {
         let isSelected = selection == item.tab
         return VStack(spacing: 3) {
-            if let asset = item.asset {
-                // 自定义图标：奶油底圆角贴纸，选中时略放大 + 柔光
-                Image(asset)
-                    .resizable()
-                    .interpolation(.high)
-                    .scaledToFit()
-                    .frame(width: isSelected ? 30 : 28, height: isSelected ? 30 : 28)
-                    .opacity(isSelected ? 1 : 0.78)
-                    .saturation(isSelected ? 1 : 0.9)
-                    .shadow(color: isSelected ? Color.beansAmber.opacity(0.35) : .clear, radius: 6, y: 2)
-            } else {
-                Image(systemName: item.icon)
-                    .font(.system(size: 23, weight: .semibold))
-                    .symbolVariant(.fill)
-            }
+            // 可切换的图标风格（系统符号 / 各套贴纸图标），选中时略放大 + 柔光
+            BeansIcon(slot: item.slot, size: isSelected ? 30 : 28)
+                .opacity(isSelected ? 1 : 0.78)
+                .saturation(isSelected ? 1 : 0.9)
+                .shadow(color: isSelected ? Color.beansAmber.opacity(0.35) : .clear, radius: 6, y: 2)
             if labelsVisible {
                 Text(item.title)
                     .font(.system(size: 10, weight: .semibold))
@@ -747,3 +724,23 @@ struct TabBarAppearanceConfigurator: UIViewControllerRepresentable {
     }
 }
 
+
+/// 系统底栏（iOS 26 的 TabView tabItem）的标签：把当前图标风格渲染成 UIImage 后交给 tabItem
+private struct TabBarItemLabel: View {
+    let title: String
+    let tab: RootTab
+    let styleRaw: String
+
+    var body: some View {
+        let style = AppIconStyle(rawValue: styleRaw) ?? .ktClay
+        if let ui = AppIconArtCache.shared.image(slot: tab.iconSlot, size: 30, style: style) {
+            Label {
+                Text(title)
+            } icon: {
+                Image(uiImage: ui).renderingMode(.original)
+            }
+        } else {
+            Label(title, systemImage: tab.icon)
+        }
+    }
+}

@@ -118,11 +118,7 @@ struct ProfileView: View {
                         BeansHaptics.tap()
                         showSettings = true
                     } label: {
-                        Image("IconSettings")
-                            .resizable()
-                            .interpolation(.high)
-                            .scaledToFit()
-                            .frame(width: 38, height: 38)
+                        BeansIcon(slot: .settings, size: 38)
                             .clipShape(Circle())
                             .shadow(color: .black.opacity(0.12), radius: 5, y: 2)
                     }
@@ -447,28 +443,28 @@ struct ProfileView: View {
     private var quickEntriesGrid: some View {
         LazyVGrid(columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)], spacing: 12) {
             quickEntryCard(
-                asset: "IconFav",
+                slot: .fav,
                 title: "音乐收藏",
                 subtitle: favoritesCount > 0 ? "\(favoritesCount) 首" : "还没有收藏",
                 identifier: "profile-entry-favorites"
             ) { showFavoritesSheet = true }
 
             quickEntryCard(
-                asset: "IconHistory",
+                slot: .history,
                 title: "播放历史",
                 subtitle: player.history.isEmpty ? "暂无记录" : "\(player.history.count) 首",
                 identifier: "profile-entry-history"
             ) { showHistory = true }
 
             quickEntryCard(
-                asset: "IconFont",
+                slot: .font,
                 title: "自定义字体",
                 subtitle: FontManager.installedFontName == nil ? "默认字体" : "已启用",
                 identifier: "profile-entry-font"
             ) { showCustomFontSheet = true }
 
             quickEntryCard(
-                asset: "TabIconProfile",
+                slot: .profile,
                 title: "账号与登录",
                 subtitle: hasVisibleAccountLogin ? accountStatusLine : "登录 \(platformPrefs.summaryText)",
                 identifier: "profile-entry-accounts"
@@ -479,18 +475,14 @@ struct ProfileView: View {
         }
     }
 
-    private func quickEntryCard(asset: String, title: String, subtitle: String, identifier: String, action: @escaping () -> Void) -> some View {
+    private func quickEntryCard(slot: BeansIconSlot, title: String, subtitle: String, identifier: String, action: @escaping () -> Void) -> some View {
         Button {
             BeansHaptics.tap()
             action()
         } label: {
             VStack(alignment: .leading, spacing: 8) {
                 HStack {
-                    Image(asset)
-                        .resizable()
-                        .interpolation(.high)
-                        .scaledToFit()
-                        .frame(width: 40, height: 40)
+                    BeansIcon(slot: slot, size: 40)
                         .shadow(color: .black.opacity(0.10), radius: 4, y: 2)
                     Spacer(minLength: 0)
                     Image(systemName: "chevron.right")
@@ -998,6 +990,8 @@ struct SettingsView: View {
     @AppStorage("beans.homeWallpaperBlur") private var homeWallpaperBlur = 0.0
     /// 底栏是否显示文字（关闭后只显示图标）
     @AppStorage("beans.tabLabelsVisible") private var tabLabelsVisible = true
+    /// 图标风格（底栏 + 「我的」页快捷入口）
+    @AppStorage("beans.iconStyle") private var iconStyleRaw = AppIconStyle.ktClay.rawValue
     @AppStorage("beans.legacyTabCornerRadius") private var legacyTabCornerRadius = 32.0
     @AppStorage("beans.legacyTabWidth") private var legacyTabWidth = 356.0
     @AppStorage("beans.legacyTabOffsetX") private var legacyTabOffsetX = 0.0
@@ -2096,6 +2090,52 @@ struct SettingsView: View {
                 }
                 .toggleStyle(.switch)
                 .tint(Color.beansAmber)
+
+                // 图标风格：系统符号 / 各套贴纸图标，点一下立即生效
+                VStack(alignment: .leading, spacing: 8) {
+                    HStack(spacing: 12) {
+                        Image(systemName: "square.grid.2x2.fill")
+                            .font(.system(size: 14))
+                            .foregroundStyle(Color.beansAmber)
+                            .frame(width: 28)
+                        Text("图标风格")
+                            .font(BeansFont.appFont(15))
+                            .foregroundStyle(Color.beansLabel)
+                        Spacer()
+                    }
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack(spacing: 12) {
+                            ForEach(AppIconStyle.allCases) { style in
+                                Button {
+                                    BeansHaptics.select()
+                                    withAnimation(.easeInOut(duration: 0.18)) {
+                                        iconStyleRaw = style.rawValue
+                                    }
+                                } label: {
+                                    VStack(spacing: 5) {
+                                        IconStylePreview(style: style, size: 46)
+                                            .padding(3)
+                                            .overlay {
+                                                RoundedRectangle(cornerRadius: 15, style: .continuous)
+                                                    .strokeBorder(
+                                                        iconStyleRaw == style.rawValue ? Color.beansAmber : Color.clear,
+                                                        lineWidth: 2
+                                                    )
+                                            }
+                                        Text(style.title)
+                                            .font(BeansFont.appFont(10.5, iconStyleRaw == style.rawValue ? .semibold : .regular))
+                                            .foregroundStyle(iconStyleRaw == style.rawValue ? Color.beansAmber : Color.beansComment)
+                                            .lineLimit(1)
+                                    }
+                                }
+                                .buttonStyle(.plain)
+                                .accessibilityIdentifier("icon-style-\(style.rawValue)")
+                            }
+                        }
+                        .padding(.vertical, 4)
+                        .padding(.horizontal, 2)
+                    }
+                }
 
                 Divider().overlay(Color.beansComment.opacity(0.15))
 
