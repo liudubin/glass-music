@@ -25,7 +25,7 @@ enum BeansIconSlot: Int, CaseIterable {
 /// 应用内可选的图标风格。除「系统符号」外，每套都是 1024×1024 的 4+6 图标总表（sheet），
 /// 按归一化矩形裁剪出单个图标 —— 一套风格只占 1 张资源图。
 enum AppIconStyle: String, CaseIterable, Identifiable {
-    case ktClay, cuteClay, clay3D, glass, line, duotone, system
+    case ktClay, cuteClay, clay3D, doraemon, system
 
     var id: String { rawValue }
 
@@ -34,9 +34,7 @@ enum AppIconStyle: String, CaseIterable, Identifiable {
         case .ktClay: return "KT猫·黏土"
         case .cuteClay: return "可爱黏土"
         case .clay3D: return "软糖3D"
-        case .glass: return "液态玻璃"
-        case .line: return "极简线条"
-        case .duotone: return "圆润双色"
+        case .doraemon: return "哆啦A梦"
         case .system: return "系统符号"
         }
     }
@@ -47,11 +45,14 @@ enum AppIconStyle: String, CaseIterable, Identifiable {
         case .ktClay: return "IconSheetKTClay"
         case .cuteClay: return "IconSheetCuteClay"
         case .clay3D: return "IconSheetClay3D"
-        case .glass: return "IconSheetGlass"
-        case .line: return "IconSheetLine"
-        case .duotone: return "IconSheetDuotone"
+        case .doraemon: return "IconSheetDoraemon"
         case .system: return nil
         }
+    }
+
+    /// 「我的」页右上角主题按钮（月亮）用的图标资源
+    var themeAsset: String? {
+        self == .system ? nil : "ThemeIcon_\(rawValue)"
     }
 
     /// 10 个图标在总表里的归一化方形裁剪区（与 BeansIconSlot.allCases 顺序一致）
@@ -59,39 +60,27 @@ enum AppIconStyle: String, CaseIterable, Identifiable {
         switch self {
         case .ktClay:
             return Self.makeRects([
-                [0.0, 0.18867, 0.33359], [0.23896, 0.19843, 0.32287], [0.47013, 0.19083, 0.32049], [0.66879, 0.1967, 0.33121],
-                [0.0, 0.55617, 0.20016], [0.15262, 0.53006, 0.24066], [0.32524, 0.53374, 0.23232], [0.48644, 0.52843, 0.23709],
-                [0.65754, 0.54133, 0.22398], [0.75814, 0.52702, 0.24186],
+                [0.0, 0.18262, 0.33002], [0.24609, 0.19922, 0.31811], [0.48926, 0.19922, 0.2907], [0.72002, 0.21973, 0.27998],
+                [0.0, 0.55371, 0.19182], [0.14453, 0.5293, 0.22875], [0.31934, 0.54004, 0.20969], [0.47949, 0.54102, 0.21326],
+                [0.64551, 0.5459, 0.20254], [0.76291, 0.52637, 0.23709],
             ])
         case .cuteClay:
             return Self.makeRects([
-                [0.0, 0.17912, 0.33121], [0.22583, 0.17944, 0.32764], [0.47999, 0.17042, 0.30857], [0.66283, 0.17956, 0.33717],
-                [0.0, 0.53547, 0.22398], [0.14589, 0.52821, 0.23947], [0.30263, 0.52333, 0.23947], [0.45352, 0.52041, 0.2502],
-                [0.63817, 0.54003, 0.22756], [0.75338, 0.51976, 0.24662],
+                [0.0, 0.21191, 0.29428], [0.24316, 0.22168, 0.28355], [0.49121, 0.22754, 0.27402], [0.69977, 0.21484, 0.30023],
+                [0.00879, 0.58691, 0.18824], [0.16406, 0.57812, 0.20254], [0.34277, 0.60645, 0.17037], [0.48438, 0.57812, 0.20373],
+                [0.66016, 0.59961, 0.1799], [0.79865, 0.58398, 0.20135],
             ])
         case .clay3D:
             return Self.makeRects([
-                [0.0, 0.22271, 0.29189], [0.23897, 0.22433, 0.28475], [0.48452, 0.2189, 0.27998], [0.70811, 0.22173, 0.29189],
-                [0.00775, 0.56244, 0.17395], [0.15264, 0.54424, 0.20254], [0.32021, 0.55215, 0.19062], [0.47637, 0.54424, 0.20254],
-                [0.64785, 0.55312, 0.19062], [0.79984, 0.55031, 0.20016],
+                [0.00391, 0.2207, 0.28594], [0.2627, 0.23926, 0.25734], [0.4834, 0.22168, 0.28117], [0.7367, 0.23633, 0.2633],
+                [0.00098, 0.56152, 0.19182], [0.16992, 0.55762, 0.1942], [0.34766, 0.5752, 0.16322], [0.4873, 0.55762, 0.20016],
+                [0.66504, 0.56738, 0.17395], [0.81176, 0.55859, 0.18824],
             ])
-        case .glass:
+        case .doraemon:
             return Self.makeRects([
-                [0.00897, 0.21845, 0.2633], [0.25344, 0.22072, 0.25973], [0.49361, 0.21627, 0.25496], [0.72598, 0.2165, 0.27402],
-                [0.01317, 0.56103, 0.16799], [0.17264, 0.55105, 0.18109], [0.33023, 0.55973, 0.17156], [0.4808, 0.55063, 0.18586],
-                [0.65364, 0.55647, 0.17514], [0.81018, 0.55041, 0.18824],
-            ])
-        case .line:
-            return Self.makeRects([
-                [0.03026, 0.24267, 0.22756], [0.27937, 0.25691, 0.20492], [0.50456, 0.2404, 0.24186], [0.76494, 0.25762, 0.20254],
-                [0.03084, 0.56111, 0.14535], [0.1949, 0.56014, 0.14535], [0.36133, 0.57324, 0.11914], [0.50252, 0.56063, 0.14535],
-                [0.66766, 0.5617, 0.13344], [0.83146, 0.56241, 0.14178],
-            ])
-        case .duotone:
-            return Self.makeRects([
-                [0.00479, 0.19229, 0.26092], [0.25879, 0.20508, 0.23828], [0.48614, 0.18292, 0.27283], [0.75076, 0.20145, 0.24066],
-                [0.00981, 0.54253, 0.17275], [0.17148, 0.54502, 0.1668], [0.33987, 0.55472, 0.15131], [0.48996, 0.53977, 0.17633],
-                [0.66355, 0.54979, 0.15727], [0.82264, 0.54627, 0.16918],
+                [0.0, 0.1543, 0.31811], [0.21777, 0.14453, 0.35504], [0.47852, 0.17383, 0.29666], [0.68547, 0.16699, 0.31453],
+                [0.0, 0.56055, 0.18824], [0.13477, 0.52539, 0.24066], [0.32324, 0.55078, 0.2085], [0.48242, 0.54004, 0.21922],
+                [0.6582, 0.56152, 0.18943], [0.76648, 0.52832, 0.23352],
             ])
         case .system:
             return []
@@ -133,7 +122,6 @@ struct BeansIcon: View {
         if let sheet = style.sheet {
             IconSheetCrop(sheet: sheet, rect: style.rects[slot.rawValue])
                 .frame(width: size, height: size)
-                .clipShape(RoundedRectangle(cornerRadius: size * 0.23, style: .continuous))
         } else {
             Image(systemName: slot.systemFallback)
                 .font(.system(size: size * 0.7, weight: .semibold))
@@ -170,7 +158,10 @@ struct IconStylePreview: View {
         if let sheet = style.sheet {
             IconSheetCrop(sheet: sheet, rect: style.rects[BeansIconSlot.home.rawValue])
                 .frame(width: size, height: size)
-                .clipShape(RoundedRectangle(cornerRadius: size * 0.23, style: .continuous))
+                .background(
+                    Color.beansLabel.opacity(0.06),
+                    in: RoundedRectangle(cornerRadius: size * 0.23, style: .continuous)
+                )
         } else {
             Image(systemName: BeansIconSlot.home.systemFallback)
                 .font(.system(size: size * 0.56, weight: .semibold))
@@ -189,6 +180,26 @@ extension RootTab {
         case .search: return .search
         case .library: return .library
         case .profile: return .profile
+        }
+    }
+}
+
+/// 「我的」页右上角的主题切换（月亮）图标：跟随当前图标风格；系统符号风格用 SF Symbol
+struct ThemeModeIcon: View {
+    @AppStorage("beans.iconStyle") private var styleRaw = AppIconStyle.ktClay.rawValue
+
+    var body: some View {
+        let style = AppIconStyle(rawValue: styleRaw) ?? .ktClay
+        if let asset = style.themeAsset {
+            Image(asset)
+                .resizable()
+                .interpolation(.high)
+                .scaledToFit()
+                .frame(width: 27, height: 27)
+        } else {
+            Image(systemName: "moon.stars.fill")
+                .font(.system(size: 15, weight: .semibold))
+                .foregroundStyle(Color.beansAmber)
         }
     }
 }

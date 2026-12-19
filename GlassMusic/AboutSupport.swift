@@ -13,10 +13,21 @@ struct VersionLog: Identifiable {
 
 enum ChangelogStore {
     static var currentVersion: String {
-        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0.1.2"
+        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0.1.3"
     }
 
     static let logs: [VersionLog] = [
+        VersionLog(
+            id: "0.1.3",
+            version: "0.1.3",
+            title: "图标去背景 + 主题按钮换图标",
+            features: [
+                "所有自定义图标重做成透明底（绿幕重绘后抠图），底栏、「我的」页快捷卡片、设置按钮都不再带奶油方底",
+                "图标风格：KT猫·黏土 / 可爱黏土 / 软糖3D / 哆啦A梦 / 系统符号（去掉液态玻璃、极简线条、圆润双色）；新增「哆啦A梦」蓝猫风格一整套（4 个 Tab + 6 个功能图标，同样透明底）",
+                "「我的」页右上角的主题切换按钮也配上了同风格的月亮图标（KT猫抱月亮 / 笑脸月亮 / 软糖月亮 / 哆啦A梦抱月亮）"
+            ],
+            fixes: []
+        ),
         VersionLog(
             id: "0.1.2",
             version: "0.1.2",
@@ -577,7 +588,7 @@ struct UpdateChecker {
     }
 
     static var currentVersion: String {
-        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0.1.2"
+        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0.1.3"
     }
 
     static var currentBuild: Int {
@@ -964,7 +975,7 @@ struct RuntimeEnvironmentRows: View {
     }
 
     private var appVersion: String {
-        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0.1.2"
+        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0.1.3"
     }
 
     private var buildNumber: String {
