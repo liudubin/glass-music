@@ -585,11 +585,13 @@ struct DiscoverView: View {
         } else {
             // 排行榜：横向封面卡轮播（榜单封面 + 名称 + 更新频率），右上有「展开全部 / 收起」
             VStack(alignment: .leading, spacing: 12) {
-                HStack(alignment: .firstTextBaseline) {
-                    SectionHeader(title: "排行榜")
-                    Spacer(minLength: 8)
+                ZStack(alignment: .firstTextBaseline) {
+                    SectionHeader(title: "排行榜", centered: true)
                     if visibleRankCount > 3 {
-                        rankHeaderToggle
+                        HStack {
+                            Spacer()
+                            rankHeaderToggle
+                        }
                     }
                 }
                 ScrollView(.horizontal, showsIndicators: false) {
@@ -666,18 +668,20 @@ struct DiscoverView: View {
                 .frame(width: 150, height: 150)
                 .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
 
-                VStack(alignment: .leading, spacing: 2) {
+                VStack(alignment: .center, spacing: 2) {
                     Text(name)
                         .font(BeansFont.appFont(14, .bold))
                         .foregroundStyle(.white)
                         .lineLimit(1)
+                        .multilineTextAlignment(.center)
                     Text(subtitle)
                         .font(BeansFont.appFont(10))
                         .foregroundStyle(.white.opacity(0.82))
                         .lineLimit(1)
+                        .multilineTextAlignment(.center)
                 }
                 .padding(10)
-                .frame(width: 150, alignment: .leading)
+                .frame(width: 150, alignment: .center)
 
                 Text("\(index + 1)")
                     .font(BeansFont.appFont(11, .bold, .rounded))
@@ -696,7 +700,7 @@ struct DiscoverView: View {
 
     private var nativeCleanTopListsSection: some View {
         VStack(alignment: .leading, spacing: 14) {
-            SectionHeader(title: "排行榜")
+            SectionHeader(title: "排行榜", centered: true)
             ScrollView(.horizontal, showsIndicators: false) {
                 LazyHStack(spacing: 16) {
                     if source == .netease {
@@ -732,7 +736,7 @@ struct DiscoverView: View {
             BeansHaptics.tap()
             action()
         } label: {
-            VStack(alignment: .leading, spacing: 10) {
+            VStack(alignment: .center, spacing: 10) {
                 ZStack {
                     CoverImage(url: coverURL, size: 148, cornerRadius: 10)
                     LinearGradient(
@@ -751,13 +755,16 @@ struct DiscoverView: View {
                     .font(BeansFont.appFont(15, .bold))
                     .foregroundStyle(Color.primary)
                     .lineLimit(1)
-                    .frame(width: 148, alignment: .leading)
+                    .multilineTextAlignment(.center)
+                    .frame(width: 148, alignment: .center)
                 Text(subtitle)
                     .font(BeansFont.appFont(12, .medium))
                     .foregroundStyle(Color.secondary)
                     .lineLimit(1)
+                    .multilineTextAlignment(.center)
+                    .frame(width: 148, alignment: .center)
             }
-            .frame(width: 148, alignment: .leading)
+            .frame(width: 148, alignment: .center)
         }
         .buttonStyle(GlassPressButtonStyle(scale: 0.96))
     }
@@ -793,7 +800,7 @@ struct DiscoverView: View {
 
     private var kugouRecommendationCards: some View {
         VStack(alignment: .leading, spacing: 14) {
-            SectionHeader(title: "推荐")
+            SectionHeader(title: "推荐", centered: true)
             ScrollView(.horizontal, showsIndicators: false) {
                 LazyHStack(spacing: 14) {
                     neteaseRecommendationCard(
@@ -827,7 +834,7 @@ struct DiscoverView: View {
 
     private var neteaseRecommendationCards: some View {
         VStack(alignment: .leading, spacing: 14) {
-            SectionHeader(title: "推荐")
+            SectionHeader(title: "推荐", centered: true)
             ScrollView(.horizontal, showsIndicators: false) {
                 LazyHStack(spacing: 14) {
                     neteaseRecommendationCard(
@@ -880,7 +887,7 @@ struct DiscoverView: View {
                             BeansHaptics.tap()
                             player.play(songs: dailySongs, startAt: index)
                         } label: {
-                            VStack(alignment: .leading, spacing: 6) {
+                            VStack(alignment: .center, spacing: 6) {
                                 CoverImage(url: song.coverURL, size: isNativeClean ? 156 : 108, cornerRadius: isNativeClean ? 14 : 16)
                                     .overlay(alignment: .topLeading) {
                                     if showSongVIPBadge, song.isVIP {
@@ -901,12 +908,14 @@ struct DiscoverView: View {
                                 .foregroundStyle(Color.beansLabel)
                                 .lineLimit(1)
                                 .font(BeansFont.appFont(isNativeClean ? 15 : 12, isNativeClean ? .bold : .medium))
-                                .frame(width: isNativeClean ? 156 : 108, alignment: .leading)
+                                .multilineTextAlignment(.center)
+                                .frame(width: isNativeClean ? 156 : 108, alignment: .center)
                                 Text(song.artists.isEmpty ? song.album : song.artists)
                                     .font(BeansFont.appFont(10))
                                     .foregroundStyle(Color.beansComment)
                                     .lineLimit(1)
-                                    .frame(width: isNativeClean ? 156 : 108, alignment: .leading)
+                                    .multilineTextAlignment(.center)
+                                    .frame(width: isNativeClean ? 156 : 108, alignment: .center)
                             }
                         }
                         .buttonStyle(GlassPressButtonStyle(scale: 0.94))
@@ -979,7 +988,7 @@ struct DiscoverView: View {
                         }
                 }
 
-                VStack(alignment: .leading, spacing: 7) {
+                VStack(alignment: .center, spacing: 7) {
                     HStack(spacing: 7) {
                         Image(systemName: icon)
                             .font(.system(size: 15, weight: .bold))
@@ -993,11 +1002,13 @@ struct DiscoverView: View {
                         .font(BeansFont.appFont(isNativeClean ? 20 : 18, .bold))
                         .foregroundStyle(.white)
                         .lineLimit(1)
+                        .multilineTextAlignment(.center)
                     Text(subtitle)
                         .font(BeansFont.appFont(12, .semibold))
                         .foregroundStyle(.white.opacity(0.78))
                         .lineLimit(2)
                         .minimumScaleFactor(0.82)
+                        .multilineTextAlignment(.center)
                 }
                 .padding(14)
             }
@@ -1136,7 +1147,7 @@ struct DiscoverView: View {
 
     private var personalizedSection: some View {
         VStack(alignment: .leading, spacing: 12) {
-            SectionHeader(title: playlistSectionTitle)
+            SectionHeader(title: playlistSectionTitle, centered: true)
             if visiblePersonalizedPlaylists.isEmpty {
                 EmptyStateView(icon: "music.note.list", text: playlistEmptyText)
             } else if isNativeClean && !playlistsExpanded {
@@ -1147,14 +1158,14 @@ struct DiscoverView: View {
                                 BeansHaptics.tap()
                                 openRoute(DiscoverRoute.playlist(playlist))
                             } label: {
-                                VStack(alignment: .leading, spacing: 8) {
+                                VStack(alignment: .center, spacing: 8) {
                                     CoverImage(url: playlist.coverURL, size: 166, cornerRadius: 16)
                                     Text(playlist.name)
                                         .font(BeansFont.appFont(15, .bold))
                                         .foregroundStyle(Color.primary)
                                         .lineLimit(2)
-                                        .multilineTextAlignment(.leading)
-                                        .frame(width: 166, alignment: .leading)
+                                        .multilineTextAlignment(.center)
+                                        .frame(width: 166, alignment: .center)
                                     if playlist.trackCount > 0 {
                                         Text(beansSongCountText(playlist.trackCount))
                                             .font(BeansFont.appFont(12, .medium))
@@ -1162,7 +1173,7 @@ struct DiscoverView: View {
                                             .lineLimit(1)
                                     }
                                 }
-                                .frame(width: 166, alignment: .leading)
+                                .frame(width: 166, alignment: .center)
                             }
                             .buttonStyle(GlassPressButtonStyle(scale: 0.96))
                         }
@@ -1175,17 +1186,17 @@ struct DiscoverView: View {
                         Button {
                             openRoute(DiscoverRoute.playlist(playlist))
                         } label: {
-                            VStack(alignment: .leading, spacing: 6) {
+                            VStack(alignment: .center, spacing: 6) {
                                 CoverImage(url: playlist.coverURL, size: 144, cornerRadius: 18)
                                     .frame(maxWidth: .infinity)
                                 Text(playlist.name)
                                     .font(BeansFont.appFont(12, .medium))
                                     .foregroundStyle(Color.beansLabel)
                                     .lineLimit(2)
-                                    .multilineTextAlignment(.leading)
+                                    .multilineTextAlignment(.center)
                             }
                             .padding(8)
-                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .frame(maxWidth: .infinity, alignment: .center)
                             .background {
                                 if isNativeClean {
                                     RoundedRectangle(cornerRadius: 16, style: .continuous)

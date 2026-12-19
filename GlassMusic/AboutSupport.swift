@@ -13,10 +13,19 @@ struct VersionLog: Identifiable {
 
 enum ChangelogStore {
     static var currentVersion: String {
-        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.1.20"
+        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.1.21"
     }
 
     static let logs: [VersionLog] = [
+        VersionLog(
+            id: "2.1.21",
+            version: "2.1.21",
+            title: "首页文字居中",
+            features: [],
+            fixes: [
+                "首页文字改为居中对齐：区块标题（排行榜 / 推荐 / 推荐歌单）、推荐卡片（每日推荐 / 私人漫游 等）、榜单卡片、每日推荐歌曲卡、歌单广场卡片的文字全部居中；「全部(4)」展开按钮浮在标题行右侧"
+            ]
+        ),
         VersionLog(
             id: "2.1.20",
             version: "2.1.20",
@@ -435,7 +444,7 @@ struct UpdateChecker {
     }
 
     static var currentVersion: String {
-        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.1.20"
+        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.1.21"
     }
 
     static var currentBuild: Int {
@@ -822,7 +831,7 @@ struct RuntimeEnvironmentRows: View {
     }
 
     private var appVersion: String {
-        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.1.20"
+        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.1.21"
     }
 
     private var buildNumber: String {
