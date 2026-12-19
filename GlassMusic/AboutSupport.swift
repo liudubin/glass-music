@@ -13,10 +13,21 @@ struct VersionLog: Identifiable {
 
 enum ChangelogStore {
     static var currentVersion: String {
-        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.1.29"
+        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.1.30"
     }
 
     static let logs: [VersionLog] = [
+        VersionLog(
+            id: "2.1.30",
+            version: "2.1.30",
+            title: "修复更新弹窗不即时弹出",
+            features: [],
+            fixes: [
+                "发现新版本的弹窗改用系统 UIAlertController 从最顶层控制器弹出：播放页 / 设置页 / 任何 sheet 盖着时也能立刻弹出来（之前挂在根视图的 SwiftUI alert 被盖住就弹不出，且不会重试，只能杀后台重进）",
+                "启动 2.5 秒检查更新若遇网络未就绪（失败），回到前台时会自动再查一次；同一版本本次启动只弹一次，不再重复打扰",
+                "已挂起的更新弹窗在回到前台时补弹"
+            ]
+        ),
         VersionLog(
             id: "2.1.29",
             version: "2.1.29",
@@ -527,7 +538,7 @@ struct UpdateChecker {
     }
 
     static var currentVersion: String {
-        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.1.29"
+        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.1.30"
     }
 
     static var currentBuild: Int {
@@ -914,7 +925,7 @@ struct RuntimeEnvironmentRows: View {
     }
 
     private var appVersion: String {
-        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.1.29"
+        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.1.30"
     }
 
     private var buildNumber: String {

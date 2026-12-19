@@ -33,6 +33,7 @@ struct RootView: View {
     @EnvironmentObject private var player: PlayerManager
     @EnvironmentObject private var favorites: FavoritesStore
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.scenePhase) private var scenePhase
     @ObservedObject private var platformPrefs = PlatformPreferenceStore.shared
     @AppStorage("beans.themeMode") private var themeModeRaw = BeansThemeMode.system.rawValue
     @StateObject private var tabOrderStore = TabOrderStore.shared
@@ -162,6 +163,12 @@ struct RootView: View {
             CrashReporter.shared.markLaunchCompleted()
             // 启动后自动检查更新，发现新版本弹窗提示（演示 / UI 测试模式不弹）
             UpdatePromptCenter.shared.scheduleLaunchCheck()
+        }
+        .onChange(of: scenePhase) { phase in
+            // 回到前台：有挂起的更新弹窗就补弹；上次检查失败（如网络未就绪）就再查一次
+            if phase == .active {
+                UpdatePromptCenter.shared.handleBecomeActive()
+            }
         }
         .beansUpdatePrompt()
         // 下载进度横幅（歌曲下载 / 更新包下载）挂在顶部，所有页面可见
