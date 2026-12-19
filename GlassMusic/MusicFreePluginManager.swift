@@ -90,6 +90,10 @@ final class MusicFreePluginManager: ObservableObject {
                         return SearchResult(plugin: plugin, songs: songs, isEnd: isEnd, error: nil)
                     } catch {
                         self.recordError(plugin.id, message: error.localizedDescription)
+                        BeansLogger.shared.log(
+                            "第三方音源搜索失败：\(plugin.name) [\(plugin.id)] \(error.localizedDescription)",
+                            level: .warn
+                        )
                         return SearchResult(plugin: plugin, songs: [], isEnd: true, error: error.localizedDescription)
                     }
                 }

@@ -781,7 +781,7 @@ struct SearchView: View {
                         BeansSurface(shape: RoundedRectangle(cornerRadius: 14, style: .continuous))
                     }
                 }
-            } else if let error = result.error, pluginResults.count == 1 {
+            } else if let error = result.error {
                 Text("\(result.plugin.name)：\(error)")
                     .font(BeansFont.appFont(11))
                     .foregroundStyle(Color.beansComment)

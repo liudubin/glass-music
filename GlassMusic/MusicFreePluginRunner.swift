@@ -83,7 +83,8 @@ final class MusicFreePluginRuntime {
 
     // MARK: 对外方法（参数 / 返回值均为 JSON 可表达的字典）
 
-    func search(query: String, page: Int, type: String, timeout: TimeInterval = JSPluginHost.evaluationTimeout) throws -> (items: [[String: Any]], isEnd: Bool) {
+    /// 搜索默认 16 秒：海外接口首包常在 3~10 秒，8 秒会误判超时并丢弃运行时
+    func search(query: String, page: Int, type: String, timeout: TimeInterval = 16) throws -> (items: [[String: Any]], isEnd: Bool) {
         let wireType = (type == "playlist" && !supportedSearchTypes.contains("playlist") && supportedSearchTypes.contains("sheet")) ? "sheet" : type
         let result = try call("search", arguments: [query, page, wireType], timeout: timeout)
         guard let dict = result as? [String: Any], let data = dict["data"] as? [[String: Any]] else {
@@ -92,7 +93,7 @@ final class MusicFreePluginRuntime {
         return (data, dict["isEnd"] as? Bool ?? true)
     }
 
-    func mediaSource(item: [String: Any], quality: String, timeout: TimeInterval = JSPluginHost.evaluationTimeout) throws -> [String: Any]? {
+    func mediaSource(item: [String: Any], quality: String, timeout: TimeInterval = 12) throws -> [String: Any]? {
         let result = try call("getMediaSource", arguments: [item, quality], timeout: timeout)
         guard let dict = result as? [String: Any] else { return nil }
         return dict
@@ -107,7 +108,7 @@ final class MusicFreePluginRuntime {
     }
 
     func test() throws -> Bool {
-        _ = try search(query: "周杰伦", page: 1, type: "music", timeout: 12)
+        _ = try search(query: "周杰伦", page: 1, type: "music", timeout: 16)
         return true
     }
 }

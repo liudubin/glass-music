@@ -13,10 +13,20 @@ struct VersionLog: Identifiable {
 
 enum ChangelogStore {
     static var currentVersion: String {
-        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.1.23"
+        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.1.24"
     }
 
     static let logs: [VersionLog] = [
+        VersionLog(
+            id: "2.1.24",
+            version: "2.1.24",
+            title: "插件搜索超时与错误展示",
+            features: [],
+            fixes: [
+                "第三方插件搜索超时从 8 秒放宽到 16 秒（海外接口首包常要 3~10 秒，之前被误判超时并丢弃运行时）；取流超时 12 秒",
+                "搜索页多个音源并存时也会显示每个音源各自的错误（之前只在仅有一个音源时显示），失败原因同时写进诊断日志"
+            ]
+        ),
         VersionLog(
             id: "2.1.23",
             version: "2.1.23",
@@ -29,10 +39,9 @@ enum ChangelogStore {
         VersionLog(
             id: "2.1.22",
             version: "2.1.22",
-            title: "自适应高刷与可选单曲音源",
+            title: "自适应高刷",
             features: [
                 "圆形封面和黑胶旋转在支持的设备上最高可达 120 帧，升温时降至最高 60 帧，低电量模式或关闭高刷时最高 30 帧",
-                "第三方音源的「链接」页新增 Audius 和 Openverse，手动导入后可搜索和播放单曲"
             ],
             fixes: []
         ),
@@ -467,7 +476,7 @@ struct UpdateChecker {
     }
 
     static var currentVersion: String {
-        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.1.23"
+        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.1.24"
     }
 
     static var currentBuild: Int {
@@ -854,7 +863,7 @@ struct RuntimeEnvironmentRows: View {
     }
 
     private var appVersion: String {
-        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.1.23"
+        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.1.24"
     }
 
     private var buildNumber: String {
