@@ -80,7 +80,7 @@ def main():
     payload = {
         "version": version,
         "build": build,
-        "name": f"Glass Music {version}",
+        "name": f"Glass Music v{version}",
         "ipa_url": f"{base}/{quote(ipa.name)}",
         "ipa_name": ipa.name,
         "notes": notes,
