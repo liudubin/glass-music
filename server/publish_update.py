@@ -14,6 +14,7 @@ import plistlib
 import sys
 import zipfile
 from pathlib import Path
+from urllib.parse import quote
 
 IPA_GLOB = "GlassMusic-*-unsigned.ipa"
 
@@ -47,7 +48,9 @@ def main():
     args = ap.parse_args()
 
     directory = Path(args.dir).resolve()
-    files = list(directory.glob(IPA_GLOB)) or list(directory.glob("*.ipa"))
+    # 包名已改为「Glass Music x.x.x.ipa」，旧的 GlassMusic-*-unsigned.ipa 也一并纳入候选
+    files = list(directory.glob(IPA_GLOB)) + list(directory.glob("*.ipa"))
+    files = sorted(set(files))
     candidates = []
     for ipa in sorted(files):
         try:
@@ -78,7 +81,7 @@ def main():
         "version": version,
         "build": build,
         "name": f"Glass Music {version}",
-        "ipa_url": f"{base}/{ipa.name}",
+        "ipa_url": f"{base}/{quote(ipa.name)}",
         "ipa_name": ipa.name,
         "notes": notes,
     }

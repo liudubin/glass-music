@@ -69,9 +69,12 @@ jobs:
           set -euo pipefail
           mkdir -p Payload
           cp -R build/Build/Products/Release-iphoneos/GlassMusic.app Payload/
-          IPA="GlassMusic-${{ github.run_number }}-unsigned.ipa"
+          # 包名统一为「Glass Music x.x.x.ipa」（版本取 Info.plist 的 MARKETING_VERSION，不带 v）
+          VERSION=$(/usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" Payload/GlassMusic.app/Info.plist)
+          IPA="Glass Music ${VERSION}.ipa"
           ditto -c -k --sequesterRsrc --keepParent Payload "$IPA"
           echo "ipa=$IPA" >> "$GITHUB_OUTPUT"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
           echo "=== Info.plist ==="
           plutil -p Payload/GlassMusic.app/Info.plist | grep -E "CFBundleIdentifier|CFBundleDisplayName|CFBundleShortVersionString|CFBundleVersion"
           echo "=== entitlements (should be none) ==="
@@ -84,11 +87,11 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
           tag_name: ${{ github.ref_type == 'tag' && github.ref_name || 'ci-latest' }}
-          name: ${{ github.ref_type == 'tag' && format('Glass Music {0}', github.ref_name) || format('CI 最新构建 {0}', github.run_number) }}
+          name: ${{ github.ref_type == 'tag' && format('Glass Music {0}', steps.package.outputs.version) || format('Glass Music {0}（CI 构建 {1}）', steps.package.outputs.version, github.run_number) }}
           prerelease: ${{ github.ref_type != 'tag' }}
           files: ${{ steps.package.outputs.ipa }}
           body: |
-            # Glass Music ${{ github.ref_type == 'tag' && github.ref_name || format('构建 #%s', github.run_number) }}
+            # Glass Music ${{ steps.package.outputs.version }}
 
             - 提交：${{ github.sha }}
             - 版本：${{ github.ref_type == 'tag' && github.ref_name || 'CI' }}（构建号 ${{ github.run_number }}）

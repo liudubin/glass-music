@@ -88,7 +88,7 @@ final class UpdatePromptCenter: ObservableObject {
         alertVisible = true
         presentRetryCount = 0
         let alert = UIAlertController(
-            title: "发现新版本 v\(info.version)",
+            title: "发现新版本 Glass Music \(info.version)",
             message: promptMessage,
             preferredStyle: .alert
         )
