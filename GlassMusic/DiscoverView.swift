@@ -1633,7 +1633,7 @@ struct QQTopListDetailView: View {
                                 HStack(spacing: 10) {
                                     Text("\(index + 1)")
                                         .font(BeansFont.appFont(13, .bold, .rounded))
-                                        .foregroundStyle(index < 3 ? Color.beansAmber : Color.beansComment.opacity(0.8))
+                                        .foregroundStyle(index < 3 ? Color(red: 1.0, green: 0.78, blue: 0.35) : Color.white.opacity(0.52))
                                         .frame(width: 22, alignment: .trailing)
                                     SongCell(song: song, forceLightText: true) {
                                         BeansHaptics.tap()
@@ -1927,7 +1927,7 @@ struct TopListDetailView: View {
                                 HStack(spacing: 10) {
                                     Text("\(index + 1)")
                                         .font(BeansFont.appFont(13, .bold, .rounded))
-                                        .foregroundStyle(index < 3 ? Color.beansAmber : Color.beansComment.opacity(0.8))
+                                        .foregroundStyle(index < 3 ? Color(red: 1.0, green: 0.78, blue: 0.35) : Color.white.opacity(0.52))
                                         .frame(width: 22, alignment: .trailing)
                                     SongCell(song: song, forceLightText: true) {
                                         BeansHaptics.tap()
@@ -2082,7 +2082,7 @@ struct KugouTopListDetailView: View {
                                 HStack(spacing: 10) {
                                     Text("\(index + 1)")
                                         .font(BeansFont.appFont(13, .bold, .rounded))
-                                        .foregroundStyle(index < 3 ? Color.beansAmber : Color.beansComment.opacity(0.8))
+                                        .foregroundStyle(index < 3 ? Color(red: 1.0, green: 0.78, blue: 0.35) : Color.white.opacity(0.52))
                                         .frame(width: 22, alignment: .trailing)
                                     SongCell(song: song, forceLightText: true) {
                                         BeansHaptics.tap()
