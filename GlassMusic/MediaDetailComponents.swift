@@ -113,12 +113,12 @@ struct MediaActionBar: View {
         HStack(spacing: 26) {
             roundButton(systemName: "shuffle") {
                 guard !songs.isEmpty else { return }
-                BeansHaptics.tap()
+                GlassHaptics.tap()
                 player.play(songs: songs, startAt: Int.random(in: 0..<songs.count))
             }
             Button {
                 guard !songs.isEmpty else { return }
-                BeansHaptics.tap()
+                GlassHaptics.tap()
                 player.play(songs: songs, startAt: 0)
             } label: {
                 HStack(spacing: 8) {
@@ -155,7 +155,7 @@ struct MediaActionBar: View {
     private func downloadAll() {
         guard !songs.isEmpty else { return }
         let quality = ThirdPartyAudioQuality.downloadCurrent
-        BeansHaptics.medium()
+        GlassHaptics.medium()
         ToastCenter.shared.show("开始下载 \(songs.count) 首（\(quality.displayName)）")
         Task {
             await MainActor.run { DownloadProgressCenter.shared.beginBatch(total: songs.count) }
@@ -195,7 +195,7 @@ struct MediaSearchField: View {
             Image(systemName: "magnifyingglass")
                 .font(.system(size: 16))
                 .foregroundStyle(.white.opacity(0.55))
-            TextField(beansLocalized("搜索歌曲", "Search songs"), text: $text)
+            TextField(glassLocalized("搜索歌曲", "Search songs"), text: $text)
                 .font(.system(size: 15))
                 .foregroundStyle(.white)
                 .tint(.white)
@@ -251,12 +251,12 @@ extension View {
     func hideSystemNavigationBar() -> some View {
         if #available(iOS 16.0, *) {
             self.toolbar(.hidden, for: .navigationBar)
-                .beansEnableInteractivePop()
-                .beansRightEdgeSwipeBack()
+                .glassEnableInteractivePop()
+                .glassRightEdgeSwipeBack()
         } else {
             self.navigationBarHidden(true)
-                .beansEnableInteractivePop()
-                .beansRightEdgeSwipeBack()
+                .glassEnableInteractivePop()
+                .glassRightEdgeSwipeBack()
         }
     }
 }

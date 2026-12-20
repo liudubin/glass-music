@@ -90,11 +90,11 @@ struct SearchView: View {
     @EnvironmentObject private var player: PlayerManager
     @EnvironmentObject private var auth: AuthStore
     @Environment(\.colorScheme) private var colorScheme
-    @AppStorage("beans.uiStyle") private var uiStyleRaw = BeansUIStyle.liquid.rawValue
+    @AppStorage("glass.uiStyle") private var uiStyleRaw = GlassUIStyle.liquid.rawValue
     @AppStorage(PlatformPreferenceStore.hidePickerKey) private var hidePlatformPicker = false
 
     @State private var keyword = ""
-    @AppStorage("beans.search.provider") private var providerRaw = SearchProvider.netease.rawValue
+    @AppStorage("glass.search.provider") private var providerRaw = SearchProvider.netease.rawValue
     @State private var provider: SearchProvider = .netease
     @State private var showSearchProviderSwitcher = false
     @ObservedObject private var platformPrefs = PlatformPreferenceStore.shared
@@ -125,7 +125,7 @@ struct SearchView: View {
     @State private var searchController = SearchFieldController()
 
     private var isNativeClean: Bool {
-        BeansUIStyle(rawValue: uiStyleRaw) == .nativeClean
+        GlassUIStyle(rawValue: uiStyleRaw) == .nativeClean
     }
 
     var body: some View {
@@ -215,11 +215,11 @@ struct SearchView: View {
     private var headerTitle: some View {
         HStack(alignment: .center, spacing: 10) {
             Text("搜索")
-                .font(BeansFont.appFont(32, .bold))
-                .foregroundStyle(Color.beansAmber)
+                .font(GlassFont.appFont(32, .bold))
+                .foregroundStyle(Color.glassAmber)
             Spacer(minLength: 0)
             Button {
-                BeansHaptics.tap()
+                GlassHaptics.tap()
                 withAnimation(.spring(response: 0.32, dampingFraction: 0.88)) {
                     showSearchProviderSwitcher.toggle()
                 }
@@ -232,25 +232,25 @@ struct SearchView: View {
                             .frame(width: 22, height: 22)
                             .clipShape(Circle())
                     } else {
-                        Circle().fill(Color.beansGlassFill)
+                        Circle().fill(Color.glassGlassFill)
                             .frame(width: 22, height: 22)
                             .overlay {
                                 Image(systemName: provider.icon)
                                     .font(.system(size: 11, weight: .semibold))
-                                    .foregroundStyle(Color.beansLabel)
+                                    .foregroundStyle(Color.glassLabel)
                             }
                     }
                     Text(LocalizedStringKey(provider.rawValue))
-                        .font(BeansFont.appFont(13, .semibold))
-                        .foregroundStyle(Color.beansLabel)
+                        .font(GlassFont.appFont(13, .semibold))
+                        .foregroundStyle(Color.glassLabel)
                         .lineLimit(1)
                     Image(systemName: "chevron.down")
                         .font(.system(size: 10, weight: .bold))
-                        .foregroundStyle(Color.beansComment)
+                        .foregroundStyle(Color.glassComment)
                 }
                 .padding(.horizontal, 9)
                 .padding(.vertical, 6)
-                .background { BeansGlass(shape: Capsule()) }
+                .background { GlassPane(shape: Capsule()) }
                 .overlay { Capsule().strokeBorder(Color.white.opacity(0.14), lineWidth: 0.8) }
             }
             .buttonStyle(GlassPressButtonStyle(scale: 0.94))
@@ -272,7 +272,7 @@ struct SearchView: View {
         VStack(spacing: 0) {
             ForEach(searchProviders) { candidate in
                 Button {
-                    BeansHaptics.tap()
+                    GlassHaptics.tap()
                     provider = candidate
                     withAnimation(.spring(response: 0.28, dampingFraction: 0.9)) {
                         showSearchProviderSwitcher = false
@@ -283,13 +283,13 @@ struct SearchView: View {
                             .frame(width: 26, height: 26)
                             .clipShape(Circle())
                         Text(LocalizedStringKey(candidate.rawValue))
-                            .font(BeansFont.appFont(14, .semibold))
-                            .foregroundStyle(Color.beansLabel)
+                            .font(GlassFont.appFont(14, .semibold))
+                            .foregroundStyle(Color.glassLabel)
                         Spacer(minLength: 6)
                         if candidate == provider {
                             Image(systemName: "checkmark")
                                 .font(.system(size: 12, weight: .bold))
-                                .foregroundStyle(Color.beansAmber)
+                                .foregroundStyle(Color.glassAmber)
                         }
                     }
                     .padding(.horizontal, 12)
@@ -302,13 +302,13 @@ struct SearchView: View {
         .padding(.vertical, 4)
         .frame(width: 168)
         .background {
-            BeansGlass(shape: RoundedRectangle(cornerRadius: 18, style: .continuous))
+            GlassPane(shape: RoundedRectangle(cornerRadius: 18, style: .continuous))
         }
         .overlay {
             RoundedRectangle(cornerRadius: 18, style: .continuous)
                 .strokeBorder(Color.white.opacity(0.14), lineWidth: 0.8)
         }
-        .beansCardShadow(radius: 14, y: 6)
+        .glassCardShadow(radius: 14, y: 6)
     }
 
     @ViewBuilder
@@ -318,10 +318,10 @@ struct SearchView: View {
                 .resizable()
                 .scaledToFill()
         } else {
-            Circle().fill(Color.beansGlassFill)
+            Circle().fill(Color.glassGlassFill)
             Image(systemName: candidate.icon)
                 .font(.system(size: 13, weight: .semibold))
-                .foregroundStyle(Color.beansLabel)
+                .foregroundStyle(Color.glassLabel)
         }
     }
 
@@ -346,14 +346,14 @@ struct SearchView: View {
         HStack(spacing: 10) {
             Image(systemName: "magnifyingglass")
                 .font(.system(size: 15, weight: .medium))
-                .foregroundStyle(Color.beansComment)
+                .foregroundStyle(Color.glassComment)
             // UIKit 输入框：回车/点搜索时先 unmarkText 强制提交拼音，再读取最新文本，
             // 根治 SwiftUI TextField 在中文组字中 onSubmit 后输入消失、搜索无结果的问题
             SearchTextField(
                 text: $keyword,
                 controller: searchController,
-                placeholder: beansLocalized("搜索歌曲、歌手、专辑", "Search songs, artists, or albums"),
-                textColor: UIColor.beansLabel,
+                placeholder: glassLocalized("搜索歌曲、歌手、专辑", "Search songs, artists, or albums"),
+                textColor: UIColor.glassLabel,
                 onSubmit: { text in
                     let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
                     guard !trimmed.isEmpty else { return }
@@ -365,7 +365,7 @@ struct SearchView: View {
             .frame(height: 32)
             .frame(maxWidth: .infinity)
             ZStack {
-                BeansLoader(size: .compact)
+                GlassLoader(size: .compact)
                     .opacity(searching ? 1 : 0)
             }
             .frame(width: 20, height: 22)
@@ -381,7 +381,7 @@ struct SearchView: View {
                 } label: {
                     Image(systemName: "xmark.circle.fill")
                         .font(.system(size: 15))
-                        .foregroundStyle(Color.beansComment.opacity(0.85))
+                        .foregroundStyle(Color.glassComment.opacity(0.85))
                 }
                 .buttonStyle(.plain)
                 .opacity(keyword.isEmpty ? 0 : 1)
@@ -398,11 +398,11 @@ struct SearchView: View {
                 Task { await startSearch(trimmed) }
             } label: {
                 Text("搜索")
-                    .font(BeansFont.appFont(13, .semibold))
-                    .foregroundStyle(Color.beansAmber)
+                    .font(GlassFont.appFont(13, .semibold))
+                    .foregroundStyle(Color.glassAmber)
                     .padding(.horizontal, 13)
                     .padding(.vertical, 6)
-                    .background { BeansGlass(shape: Capsule()) }
+                    .background { GlassPane(shape: Capsule()) }
             }
             .buttonStyle(GlassPressButtonStyle(scale: 0.9))
             .frame(width: 54, height: 30)
@@ -410,10 +410,10 @@ struct SearchView: View {
         .padding(.horizontal, 15)
         .padding(.vertical, 6)
         .background {
-            BeansGlass(shape: RoundedRectangle(cornerRadius: 18, style: .continuous))
+            GlassPane(shape: RoundedRectangle(cornerRadius: 18, style: .continuous))
         }
         .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
-        .beansCardShadow(radius: 4, y: 2)
+        .glassCardShadow(radius: 4, y: 2)
         .frame(maxWidth: .infinity)
     }
 
@@ -423,7 +423,7 @@ struct SearchView: View {
         HStack(spacing: 4) {
             ForEach(searchProviders) { p in
                 Button {
-                    BeansHaptics.tap()
+                    GlassHaptics.tap()
                     if provider != p { provider = p }
                 } label: {
                     HStack(spacing: 6) {
@@ -437,9 +437,9 @@ struct SearchView: View {
                                 .font(.system(size: 11, weight: .semibold))
                         }
                         Text(LocalizedStringKey(p.rawValue))
-                            .font(BeansFont.appFont(13, .semibold))
+                            .font(GlassFont.appFont(13, .semibold))
                     }
-                    .foregroundStyle(provider == p ? Color.white : Color.beansComment)
+                    .foregroundStyle(provider == p ? Color.white : Color.glassComment)
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 9)
                     .background {
@@ -454,7 +454,7 @@ struct SearchView: View {
             }
         }
         .padding(4)
-        .background { BeansSurface(shape: Capsule()) }
+        .background { GlassSurface(shape: Capsule()) }
         .clipShape(Capsule())
     }
 
@@ -464,7 +464,7 @@ struct SearchView: View {
         HStack(spacing: 4) {
             ForEach(SearchResultType.allCases) { type in
                 Button {
-                    BeansHaptics.tap()
+                    GlassHaptics.tap()
                     guard resultType != type else { return }
                     resultType = type
                     let trimmed = keyword.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -482,8 +482,8 @@ struct SearchView: View {
                     Task { await startSearch(trimmed) }
                 } label: {
                         Text(LocalizedStringKey(type.rawValue))
-                        .font(BeansFont.appFont(13, .semibold))
-                        .foregroundStyle(resultType == type ? Color.beansLabel : Color.beansComment)
+                        .font(GlassFont.appFont(13, .semibold))
+                        .foregroundStyle(resultType == type ? Color.glassLabel : Color.glassComment)
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 8)
                         .background {
@@ -497,7 +497,7 @@ struct SearchView: View {
         }
         .padding(4)
         .background {
-            BeansSurface(shape: Capsule())
+            GlassSurface(shape: Capsule())
         }
         .clipShape(Capsule())
         .padding(.horizontal, 20)
@@ -520,13 +520,13 @@ struct SearchView: View {
                 // 热搜榜：一张玻璃卡，标题在卡片内，两栏排列（左 1..n/2，右 n/2+1..n）
                 VStack(alignment: .leading, spacing: 4) {
                     HStack(alignment: .firstTextBaseline) {
-                        Text(beansLocalized("热搜榜", "Trending"))
-                            .font(BeansFont.appFont(16, .bold))
-                            .foregroundStyle(Color.beansLabel)
+                        Text(glassLocalized("热搜榜", "Trending"))
+                            .font(GlassFont.appFont(16, .bold))
+                            .foregroundStyle(Color.glassLabel)
                         Spacer()
                         Text(LocalizedStringKey(provider.rawValue))
-                            .font(BeansFont.appFont(11))
-                            .foregroundStyle(Color.beansComment)
+                            .font(GlassFont.appFont(11))
+                            .foregroundStyle(Color.glassComment)
                     }
                     .padding(.horizontal, 4)
                     .padding(.bottom, 2)
@@ -551,7 +551,7 @@ struct SearchView: View {
                         }
                         .padding(.horizontal, 10)
                         .padding(.vertical, 6)
-                        .background { BeansGlass(shape: RoundedRectangle(cornerRadius: 20, style: .continuous)) }
+                        .background { GlassPane(shape: RoundedRectangle(cornerRadius: 20, style: .continuous)) }
                     }
                 }
 
@@ -563,7 +563,7 @@ struct SearchView: View {
             .padding(.horizontal, 20)
             .padding(.top, 4)
         }
-        .beansScrollIndicatorsHidden()
+        .glassScrollIndicatorsHidden()
         .simultaneousGesture(
             DragGesture(minimumDistance: 6)
                 .onChanged { _ in
@@ -574,7 +574,7 @@ struct SearchView: View {
                     }
                 }
         )
-        .beansScrollDismissesKeyboard()
+        .glassScrollDismissesKeyboard()
     }
 
     /// 热门歌单：两列网格（大封面 + 名称 + 首数），比横滑条更能填满页面
@@ -582,34 +582,34 @@ struct SearchView: View {
         let side = (min(UIScreen.main.bounds.width, 860) - 40 - 12) / 2
         return VStack(alignment: .leading, spacing: 10) {
             HStack(alignment: .firstTextBaseline) {
-                Text(beansLocalized("热门歌单", "Popular Playlists"))
-                    .font(BeansFont.appFont(16, .bold))
-                    .foregroundStyle(Color.beansLabel)
+                Text(glassLocalized("热门歌单", "Popular Playlists"))
+                    .font(GlassFont.appFont(16, .bold))
+                    .foregroundStyle(Color.glassLabel)
                 Spacer()
-                Text(beansLocalized("\(min(hotPlaylists.count, 6)) 个", "\(min(hotPlaylists.count, 6)) lists"))
-                    .font(BeansFont.appFont(11))
-                    .foregroundStyle(Color.beansComment)
+                Text(glassLocalized("\(min(hotPlaylists.count, 6)) 个", "\(min(hotPlaylists.count, 6)) lists"))
+                    .font(GlassFont.appFont(11))
+                    .foregroundStyle(Color.glassComment)
             }
             .padding(.horizontal, 4)
             LazyVGrid(columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)], spacing: 14) {
                 ForEach(hotPlaylists.prefix(6)) { playlist in
                     Button {
-                        BeansHaptics.tap()
+                        GlassHaptics.tap()
                         selectedPlaylist = playlist
                     } label: {
                         VStack(alignment: .leading, spacing: 7) {
                             CoverImage(url: playlist.coverURL, size: max(120, side), cornerRadius: 18)
                                 .frame(maxWidth: .infinity)
                             Text(playlist.name)
-                                .font(BeansFont.appFont(13, .medium))
-                                .foregroundStyle(Color.beansLabel)
+                                .font(GlassFont.appFont(13, .medium))
+                                .foregroundStyle(Color.glassLabel)
                                 .lineLimit(2)
                                 .multilineTextAlignment(.leading)
                                 .frame(maxWidth: .infinity, alignment: .leading)
                             if playlist.trackCount > 0 {
-                                Text(beansSongCountText(playlist.trackCount))
-                                    .font(BeansFont.appFont(11))
-                                    .foregroundStyle(Color.beansComment)
+                                Text(glassSongCountText(playlist.trackCount))
+                                    .font(GlassFont.appFont(11))
+                                    .foregroundStyle(Color.glassComment)
                                     .lineLimit(1)
                             }
                         }
@@ -633,7 +633,7 @@ struct SearchView: View {
     private func hotRow(index: Int, word: String) -> some View {
         let top3 = index < 3
         return Button {
-            BeansHaptics.tap()
+            GlassHaptics.tap()
             keyword = word
             searchController.dismissKeyboard()
             debounceTask?.cancel()
@@ -651,18 +651,18 @@ struct SearchView: View {
                             )
                             .frame(width: 22, height: 22)
                         Text("\(index + 1)")
-                            .font(BeansFont.appFont(11, .bold, .rounded))
+                            .font(GlassFont.appFont(11, .bold, .rounded))
                             .foregroundStyle(.white)
                     }
                 } else {
                     Text("\(index + 1)")
-                        .font(BeansFont.appFont(11.5, .bold, .rounded))
-                        .foregroundStyle(Color.beansComment)
+                        .font(GlassFont.appFont(11.5, .bold, .rounded))
+                        .foregroundStyle(Color.glassComment)
                         .frame(width: 22, alignment: .center)
                 }
                 Text(word)
-                    .font(BeansFont.appFont(top3 ? 14 : 13, top3 ? .semibold : .medium))
-                    .foregroundStyle(top3 ? Color.beansLabel : Color.beansLabel.opacity(0.86))
+                    .font(GlassFont.appFont(top3 ? 14 : 13, top3 ? .semibold : .medium))
+                    .foregroundStyle(top3 ? Color.glassLabel : Color.glassLabel.opacity(0.86))
                     .lineLimit(1)
                     .truncationMode(.tail)
                 Spacer(minLength: 0)
@@ -702,24 +702,24 @@ struct SearchView: View {
                     LazyVStack(spacing: 8) {
                         if !songResults.isEmpty {
                             HStack(spacing: 8) {
-                                Text(beansLocalized("找到 \(songResults.count) 首 · \(provider.rawValue)", "Found \(songResults.count) songs · \(beansPlatformName(provider))"))
-                                    .font(BeansFont.appFont(12))
-                                    .foregroundStyle(Color.beansComment)
+                                Text(glassLocalized("找到 \(songResults.count) 首 · \(provider.rawValue)", "Found \(songResults.count) songs · \(glassPlatformName(provider))"))
+                                    .font(GlassFont.appFont(12))
+                                    .foregroundStyle(Color.glassComment)
                                     .lineLimit(1)
                                     .minimumScaleFactor(0.72)
                                     .truncationMode(.tail)
                                     .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
                                     .layoutPriority(1)
                                 Button {
-                                    BeansHaptics.tap()
+                                    GlassHaptics.tap()
                                     player.play(songs: songResults, startAt: 0)
                                 } label: {
                                     Label("播放全部", systemImage: "play.fill")
-                                        .font(BeansFont.appFont(12, .semibold))
-                                        .foregroundStyle(Color.beansAmber)
+                                        .font(GlassFont.appFont(12, .semibold))
+                                        .foregroundStyle(Color.glassAmber)
                                         .padding(.horizontal, 10)
                                         .padding(.vertical, 5)
-                                        .background { BeansSurface(shape: Capsule()) }
+                                        .background { GlassSurface(shape: Capsule()) }
                                 }
                                 .buttonStyle(.plain)
                                 .fixedSize(horizontal: true, vertical: false)
@@ -728,13 +728,13 @@ struct SearchView: View {
                             .padding(.vertical, 8)
                             ForEach(Array(songResults.enumerated()), id: \.element.identityKey) { index, song in
                                 SongCell(song: song, suppressNativeCleanRowGlass: isNativeClean) {
-                                    BeansHaptics.tap()
+                                    GlassHaptics.tap()
                                     player.play(songs: songResults, startAt: index)
                                 }
                                 .padding(.horizontal, 6)
                                 .padding(.vertical, 2)
                                 .background {
-                                    BeansSurface(shape: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                                    GlassSurface(shape: RoundedRectangle(cornerRadius: 14, style: .continuous))
                                 }
                             }
                         }
@@ -744,7 +744,7 @@ struct SearchView: View {
                     .padding(.top, 4)
                     .padding(.bottom, 180)
                 }
-                .beansScrollIndicatorsHidden()
+                .glassScrollIndicatorsHidden()
                 .simultaneousGesture(
                     DragGesture(minimumDistance: 6)
                         .onChanged { _ in
@@ -755,10 +755,10 @@ struct SearchView: View {
                             }
                         }
                 )
-                .beansScrollDismissesKeyboard()
+                .glassScrollDismissesKeyboard()
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .overlay(alignment: .top) {
-                    BeansLoader(size: .compact)
+                    GlassLoader(size: .compact)
                         .padding(.top, 10)
                         .opacity(searching || pluginSearching ? 1 : 0)
                 }
@@ -775,22 +775,22 @@ struct SearchView: View {
                 HStack(spacing: 6) {
                     Image(systemName: "puzzlepiece.fill")
                         .font(.system(size: 11))
-                        .foregroundStyle(Color.beansAmber)
+                        .foregroundStyle(Color.glassAmber)
                     Text("\(result.plugin.name) · \(songs.count) 首")
-                        .font(BeansFont.appFont(12, .semibold))
-                        .foregroundStyle(Color.beansComment)
+                        .font(GlassFont.appFont(12, .semibold))
+                        .foregroundStyle(Color.glassComment)
                         .lineLimit(1)
                     Spacer()
                     Button {
-                        BeansHaptics.tap()
+                        GlassHaptics.tap()
                         player.play(songs: songs, startAt: 0)
                     } label: {
                         Label("播放全部", systemImage: "play.fill")
-                            .font(BeansFont.appFont(12, .semibold))
-                            .foregroundStyle(Color.beansAmber)
+                            .font(GlassFont.appFont(12, .semibold))
+                            .foregroundStyle(Color.glassAmber)
                             .padding(.horizontal, 10)
                             .padding(.vertical, 5)
-                            .background { BeansSurface(shape: Capsule()) }
+                            .background { GlassSurface(shape: Capsule()) }
                     }
                     .buttonStyle(.plain)
                     .fixedSize()
@@ -802,19 +802,19 @@ struct SearchView: View {
 
                 ForEach(Array(songs.enumerated()), id: \.element.identityKey) { index, song in
                     SongCell(song: song, suppressNativeCleanRowGlass: isNativeClean) {
-                        BeansHaptics.tap()
+                        GlassHaptics.tap()
                         player.play(songs: songs, startAt: index)
                     }
                     .padding(.horizontal, 6)
                     .padding(.vertical, 2)
                     .background {
-                        BeansSurface(shape: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                        GlassSurface(shape: RoundedRectangle(cornerRadius: 14, style: .continuous))
                     }
                 }
             } else if let error = result.error {
                 Text("\(result.plugin.name)：\(error)")
-                    .font(BeansFont.appFont(11))
-                    .foregroundStyle(Color.beansComment)
+                    .font(GlassFont.appFont(11))
+                    .foregroundStyle(Color.glassComment)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.vertical, 8)
             }
@@ -833,9 +833,9 @@ struct SearchView: View {
                 ScrollView {
                     LazyVStack(spacing: 8) {
                         HStack {
-                            Text(beansLocalized("找到 \(artistResults.count) 位 · \(provider.rawValue)", "Found \(artistResults.count) artists · \(beansPlatformName(provider))"))
-                                .font(BeansFont.appFont(12))
-                                .foregroundStyle(Color.beansComment)
+                            Text(glassLocalized("找到 \(artistResults.count) 位 · \(provider.rawValue)", "Found \(artistResults.count) artists · \(glassPlatformName(provider))"))
+                                .font(GlassFont.appFont(12))
+                                .foregroundStyle(Color.glassComment)
                                 .lineLimit(1)
                                 .minimumScaleFactor(0.72)
                                 .truncationMode(.tail)
@@ -846,7 +846,7 @@ struct SearchView: View {
                         .padding(.vertical, 8)
                         ForEach(artistResults) { artist in
                             Button {
-                                BeansHaptics.tap()
+                                GlassHaptics.tap()
                                 searchController.dismissKeyboard()
                                 selectedArtist = artist
                             } label: {
@@ -854,23 +854,23 @@ struct SearchView: View {
                                     CoverImage(url: artist.coverURL, size: 46, cornerRadius: 23)
                                     VStack(alignment: .leading, spacing: 3) {
                                         Text(artist.name)
-                                            .font(BeansFont.appFont(15, .medium))
-                                            .foregroundStyle(Color.beansLabel)
+                                            .font(GlassFont.appFont(15, .medium))
+                                            .foregroundStyle(Color.glassLabel)
                                             .lineLimit(1)
                                         Text("查看歌手主页")
-                                            .font(BeansFont.appFont(12))
-                                            .foregroundStyle(Color.beansComment)
+                                            .font(GlassFont.appFont(12))
+                                            .foregroundStyle(Color.glassComment)
                                     }
                                     Spacer(minLength: 8)
                                     Image(systemName: "chevron.right")
                                         .font(.system(size: 13, weight: .semibold))
-                                        .foregroundStyle(Color.beansComment)
+                                        .foregroundStyle(Color.glassComment)
                                 }
                                 .padding(.horizontal, 10)
                                 .padding(.vertical, 8)
                                 .contentShape(Rectangle())
                                 .background {
-                                BeansSurface(shape: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                                GlassSurface(shape: RoundedRectangle(cornerRadius: 14, style: .continuous))
                                 }
                             }
                             .buttonStyle(GlassPressButtonStyle(scale: 0.97))
@@ -880,7 +880,7 @@ struct SearchView: View {
                     .padding(.top, 4)
                     .padding(.bottom, 180)
                 }
-                .beansScrollIndicatorsHidden()
+                .glassScrollIndicatorsHidden()
                 .simultaneousGesture(
                     DragGesture(minimumDistance: 6)
                         .onChanged { _ in
@@ -891,10 +891,10 @@ struct SearchView: View {
                             }
                         }
                 )
-                .beansScrollDismissesKeyboard()
+                .glassScrollDismissesKeyboard()
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .overlay(alignment: .top) {
-                    BeansLoader(size: .compact)
+                    GlassLoader(size: .compact)
                         .padding(.top, 10)
                         .opacity(searching ? 1 : 0)
                 }
@@ -914,9 +914,9 @@ struct SearchView: View {
                 ScrollView {
                     LazyVStack(spacing: 8) {
                         HStack {
-                            Text(beansLocalized("找到 \(albumResults.count) 张 · \(provider.rawValue)", "Found \(albumResults.count) albums · \(beansPlatformName(provider))"))
-                                .font(BeansFont.appFont(12))
-                                .foregroundStyle(Color.beansComment)
+                            Text(glassLocalized("找到 \(albumResults.count) 张 · \(provider.rawValue)", "Found \(albumResults.count) albums · \(glassPlatformName(provider))"))
+                                .font(GlassFont.appFont(12))
+                                .foregroundStyle(Color.glassComment)
                                 .lineLimit(1)
                                 .minimumScaleFactor(0.72)
                                 .truncationMode(.tail)
@@ -928,7 +928,7 @@ struct SearchView: View {
                         .padding(.vertical, 8)
                         ForEach(albumResults) { album in
                             Button {
-                                BeansHaptics.tap()
+                                GlassHaptics.tap()
                                 searchController.dismissKeyboard()
                                 selectedAlbum = album
                             } label: {
@@ -936,23 +936,23 @@ struct SearchView: View {
                                     CoverImage(url: album.coverURL, size: 46, cornerRadius: 10)
                                     VStack(alignment: .leading, spacing: 3) {
                                         Text(album.name)
-                                            .font(BeansFont.appFont(15, .medium))
-                                            .foregroundStyle(Color.beansLabel)
+                                            .font(GlassFont.appFont(15, .medium))
+                                            .foregroundStyle(Color.glassLabel)
                                             .lineLimit(1)
                                         Text(album.artistName.isEmpty ? "未知歌手" : album.artistName)
-                                            .font(BeansFont.appFont(12))
-                                            .foregroundStyle(Color.beansComment)
+                                            .font(GlassFont.appFont(12))
+                                            .foregroundStyle(Color.glassComment)
                                     }
                                     Spacer(minLength: 8)
                                     Image(systemName: "chevron.right")
                                         .font(.system(size: 13, weight: .semibold))
-                                        .foregroundStyle(Color.beansComment)
+                                        .foregroundStyle(Color.glassComment)
                                 }
                                 .padding(.horizontal, 10)
                                 .padding(.vertical, 8)
                                 .contentShape(Rectangle())
                                 .background {
-                                BeansSurface(shape: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                                GlassSurface(shape: RoundedRectangle(cornerRadius: 14, style: .continuous))
                                 }
                             }
                             .buttonStyle(GlassPressButtonStyle(scale: 0.97))
@@ -962,7 +962,7 @@ struct SearchView: View {
                     .padding(.top, 4)
                     .padding(.bottom, 180)
                 }
-                .beansScrollIndicatorsHidden()
+                .glassScrollIndicatorsHidden()
                 .simultaneousGesture(
                     DragGesture(minimumDistance: 6)
                         .onChanged { _ in
@@ -973,10 +973,10 @@ struct SearchView: View {
                             }
                         }
                 )
-                .beansScrollDismissesKeyboard()
+                .glassScrollDismissesKeyboard()
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .overlay(alignment: .top) {
-                    BeansLoader(size: .compact)
+                    GlassLoader(size: .compact)
                         .padding(.top, 10)
                         .opacity(searching ? 1 : 0)
                 }
@@ -997,7 +997,7 @@ struct SearchView: View {
 
     /// 点击歌手 / 专辑：以其名称搜索歌曲
     private func searchBy(_ name: String) {
-        BeansHaptics.tap()
+        GlassHaptics.tap()
         keyword = name
         searchController.dismissKeyboard()
         debounceTask?.cancel()
@@ -1063,7 +1063,7 @@ struct SearchView: View {
                 searching = true
                 errorMessage = nil
             }
-            BeansLogger.shared.log("搜索：\(selectedProvider.rawValue) [\(selectedType.rawValue)] \(trimmed)", level: .info)
+            GlassLogger.shared.log("搜索：\(selectedProvider.rawValue) [\(selectedType.rawValue)] \(trimmed)", level: .info)
             defer {
                 if !Task.isCancelled {
                     Task { @MainActor in searching = false }
@@ -1076,7 +1076,7 @@ struct SearchView: View {
                     guard !Task.isCancelled else { return }
                     await MainActor.run {
                         songResults = songs
-                        if !songs.isEmpty { BeansHaptics.success() }
+                        if !songs.isEmpty { GlassHaptics.success() }
                     }
                 case (.netease, .artist):
                     let artists = try await NetEaseAPI.shared.searchArtists(keyword: trimmed)
@@ -1091,7 +1091,7 @@ struct SearchView: View {
                     guard !Task.isCancelled else { return }
                     await MainActor.run {
                         songResults = songs
-                        if !songs.isEmpty { BeansHaptics.success() }
+                        if !songs.isEmpty { GlassHaptics.success() }
                     }
                 case (.qq, .artist):
                     let artists = try await QQMusicAPI.shared.searchArtists(keyword: trimmed)
@@ -1106,7 +1106,7 @@ struct SearchView: View {
                     guard !Task.isCancelled else { return }
                     await MainActor.run {
                         songResults = songs
-                        if !songs.isEmpty { BeansHaptics.success() }
+                        if !songs.isEmpty { GlassHaptics.success() }
                     }
                 case (.kugou, .artist):
                     let artists = try await KugouMusicAPI.shared.searchArtists(keyword: trimmed)
@@ -1120,13 +1120,13 @@ struct SearchView: View {
                 let count = await MainActor.run {
                     selectedType == .song ? songResults.count : (selectedType == .artist ? artistResults.count : albumResults.count)
                 }
-                BeansLogger.shared.log("搜索完成：\(selectedProvider.rawValue) [\(selectedType.rawValue)] \(trimmed) 结果=\(count)", level: .info)
+                GlassLogger.shared.log("搜索完成：\(selectedProvider.rawValue) [\(selectedType.rawValue)] \(trimmed) 结果=\(count)", level: .info)
             } catch {
                 guard !Task.isCancelled else { return }
                 await MainActor.run {
                     errorMessage = error.localizedDescription
                 }
-                BeansLogger.shared.log("搜索失败：\(selectedProvider.rawValue) \(trimmed) - \(error.localizedDescription)", level: .error)
+                GlassLogger.shared.log("搜索失败：\(selectedProvider.rawValue) \(trimmed) - \(error.localizedDescription)", level: .error)
             }
         }
         await searchTask?.value
@@ -1144,7 +1144,7 @@ struct AlbumDetailView: View {
     @State private var errorMessage: String?
 
     var body: some View {
-        BeansNavigationStack {
+        GlassNavigationStack {
             ZStack {
                 GlassBackdrop(frosted: true)
                 if isLoading {
@@ -1158,15 +1158,15 @@ struct AlbumDetailView: View {
                                 CoverImage(url: album.coverURL, size: 92, cornerRadius: 16)
                                 VStack(alignment: .leading, spacing: 5) {
                                     Text(album.name)
-                                        .font(BeansFont.appFont(19, .bold))
-                                        .foregroundStyle(Color.beansLabel)
+                                        .font(GlassFont.appFont(19, .bold))
+                                        .foregroundStyle(Color.glassLabel)
                                         .lineLimit(2)
                                     Text(album.artistName.isEmpty ? "未知歌手" : album.artistName)
-                                        .font(BeansFont.appFont(13))
-                                        .foregroundStyle(Color.beansComment)
-                                    Text(beansSongCountText(tracks.count))
-                                        .font(BeansFont.appFont(12))
-                                        .foregroundStyle(Color.beansComment)
+                                        .font(GlassFont.appFont(13))
+                                        .foregroundStyle(Color.glassComment)
+                                    Text(glassSongCountText(tracks.count))
+                                        .font(GlassFont.appFont(12))
+                                        .foregroundStyle(Color.glassComment)
                                 }
                                 Spacer(minLength: 0)
                             }
@@ -1189,7 +1189,7 @@ struct AlbumDetailView: View {
                         }
                     }
                     .listStyle(.plain)
-                    .beansScrollContentBackgroundHidden()
+                    .glassScrollContentBackgroundHidden()
                 }
             }
             .navigationTitle(album.name)
@@ -1224,7 +1224,7 @@ struct AlbumDetailView: View {
                 result = []
             case .netease:
                 guard let id = Int(album.id.replacingOccurrences(of: "netease-", with: "")) else {
-                    throw NSError(domain: "BeansAlbum", code: 1, userInfo: [NSLocalizedDescriptionKey: "专辑 ID 无效"])
+                    throw NSError(domain: "GlassAlbum", code: 1, userInfo: [NSLocalizedDescriptionKey: "专辑 ID 无效"])
                 }
                 let direct = (try? await NetEaseAPI.shared.albumSongs(albumID: id)) ?? []
                 if !direct.isEmpty {
@@ -1265,7 +1265,7 @@ struct AlbumDetailView: View {
                 if tracks.isEmpty {
                     errorMessage = error.localizedDescription
                 } else {
-                    BeansLogger.shared.log(
+                    GlassLogger.shared.log(
                         "专辑详情后台刷新失败，继续使用缓存 album=\(album.id) error=\(error.localizedDescription)",
                         level: .warn
                     )
@@ -1285,7 +1285,7 @@ struct AlbumDetailView: View {
         search: (String) async -> [Song]
     ) async -> [Song] {
         guard !normalizedArtist(album.artistName).isEmpty else {
-            BeansLogger.shared.log(
+            GlassLogger.shared.log(
                 "专辑详情筛选跳过：缺少目标歌手，平台=\(album.source.rawValue) 专辑=\(album.name)",
                 level: .debug
             )
@@ -1297,7 +1297,7 @@ struct AlbumDetailView: View {
             guard !trimmed.isEmpty, tried.insert(trimmed).inserted else { continue }
             let songs = await search(trimmed)
             let matches = songs.filter(albumSongMatches)
-            BeansLogger.shared.log(
+            GlassLogger.shared.log(
                 "专辑详情筛选：平台=\(album.source.rawValue) 查询=\(trimmed) 原始=\(songs.count) 专辑歌手匹配=\(matches.count)",
                 level: .debug
             )
@@ -1408,7 +1408,7 @@ struct SearchTextField: UIViewRepresentable {
     func makeUIView(context: Context) -> UITextField {
         let field = UITextField()
         field.placeholder = NSLocalizedString(placeholder, comment: "")
-        field.font = BeansFont.appUIFont(15)
+        field.font = GlassFont.appUIFont(15)
         field.textColor = textColor
         field.autocorrectionType = .no
         field.autocapitalizationType = .none
@@ -1430,7 +1430,7 @@ struct SearchTextField: UIViewRepresentable {
         if uiView.text != text {
             uiView.text = text
         }
-        uiView.font = BeansFont.appUIFont(15)
+        uiView.font = GlassFont.appUIFont(15)
         uiView.textColor = textColor
         uiView.setContentHuggingPriority(.defaultLow, for: .horizontal)
         uiView.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)

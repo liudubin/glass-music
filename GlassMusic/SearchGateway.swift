@@ -8,9 +8,9 @@ import Foundation
 enum SearchGateway {
     static let relayURL = URL(string: "http://8.163.69.242/glassmusic/api/relay")!
     static let apiKey = "4020acff468d99e8eaf8dfabdf8d1474"
-    private static let enabledKey = "beans.search.relay"
+    private static let enabledKey = "glass.search.relay"
 
-    /// 默认开启；设置里没有开关，必要时把 beans.search.relay 置为 false 即可全部直连
+    /// 默认开启；设置里没有开关，必要时把 glass.search.relay 置为 false 即可全部直连
     static var isEnabled: Bool {
         UserDefaults.standard.object(forKey: enabledKey) as? Bool ?? true
     }

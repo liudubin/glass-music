@@ -2,18 +2,18 @@ import Foundation
 import UIKit
 
 /// 闪退检测与崩溃日志：捕获未捕获异常 / 崩溃信号，并在下次启动时检测上次是否异常退出。
-/// 崩溃信息写入 Documents/BeansLogs/crash-日期.log，同时写入 App 内日志，便于反馈排查。
+/// 崩溃信息写入 Documents/GlassLogs/crash-日期.log，同时写入 App 内日志，便于反馈排查。
 final class CrashReporter {
     static let shared = CrashReporter()
 
     /// 启动是否仍在进行（正常完成前为 true；若上次退出时仍为 true，说明可能闪退）
-    private static let launchKey = "beans.launchInProgress"
+    private static let launchKey = "glass.launchInProgress"
 
     private init() {
         // 检测上次启动是否正常完成
         let wasInProgress = UserDefaults.standard.bool(forKey: Self.launchKey)
         if wasInProgress {
-            BeansLogger.shared.log("⚠ 检测到上次运行异常退出（疑似闪退）。崩溃详情见 crash-*.log，可导出反馈排查", level: .error)
+            GlassLogger.shared.log("⚠ 检测到上次运行异常退出（疑似闪退）。崩溃详情见 crash-*.log，可导出反馈排查", level: .error)
         }
         UserDefaults.standard.set(true, forKey: Self.launchKey)
 
@@ -50,7 +50,7 @@ final class CrashReporter {
     /// 崩溃 / 异常内容写入崩溃日志文件（尽量简单，避免依赖过多）
     static func writeCrash(_ text: String) {
         let dir = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first!
-            .appendingPathComponent("BeansLogs", isDirectory: true)
+            .appendingPathComponent("GlassLogs", isDirectory: true)
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
 
         let formatter = DateFormatter()
@@ -74,6 +74,6 @@ final class CrashReporter {
         try? content.data(using: .utf8)?.write(to: file, options: .atomic)
 
         // 同时写入 App 内日志，便于直接查看
-        BeansLogger.shared.log("检测到崩溃/异常：\(text.components(separatedBy: "\n").first ?? text)", level: .error)
+        GlassLogger.shared.log("检测到崩溃/异常：\(text.components(separatedBy: "\n").first ?? text)", level: .error)
     }
 }

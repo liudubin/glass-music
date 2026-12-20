@@ -10,19 +10,19 @@ enum PlaybackSourceMode: String {
 
 enum PlaybackPreferences {
     static var sourceMode: PlaybackSourceMode {
-        let raw = UserDefaults.standard.string(forKey: "beans.playback.sourceMode") ?? ""
+        let raw = UserDefaults.standard.string(forKey: "glass.playback.sourceMode") ?? ""
         return PlaybackSourceMode(rawValue: raw) ?? .auto
     }
 
     /// 按网络类型选择音质：移动网络（按流量计费）自动降级
     static var qualityByNetwork: Bool {
-        UserDefaults.standard.bool(forKey: "beans.playback.qualityByNetwork")
+        UserDefaults.standard.bool(forKey: "glass.playback.qualityByNetwork")
     }
 
     /// 播放失败时切换平台（跨平台匹配同名歌曲），默认开启
     static var crossPlatformFallback: Bool {
-        if UserDefaults.standard.object(forKey: "beans.playback.crossPlatformFallback") == nil { return true }
-        return UserDefaults.standard.bool(forKey: "beans.playback.crossPlatformFallback")
+        if UserDefaults.standard.object(forKey: "glass.playback.crossPlatformFallback") == nil { return true }
+        return UserDefaults.standard.bool(forKey: "glass.playback.crossPlatformFallback")
     }
 }
 

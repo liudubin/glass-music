@@ -3,9 +3,9 @@ import SwiftUI
 // MARK: - 板块自定义排序（音乐库 / 主页等页面板块顺序可拖动调整并持久化）
 
 enum SectionOrderStore {
-    static let libraryKey = "beans.library.sectionOrder"
-    static let homeKey = "beans.home.sectionOrder"
-    static let profileKey = "beans.profile.sectionOrder"
+    static let libraryKey = "glass.library.sectionOrder"
+    static let homeKey = "glass.home.sectionOrder"
+    static let profileKey = "glass.profile.sectionOrder"
 
     /// 音乐库板块默认顺序
     static let libraryDefaults = ["我的歌单", "最近播放", "本地音乐库"]
@@ -66,17 +66,17 @@ struct SectionOrderSheet: View {
     }
 
     private var listView: some View {
-        BeansNavigationStack {
+        GlassNavigationStack {
             List {
                 Section("页面板块") {
                     ForEach(order, id: \.self) { name in
                         HStack(spacing: 12) {
                             Image(systemName: "line.3.horizontal")
                                 .font(.system(size: 13, weight: .semibold))
-                                .foregroundStyle(Color.beansComment.opacity(0.55))
+                                .foregroundStyle(Color.glassComment.opacity(0.55))
                             Text(name)
-                                .font(BeansFont.appFont(15))
-                                .foregroundStyle(Color.beansLabel)
+                                .font(GlassFont.appFont(15))
+                                .foregroundStyle(Color.glassLabel)
                         }
                         .padding(.vertical, 4)
                         .listRowBackground(Color.clear)
@@ -94,10 +94,10 @@ struct SectionOrderSheet: View {
                             HStack(spacing: 12) {
                                 Image(systemName: "line.3.horizontal")
                                     .font(.system(size: 13, weight: .semibold))
-                                    .foregroundStyle(Color.beansComment.opacity(0.55))
+                                    .foregroundStyle(Color.glassComment.opacity(0.55))
                                 Text(LocalizedStringKey(rawValue))
-                                    .font(BeansFont.appFont(15))
-                                    .foregroundStyle(Color.beansLabel)
+                                    .font(GlassFont.appFont(15))
+                                    .foregroundStyle(Color.glassLabel)
                             }
                             .padding(.vertical, 4)
                             .listRowBackground(Color.clear)
@@ -110,7 +110,7 @@ struct SectionOrderSheet: View {
             }
             .environment(\.editMode, .constant(.active))
             .listStyle(.plain)
-            .beansScrollContentBackgroundHidden()
+            .glassScrollContentBackgroundHidden()
             .background {
                 GlassBackdrop(frosted: true)
             }
@@ -141,7 +141,7 @@ struct SectionOrderSheet: View {
 
 final class TabOrderStore: ObservableObject {
     static let shared = TabOrderStore()
-    static let rawKey = "beans.tabOrder.raw"
+    static let rawKey = "glass.tabOrder.raw"
     static let defaults = ["主页", "搜索", "音乐库", "我的"]
     static let defaultRaw = defaults.joined(separator: ",")
 
@@ -204,17 +204,17 @@ struct TabOrderSheet: View {
     }
 
     private var listView: some View {
-        BeansNavigationStack {
+        GlassNavigationStack {
             List {
                 Section("底部标签栏") {
                     ForEach(order, id: \.self) { name in
                         HStack(spacing: 12) {
                             Image(systemName: "line.3.horizontal")
                                 .font(.system(size: 13, weight: .semibold))
-                                .foregroundStyle(Color.beansComment.opacity(0.55))
+                                .foregroundStyle(Color.glassComment.opacity(0.55))
                             Text(name)
-                                .font(BeansFont.appFont(15))
-                                .foregroundStyle(Color.beansLabel)
+                                .font(GlassFont.appFont(15))
+                                .foregroundStyle(Color.glassLabel)
                         }
                         .padding(.vertical, 4)
                         .listRowBackground(Color.clear)
@@ -228,7 +228,7 @@ struct TabOrderSheet: View {
             }
             .environment(\.editMode, .constant(.active))
             .listStyle(.plain)
-            .beansScrollContentBackgroundHidden()
+            .glassScrollContentBackgroundHidden()
             .background {
                 GlassBackdrop(frosted: true)
             }

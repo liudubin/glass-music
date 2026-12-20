@@ -68,18 +68,18 @@ struct LoginView: View {
             Spacer()
             Image(systemName: "beats.headphones")
                 .font(.system(size: 54, weight: .light))
-                .foregroundStyle(LinearGradient.beansAccent)
+                .foregroundStyle(LinearGradient.glassAccent)
             Text("Glass Music")
-                .font(BeansFont.appFont(34, .bold))
-                .foregroundStyle(Color.beansLabel)
+                .font(GlassFont.appFont(34, .bold))
+                .foregroundStyle(Color.glassLabel)
             Text("登录网易云音乐，同步你的歌单")
-                .font(BeansFont.appFont(14))
-                .foregroundStyle(Color.beansComment)
+                .font(GlassFont.appFont(14))
+                .foregroundStyle(Color.glassComment)
 
             qrArea
                 .frame(width: 250, height: 250)
                 .padding(18)
-                .background { BeansSurface(shape: RoundedRectangle(cornerRadius: 30, style: .continuous)) }
+                .background { GlassSurface(shape: RoundedRectangle(cornerRadius: 30, style: .continuous)) }
                 .clipShape(RoundedRectangle(cornerRadius: 30, style: .continuous))
                 .shadow(color: .black.opacity(0.2), radius: 20, y: 10)
 
@@ -96,19 +96,19 @@ struct LoginView: View {
             if let key {
                 QRCodeView(text: NetEaseAPI.shared.qrLoginURL(key: key))
             } else {
-                BeansLoader(size: .compact)
+                GlassLoader(size: .compact)
             }
             if status == .expired || isError {
                 VStack(spacing: 10) {
                     Image(systemName: "arrow.clockwise.circle.fill")
                         .font(.system(size: 34))
                     Text(isError ? errorText : "二维码已过期")
-                        .font(BeansFont.appFont(13))
+                        .font(GlassFont.appFont(13))
                     GlassButton(title: "刷新", systemName: "arrow.clockwise", prominent: true) {
                         startLogin()
                     }
                 }
-                .foregroundStyle(Color.beansLabel)
+                .foregroundStyle(Color.glassLabel)
                 .frame(width: 210, height: 210)
                 .background(.black.opacity(0.55))
                 .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
@@ -121,27 +121,27 @@ struct LoginView: View {
             switch status {
             case .loading:
                 Text("正在生成二维码…")
-                    .font(BeansFont.appFont(13))
-                    .foregroundStyle(Color.beansComment)
+                    .font(GlassFont.appFont(13))
+                    .foregroundStyle(Color.glassComment)
             case .waiting:
                 Label("请使用网易云音乐 App 扫码", systemImage: "qrcode.viewfinder")
-                    .font(BeansFont.appFont(13))
-                    .foregroundStyle(Color.beansComment)
+                    .font(GlassFont.appFont(13))
+                    .foregroundStyle(Color.glassComment)
             case .scanned:
                 Label("已扫码，请在手机上确认登录", systemImage: "checkmark.circle")
-                    .font(BeansFont.appFont(13))
-                    .foregroundStyle(Color.beansSage)
+                    .font(GlassFont.appFont(13))
+                    .foregroundStyle(Color.glassSage)
             case .success:
                 Label("登录成功，正在同步歌单…", systemImage: "checkmark.seal.fill")
-                    .font(BeansFont.appFont(13))
-                    .foregroundStyle(Color.beansSage)
+                    .font(GlassFont.appFont(13))
+                    .foregroundStyle(Color.glassSage)
             case .expired:
                 Text("二维码已过期")
-                    .font(BeansFont.appFont(13))
-                    .foregroundStyle(Color.beansComment)
+                    .font(GlassFont.appFont(13))
+                    .foregroundStyle(Color.glassComment)
             case .error(let message):
                 Text(message)
-                    .font(BeansFont.appFont(13))
+                    .font(GlassFont.appFont(13))
                     .foregroundStyle(Color.red.opacity(0.85))
                     .multilineTextAlignment(.center)
             }

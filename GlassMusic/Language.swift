@@ -16,20 +16,20 @@ enum AppLanguage: String, CaseIterable, Identifiable {
     var locale: Locale { Locale(identifier: rawValue) }
 }
 
-func beansLocalized(_ chinese: String, _ english: String) -> String {
-    UserDefaults.standard.string(forKey: "beans.language") == AppLanguage.english.rawValue ? english : chinese
+func glassLocalized(_ chinese: String, _ english: String) -> String {
+    UserDefaults.standard.string(forKey: "glass.language") == AppLanguage.english.rawValue ? english : chinese
 }
 
-func beansPlatformName(_ provider: SearchProvider) -> String {
+func glassPlatformName(_ provider: SearchProvider) -> String {
     switch provider {
-    case .netease: return beansLocalized("网易云音乐", "NetEase Cloud Music")
-    case .qq: return beansLocalized("QQ音乐", "QQ Music")
-    case .kugou: return beansLocalized("酷狗音乐", "Kugou Music")
+    case .netease: return glassLocalized("网易云音乐", "NetEase Cloud Music")
+    case .qq: return glassLocalized("QQ音乐", "QQ Music")
+    case .kugou: return glassLocalized("酷狗音乐", "Kugou Music")
     }
 }
 
-func beansChartName(_ name: String) -> String {
-    guard UserDefaults.standard.string(forKey: "beans.language") == AppLanguage.english.rawValue else { return name }
+func glassChartName(_ name: String) -> String {
+    guard UserDefaults.standard.string(forKey: "glass.language") == AppLanguage.english.rawValue else { return name }
     let replacements: [(String, String)] = [
         ("巅峰榜·流行指数", "Peak Chart · Popularity"),
         ("巅峰榜·网络歌曲", "Peak Chart · Online Songs"),
@@ -106,9 +106,9 @@ func beansChartName(_ name: String) -> String {
     return result
 }
 
-func beansChartSubtitle(_ subtitle: String) -> String {
+func glassChartSubtitle(_ subtitle: String) -> String {
     guard !subtitle.isEmpty else { return subtitle }
-    guard UserDefaults.standard.string(forKey: "beans.language") == AppLanguage.english.rawValue else { return subtitle }
+    guard UserDefaults.standard.string(forKey: "glass.language") == AppLanguage.english.rawValue else { return subtitle }
     let replacements: [(String, String)] = [
         ("周五凌晨更新周榜", "Weekly, updated early Friday"),
         ("周四更新", "Updated Thursday"),
@@ -133,8 +133,8 @@ func beansChartSubtitle(_ subtitle: String) -> String {
     return result
 }
 
-func beansLocalizedSettingValue(_ value: String) -> String {
-    guard UserDefaults.standard.string(forKey: "beans.language") == AppLanguage.english.rawValue else { return value }
+func glassLocalizedSettingValue(_ value: String) -> String {
+    guard UserDefaults.standard.string(forKey: "glass.language") == AppLanguage.english.rawValue else { return value }
     switch value {
     case "关闭": return "Off"
     case "开启": return "On"

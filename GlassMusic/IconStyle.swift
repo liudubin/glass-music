@@ -2,7 +2,7 @@ import SwiftUI
 import UIKit
 
 /// 逻辑图标位（10 个）：底部 Tab 4 个 + 「我的」页/设置里的 6 个功能图标
-enum BeansIconSlot: Int, CaseIterable {
+enum GlassIconSlot: Int, CaseIterable {
     case home, search, library, profile, fav, history, font, settings, download, playlist
 
     /// 「系统符号」风格时使用的 SF Symbol
@@ -113,11 +113,11 @@ struct IconSheetCrop: View {
     }
 }
 
-/// 按当前设置（beans.iconStyle）显示的图标。贴纸风格的圆角奶油底直接裁在图标上。
-struct BeansIcon: View {
-    let slot: BeansIconSlot
+/// 按当前设置（glass.iconStyle）显示的图标。贴纸风格的圆角奶油底直接裁在图标上。
+struct GlassIcon: View {
+    let slot: GlassIconSlot
     var size: CGFloat = 28
-    @AppStorage("beans.iconStyle") private var styleRaw = AppIconStyle.ktClay.rawValue
+    @AppStorage("glass.iconStyle") private var styleRaw = AppIconStyle.ktClay.rawValue
 
     var body: some View {
         let style = AppIconStyle(rawValue: styleRaw) ?? .ktClay
@@ -127,7 +127,7 @@ struct BeansIcon: View {
         } else {
             Image(systemName: slot.systemFallback)
                 .font(.system(size: size * 0.7, weight: .semibold))
-                .foregroundStyle(Color.beansAmber)
+                .foregroundStyle(Color.glassAmber)
                 .frame(width: size, height: size)
         }
     }
@@ -137,7 +137,7 @@ struct BeansIcon: View {
 /// tabItem 里的 Image 默认会按模板渲染成纯色块，所以每套风格 × 4 个 Tab 各备一个
 /// template-rendering-intent = original 的 imageset。
 extension AppIconStyle {
-    func tabAsset(for slot: BeansIconSlot) -> String? {
+    func tabAsset(for slot: GlassIconSlot) -> String? {
         let name: String
         switch slot {
         case .home: name = "home"
@@ -158,25 +158,25 @@ struct IconStylePreview: View {
 
     var body: some View {
         if let sheet = style.sheet {
-            IconSheetCrop(sheet: sheet, rect: style.rects[BeansIconSlot.home.rawValue])
+            IconSheetCrop(sheet: sheet, rect: style.rects[GlassIconSlot.home.rawValue])
                 .frame(width: size, height: size)
                 .background(
-                    Color.beansLabel.opacity(0.06),
+                    Color.glassLabel.opacity(0.06),
                     in: RoundedRectangle(cornerRadius: size * 0.23, style: .continuous)
                 )
         } else {
-            Image(systemName: BeansIconSlot.home.systemFallback)
+            Image(systemName: GlassIconSlot.home.systemFallback)
                 .font(.system(size: size * 0.56, weight: .semibold))
-                .foregroundStyle(Color.beansAmber)
+                .foregroundStyle(Color.glassAmber)
                 .frame(width: size, height: size)
-                .background(Color.beansAmber.opacity(0.12), in: RoundedRectangle(cornerRadius: size * 0.23, style: .continuous))
+                .background(Color.glassAmber.opacity(0.12), in: RoundedRectangle(cornerRadius: size * 0.23, style: .continuous))
         }
     }
 }
 
 extension RootTab {
     /// 对应的图标位
-    var iconSlot: BeansIconSlot {
+    var iconSlot: GlassIconSlot {
         switch self {
         case .discover: return .home
         case .search: return .search
@@ -188,7 +188,7 @@ extension RootTab {
 
 /// 「我的」页右上角的主题切换（月亮）图标：跟随当前图标风格；系统符号风格用 SF Symbol
 struct ThemeModeIcon: View {
-    @AppStorage("beans.iconStyle") private var styleRaw = AppIconStyle.ktClay.rawValue
+    @AppStorage("glass.iconStyle") private var styleRaw = AppIconStyle.ktClay.rawValue
 
     var body: some View {
         let style = AppIconStyle(rawValue: styleRaw) ?? .ktClay
@@ -201,7 +201,7 @@ struct ThemeModeIcon: View {
         } else {
             Image(systemName: "moon.stars.fill")
                 .font(.system(size: 15, weight: .semibold))
-                .foregroundStyle(Color.beansAmber)
+                .foregroundStyle(Color.glassAmber)
         }
     }
 }
@@ -294,10 +294,10 @@ extension AppIconStyle {
 }
 
 /// 设置行左侧的图标：跟随图标风格显示对应的可爱图标；「系统符号」风格或没有对应图标位时退回 SF Symbol
-struct BeansSettingsIcon: View {
+struct GlassSettingsIcon: View {
     let icon: String
     var size: CGFloat = 28
-    @AppStorage("beans.iconStyle") private var styleRaw = AppIconStyle.ktClay.rawValue
+    @AppStorage("glass.iconStyle") private var styleRaw = AppIconStyle.ktClay.rawValue
 
     var body: some View {
         let style = AppIconStyle(rawValue: styleRaw) ?? .ktClay
@@ -309,7 +309,7 @@ struct BeansSettingsIcon: View {
         } else {
             Image(systemName: icon)
                 .font(.system(size: 18, weight: .medium))
-                .foregroundStyle(Color.beansAmber)
+                .foregroundStyle(Color.glassAmber)
                 .frame(width: 30)
         }
     }

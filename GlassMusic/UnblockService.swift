@@ -48,7 +48,7 @@ enum UnblockService {
                     || canUse(source: source, songSource: songSource, neteaseID: neteaseID, qqMid: qqMid, kugouID: kugouID)
             }
         guard !sources.isEmpty else {
-            BeansLogger.shared.log(
+            GlassLogger.shared.log(
                 "没有启用的自定义音源：平台=\(songSource.rawValue)",
                 level: .debug
             )
@@ -182,7 +182,7 @@ enum UnblockService {
         let apiKeyPlaceholders = ["{apiKey}", "{apikey}", "{key}"]
         let requiresAPIKey = apiKeyPlaceholders.contains { source.template.contains($0) }
         if requiresAPIKey && apiKeys.isEmpty {
-            BeansLogger.shared.log(
+            GlassLogger.shared.log(
                 "自定义音源缺少请求密钥：\(source.name)，已跳过请求",
                 level: .debug
             )
@@ -210,7 +210,7 @@ enum UnblockService {
             baseURLString = baseURLString.replacingOccurrences(of: "{artist}", with: urlEncoded(artists))
             for (qualityIndex, quality) in qualityCandidates(for: source, songSource: songSource, preferredQuality: preferredQuality).enumerated() {
                 if qualityIndex > 0 {
-                    BeansLogger.shared.log("第三方音源自动降级：\(source.name) 音质=\(quality)", level: .debug)
+                    GlassLogger.shared.log("第三方音源自动降级：\(source.name) 音质=\(quality)", level: .debug)
                 }
                 let urlString = replacingQualityPlaceholders(in: baseURLString, with: quality)
                 let idLabel = songSource == .qq && songIDs.count > 1 ? " ID=\(idIndex + 1)/\(songIDs.count)" : ""
@@ -252,7 +252,7 @@ enum UnblockService {
         }
 
         if !apiKeys.isEmpty {
-            BeansLogger.shared.log("第三方音源全部密钥未命中：\(source.name) 共 \(apiKeys.count) 个", level: .debug)
+            GlassLogger.shared.log("第三方音源全部密钥未命中：\(source.name) 共 \(apiKeys.count) 个", level: .debug)
         }
         return nil
     }
@@ -296,7 +296,7 @@ enum UnblockService {
         for songID in songIDs {
             for (qualityIndex, quality) in qualities.enumerated() {
                 if qualityIndex > 0 {
-                    BeansLogger.shared.log("脚本音源自动降级：\(source.name) 音质=\(quality)", level: .debug)
+                    GlassLogger.shared.log("脚本音源自动降级：\(source.name) 音质=\(quality)", level: .debug)
                 }
                 if let resolved = await LXScriptSourceRunner.shared.resolve(
                     source: source,
@@ -311,7 +311,7 @@ enum UnblockService {
                     quality: quality,
                     excludedHosts: excludedHosts
                 ) {
-                    BeansLogger.shared.log("脚本音源命中：\(source.name) 音质=\(quality)", level: .info)
+                    GlassLogger.shared.log("脚本音源命中：\(source.name) 音质=\(quality)", level: .info)
                     return resolved
                 }
             }
@@ -332,7 +332,7 @@ enum UnblockService {
         var request = URLRequest(url: url)
         request.timeoutInterval = 7
         request.setValue("application/json", forHTTPHeaderField: "Accept")
-        request.setValue("BeansMusic-UserSource/1.0", forHTTPHeaderField: "User-Agent")
+        request.setValue("GlassMusic-UserSource/1.0", forHTTPHeaderField: "User-Agent")
         if let apiKey, !apiKey.isEmpty {
             request.setValue(apiKey, forHTTPHeaderField: "X-API-Key")
         }
@@ -353,44 +353,44 @@ enum UnblockService {
         do {
             (data, response) = try await session.data(for: request)
         } catch {
-            BeansLogger.shared.log("第三方音源请求失败：\(source.name)\(keyLabel) \(error.localizedDescription)", level: .debug)
+            GlassLogger.shared.log("第三方音源请求失败：\(source.name)\(keyLabel) \(error.localizedDescription)", level: .debug)
             return nil
         }
         guard let http = response as? HTTPURLResponse, http.statusCode == 200 else {
             let status = (response as? HTTPURLResponse)?.statusCode ?? -1
-            BeansLogger.shared.log("第三方音源 HTTP 失败：\(source.name)\(keyLabel) 状态=\(status)", level: .debug)
+            GlassLogger.shared.log("第三方音源 HTTP 失败：\(source.name)\(keyLabel) 状态=\(status)", level: .debug)
             return nil
         }
         guard let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else {
-            BeansLogger.shared.log("第三方音源响应格式错误：\(source.name)\(keyLabel)", level: .debug)
+            GlassLogger.shared.log("第三方音源响应格式错误：\(source.name)\(keyLabel)", level: .debug)
             return nil
         }
         if let code = responseCode(from: obj), code != 0 && code != 200 {
             let message = obj["message"] as? String ?? obj["msg"] as? String ?? "code=\(code)"
-            BeansLogger.shared.log("第三方音源返回失败：\(source.name)\(keyLabel) \(message)", level: .debug)
+            GlassLogger.shared.log("第三方音源返回失败：\(source.name)\(keyLabel) \(message)", level: .debug)
             return nil
         }
         guard let value = valueAtAnyPath(obj, source.urlPath),
               let resolvedURL = value as? String, !resolvedURL.isEmpty,
               let rawPlayURL = URL(string: resolvedURL),
               let playURL = playablePlaybackURL(from: rawPlayURL, source: source, keyLabel: keyLabel, excludedHosts: excludedHosts) else {
-            BeansLogger.shared.log("第三方音源响应中没有播放地址：\(source.name)\(keyLabel)", level: .debug)
+            GlassLogger.shared.log("第三方音源响应中没有播放地址：\(source.name)\(keyLabel)", level: .debug)
             return nil
         }
         if rawPlayURL != playURL {
-            BeansLogger.shared.log(
+            GlassLogger.shared.log(
                 "第三方音源切换 QQ CDN 节点：\(rawPlayURL.host ?? "?") -> \(playURL.host ?? "?")",
                 level: .debug
             )
         }
         if let host = playURL.host?.lowercased(), excludedHosts.contains(host) {
-            BeansLogger.shared.log(
+            GlassLogger.shared.log(
                 "第三方音源跳过已失败节点：\(source.name)\(keyLabel) 域名=\(host)",
                 level: .debug
             )
             return nil
         }
-        BeansLogger.shared.log("第三方音源命中：\(source.name)\(keyLabel)", level: .info)
+        GlassLogger.shared.log("第三方音源命中：\(source.name)\(keyLabel)", level: .info)
         return Resolved(
             url: playURL,
             source: source.name,
@@ -406,19 +406,19 @@ enum UnblockService {
         for candidate in candidates {
             guard let host = candidate.host?.lowercased() else { continue }
             if excludedHosts.contains(host) {
-                BeansLogger.shared.log(
+                GlassLogger.shared.log(
                     "第三方音源跳过已失败节点：\(source.name)\(keyLabel) 域名=\(host)",
                     level: .debug
                 )
                 continue
             }
             if rawURL != candidate {
-                BeansLogger.shared.log(
+                GlassLogger.shared.log(
                     "第三方音源准备 QQ CDN 备用节点：\(rawURL.host ?? "?") -> \(host)",
                     level: .debug
                 )
             }
-            BeansLogger.shared.log("第三方音源选择播放地址：\(source.name)\(keyLabel) \(safeURLSummary(candidate))", level: .debug)
+            GlassLogger.shared.log("第三方音源选择播放地址：\(source.name)\(keyLabel) \(safeURLSummary(candidate))", level: .debug)
             return candidate
         }
         return nil
@@ -568,7 +568,7 @@ enum UnblockService {
     }
 
     private static func preferredKeyIndexDefaultsKey(for source: ThirdPartySource) -> String {
-        "beans.unblock.preferredKeyIndex.\(source.id)"
+        "glass.unblock.preferredKeyIndex.\(source.id)"
     }
 
     private static func responseCode(from object: [String: Any]) -> Int? {

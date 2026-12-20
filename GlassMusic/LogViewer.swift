@@ -4,16 +4,16 @@ import UIKit
 
 /// 日志查看器：展示内存日志（可按级别筛选）或导入的日志文件原文
 struct LogViewerSheet: View {
-    @ObservedObject private var logger = BeansLogger.shared
+    @ObservedObject private var logger = GlassLogger.shared
     @EnvironmentObject private var theme: ThemeStore
     @Environment(\.dismiss) private var dismiss
-    @AppStorage("beans.language") private var languageRaw = AppLanguage.chinese.rawValue
+    @AppStorage("glass.language") private var languageRaw = AppLanguage.chinese.rawValue
     let importedText: String?
 
-    @State private var filter: BeansLogLevel? = nil
+    @State private var filter: GlassLogLevel? = nil
     @State private var showShare = false
 
-    private var filtered: [BeansLogEntry] {
+    private var filtered: [GlassLogEntry] {
         guard let filter else { return logger.entries }
         return logger.entries.filter { $0.level == filter }
     }
@@ -22,24 +22,24 @@ struct LogViewerSheet: View {
 
     var body: some View {
         let _ = theme.accent
-        BeansNavigationStack {
+        GlassNavigationStack {
             ZStack {
                 GlassBackdrop(frosted: true)
                 VStack(spacing: 0) {
                     if let importedText {
                         ScrollView {
-                            Text(isEnglish ? BeansLogLocalizer.english(importedText) : importedText)
+                            Text(isEnglish ? GlassLogLocalizer.english(importedText) : importedText)
                                 .font(.system(size: 11, design: .monospaced))
-                                .foregroundStyle(Color.beansLabel)
+                                .foregroundStyle(Color.glassLabel)
                                 .frame(maxWidth: .infinity, alignment: .leading)
                                 .padding(14)
                         }
-                        .beansScrollIndicatorsHidden()
+                        .glassScrollIndicatorsHidden()
                     } else {
                         Picker("级别", selection: $filter) {
-                            Text("全部").tag(nil as BeansLogLevel?)
-                            ForEach(BeansLogLevel.allCases, id: \.self) { level in
-                                Text(level.rawValue).tag(level as BeansLogLevel?)
+                            Text("全部").tag(nil as GlassLogLevel?)
+                            ForEach(GlassLogLevel.allCases, id: \.self) { level in
+                                Text(level.rawValue).tag(level as GlassLogLevel?)
                             }
                         }
                         .pickerStyle(.segmented)
@@ -53,30 +53,30 @@ struct LogViewerSheet: View {
                                     ForEach(filtered) { entry in
                                         HStack(alignment: .top, spacing: 8) {
                                             Text(entry.level.rawValue)
-                                                .font(BeansFont.appFont(9, .bold, .monospaced))
+                                                .font(GlassFont.appFont(9, .bold, .monospaced))
                                                 .foregroundStyle(.white)
                                                 .padding(.horizontal, 6)
                                                 .padding(.vertical, 3)
                                                 .background(Capsule().fill(entry.level.tint))
                                             VStack(alignment: .leading, spacing: 2) {
-                                                Text(isEnglish ? BeansLogLocalizer.english(entry.message) : entry.message)
-                                                    .font(BeansFont.appFont(12, .medium))
-                                                    .foregroundStyle(Color.beansLabel)
+                                                Text(isEnglish ? GlassLogLocalizer.english(entry.message) : entry.message)
+                                                    .font(GlassFont.appFont(12, .medium))
+                                                    .foregroundStyle(Color.glassLabel)
                                                     .textSelection(.enabled)
                                                     .frame(maxWidth: .infinity, alignment: .leading)
-                                                Text(BeansLogger.dateString(entry.date))
-                                                    .font(BeansFont.appFont(9, .regular, .monospaced))
-                                                    .foregroundStyle(Color.beansComment)
+                                                Text(GlassLogger.dateString(entry.date))
+                                                    .font(GlassFont.appFont(9, .regular, .monospaced))
+                                                    .foregroundStyle(Color.glassComment)
                                             }
                                         }
                                         .padding(9)
-                                        .background { BeansSurface(shape: RoundedRectangle(cornerRadius: 12, style: .continuous)) }
+                                        .background { GlassSurface(shape: RoundedRectangle(cornerRadius: 12, style: .continuous)) }
                                     }
                                 }
                                 .padding(.horizontal, 16)
                                 .padding(.bottom, 30)
                             }
-                            .beansScrollIndicatorsHidden()
+                            .glassScrollIndicatorsHidden()
                         }
                     }
                 }
@@ -112,14 +112,14 @@ struct LogViewerSheet: View {
                 }
             }
         }
-        .modifier(BeansSheetModifier(detents: [.large], dragIndicator: true))
+        .modifier(GlassSheetModifier(detents: [.large], dragIndicator: true))
         .sheet(isPresented: $showShare) {
-            ShareSheet(items: [BeansLogger.shared.exportLogURL()])
+            ShareSheet(items: [GlassLogger.shared.exportLogURL()])
         }
     }
 }
 
-private enum BeansLogLocalizer {
+private enum GlassLogLocalizer {
     static func english(_ text: String) -> String {
         var output = text
         for (source, replacement) in replacements {

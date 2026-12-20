@@ -4,18 +4,18 @@ enum JSPluginBootstrap {
     static let lxCompat: String = """
 (function() {
     var nativeLX = globalThis.lx || lx;
-    var beansEnv = {
+    var glassEnv = {
         platform: nativeLX.env && nativeLX.env.platform ? nativeLX.env.platform : 'ios',
         os: nativeLX.env && nativeLX.env.os ? nativeLX.env.os : 'iOS',
         device: nativeLX.env && nativeLX.env.device ? nativeLX.env.device : 'iPhone',
         isMobile: true
     };
-    beansEnv.toString = function() {
+    glassEnv.toString = function() {
         return String(this.platform || 'ios');
     };
     globalThis.lx = {
         EVENT_NAMES: nativeLX.EVENT_NAMES,
-        env: beansEnv,
+        env: glassEnv,
         utils: nativeLX.utils,
         version: nativeLX.version,
         currentScriptInfo: nativeLX.currentScriptInfo,
@@ -77,8 +77,8 @@ enum JSPluginBootstrap {
         };
     }
     if (typeof globalThis.Buffer === 'undefined') {
-        var makeBeansBuffer = function(value, encoding) {
-            if (value && value.__beansBuffer) {
+        var makeGlassBuffer = function(value, encoding) {
+            if (value && value.__glassBuffer) {
                 return value;
             }
             var text = value === null || typeof value === 'undefined'
@@ -91,9 +91,9 @@ enum JSPluginBootstrap {
             return buffer;
         };
         globalThis.Buffer = {
-            from: makeBeansBuffer,
+            from: makeGlassBuffer,
             isBuffer: function(value) {
-                return !!(value && value.__beansBuffer);
+                return !!(value && value.__glassBuffer);
             }
         };
     }
@@ -119,12 +119,12 @@ enum JSPluginBootstrap {
             });
         };
     }
-    if (!JSON.__beansOriginalParse) {
-        JSON.__beansOriginalParse = JSON.parse;
+    if (!JSON.__glassOriginalParse) {
+        JSON.__glassOriginalParse = JSON.parse;
         JSON.parse = function(value) {
             return value !== null && typeof value === 'object'
                 ? value
-                : JSON.__beansOriginalParse(value);
+                : JSON.__glassOriginalParse(value);
         };
     }
 })();

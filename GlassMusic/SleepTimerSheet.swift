@@ -11,7 +11,7 @@ struct SleepTimerSheet: View {
 
     var body: some View {
         let _ = theme.accent
-        BeansNavigationStack {
+        GlassNavigationStack {
             List {
                 if player.sleepTimerRemaining > 0 {
                     Section("当前定时") {
@@ -19,7 +19,7 @@ struct SleepTimerSheet: View {
                             Text(String(format: NSLocalizedString("剩余 %@", comment: ""), player.sleepTimerFormatted ?? "0:00"))
                         } icon: {
                             Image(systemName: "moon.zzz.fill")
-                                .foregroundStyle(Color.beansAmber)
+                                .foregroundStyle(Color.glassAmber)
                         }
                     }
                 }
@@ -31,11 +31,11 @@ struct SleepTimerSheet: View {
                         } label: {
                             HStack {
                                 Text(String(format: NSLocalizedString("%d 分钟后关闭", comment: ""), minutes))
-                                    .foregroundStyle(Color.beansLabel)
+                                    .foregroundStyle(Color.glassLabel)
                                 Spacer()
                                 if isActive(minutes) {
                                     Image(systemName: "checkmark")
-                                        .foregroundStyle(Color.beansAmber)
+                                        .foregroundStyle(Color.glassAmber)
                                 }
                             }
                         }
@@ -63,7 +63,7 @@ struct SleepTimerSheet: View {
                         dismiss()
                     } label: {
                         Label("开始自定义定时", systemImage: "timer")
-                            .foregroundStyle(Color.beansLabel)
+                            .foregroundStyle(Color.glassLabel)
                     }
                 }
             }

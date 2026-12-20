@@ -75,7 +75,7 @@ struct RankSongRow: View {
     var body: some View {
         HStack(spacing: 10) {
             Text("\(index + 1)")
-                .font(BeansFont.appFont(13, .bold, .rounded))
+                .font(GlassFont.appFont(13, .bold, .rounded))
                 .foregroundStyle(index < 3 ? Color(red: 1.0, green: 0.78, blue: 0.35) : Color.white.opacity(0.52))
                 .frame(width: 22, alignment: .trailing)
             SongCell(song: song, forceLightText: true, onTap: onTap)
@@ -84,7 +84,7 @@ struct RankSongRow: View {
         .padding(.vertical, 2)
         .background {
             if !reduceTransparency {
-                BeansGlass(shape: RoundedRectangle(cornerRadius: corner, style: .continuous))
+                GlassPane(shape: RoundedRectangle(cornerRadius: corner, style: .continuous))
             } else {
                 RoundedRectangle(cornerRadius: corner, style: .continuous)
                     .fill(Color.white.opacity(0.06))

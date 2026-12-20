@@ -11,7 +11,7 @@ final class KugouMusicAuth: ObservableObject {
     @Published private(set) var vipBadge: String?
 
     private let defaults = UserDefaults.standard
-    private let key = "beans.kugou.auth.v2"
+    private let key = "glass.kugou.auth.v2"
     private var auth: [String: String] = [:]
 
     private init() {
@@ -95,7 +95,7 @@ final class KugouMusicAuth: ObservableObject {
             self.nickname = ""
             self.avatarURL = nil
             self.vipBadge = nil
-            NotificationCenter.default.post(name: .beansKugouLoginDidUpdate, object: nil)
+            NotificationCenter.default.post(name: .glassKugouLoginDidUpdate, object: nil)
         }
     }
 
@@ -104,7 +104,7 @@ final class KugouMusicAuth: ObservableObject {
         defaults.set(value, forKey: key)
         apply(value)
         updatePublishedState {
-            NotificationCenter.default.post(name: .beansKugouLoginDidUpdate, object: nil)
+            NotificationCenter.default.post(name: .glassKugouLoginDidUpdate, object: nil)
         }
     }
 
@@ -151,7 +151,7 @@ final class KugouMusicAuth: ObservableObject {
     }
 
     private static var defaultMid: String {
-        calculateMid(seed: UIDevice.current.identifierForVendor?.uuidString ?? "beans-kugou")
+        calculateMid(seed: UIDevice.current.identifierForVendor?.uuidString ?? "glass-kugou")
     }
 
     private static func calculateMid(seed: String) -> String {

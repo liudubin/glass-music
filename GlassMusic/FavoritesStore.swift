@@ -15,10 +15,10 @@ final class FavoritesStore: ObservableObject {
     @Published private(set) var pluginFavoriteSongs: [Song] = []
 
     private let defaults = UserDefaults.standard
-    private let neteaseKey = "beans.fav.netease.v1"
-    private let qqKey = "beans.fav.qq.v1"
-    private let kugouKey = "beans.fav.kugou.v1"
-    private let pluginKey = "beans.fav.plugin.v1"
+    private let neteaseKey = "glass.fav.netease.v1"
+    private let qqKey = "glass.fav.qq.v1"
+    private let kugouKey = "glass.fav.kugou.v1"
+    private let pluginKey = "glass.fav.plugin.v1"
 
     private init() {
         qqFavoriteSongs = Self.loadSongs(qqKey)
@@ -67,13 +67,13 @@ final class FavoritesStore: ObservableObject {
             let liked = !isLiked(song)
             updateQQ(song, liked: liked)
             guard let mid = song.qqMid, !mid.isEmpty else {
-                BeansLogger.shared.log("QQ 红心缺少 songmid，已保留本地收藏：\(song.name) liked=\(liked)", level: .warn)
+                GlassLogger.shared.log("QQ 红心缺少 songmid，已保留本地收藏：\(song.name) liked=\(liked)", level: .warn)
                 return true
             }
             if QQMusicAuth.shared.isLoggedIn {
                 let ok = (try? await QQMusicAPI.shared.like(songmid: mid, liked: liked)) ?? false
                 if !ok {
-                    BeansLogger.shared.log("QQ 红心云端同步失败，已保留本地收藏：\(song.name) liked=\(liked)", level: .warn)
+                    GlassLogger.shared.log("QQ 红心云端同步失败，已保留本地收藏：\(song.name) liked=\(liked)", level: .warn)
                 }
             }
             return true

@@ -16,7 +16,7 @@ final class NetEaseAPI {
     private let nuid: String
     private let deviceId: String
     private let wnMcid: String
-    private let cookiesKey = "beans.netease.cookies"
+    private let cookiesKey = "glass.netease.cookies"
     private var storedCookies: [String: String] = [:]
 
     init() {
@@ -288,20 +288,20 @@ final class NetEaseAPI {
             if !data.isEmpty {
                 return data
             }
-            BeansLogger.shared.log("网易云歌曲地址 weapi 返回空 data：code=\(code) msg=\(json["msg"] ?? json["message"] ?? "无") level=\(level)", level: .warn)
+            GlassLogger.shared.log("网易云歌曲地址 weapi 返回空 data：code=\(code) msg=\(json["msg"] ?? json["message"] ?? "无") level=\(level)", level: .warn)
         } catch {
-            BeansLogger.shared.log("网易云歌曲地址 weapi 失败：\(error.localizedDescription) level=\(level)", level: .warn)
+            GlassLogger.shared.log("网易云歌曲地址 weapi 失败：\(error.localizedDescription) level=\(level)", level: .warn)
         }
         do {
             let json = try await request("/api/song/enhance/player/url/v1", payload: payload, crypto: "eapi")
             let code = json["code"] as? Int ?? -9999
             let data = json["data"] as? [[String: Any]] ?? []
             if data.isEmpty {
-                BeansLogger.shared.log("网易云歌曲地址 eapi 返回空 data：code=\(code) msg=\(json["msg"] ?? json["message"] ?? "无") level=\(level)", level: .warn)
+                GlassLogger.shared.log("网易云歌曲地址 eapi 返回空 data：code=\(code) msg=\(json["msg"] ?? json["message"] ?? "无") level=\(level)", level: .warn)
             }
             return data
         } catch {
-            BeansLogger.shared.log("网易云歌曲地址请求失败：\(error.localizedDescription) level=\(level)", level: .error)
+            GlassLogger.shared.log("网易云歌曲地址请求失败：\(error.localizedDescription) level=\(level)", level: .error)
             return []
         }
     }
@@ -334,7 +334,7 @@ final class NetEaseAPI {
             let freeTrial = (item["freeTrialInfo"] as? [String: Any]) != nil
             if url == nil {
                 let itemCode = item["code"] as? Int ?? 0
-                BeansLogger.shared.log("网易云歌曲无地址：id=\(id) code=\(itemCode) level=\(level)", level: .warn)
+                GlassLogger.shared.log("网易云歌曲无地址：id=\(id) code=\(itemCode) level=\(level)", level: .warn)
             }
             result[id] = SongURLInfo(url: url, freeTrial: freeTrial)
         }
@@ -537,7 +537,7 @@ final class NetEaseAPI {
                 lastError = error.localizedDescription
             }
         }
-        BeansLogger.shared.log("网易云红心同步失败：id=\(id) liked=\(liked) code=\(lastCode) \(lastError)", level: .error)
+        GlassLogger.shared.log("网易云红心同步失败：id=\(id) liked=\(liked) code=\(lastCode) \(lastError)", level: .error)
         return false
     }
 

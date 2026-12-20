@@ -2,7 +2,7 @@ import SwiftUI
 
 // MARK: - 相对时间
 
-func beansRelativeTime(_ date: Date) -> String {
+func glassRelativeTime(_ date: Date) -> String {
     let interval = Date().timeIntervalSince(date)
     if interval < 60 { return NSLocalizedString("刚刚", comment: "") }
     if interval < 3600 { return String(format: NSLocalizedString("%d 分钟前", comment: ""), Int(interval / 60)) }
@@ -13,7 +13,7 @@ func beansRelativeTime(_ date: Date) -> String {
     return formatter.string(from: date)
 }
 
-private func beansCommentCountText(songName: String, platform: String? = nil, count: Int) -> String {
+private func glassCommentCountText(songName: String, platform: String? = nil, count: Int) -> String {
     if let platform {
         return String(format: NSLocalizedString("《%@》 · %@ %d 条评论", comment: ""), songName, NSLocalizedString(platform, comment: ""), count)
     }
@@ -45,7 +45,7 @@ struct CommentsSheet: View {
         let _ = theme.accent
         ZStack {
             GlassBackdrop(frosted: true)
-            BeansNavigationStack {
+            GlassNavigationStack {
                 Group {
                     if loading {
                         LoadingStateView()
@@ -75,9 +75,9 @@ struct CommentsSheet: View {
     private func neteaseCommentList(_ page: NetEaseAPI.SongCommentPage) -> some View {
         List {
             Section {
-                Text(beansCommentCountText(songName: song.name, count: page.total))
-                    .font(BeansFont.appFont(12))
-                    .foregroundStyle(Color.beansComment)
+                Text(glassCommentCountText(songName: song.name, count: page.total))
+                    .font(GlassFont.appFont(12))
+                    .foregroundStyle(Color.glassComment)
             }
             .listRowBackground(Color.clear)
             if !page.hot.isEmpty {
@@ -102,15 +102,15 @@ struct CommentsSheet: View {
                         Task { await loadMore() }
                     } label: {
                         Text("加载更多")
-                            .font(BeansFont.appFont(14, .semibold))
-                            .foregroundStyle(Color.beansAmber)
+                            .font(GlassFont.appFont(14, .semibold))
+                            .foregroundStyle(Color.glassAmber)
                             .frame(maxWidth: .infinity)
                     }
                 }
                 .listRowBackground(Color.clear)
             }
         }
-        .beansScrollContentBackgroundHidden()
+        .glassScrollContentBackgroundHidden()
     }
 
     private func load(reset: Bool) async {
@@ -175,9 +175,9 @@ struct CommentsSheet: View {
             } else {
                 List {
                     Section {
-                        Text(beansCommentCountText(songName: song.name, platform: "QQ 音乐", count: qqTotal > 0 ? qqTotal : qqComments.count))
-                            .font(BeansFont.appFont(12))
-                            .foregroundStyle(Color.beansComment)
+                        Text(glassCommentCountText(songName: song.name, platform: "QQ 音乐", count: qqTotal > 0 ? qqTotal : qqComments.count))
+                            .font(GlassFont.appFont(12))
+                            .foregroundStyle(Color.glassComment)
                     }
                     .listRowBackground(Color.clear)
                     Section("评论") {
@@ -192,15 +192,15 @@ struct CommentsSheet: View {
                                 Task { await loadQQMore() }
                             } label: {
                                 Text("加载更多")
-                                    .font(BeansFont.appFont(14, .semibold))
-                                    .foregroundStyle(Color.beansAmber)
+                                    .font(GlassFont.appFont(14, .semibold))
+                                    .foregroundStyle(Color.glassAmber)
                                     .frame(maxWidth: .infinity)
                             }
                         }
                         .listRowBackground(Color.clear)
                     }
                 }
-                .beansScrollContentBackgroundHidden()
+                .glassScrollContentBackgroundHidden()
             }
         }
     }
@@ -218,9 +218,9 @@ struct CommentsSheet: View {
             } else {
                 List {
                     Section {
-                        Text(beansCommentCountText(songName: song.name, platform: "酷狗音乐", count: kugouTotal > 0 ? kugouTotal : kugouComments.count))
-                            .font(BeansFont.appFont(12))
-                            .foregroundStyle(Color.beansComment)
+                        Text(glassCommentCountText(songName: song.name, platform: "酷狗音乐", count: kugouTotal > 0 ? kugouTotal : kugouComments.count))
+                            .font(GlassFont.appFont(12))
+                            .foregroundStyle(Color.glassComment)
                     }
                     .listRowBackground(Color.clear)
                     Section("评论") {
@@ -236,15 +236,15 @@ struct CommentsSheet: View {
                                 Task { await load(reset: false) }
                             } label: {
                                 Text("加载更多")
-                                    .font(BeansFont.appFont(14, .semibold))
-                                    .foregroundStyle(Color.beansAmber)
+                                    .font(GlassFont.appFont(14, .semibold))
+                                    .foregroundStyle(Color.glassAmber)
                                     .frame(maxWidth: .infinity)
                             }
                         }
                         .listRowBackground(Color.clear)
                     }
                 }
-                .beansScrollContentBackgroundHidden()
+                .glassScrollContentBackgroundHidden()
             }
         }
     }
@@ -270,41 +270,41 @@ struct CommentRow: View {
                 } else {
                     Image(systemName: "person.fill")
                         .font(.system(size: 14))
-                        .foregroundStyle(Color.beansComment)
+                        .foregroundStyle(Color.glassComment)
                 }
             }
             .frame(width: 36, height: 36)
             .clipShape(Circle())
-            .background(Color.beansGlassFill, in: Circle())
+            .background(Color.glassGlassFill, in: Circle())
 
             VStack(alignment: .leading, spacing: 5) {
                 HStack(spacing: 8) {
                     Text(comment.nickname)
-                        .font(BeansFont.appFont(13, .medium))
-                        .foregroundStyle(Color.beansComment)
+                        .font(GlassFont.appFont(13, .medium))
+                        .foregroundStyle(Color.glassComment)
                         .lineLimit(1)
                     if comment.isHot {
                         Text("热评")
-                            .font(BeansFont.appFont(9, .bold))
+                            .font(GlassFont.appFont(9, .bold))
                             .foregroundStyle(Color.white)
                             .padding(.horizontal, 5)
                             .padding(.vertical, 2)
-                            .background(LinearGradient.beansAccent, in: Capsule())
+                            .background(LinearGradient.glassAccent, in: Capsule())
                     }
                     Spacer()
-                    Text(beansRelativeTime(comment.time))
-                        .font(BeansFont.appFont(11))
-                        .foregroundStyle(Color.beansComment.opacity(0.8))
+                    Text(glassRelativeTime(comment.time))
+                        .font(GlassFont.appFont(11))
+                        .foregroundStyle(Color.glassComment.opacity(0.8))
                 }
                 Text(comment.content)
-                    .font(BeansFont.appFont(14))
-                    .foregroundStyle(Color.beansLabel)
+                    .font(GlassFont.appFont(14))
+                    .foregroundStyle(Color.glassLabel)
                     .fixedSize(horizontal: false, vertical: true)
                 HStack {
                     Spacer()
                     Label("\(comment.likedCount)", systemImage: "heart")
-                        .font(BeansFont.appFont(11, .medium))
-                        .foregroundStyle(Color.beansComment)
+                        .font(GlassFont.appFont(11, .medium))
+                        .foregroundStyle(Color.glassComment)
                         .labelStyle(.trailingIcon)
                 }
                 .padding(.top, 2)

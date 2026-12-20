@@ -139,16 +139,16 @@ final class PlayerManager: NSObject, ObservableObject {
 
     private static let nowPlayingArtworkCache = NSCache<NSURL, UIImage>()
 
-    private let historyKey = "beans.history"
-    private let countsKey = "beans.playcounts"
-    private let listeningSecondsKey = "beans.player.listeningSeconds.v1"
+    private let historyKey = "glass.history"
+    private let countsKey = "glass.playcounts"
+    private let listeningSecondsKey = "glass.player.listeningSeconds.v1"
     private let playbackStore = PlaybackStateStore()
-    private let audioMixKey = "beans.audio.mixothers.v1"
-    static let backgroundPlaybackKey = "beans.player.backgroundPlayback"
-    private let playModeKey = "beans.player.playMode"
-    private let autoSkipOnFailureKey = "beans.playback.autoSkipOnFailure"
-    private let autoResumeLastPlaybackKey = "beans.playback.autoResumeLast"
-    private let thirdPartyVIPNoticeKey = "beans.showThirdPartyVIPNotice"
+    private let audioMixKey = "glass.audio.mixothers.v1"
+    static let backgroundPlaybackKey = "glass.player.backgroundPlayback"
+    private let playModeKey = "glass.player.playMode"
+    private let autoSkipOnFailureKey = "glass.playback.autoSkipOnFailure"
+    private let autoResumeLastPlaybackKey = "glass.playback.autoResumeLast"
+    private let thirdPartyVIPNoticeKey = "glass.showThirdPartyVIPNotice"
     private let defaults = UserDefaults.standard
     private var didAttemptAutoResume = false
 
@@ -182,8 +182,8 @@ final class PlayerManager: NSObject, ObservableObject {
             self?.setupRemoteCommands()
         }
         equalizerSettingsObserver = NotificationCenter.default.addObserver(
-            forName: BeansEqualizer.settingsDidChange,
-            object: BeansEqualizer.shared,
+            forName: GlassEqualizer.settingsDidChange,
+            object: GlassEqualizer.shared,
             queue: .main
         ) { [weak self] _ in
             self?.applyEqualizerToCurrentItem()
@@ -340,7 +340,7 @@ final class PlayerManager: NSObject, ObservableObject {
             self.applyRateToPlayer()
         }
         updateNowPlaying()
-        BeansLogger.shared.log(
+        GlassLogger.shared.log(
             "倍速切换：\(String(format: "%.2f", newRate))x｜播放器=\(player != nil ? "有" : "无")｜isPlaying=\(isPlaying)｜status=\(player?.timeControlStatus.rawValue ?? -1)",
             level: .info
         )
@@ -554,17 +554,17 @@ final class PlayerManager: NSObject, ObservableObject {
             let enableUnblock = sourcesEnabled && sourceMode != .official
             let preferThirdParty = sourceMode == .thirdParty && sourcesEnabled
             let strictUnlock = shouldLockOfficialOnly(song)
-            let quality: BeansAudioQuality
+            let quality: GlassAudioQuality
             if forceKugouStandard && song.source == .kugou {
                 quality = .standard
             } else if PlaybackPreferences.qualityByNetwork && NetworkMonitor.shared.isExpensive {
                 // 按网络类型选择音质：移动网络（按流量计费）自动降级
                 quality = .higher
             } else {
-                quality = BeansAudioQuality.current
+                quality = GlassAudioQuality.current
             }
             let thirdPartyQuality = ThirdPartyAudioQuality.current
-            BeansLogger.shared.log("▶ 开始播放：\(song.name) - \(song.artists)｜平台=\(song.source.rawValue) id=\(song.id) 音质=\(quality.level) 第三方音质=\(thirdPartyQuality.rawValue) 自定义音源=\(enableUnblock ? "开" : "关") 播放来源=\(sourceMode.rawValue) 官方受限=\(strictUnlock ? "是" : "否")", level: .info)
+            GlassLogger.shared.log("▶ 开始播放：\(song.name) - \(song.artists)｜平台=\(song.source.rawValue) id=\(song.id) 音质=\(quality.level) 第三方音质=\(thirdPartyQuality.rawValue) 自定义音源=\(enableUnblock ? "开" : "关") 播放来源=\(sourceMode.rawValue) 官方受限=\(strictUnlock ? "是" : "否")", level: .info)
             if DemoMode.isEnabled, let demoURL = DemoMode.playbackURL(for: song) {
                 // UI 测试 / 截图模式：演示歌曲直接播放包内音频，不请求平台接口
                 urlString = demoURL.absoluteString
@@ -666,17 +666,17 @@ final class PlayerManager: NSObject, ObservableObject {
                     self.loadFailed = true
                     let failureMessage: String
                     if song.isVIP {
-                        failureMessage = beansLocalized(
+                        failureMessage = glassLocalized(
                             "播放失败：这是 VIP / 版权歌曲。请到「我的 → 设置 → 第三方音源」导入一个音源，或使用会员账号",
                             "Playback failed: this is a VIP/copyright track. Import a third-party source (Settings → Sources) or use a premium account."
                         )
                     } else {
-                        failureMessage = beansLocalized(
+                        failureMessage = glassLocalized(
                             "播放失败，当前音源暂时无法响应，请稍后重试或切换其他歌曲",
                             "Playback failed. The current source did not respond. Please try again or switch songs."
                         )
                     }
-                    BeansLogger.shared.log("播放失败：\(song.name) - \(failureMessage)｜音质=\(quality.level)", level: .error)
+                    GlassLogger.shared.log("播放失败：\(song.name) - \(failureMessage)｜音质=\(quality.level)", level: .error)
                     self.finishUnrecoverablePlaybackFailure(
                         song: song,
                         reason: "解析播放地址失败",
@@ -700,7 +700,7 @@ final class PlayerManager: NSObject, ObservableObject {
     /// 网易云播放地址解析：按设置音质取 URL，VIP/灰色歌曲交给第三方解锁。
     private func neteaseResolve(
         song: Song,
-        quality: BeansAudioQuality,
+        quality: GlassAudioQuality,
         thirdPartyQuality: ThirdPartyAudioQuality = .current,
         enableUnblock: Bool,
         strict: Bool = false,
@@ -719,7 +719,7 @@ final class PlayerManager: NSObject, ObservableObject {
                 strict: strict
             )
             if resolved != nil {
-                BeansLogger.shared.log("网易云解析：\(song.name) 第三方优先=命中", level: .debug)
+                GlassLogger.shared.log("网易云解析：\(song.name) 第三方优先=命中", level: .debug)
                 return (nil, resolved)
             }
         }
@@ -730,7 +730,7 @@ final class PlayerManager: NSObject, ObservableObject {
             let fallback = try? await NetEaseAPI.shared.songURLInfo(ids: [song.id], level: "standard")
             info = fallback?[song.id]
         }
-        BeansLogger.shared.log("网易云解析：\(song.name) 音质=\(quality.level) 登录=\(NetEaseAPI.shared.isLoggedIn ? "是" : "否") 官方URL=\(info?.url == nil ? "无" : "有") 试听=\(info?.freeTrial == true ? "是" : "否")", level: .debug)
+        GlassLogger.shared.log("网易云解析：\(song.name) 音质=\(quality.level) 登录=\(NetEaseAPI.shared.isLoggedIn ? "是" : "否") 官方URL=\(info?.url == nil ? "无" : "有") 试听=\(info?.freeTrial == true ? "是" : "否")", level: .debug)
         // 试听片段 / 无 URL 一律不直接播放，交给第三方解锁，避免"只能试听"
         if let u = info?.url, info?.freeTrial != true {
             urlString = u
@@ -745,21 +745,21 @@ final class PlayerManager: NSObject, ObservableObject {
                 strict: strict
             )
         }
-        BeansLogger.shared.log("网易云结果：\(song.name) 官方=\(urlString != nil ? "是" : "否") 第三方=\(resolved != nil ? "命中" : "未用/未命中")", level: .debug)
+        GlassLogger.shared.log("网易云结果：\(song.name) 官方=\(urlString != nil ? "是" : "否") 第三方=\(resolved != nil ? "命中" : "未用/未命中")", level: .debug)
         return (urlString, resolved)
     }
 
     /// QQ 歌曲兜底：官方失败后只走 QQ 第三方接口，不跨平台匹配同名歌曲。
     private func qqFallback(
         song: Song,
-        quality _: BeansAudioQuality,
+        quality _: GlassAudioQuality,
         thirdPartyQuality: ThirdPartyAudioQuality = .current,
         enableUnblock: Bool,
         strict: Bool = false,
         excludedHosts: Set<String> = []
     ) async -> (String?, UnblockService.Resolved?) {
         guard enableUnblock else {
-            BeansLogger.shared.log("QQ兜底：\(song.name) 第三方=未启用", level: .debug)
+            GlassLogger.shared.log("QQ兜底：\(song.name) 第三方=未启用", level: .debug)
             return (nil, nil)
         }
         let resolved = await UnblockService.resolve(
@@ -774,7 +774,7 @@ final class PlayerManager: NSObject, ObservableObject {
             strict: strict,
             excludedHosts: excludedHosts
         )
-        BeansLogger.shared.log("QQ兜底：\(song.name) QQ第三方=\(resolved != nil ? "命中" : "未命中")", level: .debug)
+        GlassLogger.shared.log("QQ兜底：\(song.name) QQ第三方=\(resolved != nil ? "命中" : "未命中")", level: .debug)
         return (nil, resolved)
     }
 
@@ -787,7 +787,7 @@ final class PlayerManager: NSObject, ObservableObject {
         guard enableUnblock else { return nil }
         let kugouID = song.kugouHash ?? song.kugouAlbumAudioId ?? ""
         if kugouID.isEmpty {
-            BeansLogger.shared.log("酷狗兜底跳过：缺少 album_audio_id/hash", level: .debug)
+            GlassLogger.shared.log("酷狗兜底跳过：缺少 album_audio_id/hash", level: .debug)
         } else {
             let resolved = await UnblockService.resolve(
                 name: song.name,
@@ -798,7 +798,7 @@ final class PlayerManager: NSObject, ObservableObject {
                 quality: thirdPartyQuality
             )
             if let resolved {
-                BeansLogger.shared.log("酷狗兜底：\(song.name) 酷狗音源=命中", level: .debug)
+                GlassLogger.shared.log("酷狗兜底：\(song.name) 酷狗音源=命中", level: .debug)
                 return resolved
             }
         }
@@ -819,11 +819,11 @@ final class PlayerManager: NSObject, ObservableObject {
                 quality: thirdPartyQuality,
                 strict: strict
             )
-            BeansLogger.shared.log("酷狗兜底转网易云音源：\(song.name) -> \(matched.name) 第三方=\(resolved != nil ? "命中" : "未命中")", level: .debug)
+            GlassLogger.shared.log("酷狗兜底转网易云音源：\(song.name) -> \(matched.name) 第三方=\(resolved != nil ? "命中" : "未命中")", level: .debug)
             return resolved
         }
 
-        BeansLogger.shared.log("酷狗兜底：\(song.name) 第三方=未命中", level: .debug)
+        GlassLogger.shared.log("酷狗兜底：\(song.name) 第三方=未命中", level: .debug)
         return nil
     }
 
@@ -865,11 +865,11 @@ final class PlayerManager: NSObject, ObservableObject {
     private func retryKugouAtStandardIfNeeded(error: Error?) -> Bool {
         guard let song = currentSong,
               song.source == .kugou,
-              BeansAudioQuality.current != .standard,
+              GlassAudioQuality.current != .standard,
               kugouStandardFallbackSongKey != song.identityKey else { return false }
         kugouStandardFallbackSongKey = song.identityKey
         let resume = progress
-        BeansLogger.shared.log("酷狗高音质地址无法打开，自动回退标准音质：歌曲=\(song.name) 系统=\(UIDevice.current.systemVersion) 错误=\(error?.localizedDescription ?? "未知错误")", level: .debug)
+        GlassLogger.shared.log("酷狗高音质地址无法打开，自动回退标准音质：歌曲=\(song.name) 系统=\(UIDevice.current.systemVersion) 错误=\(error?.localizedDescription ?? "未知错误")", level: .debug)
         loadCurrent(resumeAt: resume, forceKugouStandard: true)
         return true
     }
@@ -890,7 +890,7 @@ final class PlayerManager: NSObject, ObservableObject {
         guard let thirdPartyQuality = currentQuality.fallbackChain.first(where: {
             !attempted.contains($0.rawValue)
         }) else {
-            BeansLogger.shared.log(
+            GlassLogger.shared.log(
                 "第三方播放地址重试停止：歌曲=\(song.name)｜已无更低可用音质｜当前=\(currentQuality.rawValue)",
                 level: .debug
             )
@@ -902,7 +902,7 @@ final class PlayerManager: NSObject, ObservableObject {
             excludedHosts.insert(excludingHost.lowercased())
         }
         guard excludedHosts.count <= 6 else {
-            BeansLogger.shared.log(
+            GlassLogger.shared.log(
                 "第三方播放地址重试停止：歌曲=\(song.name)｜已排除域名=\(excludedHosts.sorted().joined(separator: ","))",
                 level: .debug
             )
@@ -910,7 +910,7 @@ final class PlayerManager: NSObject, ObservableObject {
         }
         thirdPartyRetryExcludedHostsBySong[song.identityKey] = excludedHosts
         playbackRecoveryInFlightSongKey = song.identityKey
-        BeansLogger.shared.log(
+        GlassLogger.shared.log(
             "第三方播放地址失效，自动降级重试：歌曲=\(song.name)｜音质=\(thirdPartyQuality.rawValue)｜系统=\(UIDevice.current.systemVersion)｜排除域名=\(excludedHosts.sorted().joined(separator: ","))",
             level: .debug
         )
@@ -939,12 +939,12 @@ final class PlayerManager: NSObject, ObservableObject {
                         isThirdParty: true,
                         thirdPartyQuality: resolved.quality
                     )
-                    BeansLogger.shared.log(
+                    GlassLogger.shared.log(
                         "第三方播放地址重试成功：\(song.name)｜音质=\(resolved.quality.rawValue)｜域名=\(resolved.url.host ?? "?")",
                         level: .info
                     )
                 } else {
-                    BeansLogger.shared.log(
+                    GlassLogger.shared.log(
                         "第三方播放地址重试未命中：歌曲=\(song.name)｜已排除域名=\(excludedHosts.sorted().joined(separator: ","))",
                         level: .debug
                     )
@@ -975,7 +975,7 @@ final class PlayerManager: NSObject, ObservableObject {
         playbackRecoveryInFlightSongKey = song.identityKey
         let generation = loadGeneration
         let resume = progress
-        BeansLogger.shared.log(
+        GlassLogger.shared.log(
             "QQ 官方地址实际不可播放，继续切换官方音质：歌曲=\(song.name)｜BR=\(nextBR)",
             level: .debug
         )
@@ -1028,14 +1028,14 @@ final class PlayerManager: NSObject, ObservableObject {
         let resume = progress
         let strict = shouldLockOfficialOnly(song)
         let thirdPartyQuality = ThirdPartyAudioQuality.current
-        BeansLogger.shared.log(
+        GlassLogger.shared.log(
             "QQ 官方地址实际不可播放，切换第三方解析：歌曲=\(song.name)｜系统=\(UIDevice.current.systemVersion)",
             level: .debug
         )
         Task {
             let (_, resolved) = await self.qqFallback(
                 song: song,
-                quality: BeansAudioQuality.current,
+                quality: GlassAudioQuality.current,
                 thirdPartyQuality: thirdPartyQuality,
                 enableUnblock: true,
                 strict: strict
@@ -1058,12 +1058,12 @@ final class PlayerManager: NSObject, ObservableObject {
                         isThirdParty: true,
                         thirdPartyQuality: resolved.quality
                     )
-                    BeansLogger.shared.log(
+                    GlassLogger.shared.log(
                         "QQ 官方失败后第三方切换成功：\(song.name)｜域名=\(resolved.url.host ?? "?")",
                         level: .info
                     )
                 } else {
-                    BeansLogger.shared.log("QQ 官方失败后 QQ 第三方仍未命中：\(song.name)", level: .debug)
+                    GlassLogger.shared.log("QQ 官方失败后 QQ 第三方仍未命中：\(song.name)", level: .debug)
                     self.finishUnrecoverablePlaybackFailure(song: song, reason: "QQ 第三方解析失败")
                 }
             }
@@ -1099,7 +1099,7 @@ final class PlayerManager: NSObject, ObservableObject {
         BackgroundKeepAlive.shared.stop()
         prepareForSystemPlayback()
         configureAudioSession()
-        BeansLogger.shared.log("音频会话（setupPlayer）：\(Self.audioSessionSummary())｜EQ=\(BeansEqualizer.shared.isEnabled ? "开" : "关")｜后台播放=\(backgroundPlaybackEnabled ? "开" : "关")", level: .info)
+        GlassLogger.shared.log("音频会话（setupPlayer）：\(Self.audioSessionSummary())｜EQ=\(GlassEqualizer.shared.isEnabled ? "开" : "关")｜后台播放=\(backgroundPlaybackEnabled ? "开" : "关")", level: .info)
         UIApplication.shared.beginReceivingRemoteControlEvents()
         removeCurrentObservers()
         pendingThirdPartyVIPNotice = thirdPartyVIPNotice
@@ -1144,7 +1144,7 @@ final class PlayerManager: NSObject, ObservableObject {
             item = AVPlayerItem(url: url)
         }
         let headerKeys = playbackHeaders.keys.sorted().joined(separator: ",")
-        BeansLogger.shared.log(
+        GlassLogger.shared.log(
             "AVPlayer 准备播放：\(currentSong?.name ?? "?")｜URL=\(playbackURLSummary(url))｜第三方=\(isThirdParty ? "是" : "否")｜headers=\(playbackHeaders.isEmpty ? "未添加" : "已添加")｜headerKeys=\(headerKeys.isEmpty ? "无" : headerKeys)",
             level: .debug
         )
@@ -1209,7 +1209,7 @@ final class PlayerManager: NSObject, ObservableObject {
                               self.currentSong?.identityKey == loadedSong.identityKey,
                               player.timeControlStatus == .waitingToPlayAtSpecifiedRate,
                               !self.playbackConfirmed else { return }
-                        BeansLogger.shared.log(
+                        GlassLogger.shared.log(
                             "播放地址长时间未开始：歌曲=\(self.currentSong?.name ?? "?")｜第三方=\(isThirdParty ? "是" : "否")｜URL=\(self.playbackURLSummary(url))",
                             level: .debug
                         )
@@ -1241,7 +1241,7 @@ final class PlayerManager: NSObject, ObservableObject {
                           !self.playbackConfirmed else { return }
                     self.playbackConfirmed = true
                     if let song = self.currentSong {
-                        BeansLogger.shared.log(
+                        GlassLogger.shared.log(
                             "▶ 播放成功确认：\(song.name)｜URL=\(self.playbackURLSummary(url))｜第三方=\(isThirdParty ? "是" : "否")｜itemStatus=\(self.playerItemStatusDescription(item.status))｜音质=\(self.activeThirdPartyQuality?.rawValue ?? self.activeQQOfficialBR ?? "官方默认")｜\(Self.trackAudioSummary(item: item))｜rate=\(player.rate)｜\(Self.audioSessionSummary())",
                             level: .info
                         )
@@ -1363,12 +1363,12 @@ final class PlayerManager: NSObject, ObservableObject {
         let shouldAutoSkip = defaults.object(forKey: autoSkipOnFailureKey) as? Bool ?? true
         let failureMessage: String
         if shouldAutoSkip && queue.count > 1 {
-            failureMessage = beansLocalized(
+            failureMessage = glassLocalized(
                 "播放失败，10秒后自动切换到下一首",
                 "Playback failed. The next song will start in 10 seconds."
             )
         } else {
-            failureMessage = message ?? beansLocalized(
+            failureMessage = message ?? glassLocalized(
                 "播放失败，请稍后重试或切换其他歌曲",
                 "Playback failed. Please try again later or switch songs."
             )
@@ -1377,7 +1377,7 @@ final class PlayerManager: NSObject, ObservableObject {
             ToastCenter.shared.show(failureMessage, duration: 3)
         }
         guard shouldAutoSkip, queue.count > 1 else { return }
-        BeansLogger.shared.log("播放失败自动下一首：\(failedSong.name)｜原因=\(reason)", level: .info)
+        GlassLogger.shared.log("播放失败自动下一首：\(failedSong.name)｜原因=\(reason)", level: .info)
         let failedSongKey = failedSong.identityKey
         let failedGeneration = loadGeneration
         let workItem = DispatchWorkItem { [weak self] in
@@ -1422,7 +1422,7 @@ final class PlayerManager: NSObject, ObservableObject {
         case .qq:
             return await qqFallback(
                 song: song,
-                quality: BeansAudioQuality.current,
+                quality: GlassAudioQuality.current,
                 thirdPartyQuality: quality,
                 enableUnblock: true,
                 strict: strict,
@@ -1501,7 +1501,7 @@ final class PlayerManager: NSObject, ObservableObject {
             ].joined(separator: " ")
         }.joined(separator: " | ") ?? ""
         let headerKeys = playbackHeaders.keys.sorted().joined(separator: ",")
-        BeansLogger.shared.log(
+        GlassLogger.shared.log(
             "播放地址加载失败：原因=\(reason)"
                 + "｜错误=\(errorDescription)"
                 + "｜URL=\(playbackURLSummary(url))"
@@ -1550,7 +1550,7 @@ final class PlayerManager: NSObject, ObservableObject {
     }
 
     private func configureEqualizer(for item: AVPlayerItem) {
-        guard BeansEqualizer.shared.isEnabled else {
+        guard GlassEqualizer.shared.isEnabled else {
             item.audioMix = nil
             return
         }
@@ -1561,15 +1561,15 @@ final class PlayerManager: NSObject, ObservableObject {
             var error: NSError?
             guard asset.statusOfValue(forKey: "tracks", error: &error) == .loaded,
                   let track = asset.tracks(withMediaType: .audio).first,
-                  let mix = BeansEqualizer.shared.makeAudioMix(for: track) else {
+                  let mix = GlassEqualizer.shared.makeAudioMix(for: track) else {
                 return
             }
             self.performOnMain { [weak self, weak item] in
                 guard let self,
                       let item,
                       self.player?.currentItem === item,
-                      BeansEqualizer.shared.isEnabled else { return }
-                BeansLogger.shared.log("均衡器：已把音频处理 mix 应用到当前曲目（preamp=\(BeansEqualizer.shared.preampGain)dB）", level: .info)
+                      GlassEqualizer.shared.isEnabled else { return }
+                GlassLogger.shared.log("均衡器：已把音频处理 mix 应用到当前曲目（preamp=\(GlassEqualizer.shared.preampGain)dB）", level: .info)
                 item.audioMix = mix
             }
         }
@@ -1600,7 +1600,7 @@ final class PlayerManager: NSObject, ObservableObject {
         Task { @MainActor in
             ToastCenter.shared.show(notice.message)
         }
-        BeansLogger.shared.log("第三方音源会员歌提醒：\(notice.message)", level: .info)
+        GlassLogger.shared.log("第三方音源会员歌提醒：\(notice.message)", level: .info)
         pendingThirdPartyVIPNotice = nil
     }
 
@@ -1613,7 +1613,7 @@ final class PlayerManager: NSObject, ObservableObject {
         case .kugou:
             return KugouMusicAuth.shared.vipBadge != nil
         case .netease:
-            guard let data = defaults.data(forKey: "beans.user"),
+            guard let data = defaults.data(forKey: "glass.user"),
                   let user = try? JSONDecoder().decode(NetEaseUser.self, from: data) else {
                 return false
             }
@@ -1648,7 +1648,7 @@ final class PlayerManager: NSObject, ObservableObject {
             try session.setActive(true)
             return true
         } catch {
-            BeansLogger.shared.log("音频会话配置失败：\(error.localizedDescription)", level: .error)
+            GlassLogger.shared.log("音频会话配置失败：\(error.localizedDescription)", level: .error)
             return false
         }
     }
@@ -1723,7 +1723,7 @@ final class PlayerManager: NSObject, ObservableObject {
             }
             return
         }
-        BeansLogger.shared.log("输出设备变化：reason=\(notification.userInfo?[AVAudioSessionRouteChangeReasonKey] as? Int ?? -1) isPlaying=\(isPlaying) status=\(player?.timeControlStatus.rawValue ?? -1)｜\(Self.audioSessionSummary())", level: .info)
+        GlassLogger.shared.log("输出设备变化：reason=\(notification.userInfo?[AVAudioSessionRouteChangeReasonKey] as? Int ?? -1) isPlaying=\(isPlaying) status=\(player?.timeControlStatus.rawValue ?? -1)｜\(Self.audioSessionSummary())", level: .info)
         sessionConfigured = false
         configureAudioSession()
         if isPlaying, player?.timeControlStatus != .playing {
@@ -1741,7 +1741,7 @@ final class PlayerManager: NSObject, ObservableObject {
     /// 进入后台：保存听歌时长；开启后台播放时保持音频会话激活，并申请一小段后台执行时间保证切换平滑
     func appDidEnterBackground() {
         persistListeningSeconds()
-        BeansLogger.shared.log("进入后台：isPlaying=\(isPlaying) status=\(player?.timeControlStatus.rawValue ?? -1) 后台播放=\(backgroundPlaybackEnabled)｜\(Self.audioSessionSummary())", level: .info)
+        GlassLogger.shared.log("进入后台：isPlaying=\(isPlaying) status=\(player?.timeControlStatus.rawValue ?? -1) 后台播放=\(backgroundPlaybackEnabled)｜\(Self.audioSessionSummary())", level: .info)
         guard backgroundPlaybackEnabled else {
             if isPlaying { pausePlayback() }
             return
@@ -1754,7 +1754,7 @@ final class PlayerManager: NSObject, ObservableObject {
 
     /// 回到前台：结束后台任务、重新激活音频会话；如果播放状态被系统打断则恢复播放
     func appDidBecomeActive() {
-        BeansLogger.shared.log("回到前台：isPlaying=\(isPlaying) status=\(player?.timeControlStatus.rawValue ?? -1)｜\(Self.audioSessionSummary())", level: .info)
+        GlassLogger.shared.log("回到前台：isPlaying=\(isPlaying) status=\(player?.timeControlStatus.rawValue ?? -1)｜\(Self.audioSessionSummary())", level: .info)
         endBackgroundPlaybackTask()
         sessionConfigured = false
         configureAudioSession()
@@ -1826,7 +1826,7 @@ final class PlayerManager: NSObject, ObservableObject {
         guard let info = notification.userInfo,
               let rawType = info[AVAudioSessionInterruptionTypeKey] as? UInt,
               let type = AVAudioSession.InterruptionType(rawValue: rawType) else { return }
-        BeansLogger.shared.log("音频中断：\(type == .began ? "开始" : "结束") isPlaying=\(isPlaying) status=\(player?.timeControlStatus.rawValue ?? -1)", level: .info)
+        GlassLogger.shared.log("音频中断：\(type == .began ? "开始" : "结束") isPlaying=\(isPlaying) status=\(player?.timeControlStatus.rawValue ?? -1)", level: .info)
         switch type {
         case .began:
             wasPlayingBeforeInterruption = isPlaying
@@ -2159,7 +2159,7 @@ final class PlayerManager: NSObject, ObservableObject {
 
     // MARK: - 与其他音频同时播放
 
-    /// 与其他 App 音频混合播放。默认关闭，让系统把 Beans 作为主播放 App 显示到锁屏/灵动岛。
+    /// 与其他 App 音频混合播放。默认关闭，让系统把 Glass 作为主播放 App 显示到锁屏/灵动岛。
     var mixesWithOthers: Bool {
         get { defaults.object(forKey: audioMixKey) as? Bool ?? false }
         set {

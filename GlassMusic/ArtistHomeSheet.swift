@@ -32,7 +32,7 @@ struct ArtistHomeSheet: View {
     @State private var searchText = ""
 
     var body: some View {
-        BeansNavigationStack {
+        GlassNavigationStack {
             ZStack {
                 // 歌手页沿用主页壁纸，不受“同步到全部页面”开关影响。
                 GlassBackdrop(frosted: true)
@@ -55,7 +55,7 @@ struct ArtistHomeSheet: View {
                             .padding(.top, 6)
                             .padding(.bottom, 16)
                         }
-                        .beansScrollIndicatorsHidden()
+                        .glassScrollIndicatorsHidden()
                     }
                 }
             }
@@ -68,7 +68,7 @@ struct ArtistHomeSheet: View {
             }
         }
         .task { await load() }
-        .modifier(BeansSheetModifier(detents: [.large], dragIndicator: true))
+        .modifier(GlassSheetModifier(detents: [.large], dragIndicator: true))
     }
 
     private var artistHeader: some View {
@@ -79,25 +79,25 @@ struct ArtistHomeSheet: View {
                 } else {
                     Image(systemName: "person.fill")
                         .font(.system(size: 30))
-                        .foregroundStyle(Color.beansComment)
+                        .foregroundStyle(Color.glassComment)
                 }
             }
             .frame(width: 72, height: 72)
             .clipShape(Circle())
-            .background(Color.beansGlassFill, in: Circle())
+            .background(Color.glassGlassFill, in: Circle())
 
             VStack(alignment: .leading, spacing: 6) {
                 Text(artist?.name ?? artistName)
-                    .font(BeansFont.appFont(20, .bold))
-                    .foregroundStyle(Color.beansLabel)
+                    .font(GlassFont.appFont(20, .bold))
+                    .foregroundStyle(Color.glassLabel)
                     .lineLimit(1)
                     .truncationMode(.tail)
                     .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
                 Text(artistSource == .netease
-                     ? beansLocalized("热门歌曲 \(hotSongs.count) 首 · 专辑 \(albums.count) 张", "Popular songs: \(hotSongs.count) · Albums: \(albums.count)")
-                     : beansLocalized("热门歌曲 \(hotSongs.count) 首", "Popular songs: \(hotSongs.count)"))
-                    .font(BeansFont.appFont(12))
-                    .foregroundStyle(Color.beansComment)
+                     ? glassLocalized("热门歌曲 \(hotSongs.count) 首 · 专辑 \(albums.count) 张", "Popular songs: \(hotSongs.count) · Albums: \(albums.count)")
+                     : glassLocalized("热门歌曲 \(hotSongs.count) 首", "Popular songs: \(hotSongs.count)"))
+                    .font(GlassFont.appFont(12))
+                    .foregroundStyle(Color.glassComment)
             }
             Spacer()
         }
@@ -107,35 +107,35 @@ struct ArtistHomeSheet: View {
     private var hotSongsSection: some View {
         VStack(alignment: .leading, spacing: 6) {
             Text("热门歌曲")
-                .font(BeansFont.appFont(17, .bold))
-                .foregroundStyle(Color.beansLabel)
+                .font(GlassFont.appFont(17, .bold))
+                .foregroundStyle(Color.glassLabel)
                 .padding(.horizontal, 16)
             if !hotSongs.isEmpty {
                 HStack(spacing: 10) {
                     Button {
-                        BeansHaptics.tap()
+                        GlassHaptics.tap()
                         player.play(songs: displayedHotSongs, startAt: 0)
                         dismiss()
                     } label: {
                         Label("播放全部", systemImage: "play.fill")
-                            .font(BeansFont.appFont(13, .semibold))
+                            .font(GlassFont.appFont(13, .semibold))
                             .foregroundStyle(.white)
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 9)
-                            .background(Capsule().fill(Color.beansAmber))
+                            .background(Capsule().fill(Color.glassAmber))
                     }
                     .buttonStyle(.plain)
                     Button {
-                        BeansHaptics.tap()
+                        GlassHaptics.tap()
                         player.play(songs: displayedHotSongs.shuffled(), startAt: 0)
                         dismiss()
                     } label: {
                         Label("随机播放", systemImage: "shuffle")
-                            .font(BeansFont.appFont(13, .semibold))
-                            .foregroundStyle(Color.beansAmber)
+                            .font(GlassFont.appFont(13, .semibold))
+                            .foregroundStyle(Color.glassAmber)
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 9)
-                            .background(Capsule().strokeBorder(Color.beansAmber.opacity(0.5), lineWidth: 1))
+                            .background(Capsule().strokeBorder(Color.glassAmber.opacity(0.5), lineWidth: 1))
                     }
                     .buttonStyle(.plain)
                 }
@@ -146,9 +146,9 @@ struct ArtistHomeSheet: View {
                 HStack(spacing: 8) {
                     Image(systemName: "magnifyingglass")
                         .font(.system(size: 13))
-                        .foregroundStyle(Color.beansComment)
-                    TextField(beansLocalized("搜索歌手歌曲", "Search artist songs"), text: $searchText)
-                        .font(BeansFont.appFont(14))
+                        .foregroundStyle(Color.glassComment)
+                    TextField(glassLocalized("搜索歌手歌曲", "Search artist songs"), text: $searchText)
+                        .font(GlassFont.appFont(14))
                         .autocorrectionDisabled()
                     if !searchText.isEmpty {
                         Button {
@@ -156,45 +156,45 @@ struct ArtistHomeSheet: View {
                         } label: {
                             Image(systemName: "xmark.circle.fill")
                                 .font(.system(size: 13))
-                                .foregroundStyle(Color.beansComment)
+                                .foregroundStyle(Color.glassComment)
                         }
                         .buttonStyle(.plain)
                     }
                 }
                 .padding(.horizontal, 12)
                 .padding(.vertical, 9)
-                .background { BeansSurface(shape: RoundedRectangle(cornerRadius: 14, style: .continuous)) }
+                .background { GlassSurface(shape: RoundedRectangle(cornerRadius: 14, style: .continuous)) }
                 .padding(.horizontal, 16)
                 .padding(.bottom, 2)
             }
             if hotSongs.isEmpty {
                 Text("暂无歌曲")
-                    .font(BeansFont.appFont(13))
-                    .foregroundStyle(Color.beansComment)
+                    .font(GlassFont.appFont(13))
+                    .foregroundStyle(Color.glassComment)
                     .padding(.horizontal, 16)
             } else {
                 LazyVStack(spacing: 0) {
                     ForEach(Array(displayedHotSongs.enumerated()), id: \.element.identityKey) { index, song in
                         Button {
-                            BeansHaptics.tap()
+                            GlassHaptics.tap()
                             player.play(songs: displayedHotSongs, startAt: index)
                         } label: {
                             HStack(spacing: 12) {
                                 Text("\(index + 1)")
-                                    .font(BeansFont.appFont(13, .semibold, .rounded))
-                                    .foregroundStyle(index < 3 ? Color.beansAmber : Color.beansComment)
+                                    .font(GlassFont.appFont(13, .semibold, .rounded))
+                                    .foregroundStyle(index < 3 ? Color.glassAmber : Color.glassComment)
                                     .frame(width: 22)
                                 CoverImage(url: song.coverURL, size: 40, cornerRadius: 8)
                                 VStack(alignment: .leading, spacing: 2) {
                                     Text(song.name)
-                                        .font(BeansFont.appFont(14, .medium))
-                                        .foregroundStyle(Color.beansLabel)
+                                        .font(GlassFont.appFont(14, .medium))
+                                        .foregroundStyle(Color.glassLabel)
                                         .lineLimit(1)
                                         .truncationMode(.tail)
                                         .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
                                     Text(song.album)
-                                        .font(BeansFont.appFont(11))
-                                        .foregroundStyle(Color.beansComment)
+                                        .font(GlassFont.appFont(11))
+                                        .foregroundStyle(Color.glassComment)
                                         .lineLimit(1)
                                         .truncationMode(.tail)
                                         .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
@@ -238,13 +238,13 @@ struct ArtistHomeSheet: View {
     private var albumsSection: some View {
         VStack(alignment: .leading, spacing: 6) {
             Text("专辑")
-                .font(BeansFont.appFont(17, .bold))
-                .foregroundStyle(Color.beansLabel)
+                .font(GlassFont.appFont(17, .bold))
+                .foregroundStyle(Color.glassLabel)
                 .padding(.horizontal, 16)
             if albums.isEmpty {
                 Text("暂无专辑")
-                    .font(BeansFont.appFont(13))
-                    .foregroundStyle(Color.beansComment)
+                    .font(GlassFont.appFont(13))
+                    .foregroundStyle(Color.glassComment)
                     .padding(.horizontal, 16)
             } else {
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 100), spacing: 10)], spacing: 12) {
@@ -256,18 +256,18 @@ struct ArtistHomeSheet: View {
                                 CoverImage(url: album.coverURL, size: 88, cornerRadius: 12)
                                     .frame(maxWidth: .infinity)
                                 Text(album.name)
-                                    .font(BeansFont.appFont(11, .medium))
-                                    .foregroundStyle(Color.beansLabel)
+                                    .font(GlassFont.appFont(11, .medium))
+                                    .foregroundStyle(Color.glassLabel)
                                     .lineLimit(1)
                                 if let count = album.trackCount {
-                                    Text(beansSongCountText(count))
-                                        .font(BeansFont.appFont(10))
-                                        .foregroundStyle(Color.beansComment)
+                                    Text(glassSongCountText(count))
+                                        .font(GlassFont.appFont(10))
+                                        .foregroundStyle(Color.glassComment)
                                 }
                             }
                             .padding(6)
                             .frame(maxWidth: .infinity, alignment: .leading)
-                            .background { BeansSurface(shape: RoundedRectangle(cornerRadius: 16, style: .continuous)) }
+                            .background { GlassSurface(shape: RoundedRectangle(cornerRadius: 16, style: .continuous)) }
                         }
                         .buttonStyle(.plain)
                     }
@@ -279,7 +279,7 @@ struct ArtistHomeSheet: View {
 
     private func playAlbum(_ album: Album) {
         guard let id = Int(album.id.replacingOccurrences(of: "netease-", with: "")) else { return }
-        BeansHaptics.tap()
+        GlassHaptics.tap()
         Task {
             if let songs = try? await NetEaseAPI.shared.albumSongs(albumID: id), !songs.isEmpty {
                 player.play(songs: songs, startAt: 0)
@@ -443,7 +443,7 @@ struct ArtistHomeSheet: View {
             hotSongs = primarySongs
         }
         hotSongs = Array(hotSongs.prefix(1_000))
-        BeansLogger.shared.log("酷狗歌手主页完成：artist=\(artistName) songs=\(hotSongs.count)", level: .debug)
+        GlassLogger.shared.log("酷狗歌手主页完成：artist=\(artistName) songs=\(hotSongs.count)", level: .debug)
         loading = false
     }
 }

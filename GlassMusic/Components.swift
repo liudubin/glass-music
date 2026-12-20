@@ -4,23 +4,23 @@ import CoreImage.CIFilterBuiltins
 
 // MARK: - 工具
 
-func beansSongCountText(_ count: Int) -> String {
-    beansLocalized("\(count) 首", "\(count) songs")
+func glassSongCountText(_ count: Int) -> String {
+    glassLocalized("\(count) 首", "\(count) songs")
 }
 
-func beansLocalSongCountText(_ count: Int) -> String {
-    beansLocalized("\(count) 首 · 本机", "\(count) songs · On device")
+func glassLocalSongCountText(_ count: Int) -> String {
+    glassLocalized("\(count) 首 · 本机", "\(count) songs · On device")
 }
 
-func beansTimeString(_ seconds: Double) -> String {
+func glassTimeString(_ seconds: Double) -> String {
     let total = max(0, Int(seconds))
     return String(format: "%d:%02d", total / 60, total % 60)
 }
 
 // MARK: - 触感反馈（复用生成器实例，避免每次点击创建新对象造成额外开销/发热）
 
-enum BeansHaptics {
-    static let enabledKey = "beans.haptics.enabled"
+enum GlassHaptics {
+    static let enabledKey = "glass.haptics.enabled"
 
     private static let lightImpact = UIImpactFeedbackGenerator(style: .light)
     private static let mediumImpact = UIImpactFeedbackGenerator(style: .medium)
@@ -77,7 +77,7 @@ struct GlassPressButtonStyle: ButtonStyle {
 struct GlassBackdrop: View {
     @EnvironmentObject private var theme: ThemeStore
     @Environment(\.colorScheme) private var colorScheme
-    @AppStorage("beans.uiStyle") private var uiStyleRaw = BeansUIStyle.liquid.rawValue
+    @AppStorage("glass.uiStyle") private var uiStyleRaw = GlassUIStyle.liquid.rawValue
     /// 自定义背景色（nil 使用默认氛围渐变）
     var customColor: Color? = nil
     /// 主页模式：即使“同步到全部页面”关闭，也始终显示壁纸/背景色（仅发现页传 true）
@@ -101,8 +101,8 @@ struct GlassBackdrop: View {
             : [.black.opacity(0.08), .black.opacity(0.18)]
     }
 
-    private var uiStyle: BeansUIStyle {
-        uiStyleRaw == "outline" ? .clear : (BeansUIStyle(rawValue: uiStyleRaw) ?? .liquid)
+    private var uiStyle: GlassUIStyle {
+        uiStyleRaw == "outline" ? .clear : (GlassUIStyle(rawValue: uiStyleRaw) ?? .liquid)
     }
 
     var body: some View {
@@ -114,7 +114,7 @@ struct GlassBackdrop: View {
                 if uiStyle == .nativeClean {
                     Color(UIColor.systemBackground)
                 } else {
-                    LinearGradient.beansBackdrop
+                    LinearGradient.glassBackdrop
                 }
             } else if uiStyle == .nativeClean, !showCustomBackground || (activeBackgroundImage == nil && activeBackgroundColor == nil) {
                 Color(UIColor.systemBackground)
@@ -127,16 +127,16 @@ struct GlassBackdrop: View {
                     startPoint: .top, endPoint: .bottom
                 )
             } else {
-                LinearGradient.beansBackdrop
+                LinearGradient.glassBackdrop
             }
             if uiStyle != .nativeClean {
                 Circle()
-                    .fill(Color.beansAmber.opacity(0.14))
+                    .fill(Color.glassAmber.opacity(0.14))
                     .frame(width: 340, height: 340)
                     .blur(radius: 100)
                     .offset(x: 150, y: -300)
                 Circle()
-                    .fill(Color.beansSage.opacity(0.12))
+                    .fill(Color.glassSage.opacity(0.12))
                     .frame(width: 300, height: 300)
                     .blur(radius: 110)
                     .offset(x: -160, y: 340)
@@ -182,8 +182,8 @@ struct WallpaperImage: View {
 /// 2.1.5 曾为了滚动帧率把它全局硬关、卡片一律改磨砂材质，导致选了「默认液态」
 /// 的用户看到的全是磨砂面板；现恢复为用户可选，默认开启，掉帧时可手动关闭。
 /// （泛型类型里不能放 static 存储属性，所以单独定义一个枚举）
-enum BeansLiquidGlassPreference {
-    static let key = "beans.liquidGlassEffects"
+enum GlassLiquidGlassPreference {
+    static let key = "glass.liquidGlassEffects"
     static let defaultValue = true
 
     /// 未写过该键时返回默认值；@AppStorage 的声明默认值与这里保持一致。
@@ -192,16 +192,16 @@ enum BeansLiquidGlassPreference {
     }
 }
 
-struct BeansGlass<S: Shape>: View {
-    @AppStorage("beans.uiStyle") private var uiStyleRaw = BeansUIStyle.liquid.rawValue
-    @AppStorage(BeansLiquidGlassPreference.key) private var liquidEffects = BeansLiquidGlassPreference.defaultValue
+struct GlassPane<S: Shape>: View {
+    @AppStorage("glass.uiStyle") private var uiStyleRaw = GlassUIStyle.liquid.rawValue
+    @AppStorage(GlassLiquidGlassPreference.key) private var liquidEffects = GlassLiquidGlassPreference.defaultValue
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
 
     let shape: S
     var forceLiquid = false
 
-    private var uiStyle: BeansUIStyle {
-        uiStyleRaw == "outline" ? .clear : (BeansUIStyle(rawValue: uiStyleRaw) ?? .liquid)
+    private var uiStyle: GlassUIStyle {
+        uiStyleRaw == "outline" ? .clear : (GlassUIStyle(rawValue: uiStyleRaw) ?? .liquid)
     }
 
     private var isLiquid: Bool {
@@ -213,7 +213,7 @@ struct BeansGlass<S: Shape>: View {
             if reduceTransparency {
                 // 系统「降低透明度」：玻璃退化为不透明底色，保证文字对比度
                 shape
-                    .fill(Color.beansGlassFill.opacity(0.96))
+                    .fill(Color.glassGlassFill.opacity(0.96))
             } else if #available(iOS 26, *), liquidEffects {
                 GlassEffectContainer {
                     shape
@@ -232,10 +232,10 @@ struct BeansGlass<S: Shape>: View {
                     .fill(.ultraThinMaterial)
             case .compact:
                 shape
-                    .fill(Color.beansGlassFill.opacity(0.74))
+                    .fill(Color.glassGlassFill.opacity(0.74))
             case .nativeClean:
                 shape
-                    .fill(Color.beansGlassFill.opacity(0.62))
+                    .fill(Color.glassGlassFill.opacity(0.62))
             }
         }
     }
@@ -243,17 +243,17 @@ struct BeansGlass<S: Shape>: View {
 
 /// 统一表面容器：Apple 简洁样式使用低存在感的平面底色，
 /// 其他样式继续沿用原有的玻璃材质，避免页面局部出现不同质感。
-struct BeansSurface<S: Shape>: View {
-    @AppStorage("beans.uiStyle") private var uiStyleRaw = BeansUIStyle.liquid.rawValue
+struct GlassSurface<S: Shape>: View {
+    @AppStorage("glass.uiStyle") private var uiStyleRaw = GlassUIStyle.liquid.rawValue
 
     let shape: S
 
-    private var uiStyle: BeansUIStyle {
-        uiStyleRaw == "outline" ? .clear : (BeansUIStyle(rawValue: uiStyleRaw) ?? .liquid)
+    private var uiStyle: GlassUIStyle {
+        uiStyleRaw == "outline" ? .clear : (GlassUIStyle(rawValue: uiStyleRaw) ?? .liquid)
     }
 
     var body: some View {
-        BeansGlass(shape: shape)
+        GlassPane(shape: shape)
     }
 }
 
@@ -261,13 +261,13 @@ struct BeansSurface<S: Shape>: View {
 
 struct GlassCard<Content: View>: View {
     var cornerRadius: CGFloat = 24
-    @AppStorage("beans.uiStyle") private var uiStyleRaw = BeansUIStyle.liquid.rawValue
-    @AppStorage(BeansLiquidGlassPreference.key) private var liquidEffects = BeansLiquidGlassPreference.defaultValue
+    @AppStorage("glass.uiStyle") private var uiStyleRaw = GlassUIStyle.liquid.rawValue
+    @AppStorage(GlassLiquidGlassPreference.key) private var liquidEffects = GlassLiquidGlassPreference.defaultValue
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @ViewBuilder var content: () -> Content
 
-    private var uiStyle: BeansUIStyle {
-        uiStyleRaw == "outline" ? .clear : (BeansUIStyle(rawValue: uiStyleRaw) ?? .liquid)
+    private var uiStyle: GlassUIStyle {
+        uiStyleRaw == "outline" ? .clear : (GlassUIStyle(rawValue: uiStyleRaw) ?? .liquid)
     }
 
     private var isLiquid: Bool {
@@ -290,12 +290,12 @@ struct GlassCard<Content: View>: View {
         if isLiquid, reduceTransparency {
             content()
                 .padding(resolvedPadding)
-                .background(RoundedRectangle(cornerRadius: resolvedCornerRadius, style: .continuous).fill(Color.beansGlassFill.opacity(0.96)))
+                .background(RoundedRectangle(cornerRadius: resolvedCornerRadius, style: .continuous).fill(Color.glassGlassFill.opacity(0.96)))
                 .clipShape(RoundedRectangle(cornerRadius: resolvedCornerRadius, style: .continuous))
-                .beansCardShadow(radius: 9, y: 3)
+                .glassCardShadow(radius: 9, y: 3)
         } else if isLiquid {
             if #available(iOS 26, *), liquidEffects {
-                // 液态样式：卡片使用 Liquid Glass 实时折射（与 BeansGlass 共用同一个开关）
+                // 液态样式：卡片使用 Liquid Glass 实时折射（与 GlassPane 共用同一个开关）
                 let cardShape = RoundedRectangle(cornerRadius: resolvedCornerRadius, style: .continuous)
                 GlassEffectContainer {
                     content()
@@ -308,24 +308,24 @@ struct GlassCard<Content: View>: View {
                     .padding(resolvedPadding)
                     .background(RoundedRectangle(cornerRadius: resolvedCornerRadius, style: .continuous).fill(.ultraThinMaterial))
                     .clipShape(RoundedRectangle(cornerRadius: resolvedCornerRadius, style: .continuous))
-                    .beansCardShadow(radius: 9, y: 3)
+                    .glassCardShadow(radius: 9, y: 3)
             }
         } else {
             content()
                 .padding(resolvedPadding)
                 .background {
                     RoundedRectangle(cornerRadius: resolvedCornerRadius, style: .continuous)
-                        .fill(uiStyle == .compact ? Color.beansGlassFill.opacity(0.72) : Color.clear)
+                        .fill(uiStyle == .compact ? Color.glassGlassFill.opacity(0.72) : Color.clear)
                         .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: resolvedCornerRadius, style: .continuous))
                 }
                 .clipShape(RoundedRectangle(cornerRadius: resolvedCornerRadius, style: .continuous))
-                .beansCardShadow(radius: 9, y: 3)
+                .glassCardShadow(radius: 9, y: 3)
         }
     }
 }
 
 /// 播放/暂停图标切换过渡：iOS 17+ 使用符号替换动画，低版本回退透明度过渡
-struct BeansSymbolReplace: ViewModifier {
+struct GlassSymbolReplace: ViewModifier {
     @ViewBuilder
     func body(content: Content) -> some View {
         if #available(iOS 17, *) {
@@ -371,7 +371,7 @@ struct PlayPauseMorphIcon: View {
 // MARK: - iOS 15 兼容包装（低版本自动降级）
 
 /// iOS 16+ 使用 NavigationStack，iOS 15 回退 NavigationView（堆栈样式）
-struct BeansNavigationStack<Content: View>: View {
+struct GlassNavigationStack<Content: View>: View {
     @ViewBuilder var content: () -> Content
 
     var body: some View {
@@ -384,7 +384,7 @@ struct BeansNavigationStack<Content: View>: View {
 }
 
 /// 带可编程路径的导航堆栈，用于从卡片点击进入统一的详情页。
-struct BeansNavigationStackWithPath<Route: Hashable, Content: View>: View {
+struct GlassNavigationStackWithPath<Route: Hashable, Content: View>: View {
     @Binding var path: [Route]
     @ViewBuilder var content: () -> Content
 
@@ -400,7 +400,7 @@ struct BeansNavigationStackWithPath<Route: Hashable, Content: View>: View {
 extension View {
     /// iOS 16+ 的类型化导航目的地，低版本保持原有页面结构。
     @ViewBuilder
-    func beansNavigationDestination<Route: Hashable, Destination: View>(
+    func glassNavigationDestination<Route: Hashable, Destination: View>(
         for route: Route.Type,
         @ViewBuilder destination: @escaping (Route) -> Destination
     ) -> some View {
@@ -413,7 +413,7 @@ extension View {
 }
 
 /// 弹窗尺寸（自定义枚举，避免在低版本引用 iOS 16 类型）
-enum BeansDetent {
+enum GlassDetent {
     case medium
     case large
     case fraction(CGFloat)
@@ -421,12 +421,12 @@ enum BeansDetent {
 }
 
 /// 弹窗尺寸与拖拽指示条：iOS 16+ 生效，低版本全屏展示
-struct BeansSheetModifier: ViewModifier {
-    let detents: [BeansDetent]
+struct GlassSheetModifier: ViewModifier {
+    let detents: [GlassDetent]
     var dragIndicator: Bool?
 
     @available(iOS 16, *)
-    private static func makeDetents(_ detents: [BeansDetent]) -> Set<PresentationDetent> {
+    private static func makeDetents(_ detents: [GlassDetent]) -> Set<PresentationDetent> {
         var result: Set<PresentationDetent> = []
         for detent in detents {
             switch detent {
@@ -459,29 +459,29 @@ struct BeansSheetModifier: ViewModifier {
 extension View {
     /// iOS 16+ 隐藏滚动条，低版本保持默认
     @ViewBuilder
-    func beansScrollIndicatorsHidden() -> some View {
+    func glassScrollIndicatorsHidden() -> some View {
         if #available(iOS 16, *) { self.scrollIndicators(.hidden) } else { self }
     }
 
     /// iOS 16+ 滚动时收起键盘，低版本保持默认
     @ViewBuilder
-    func beansScrollDismissesKeyboard() -> some View {
+    func glassScrollDismissesKeyboard() -> some View {
         if #available(iOS 16, *) { self.scrollDismissesKeyboard(.interactively) } else { self }
     }
 
     /// iOS 16+ 隐藏滚动内容默认背景，低版本保持默认
     @ViewBuilder
-    func beansScrollContentBackgroundHidden() -> some View {
+    func glassScrollContentBackgroundHidden() -> some View {
         if #available(iOS 16, *) { self.scrollContentBackground(.hidden) } else { self }
     }
 
     /// 在歌单、排行榜等详情页底部保留可用的迷你播放器。
-    func beansDetailMiniPlayer() -> some View {
-        modifier(BeansDetailMiniPlayerModifier())
+    func glassDetailMiniPlayer() -> some View {
+        modifier(GlassDetailMiniPlayerModifier())
     }
 }
 
-private struct BeansDetailMiniPlayerModifier: ViewModifier {
+private struct GlassDetailMiniPlayerModifier: ViewModifier {
     @EnvironmentObject private var auth: AuthStore
     @EnvironmentObject private var player: PlayerManager
     @EnvironmentObject private var theme: ThemeStore
@@ -506,7 +506,7 @@ private struct BeansDetailMiniPlayerModifier: ViewModifier {
             }
             .fullScreenCover(isPresented: $showPlayer) {
                 // 详情页使用与主页相同的播放页容器，确保顶部下拉手势可以关闭播放器。
-                BeansNowPlayingPresentation(
+                GlassNowPlayingPresentation(
                     isPresented: $showPlayer,
                     usesSystemInteractiveDismissal: false
                 ) {
@@ -534,7 +534,7 @@ struct CoverImage: View {
     // 图片加载完成与否都不会改变任何布局尺寸（根治"封面加载后错乱"）。
     var body: some View {
         RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-            .fill(Color.beansGlassFill)
+            .fill(Color.glassGlassFill)
             .frame(width: size, height: size)
             .overlay {
                 AsyncImage(url: url) { phase in
@@ -553,7 +553,7 @@ struct CoverImage: View {
                             // 封面加载中：动态声波（大小随封面尺寸），不用系统转圈
                             ZStack {
                                 placeholderIcon
-                                BeansLoader(size: .compact, color: Color.beansAmber)
+                                GlassLoader(size: .compact, color: Color.glassAmber)
                             }
                         }
                     @unknown default:
@@ -569,11 +569,11 @@ struct CoverImage: View {
     private var placeholderIcon: some View {
         ZStack {
             RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-                .fill(Color.beansGlassFill)
+                .fill(Color.glassGlassFill)
             if let emptyHint {
                 Text(emptyHint)
-                    .font(BeansFont.appFont(max(11, min(size * 0.09, 15)), .medium))
-                    .foregroundStyle(Color.beansComment)
+                    .font(GlassFont.appFont(max(11, min(size * 0.09, 15)), .medium))
+                    .foregroundStyle(Color.glassComment)
                     .multilineTextAlignment(.center)
                     .lineLimit(2)
                     .padding(.horizontal, 8)
@@ -593,7 +593,7 @@ struct VIPBadgeView: View {
 
     var body: some View {
         Text(text)
-            .font(BeansFont.appFont(9, .bold))
+            .font(GlassFont.appFont(9, .bold))
             .foregroundStyle(.white)
             .padding(.horizontal, 5)
             .padding(.vertical, 1.5)
@@ -605,7 +605,7 @@ struct VIPBadgeView: View {
 
 struct GlassIconButton: View {
     @EnvironmentObject private var theme: ThemeStore
-    @AppStorage("beans.uiStyle") private var uiStyleRaw = BeansUIStyle.liquid.rawValue
+    @AppStorage("glass.uiStyle") private var uiStyleRaw = GlassUIStyle.liquid.rawValue
     let systemName: String
     var size: CGFloat = 44
     var active = false
@@ -613,7 +613,7 @@ struct GlassIconButton: View {
     let action: () -> Void
 
     private var isNativeClean: Bool {
-        BeansUIStyle(rawValue: uiStyleRaw) == .nativeClean
+        GlassUIStyle(rawValue: uiStyleRaw) == .nativeClean
     }
 
     var body: some View {
@@ -621,13 +621,13 @@ struct GlassIconButton: View {
         Button(action: action) {
             Image(systemName: systemName)
                 .font(.system(size: size * (isNativeClean ? 0.42 : 0.38), weight: .semibold))
-                .foregroundStyle(active ? Color.beansAmber : (isNativeClean ? Color.primary : Color.beansLabel))
+                .foregroundStyle(active ? Color.glassAmber : (isNativeClean ? Color.primary : Color.glassLabel))
                 .frame(width: size, height: size)
                 .background {
                     if isNativeClean && !forceLiquid {
-                        Circle().fill(active ? Color.beansAmber.opacity(0.12) : .clear)
+                        Circle().fill(active ? Color.glassAmber.opacity(0.12) : .clear)
                     } else {
-                        BeansGlass(shape: Circle())
+                        GlassPane(shape: Circle())
                     }
                 }
                 .clipShape(Circle())
@@ -641,14 +641,14 @@ struct GlassIconButton: View {
 
 struct GlassButton: View {
     @EnvironmentObject private var theme: ThemeStore
-    @AppStorage("beans.uiStyle") private var uiStyleRaw = BeansUIStyle.liquid.rawValue
+    @AppStorage("glass.uiStyle") private var uiStyleRaw = GlassUIStyle.liquid.rawValue
     let title: String
     var systemName: String?
     var prominent = false
     let action: () -> Void
 
     private var isNativeClean: Bool {
-        BeansUIStyle(rawValue: uiStyleRaw) == .nativeClean
+        GlassUIStyle(rawValue: uiStyleRaw) == .nativeClean
     }
 
     var body: some View {
@@ -660,15 +660,15 @@ struct GlassButton: View {
                 }
                 Text(LocalizedStringKey(title))
             }
-            .font(BeansFont.appFont(15, .semibold))
-            .foregroundStyle(prominent ? Color.white : Color.beansLabel)
+            .font(GlassFont.appFont(15, .semibold))
+            .foregroundStyle(prominent ? Color.white : Color.glassLabel)
             .padding(.horizontal, 20)
             .padding(.vertical, 12)
             .background {
                 if prominent {
                     ZStack {
-                        BeansGlass(shape: Capsule(), forceLiquid: true)
-                        Capsule().fill(Color.beansAmber.opacity(0.78))
+                        GlassPane(shape: Capsule(), forceLiquid: true)
+                        Capsule().fill(Color.glassAmber.opacity(0.78))
                     }
                 } else if isNativeClean {
                     Capsule().fill(Color.primary.opacity(0.055))
@@ -690,21 +690,21 @@ struct GlassButton: View {
 // MARK: - 区块标题
 
 struct SectionHeader: View {
-    @AppStorage("beans.uiStyle") private var uiStyleRaw = BeansUIStyle.liquid.rawValue
+    @AppStorage("glass.uiStyle") private var uiStyleRaw = GlassUIStyle.liquid.rawValue
     let title: String
     var trailing: String?
-    var titleColor: Color = Color.beansLabel
-    var trailingColor: Color = Color.beansComment
+    var titleColor: Color = Color.glassLabel
+    var trailingColor: Color = Color.glassComment
     var onTrailingTap: (() -> Void)?
 
     private var isNativeClean: Bool {
-        BeansUIStyle(rawValue: uiStyleRaw) == .nativeClean
+        GlassUIStyle(rawValue: uiStyleRaw) == .nativeClean
     }
 
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 8) {
             Text(LocalizedStringKey(title))
-                .font(BeansFont.appFont(isNativeClean ? 26 : 21, .bold))
+                .font(GlassFont.appFont(isNativeClean ? 26 : 21, .bold))
                 .foregroundStyle(titleColor)
             Spacer()
             if let trailing {
@@ -713,7 +713,7 @@ struct SectionHeader: View {
                 } label: {
                     HStack(spacing: 3) {
                         Text(LocalizedStringKey(trailing))
-                            .font(BeansFont.appFont(13, .medium))
+                            .font(GlassFont.appFont(13, .medium))
                         Image(systemName: "chevron.right")
                             .font(.system(size: 10, weight: .semibold))
                     }
@@ -735,10 +735,10 @@ struct EmptyStateView: View {
         VStack(spacing: 12) {
             Image(systemName: icon)
                 .font(.system(size: 44, weight: .light))
-                .foregroundStyle(Color.beansComment)
+                .foregroundStyle(Color.glassComment)
             Text(LocalizedStringKey(text))
-                .font(BeansFont.appFont(14))
-                .foregroundStyle(Color.beansComment)
+                .font(GlassFont.appFont(14))
+                .foregroundStyle(Color.glassComment)
                 .multilineTextAlignment(.center)
         }
         .frame(maxWidth: .infinity)
@@ -754,10 +754,10 @@ struct ErrorStateView: View {
         VStack(spacing: 14) {
             Image(systemName: "wifi.exclamationmark")
                 .font(.system(size: 40, weight: .light))
-                .foregroundStyle(Color.beansComment)
+                .foregroundStyle(Color.glassComment)
             Text(message)
-                .font(BeansFont.appFont(14))
-                .foregroundStyle(Color.beansComment)
+                .font(GlassFont.appFont(14))
+                .foregroundStyle(Color.glassComment)
                 .multilineTextAlignment(.center)
             GlassButton(title: "重试", systemName: "arrow.clockwise", action: retry)
         }
@@ -770,7 +770,7 @@ struct ErrorStateView: View {
 
 /// 加载指示：五根胶囊组成的「声波」（与「我的」页声波头像、播放页声波按钮同一母题），
 /// 柱子以错开的相位在两种波形间往复起伏；「减弱动态效果」开启时保持静态剪影。
-struct BeansLoader: View {
+struct GlassLoader: View {
     enum Size {
         case regular   // 整页 / 区块加载
         case compact   // 列表尾、搜索框内的等待
@@ -778,7 +778,7 @@ struct BeansLoader: View {
     }
 
     var size: Size = .regular
-    var color: Color = Color.beansAmber
+    var color: Color = Color.glassAmber
     /// 声波是否起伏：所有加载态（区块 / 搜索框内 / 下拉刷新）都动态显示
     var animating = true
 
@@ -814,7 +814,7 @@ struct BeansLoader: View {
         .onAppear { if shouldAnimate { phase = true } }
         .onChange(of: animating) { _ in phase = shouldAnimate }
         .onChange(of: reduceMotion) { _ in phase = shouldAnimate }
-        .accessibilityLabel(Text(beansLocalized("加载中", "Loading")))
+        .accessibilityLabel(Text(glassLocalized("加载中", "Loading")))
     }
 }
 
@@ -886,12 +886,12 @@ struct WaveRefreshHeader: View {
 
     var body: some View {
         GeometryReader { geo in
-            Color.clear.preference(key: WaveRefreshOffsetKey.self, value: geo.frame(in: .named("beansWaveRefresh")).minY)
+            Color.clear.preference(key: WaveRefreshOffsetKey.self, value: geo.frame(in: .named("glassWaveRefresh")).minY)
         }
         .frame(height: state.headerHeight)
         .overlay {
             if state.headerHeight > 4 {
-                BeansLoader(size: .compact, animating: true)
+                GlassLoader(size: .compact, animating: true)
                     .opacity(state.progress)
                     .frame(maxWidth: .infinity)
             }
@@ -909,7 +909,7 @@ struct WaveRefreshModifier: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .coordinateSpace(name: "beansWaveRefresh")
+            .coordinateSpace(name: "glassWaveRefresh")
             .simultaneousGesture(
                 DragGesture(minimumDistance: 14, coordinateSpace: .local)
                     .onEnded { _ in
@@ -937,11 +937,11 @@ struct LoadingStateView: View {
     var body: some View {
         let _ = theme.accent
         VStack(spacing: compact ? 0 : 10) {
-            BeansLoader(size: compact ? .compact : .regular)
+            GlassLoader(size: compact ? .compact : .regular)
             if !compact {
-                Text(beansLocalized("加载中…", "Loading…"))
-                    .font(BeansFont.appFont(12))
-                    .foregroundStyle(Color.beansComment)
+                Text(glassLocalized("加载中…", "Loading…"))
+                    .font(GlassFont.appFont(12))
+                    .foregroundStyle(Color.glassComment)
             }
         }
         .frame(maxWidth: compact ? nil : .infinity)
@@ -962,38 +962,38 @@ struct DownloadProgressBanner: View {
             HStack(spacing: 6) {
                 Image(systemName: "arrow.down.circle.fill")
                     .font(.system(size: 12, weight: .semibold))
-                    .foregroundStyle(Color.beansAmber)
+                    .foregroundStyle(Color.glassAmber)
                 Text(progressText(first))
-                    .font(BeansFont.appFont(11, .semibold))
-                    .foregroundStyle(Color.beansLabel)
+                    .font(GlassFont.appFont(11, .semibold))
+                    .foregroundStyle(Color.glassLabel)
                     .lineLimit(1)
                     .fixedSize()
                 Text(sizeText(first))
-                    .font(BeansFont.appFont(10))
-                    .foregroundStyle(Color.beansComment)
+                    .font(GlassFont.appFont(10))
+                    .foregroundStyle(Color.glassComment)
                     .lineLimit(1)
                     .fixedSize()
                 if center.items.count > 1 {
                     Text("+\(center.items.count - 1)")
-                        .font(BeansFont.appFont(10, .semibold))
-                        .foregroundStyle(Color.beansComment)
+                        .font(GlassFont.appFont(10, .semibold))
+                        .foregroundStyle(Color.glassComment)
                 }
             }
             .padding(.horizontal, 12)
             .padding(.vertical, 7)
             .background {
                 ZStack(alignment: .leading) {
-                    BeansGlass(shape: Capsule())
+                    GlassPane(shape: Capsule())
                     // 已下载部分：强调色淡层从左往右铺满
                     GeometryReader { geo in
                         Capsule()
-                            .fill(Color.beansAmber.opacity(0.24))
+                            .fill(Color.glassAmber.opacity(0.24))
                             .frame(width: max(0, geo.size.width * CGFloat(fraction)))
                     }
                 }
             }
             .clipShape(Capsule())
-            .beansCardShadow(radius: 9, y: 5)
+            .glassCardShadow(radius: 9, y: 5)
             .padding(.top, -6)
             .transition(.opacity.combined(with: .move(edge: .top)))
             .accessibilityElement(children: .combine)
@@ -1062,7 +1062,7 @@ struct NowPlayingIndicator: View {
         HStack(alignment: .bottom, spacing: 2) {
             ForEach(0..<3, id: \.self) { index in
                 Capsule()
-                    .fill(Color.beansAmber)
+                    .fill(Color.glassAmber)
                     .frame(width: 3, height: animating ? 14 : 5)
                     .animation(
                         .easeInOut(duration: 0.35)
@@ -1094,28 +1094,28 @@ struct ProgressLine: View {
         let _ = theme.accent
         GeometryReader { geo in
             ZStack(alignment: .leading) {
-                Capsule().fill(Color.beansComment.opacity(0.25))
+                Capsule().fill(Color.glassComment.opacity(0.25))
                 Capsule()
                     .fill(
                         LinearGradient(
-                            colors: [Color.beansAmber, Color.beansAmber.opacity(0.5)],
+                            colors: [Color.glassAmber, Color.glassAmber.opacity(0.5)],
                             startPoint: .leading,
                             endPoint: .trailing
                         )
                     )
                     .frame(width: max(geo.size.width * ratio, 6))
-                    .shadow(color: Color.beansAmber.opacity(0.5), radius: 3, y: 1)
+                    .shadow(color: Color.glassAmber.opacity(0.5), radius: 3, y: 1)
                     .overlay(alignment: .trailing) {
                         ZStack {
                             // 柔圆光晕（替代生硬方边阴影）
                             Circle()
-                                .fill(Color.beansAmber.opacity(0.45))
+                                .fill(Color.glassAmber.opacity(0.45))
                                 .blur(radius: 4)
                                 .frame(width: 14, height: 14)
                             Circle()
-                                .fill(Color.beansAmber)
+                                .fill(Color.glassAmber)
                                 .frame(width: 5, height: 5)
-                                .shadow(color: Color.beansAmber.opacity(0.8), radius: 2)
+                                .shadow(color: Color.glassAmber.opacity(0.8), radius: 2)
                         }
                     }
             }
@@ -1183,8 +1183,8 @@ struct ToastView: View {
     var body: some View {
         let _ = theme.accent
         Text(center.message ?? "")
-            .font(BeansFont.appFont(14, .medium))
-            .foregroundStyle(Color.beansLabel)
+            .font(GlassFont.appFont(14, .medium))
+            .foregroundStyle(Color.glassLabel)
             .lineLimit(2)
             .multilineTextAlignment(.center)
             .padding(.horizontal, 18)
@@ -1211,7 +1211,7 @@ struct ToastView: View {
 // MARK: - 滑动返回（隐藏系统导航栏的页面也能从左/右边缘滑回）
 
 /// 启用系统的左边缘交互式返回手势（SwiftUI 隐藏导航栏后该手势默认失效）
-private struct BeansSwipeBackEnabler: UIViewControllerRepresentable {
+private struct GlassSwipeBackEnabler: UIViewControllerRepresentable {
     func makeCoordinator() -> Coordinator { Coordinator() }
     func makeUIViewController(context: Context) -> Probe { Probe(coordinator: context.coordinator) }
     func updateUIViewController(_ uiViewController: Probe, context: Context) { uiViewController.configure() }
@@ -1286,10 +1286,10 @@ private struct BeansSwipeBackEnabler: UIViewControllerRepresentable {
     }
 }
 
-struct BeansInteractivePopModifier: ViewModifier {
+struct GlassInteractivePopModifier: ViewModifier {
     func body(content: Content) -> some View {
         content.background {
-            BeansSwipeBackEnabler()
+            GlassSwipeBackEnabler()
                 .frame(width: 0, height: 0)
                 .allowsHitTesting(false)
         }
@@ -1297,7 +1297,7 @@ struct BeansInteractivePopModifier: ViewModifier {
 }
 
 /// 从屏幕右边缘向左滑动返回（用于隐藏导航栏的推入页面，与系统左边缘返回互补）
-struct BeansRightEdgeSwipeBackModifier: ViewModifier {
+struct GlassRightEdgeSwipeBackModifier: ViewModifier {
     @Environment(\.dismiss) private var dismiss
 
     func body(content: Content) -> some View {
@@ -1318,7 +1318,7 @@ struct BeansRightEdgeSwipeBackModifier: ViewModifier {
 }
 
 /// 全屏页面（全屏覆盖 / 自定义顶栏页面）：左边缘右滑或右边缘左滑均可返回
-struct BeansEdgeSwipeDismissModifier: ViewModifier {
+struct GlassEdgeSwipeDismissModifier: ViewModifier {
     var action: (() -> Void)?
     @Environment(\.dismiss) private var dismiss
 
@@ -1338,7 +1338,7 @@ struct BeansEdgeSwipeDismissModifier: ViewModifier {
                     if let action {
                         action()
                     } else {
-                        BeansSlideBackTransition.perform { dismiss() }
+                        GlassSlideBackTransition.perform { dismiss() }
                     }
                 }
         )
@@ -1347,18 +1347,18 @@ struct BeansEdgeSwipeDismissModifier: ViewModifier {
 
 extension View {
     /// 启用系统的左边缘滑动返回（导航推入页面）
-    func beansEnableInteractivePop() -> some View {
-        modifier(BeansInteractivePopModifier())
+    func glassEnableInteractivePop() -> some View {
+        modifier(GlassInteractivePopModifier())
     }
 
     /// 允许从右边缘向左滑返回（导航推入页面）
-    func beansRightEdgeSwipeBack() -> some View {
-        modifier(BeansRightEdgeSwipeBackModifier())
+    func glassRightEdgeSwipeBack() -> some View {
+        modifier(GlassRightEdgeSwipeBackModifier())
     }
 
     /// 全屏页面支持左右边缘滑动返回
-    func beansEdgeSwipeDismiss(_ action: (() -> Void)? = nil) -> some View {
-        modifier(BeansEdgeSwipeDismissModifier(action: action))
+    func glassEdgeSwipeDismiss(_ action: (() -> Void)? = nil) -> some View {
+        modifier(GlassEdgeSwipeDismissModifier(action: action))
     }
 }
 
@@ -1366,7 +1366,7 @@ extension View {
 // MARK: - 返回转场减速
 
 /// 把当前所有可见窗口的动画速度临时调慢，用于“返回 / 关闭”系统转场动画，结束后平滑恢复
-enum BeansSlowTransition {
+enum GlassSlowTransition {
     private static var pendingSlowCount = 0
 
     /// 只减速窗口动画，不执行动作（用于已经开始的系统交互返回手势）
@@ -1412,7 +1412,7 @@ enum BeansSlowTransition {
 
 /// 返回 / 关闭页面时的“景深”效果：先给当前页面拍一张快照，真实返回在快照下面完成，
 /// 再把快照缩小、虚化并淡出，露出下层页面。
-enum BeansDepthTransition {
+enum GlassDepthTransition {
     private static var activeOverlays: [UIWindow] = []
 
     static func perform(_ action: @escaping () -> Void) {
@@ -1491,7 +1491,7 @@ enum BeansDepthTransition {
 }
 
 /// 导航推入页面：左右边缘滑动返回，使用景深过渡
-struct BeansDepthSwipeBackModifier: ViewModifier {
+struct GlassDepthSwipeBackModifier: ViewModifier {
     @Environment(\.dismiss) private var dismiss
 
     func body(content: Content) -> some View {
@@ -1506,14 +1506,14 @@ struct BeansDepthSwipeBackModifier: ViewModifier {
                     guard fromLeft || fromRight,
                           abs(dy) < 90,
                           abs(dx) > abs(dy) * 1.3 else { return }
-                    BeansDepthTransition.perform { dismiss() }
+                    GlassDepthTransition.perform { dismiss() }
                 }
         )
     }
 }
 
 /// 临时关闭系统的左边缘交互返回，改用自绘的滑动返回（以统一使用景深过渡）
-private struct BeansDisableSystemPopEnabler: UIViewControllerRepresentable {
+private struct GlassDisableSystemPopEnabler: UIViewControllerRepresentable {
     func makeUIViewController(context: Context) -> Probe { Probe() }
     func updateUIViewController(_ uiViewController: Probe, context: Context) {}
 
@@ -1546,13 +1546,13 @@ private struct BeansDisableSystemPopEnabler: UIViewControllerRepresentable {
 }
 
 extension View {
-    func beansDepthSwipeBack() -> some View {
-        modifier(BeansDepthSwipeBackModifier())
+    func glassDepthSwipeBack() -> some View {
+        modifier(GlassDepthSwipeBackModifier())
     }
 
-    func beansDisableSystemPopGesture() -> some View {
+    func glassDisableSystemPopGesture() -> some View {
         background {
-            BeansDisableSystemPopEnabler()
+            GlassDisableSystemPopEnabler()
                 .frame(width: 0, height: 0)
                 .allowsHitTesting(false)
         }
@@ -1564,7 +1564,7 @@ extension View {
 
 /// 返回 / 关闭全屏页面时的侧滑+视差过渡：
 /// 当前页面整页向右滑出，下层页面从左侧 30% 处滑入并逐渐恢复亮度（原生返回的视差节奏）。
-enum BeansSlideBackTransition {
+enum GlassSlideBackTransition {
     private static var activeOverlays: [UIWindow] = []
     private static let duration: TimeInterval = 0.42
 

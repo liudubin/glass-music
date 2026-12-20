@@ -4,8 +4,8 @@ import CoreText
 
 /// 全局字体管理：把用户上传的 ttf/otf 复制到 Documents/Fonts 并动态注册，App 重启后自动重新注册
 enum FontManager {
-    static let storedFontNameKey = "beans.globalFont"
-    static let storedGreetingFontNameKey = "beans.homeGreetingFont"
+    static let storedFontNameKey = "glass.globalFont"
+    static let storedGreetingFontNameKey = "glass.homeGreetingFont"
 
     /// 已导入的自定义字体记录
     struct CustomFontRecord: Codable, Identifiable, Hashable {
@@ -15,7 +15,7 @@ enum FontManager {
         let fileName: String
     }
 
-    private static let recordsKey = "beans.customFonts.v1"
+    private static let recordsKey = "glass.customFonts.v1"
 
     /// 已导入的字体列表（支持导入多个字体并切换）
     static var customFonts: [CustomFontRecord] {
@@ -146,7 +146,7 @@ enum FontManager {
     @discardableResult
     static func restoreFont(name: String, data: Data) -> Bool {
         clear()
-        let file = fontsDirectory.appendingPathComponent("beans-restored-font.ttf")
+        let file = fontsDirectory.appendingPathComponent("glass-restored-font.ttf")
         do {
             try data.write(to: file, options: .atomic)
         } catch {
@@ -205,8 +205,8 @@ enum FontManager {
 }
 
 /// 全局字体快捷入口：已上传字体时全局使用自定义字体，否则回退系统字体（支持 design 回退）
-enum BeansFont {
-    static let scaleKey = "beans.fontScale"
+enum GlassFont {
+    static let scaleKey = "glass.fontScale"
 
     /// 全局字号缩放（0.85 ~ 1.3），在动态字体之外由用户自行调节
     static var scale: CGFloat {

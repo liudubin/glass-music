@@ -4,8 +4,8 @@ import XCTest
 final class PlaybackStateStoreTests: XCTestCase {
     private let suite = "PlaybackTests." + UUID().uuidString
     private lazy var defaults = UserDefaults(suiteName: suite)!
-    private let snapshotKey = "beans.player.playbackState.v1"
-    private let positionKey = "beans.player.playbackPosition.v1"
+    private let snapshotKey = "glass.player.playbackState.v1"
+    private let positionKey = "glass.player.playbackPosition.v1"
     private let songs = [1, 2].map {
         Song(id: $0, name: "Track", artists: "Artist", album: "", coverURL: nil, duration: 180)
     }

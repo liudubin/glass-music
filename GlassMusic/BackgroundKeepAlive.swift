@@ -6,7 +6,7 @@ import UIKit
 /// 所有方法都只在主线程调用（App 生命周期回调 / 播放器 setup）。
 final class BackgroundKeepAlive {
     static let shared = BackgroundKeepAlive()
-    static let key = "beans.keepAlive"
+    static let key = "glass.keepAlive"
 
     private var player: AVAudioPlayer?
 
@@ -23,7 +23,7 @@ final class BackgroundKeepAlive {
         guard isEnabled, player == nil else { return }
         guard !isPlaying else { return }
         guard let url = Self.silentFileURL() else {
-            BeansLogger.shared.log("后台保活：无声音频文件生成失败", level: .error)
+            GlassLogger.shared.log("后台保活：无声音频文件生成失败", level: .error)
             return
         }
         do {
@@ -35,9 +35,9 @@ final class BackgroundKeepAlive {
             silent.volume = 0
             silent.play()
             player = silent
-            BeansLogger.shared.log("后台保活：已启动无声音频循环（mixWithOthers）", level: .info)
+            GlassLogger.shared.log("后台保活：已启动无声音频循环（mixWithOthers）", level: .info)
         } catch {
-            BeansLogger.shared.log("后台保活：启动失败 \(error.localizedDescription)", level: .error)
+            GlassLogger.shared.log("后台保活：启动失败 \(error.localizedDescription)", level: .error)
         }
     }
 
@@ -46,9 +46,9 @@ final class BackgroundKeepAlive {
         current.stop()
         player = nil
         // 恢复用户原本的会话配置（是否与其他音频混音，键与 PlayerManager.mixesWithOthers 一致）
-        let mixes = UserDefaults.standard.object(forKey: "beans.audio.mixothers.v1") as? Bool ?? false
+        let mixes = UserDefaults.standard.object(forKey: "glass.audio.mixothers.v1") as? Bool ?? false
         PlayerManager.applyAudioMixPreference(mixes)
-        BeansLogger.shared.log("后台保活：已停止", level: .info)
+        GlassLogger.shared.log("后台保活：已停止", level: .info)
     }
 
     /// 1 秒 16-bit 单声道 44.1kHz 静音 WAV，首次生成后复用

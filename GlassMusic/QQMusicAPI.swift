@@ -35,7 +35,7 @@ final class QQMusicAPI {
     private func get(_ urlString: String, referer: String = "https://y.qq.com/", cookie: String = "", relay: Bool = false) async throws -> [String: Any] {
         guard let url = URL(string: urlString) else { throw NetEaseError.unknown("请求地址无效") }
         let startedAt = Date()
-        BeansLogger.shared.log("QQ HTTP GET 开始 url=\(Self.sanitizedURL(urlString)) referer=\(referer) cookie=\(Self.cookieSummary(cookie))", level: .debug)
+        GlassLogger.shared.log("QQ HTTP GET 开始 url=\(Self.sanitizedURL(urlString)) referer=\(referer) cookie=\(Self.cookieSummary(cookie))", level: .debug)
         var request = URLRequest(url: url)
         request.setValue("Mozilla/5.0 (iPhone; CPU iPhone OS 16_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 QQMusic/9.0.5", forHTTPHeaderField: "User-Agent")
         request.setValue(referer, forHTTPHeaderField: "Referer")
@@ -43,20 +43,20 @@ final class QQMusicAPI {
         do {
             let (data, response) = try await SearchGateway.perform(request, session: session, relay: relay)
             let status = (response as? HTTPURLResponse)?.statusCode ?? -1
-            BeansLogger.shared.log("QQ HTTP GET 完成 status=\(status) bytes=\(data.count) relay=\(relay && SearchGateway.isEnabled) elapsed=\(Self.elapsed(startedAt))", level: .debug)
+            GlassLogger.shared.log("QQ HTTP GET 完成 status=\(status) bytes=\(data.count) relay=\(relay && SearchGateway.isEnabled) elapsed=\(Self.elapsed(startedAt))", level: .debug)
             guard let http = response as? HTTPURLResponse, http.statusCode == 200 else {
-                BeansLogger.shared.log("QQ HTTP GET 非 200 status=\(status) response=\(Self.responseSummary(data))", level: .warn)
+                GlassLogger.shared.log("QQ HTTP GET 非 200 status=\(status) response=\(Self.responseSummary(data))", level: .warn)
                 throw NetEaseError.network
             }
             guard let json = parseJSON(data) else {
-                BeansLogger.shared.log("QQ HTTP GET JSON 解析失败 response=\(Self.responseSummary(data))", level: .error)
+                GlassLogger.shared.log("QQ HTTP GET JSON 解析失败 response=\(Self.responseSummary(data))", level: .error)
                 let snippet = String(data: data, encoding: .utf8)?.prefix(120) ?? ""
                 throw NetEaseError.decoding(String(snippet))
             }
-            BeansLogger.shared.log("QQ HTTP GET JSON 结构 \(Self.jsonSummary(json))", level: .debug)
+            GlassLogger.shared.log("QQ HTTP GET JSON 结构 \(Self.jsonSummary(json))", level: .debug)
             return json
         } catch {
-            BeansLogger.shared.log("QQ HTTP GET 异常 elapsed=\(Self.elapsed(startedAt)) error=\(error.localizedDescription)", level: .error)
+            GlassLogger.shared.log("QQ HTTP GET 异常 elapsed=\(Self.elapsed(startedAt)) error=\(error.localizedDescription)", level: .error)
             throw error
         }
     }
@@ -79,24 +79,24 @@ final class QQMusicAPI {
         }
         request.httpBody = body
         let startedAt = Date()
-        BeansLogger.shared.log("QQ musicu POST 开始 timeout=\(timeout)s cookie=\(Self.cookieSummary(cookie)) payload=\(Self.jsonSummary(payload))", level: .debug)
+        GlassLogger.shared.log("QQ musicu POST 开始 timeout=\(timeout)s cookie=\(Self.cookieSummary(cookie)) payload=\(Self.jsonSummary(payload))", level: .debug)
         do {
             let (data, response) = try await SearchGateway.perform(request, session: session, relay: relay)
             let status = (response as? HTTPURLResponse)?.statusCode ?? -1
-            BeansLogger.shared.log("QQ musicu POST 完成 status=\(status) bytes=\(data.count) relay=\(relay && SearchGateway.isEnabled) elapsed=\(Self.elapsed(startedAt))", level: .debug)
+            GlassLogger.shared.log("QQ musicu POST 完成 status=\(status) bytes=\(data.count) relay=\(relay && SearchGateway.isEnabled) elapsed=\(Self.elapsed(startedAt))", level: .debug)
             guard let http = response as? HTTPURLResponse, http.statusCode == 200 else {
-                BeansLogger.shared.log("QQ musicu 非 200 status=\(status) response=\(Self.responseSummary(data))", level: .warn)
+                GlassLogger.shared.log("QQ musicu 非 200 status=\(status) response=\(Self.responseSummary(data))", level: .warn)
                 throw NetEaseError.network
             }
             guard let json = parseJSON(data) else {
-                BeansLogger.shared.log("QQ musicu JSON 解析失败 response=\(Self.responseSummary(data))", level: .error)
+                GlassLogger.shared.log("QQ musicu JSON 解析失败 response=\(Self.responseSummary(data))", level: .error)
                 let snippet = String(data: data, encoding: .utf8)?.prefix(120) ?? ""
                 throw NetEaseError.decoding(String(snippet))
             }
-            BeansLogger.shared.log("QQ musicu JSON 结构 \(Self.jsonSummary(json))", level: .debug)
+            GlassLogger.shared.log("QQ musicu JSON 结构 \(Self.jsonSummary(json))", level: .debug)
             return json
         } catch {
-            BeansLogger.shared.log("QQ musicu 异常 elapsed=\(Self.elapsed(startedAt)) error=\(error.localizedDescription)", level: .error)
+            GlassLogger.shared.log("QQ musicu 异常 elapsed=\(Self.elapsed(startedAt)) error=\(error.localizedDescription)", level: .error)
             throw error
         }
     }
@@ -435,9 +435,9 @@ final class QQMusicAPI {
         let pageSize = 300
         let targetLimit = limit > 0 ? limit : Int.max
         let identities = qqAuth.playlistIdentityCandidates.map(Self.maskedIdentity).joined(separator: ",")
-        BeansLogger.shared.log("QQ 我的喜欢加载开始 limit=\(limit <= 0 ? "无上限" : String(limit)) loggedIn=\(qqAuth.isLoggedIn) identities=[\(identities)] playlistUin=\(Self.maskedIdentity(qqAuth.playlistUin)) gtk=已计算", level: .info)
+        GlassLogger.shared.log("QQ 我的喜欢加载开始 limit=\(limit <= 0 ? "无上限" : String(limit)) loggedIn=\(qqAuth.isLoggedIn) identities=[\(identities)] playlistUin=\(Self.maskedIdentity(qqAuth.playlistUin)) gtk=已计算", level: .info)
         guard qqAuth.isLoggedIn else {
-            BeansLogger.shared.log("QQ 我的喜欢终止：当前未登录", level: .error)
+            GlassLogger.shared.log("QQ 我的喜欢终止：当前未登录", level: .error)
             return []
         }
         let cookieCandidates = [qqAuth.playlistCookieHeader, qqAuth.cookieHeader]
@@ -452,19 +452,19 @@ final class QQMusicAPI {
         let legacyFavURL = "https://c.y.qq.com/splcloud/fcgi-bin/fcg_musiclist_getmyfav.fcg?dirid=201&dirinfo=1&g_tk=\(qqAuth.gtk)&format=json&utf8=1"
         if let favJson = try? await get(legacyFavURL, referer: "https://y.qq.com/n/yqq/playlist", cookie: qqAuth.cookieHeader),
            let mapid = Self.likedMapID(favJson), mapid > 0 {
-            BeansLogger.shared.log("QQ 我的喜欢旧接口成功 mapid=\(mapid) json=\(Self.jsonSummary(favJson))", level: .info)
+            GlassLogger.shared.log("QQ 我的喜欢旧接口成功 mapid=\(mapid) json=\(Self.jsonSummary(favJson))", level: .info)
             let detailURL = "https://c.y.qq.com/qzone/fcgi-bin/fcg_ucc_getcdinfo_byids_cp.fcg?type=1&json=1&utf8=1&onlysong=0&new_format=1&disstid=\(mapid)&loginUin=0&hostUin=0&format=json&inCharset=utf8&outCharset=utf-8&notice=0&platform=yqq.json&needNewCode=0"
             if let detailJson = try? await get(detailURL, referer: "https://y.qq.com/", cookie: qqAuth.cookieHeader),
                let cdlist = detailJson["cdlist"] as? [[String: Any]],
                let rawSongs = cdlist.first?["songlist"] as? [[String: Any]] {
                 let songs = rawSongs.prefix(targetLimit).compactMap { song(from: Self.unwrapQQSong($0)) }
-                BeansLogger.shared.log("QQ 我的喜欢旧详情 mapid=\(mapid) cdlist=\(cdlist.count) rawSongs=\(rawSongs.count) parsedSongs=\(songs.count)", level: songs.isEmpty ? .warn : .info)
+                GlassLogger.shared.log("QQ 我的喜欢旧详情 mapid=\(mapid) cdlist=\(cdlist.count) rawSongs=\(rawSongs.count) parsedSongs=\(songs.count)", level: songs.isEmpty ? .warn : .info)
                 if !songs.isEmpty && (limit > 0 || rawSongs.count < pageSize) { return songs }
             } else {
-                BeansLogger.shared.log("QQ 我的喜欢旧详情未匹配 cdlist/songlist mapid=\(mapid)", level: .warn)
+                GlassLogger.shared.log("QQ 我的喜欢旧详情未匹配 cdlist/songlist mapid=\(mapid)", level: .warn)
             }
         } else {
-            BeansLogger.shared.log("QQ 我的喜欢旧接口未得到有效 mapid", level: .warn)
+            GlassLogger.shared.log("QQ 我的喜欢旧接口未得到有效 mapid", level: .warn)
         }
 
         // 官方“我的喜欢”详情接口。它不依赖普通歌单的 disstid，
@@ -509,7 +509,7 @@ final class QQMusicAPI {
                 let pageSongs = rawPage.compactMap { song(from: Self.unwrapQQSong($0)) }
                 let newSongs = pageSongs.filter { seen.insert($0.identityKey).inserted }
                 allSongs.append(contentsOf: newSongs)
-                BeansLogger.shared.log("QQ 我的喜欢 CgiGetDiss 分页 begin=\(begin) raw=\(rawPage.count) parsed=\(pageSongs.count) new=\(newSongs.count) total=\(allSongs.count)", level: pageSongs.isEmpty ? .warn : .debug)
+                GlassLogger.shared.log("QQ 我的喜欢 CgiGetDiss 分页 begin=\(begin) raw=\(rawPage.count) parsed=\(pageSongs.count) new=\(newSongs.count) total=\(allSongs.count)", level: pageSongs.isEmpty ? .warn : .debug)
                 if rawPage.count < pageSize || newSongs.isEmpty { break }
                 begin += rawPage.count
             }
@@ -528,23 +528,23 @@ final class QQMusicAPI {
                 let songs = Self.favoriteSongArray(from: favJson)
                     .prefix(targetLimit)
                     .compactMap { song(from: ($0["track_info"] as? [String: Any]) ?? $0) }
-                BeansLogger.shared.log("QQ 我的喜欢带身份接口 identity=\(identity) raw=\(Self.favoriteSongArray(from: favJson).count) parsed=\(songs.count)", level: songs.isEmpty ? .warn : .info)
+                GlassLogger.shared.log("QQ 我的喜欢带身份接口 identity=\(identity) raw=\(Self.favoriteSongArray(from: favJson).count) parsed=\(songs.count)", level: songs.isEmpty ? .warn : .info)
                 if !songs.isEmpty { return songs }
             }
         }
 
         guard let mapid = await likedPlaylistID(qqAuth: qqAuth, cookies: cookieCandidates), mapid > 0 else {
-            BeansLogger.shared.log("QQ 我的喜欢歌单解析失败：未找到真实歌单 ID", level: .error)
+            GlassLogger.shared.log("QQ 我的喜欢歌单解析失败：未找到真实歌单 ID", level: .error)
             return []
         }
         let fallbackLimit = limit > 0 ? limit : pageSize
         for cookie in cookieCandidates {
             let songs = try await playlistSongs(listID: mapid, preferredCookie: cookie, limit: fallbackLimit)
-            BeansLogger.shared.log("QQ 我的喜欢最终详情 mapid=\(mapid) songs=\(songs.count)", level: songs.isEmpty ? .warn : .info)
+            GlassLogger.shared.log("QQ 我的喜欢最终详情 mapid=\(mapid) songs=\(songs.count)", level: songs.isEmpty ? .warn : .info)
             if !songs.isEmpty { return songs }
         }
         let songs = try await playlistSongs(listID: mapid, preferredCookie: nil, limit: fallbackLimit)
-        BeansLogger.shared.log("QQ 我的喜欢加载结束 mapid=\(mapid) songs=\(songs.count)", level: songs.isEmpty ? .error : .info)
+        GlassLogger.shared.log("QQ 我的喜欢加载结束 mapid=\(mapid) songs=\(songs.count)", level: songs.isEmpty ? .error : .info)
         return songs
     }
 
@@ -701,7 +701,7 @@ final class QQMusicAPI {
     func songURL(
         songmid: String,
         mediaMid: String? = nil,
-        quality: BeansAudioQuality = .current
+        quality: GlassAudioQuality = .current
     ) async throws -> String? {
         let qqAuth = QQMusicAuth.shared
         let uin = qqAuth.isLoggedIn ? qqAuth.uin : "0"
@@ -724,7 +724,7 @@ final class QQMusicAPI {
     func songURLResult(
         songmid: String,
         mediaMid: String? = nil,
-        quality: BeansAudioQuality = .current
+        quality: GlassAudioQuality = .current
     ) async throws -> SongURLResult? {
         let qqAuth = QQMusicAuth.shared
         let uin = qqAuth.isLoggedIn ? qqAuth.uin : "0"
@@ -775,10 +775,10 @@ final class QQMusicAPI {
               let file = track["file"] as? [String: Any],
               let mediaMid = file["media_mid"] as? String,
               !mediaMid.isEmpty else {
-            BeansLogger.shared.log("QQ 歌曲详情未返回 media_mid，回退 songmid", level: .debug)
+            GlassLogger.shared.log("QQ 歌曲详情未返回 media_mid，回退 songmid", level: .debug)
             return songmid
         }
-        BeansLogger.shared.log("QQ 歌曲详情：media_mid=已获取 是否不同=\(mediaMid == songmid ? "否" : "是")", level: .debug)
+        GlassLogger.shared.log("QQ 歌曲详情：media_mid=已获取 是否不同=\(mediaMid == songmid ? "否" : "是")", level: .debug)
         return mediaMid
     }
 
@@ -855,7 +855,7 @@ final class QQMusicAPI {
         let playableInfos = infos.filter { ($0["purl"] as? String)?.isEmpty == false }
         guard !playableInfos.isEmpty else {
             let result = infos.first?["result"] ?? "unknown"
-            BeansLogger.shared.log("QQ vkey 无可播地址：音质=\(br) result=\(result) 已登录=\(qqAuth.isLoggedIn ? "是" : "否")", level: .debug)
+            GlassLogger.shared.log("QQ vkey 无可播地址：音质=\(br) result=\(result) 已登录=\(qqAuth.isLoggedIn ? "是" : "否")", level: .debug)
             return nil
         }
         let sips = reqData["sip"] as? [String] ?? []
@@ -879,7 +879,7 @@ final class QQMusicAPI {
                 switch await probeAudioURL(url, cookie: qqAuth.isLoggedIn ? qqAuth.cookieHeader : "") {
                 case .playable:
                     let filename = info["filename"] as? String ?? "unknown"
-                    BeansLogger.shared.log("QQ 音频地址验证成功：音质=\(br) 文件=\(filename)", level: .debug)
+                    GlassLogger.shared.log("QQ 音频地址验证成功：音质=\(br) 文件=\(filename)", level: .debug)
                     return candidate
                 case .forbidden:
                     continue
@@ -891,10 +891,10 @@ final class QQMusicAPI {
         // 某些 QQ CDN 不支持 Range 探测，但 AVPlayer 携带 Referer/Cookie 仍可播放。
         // 不要把“探测被拒绝”误判成会员没有播放权限，交给播放器继续验证。
         if let unverifiedCandidate {
-            BeansLogger.shared.log("QQ CDN 拒绝预探测，保留地址交给 AVPlayer：音质=\(br)", level: .debug)
+            GlassLogger.shared.log("QQ CDN 拒绝预探测，保留地址交给 AVPlayer：音质=\(br)", level: .debug)
             return unverifiedCandidate
         }
-        BeansLogger.shared.log("QQ vkey 返回地址但 CDN 验证失败：音质=\(br) 候选=\(playableInfos.count)", level: .debug)
+        GlassLogger.shared.log("QQ vkey 返回地址但 CDN 验证失败：音质=\(br) 候选=\(playableInfos.count)", level: .debug)
         return nil
     }
 
@@ -934,7 +934,7 @@ final class QQMusicAPI {
 
     /// 固定设备 GUID（持久化）：vkey 与 guid 强相关，随机 guid 会导致播放地址失效
     private static var deviceGuid: String {
-        let key = "beans.qqmusic.guid.v1"
+        let key = "glass.qqmusic.guid.v1"
         if let saved = UserDefaults.standard.string(forKey: key), !saved.isEmpty {
             return saved
         }
@@ -943,7 +943,7 @@ final class QQMusicAPI {
         return guid
     }
 
-    private static func qqBR(for quality: BeansAudioQuality) -> String {
+    private static func qqBR(for quality: GlassAudioQuality) -> String {
         switch quality {
         case .standard: return "M500"
         case .higher, .exhigh: return "M800"
@@ -1187,7 +1187,7 @@ final class QQMusicAPI {
     /// 同时保留旧版 fcg 接口作为 QQ 登录和部分旧账号的快速通道。
     func userPlaylists(uin: String) async throws -> [Playlist] {
         let qqAuth = QQMusicAuth.shared
-        BeansLogger.shared.log("QQ 歌单列表加载开始 requestedUin=\(Self.maskedIdentity(uin)) playlistUin=\(Self.maskedIdentity(qqAuth.playlistUin)) identities=\(qqAuth.playlistIdentityCandidates.map(Self.maskedIdentity).joined(separator: ",")) cookies=\(cookieCandidatesSummary(qqAuth))", level: .info)
+        GlassLogger.shared.log("QQ 歌单列表加载开始 requestedUin=\(Self.maskedIdentity(uin)) playlistUin=\(Self.maskedIdentity(qqAuth.playlistUin)) identities=\(qqAuth.playlistIdentityCandidates.map(Self.maskedIdentity).joined(separator: ",")) cookies=\(cookieCandidatesSummary(qqAuth))", level: .info)
         guard qqAuth.isLoggedIn else { return [] }
 
         let requestUin = qqAuth.playlistUin
@@ -1288,7 +1288,7 @@ final class QQMusicAPI {
         }
 
         if playlists.isEmpty {
-            BeansLogger.shared.log("QQ 歌单列表为空（uin=\(uin)，playlistUin=\(requestUin)），可能是微信 Cookie 未包含完整登录态或接口返回空", level: .error)
+            GlassLogger.shared.log("QQ 歌单列表为空（uin=\(uin)，playlistUin=\(requestUin)），可能是微信 Cookie 未包含完整登录态或接口返回空", level: .error)
         }
 
         // QQ 网页的 profile/create 只展示创建歌单，“我的喜欢”由 dirid=201 单独维护。
@@ -1305,7 +1305,7 @@ final class QQMusicAPI {
                 at: 0
             )
         }
-        BeansLogger.shared.log("QQ 歌单列表加载结束 count=\(playlists.count) likedPresent=\(playlists.contains { $0.id == Self.qqLikedPlaylistID }) names=\(playlists.map(\.name).joined(separator: " | "))", level: playlists.isEmpty ? .error : .info)
+        GlassLogger.shared.log("QQ 歌单列表加载结束 count=\(playlists.count) likedPresent=\(playlists.contains { $0.id == Self.qqLikedPlaylistID }) names=\(playlists.map(\.name).joined(separator: " | "))", level: playlists.isEmpty ? .error : .info)
 
         playlists.sort { lhs, rhs in
             let a = lhs.name.contains("我喜欢") || lhs.name.contains("我的喜欢") || lhs.name.contains("喜欢的音乐")
@@ -1481,11 +1481,11 @@ final class QQMusicAPI {
         request.setValue("Mozilla/5.0 (iPhone; CPU iPhone OS 16_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 QQMusic/9.0.5", forHTTPHeaderField: "User-Agent")
         request.setValue("https://y.qq.com/", forHTTPHeaderField: "Referer")
         let startedAt = Date()
-        BeansLogger.shared.log("QQ 官网热门歌单加载开始 limit=\(limit)", level: .info)
+        GlassLogger.shared.log("QQ 官网热门歌单加载开始 limit=\(limit)", level: .info)
         let (data, response) = try await session.data(for: request)
         let status = (response as? HTTPURLResponse)?.statusCode ?? -1
         guard status == 200, let html = String(data: data, encoding: .utf8) else {
-            BeansLogger.shared.log("QQ 官网热门歌单加载失败 status=\(status) bytes=\(data.count)", level: .error)
+            GlassLogger.shared.log("QQ 官网热门歌单加载失败 status=\(status) bytes=\(data.count)", level: .error)
             throw NetEaseError.network
         }
 
@@ -1500,12 +1500,12 @@ final class QQMusicAPI {
                 }
                 .prefix(max(1, limit))
             if !playlists.isEmpty {
-                BeansLogger.shared.log("QQ 官网热门歌单 SSR 解析完成 count=\(playlists.count) elapsed=\(Self.elapsed(startedAt))", level: .info)
+                GlassLogger.shared.log("QQ 官网热门歌单 SSR 解析完成 count=\(playlists.count) elapsed=\(Self.elapsed(startedAt))", level: .info)
                 return await enrichHotPlaylistCovers(Array(playlists))
             }
-            BeansLogger.shared.log("QQ 官网热门歌单 SSR 存在但 hotRecommend 为空，尝试正则兜底", level: .warn)
+            GlassLogger.shared.log("QQ 官网热门歌单 SSR 存在但 hotRecommend 为空，尝试正则兜底", level: .warn)
         } else {
-            BeansLogger.shared.log("QQ 官网热门歌单未找到 INITIAL_DATA，尝试正则兜底", level: .warn)
+            GlassLogger.shared.log("QQ 官网热门歌单未找到 INITIAL_DATA，尝试正则兜底", level: .warn)
         }
 
         let pattern = #""imgurl"\s*:\s*"([^"]+)".*?"dissname"\s*:\s*"([^"]*)".*?"listennum"\s*:\s*([0-9]+).*?"dissid"\s*:\s*([0-9]+)"#
@@ -1531,7 +1531,7 @@ final class QQMusicAPI {
             playlists.append(Playlist(id: id, name: name, coverURL: Self.normalizedQQImageURL(image), trackCount: count, source: .qq))
             if playlists.count >= max(1, limit) { break }
         }
-        BeansLogger.shared.log("QQ 官网热门歌单加载完成 count=\(playlists.count) elapsed=\(Self.elapsed(startedAt))", level: playlists.isEmpty ? .warn : .info)
+        GlassLogger.shared.log("QQ 官网热门歌单加载完成 count=\(playlists.count) elapsed=\(Self.elapsed(startedAt))", level: playlists.isEmpty ? .warn : .info)
         if !playlists.isEmpty { return await enrichHotPlaylistCovers(playlists) }
         return try await recommendPlaylistsFallback(limit: limit)
     }
@@ -1542,7 +1542,7 @@ final class QQMusicAPI {
         guard !ids.isEmpty else { return playlists }
         let url = "https://c.y.qq.com/qzone/fcg-bin/fcg_ucc_getcdinfo_byids_cp.fcg?type=1&json=1&utf8=1&onlysong=0&new_format=1&disstid=\(ids)&loginUin=0&hostUin=0&format=json&inCharset=utf8&outCharset=utf-8&notice=0&platform=yqq.json&needNewCode=0"
         guard let json = try? await get(url, referer: "https://y.qq.com/") else {
-            BeansLogger.shared.log("QQ 热门歌单封面补全请求失败，保留 SSR 封面", level: .warn)
+            GlassLogger.shared.log("QQ 热门歌单封面补全请求失败，保留 SSR 封面", level: .warn)
             return playlists
         }
         let cdlist = json["cdlist"] as? [[String: Any]] ?? []
@@ -1560,7 +1560,7 @@ final class QQMusicAPI {
             }
             return updated
         }
-        BeansLogger.shared.log("QQ 热门歌单封面补全完成 requested=\(playlists.count) resolved=\(covers.count)", level: .info)
+        GlassLogger.shared.log("QQ 热门歌单封面补全完成 requested=\(playlists.count) resolved=\(covers.count)", level: .info)
         return result
     }
 
@@ -1595,7 +1595,7 @@ final class QQMusicAPI {
     private func playlistSongs(listID: Int, preferredCookie: String?, limit: Int) async throws -> [Song] {
         let pageSize = 300
         let targetLimit = limit > 0 ? limit : Int.max
-        BeansLogger.shared.log("QQ 歌单歌曲加载开始 listID=\(listID) limit=\(limit > 0 ? String(limit) : "无上限") preferredCookie=\(preferredCookie == nil ? "无" : "有")", level: .info)
+        GlassLogger.shared.log("QQ 歌单歌曲加载开始 listID=\(listID) limit=\(limit > 0 ? String(limit) : "无上限") preferredCookie=\(preferredCookie == nil ? "无" : "有")", level: .info)
         if listID == Self.qqLikedPlaylistID {
             return try await favoriteSongs(limit: limit)
         }
@@ -1671,7 +1671,7 @@ final class QQMusicAPI {
             }
             let newSongs = pageSongs.filter { seen.insert($0.identityKey).inserted }
             songs.append(contentsOf: newSongs)
-            BeansLogger.shared.log("QQ 歌单无上限分页 listID=\(listID) begin=\(begin) raw=\(songlist.count) new=\(newSongs.count) total=\(songs.count)", level: .debug)
+            GlassLogger.shared.log("QQ 歌单无上限分页 listID=\(listID) begin=\(begin) raw=\(songlist.count) new=\(newSongs.count) total=\(songs.count)", level: .debug)
             if songlist.count < pageSize || newSongs.isEmpty { break }
             begin += songlist.count
         }

@@ -36,42 +36,42 @@ struct DiscoverView: View {
     /// 三个平台都保留每日推荐、排行榜和歌单板块，QQ 歌单板块展示官网推荐的热门歌单。
     private var availableSections: [String] { SectionOrderStore.homeDefaults }
     /// 首页数据源：记住上次选择，下次打开仍保持该平台（默认网易云）
-    @AppStorage("beans.homeSource") private var homeSourceRaw = SearchProvider.netease.rawValue
-    @AppStorage("beans.homeGreetingText") private var homeGreetingText = ""
-    @AppStorage("beans.homeGreetingSize") private var homeGreetingSize = 30.0
-    @AppStorage("beans.homeGreetingHeight") private var homeGreetingHeight = 0.0
-    @AppStorage("beans.homeGreetingColorHex") private var homeGreetingColorHex = ""
-    @AppStorage("beans.homeGreetingLine1Size") private var homeGreetingLine1Size = 0.0
-    @AppStorage("beans.homeGreetingLine2Size") private var homeGreetingLine2Size = 0.0
-    @AppStorage("beans.homeGreetingLine3Size") private var homeGreetingLine3Size = 0.0
-    @AppStorage("beans.homeGreetingLine1ColorHex") private var homeGreetingLine1ColorHex = ""
-    @AppStorage("beans.homeGreetingLine2ColorHex") private var homeGreetingLine2ColorHex = ""
-    @AppStorage("beans.homeGreetingLine3ColorHex") private var homeGreetingLine3ColorHex = ""
-    @AppStorage("beans.homeGreetingLine1OffsetY") private var homeGreetingLine1OffsetY = 0.0
-    @AppStorage("beans.homeGreetingLine2OffsetY") private var homeGreetingLine2OffsetY = 0.0
-    @AppStorage("beans.homeGreetingLine3OffsetY") private var homeGreetingLine3OffsetY = 0.0
-    @AppStorage("beans.homeGreetingLine1GradientStartHex") private var homeGreetingLine1GradientStartHex = ""
-    @AppStorage("beans.homeGreetingLine2GradientStartHex") private var homeGreetingLine2GradientStartHex = ""
-    @AppStorage("beans.homeGreetingLine3GradientStartHex") private var homeGreetingLine3GradientStartHex = ""
-    @AppStorage("beans.homeGreetingLine1GradientEndHex") private var homeGreetingLine1GradientEndHex = ""
-    @AppStorage("beans.homeGreetingLine2GradientEndHex") private var homeGreetingLine2GradientEndHex = ""
-    @AppStorage("beans.homeGreetingLine3GradientEndHex") private var homeGreetingLine3GradientEndHex = ""
-    @AppStorage("beans.homeGreetingGlowEnabled") private var homeGreetingGlowEnabled = false
-    @AppStorage("beans.homeGreetingGlowIntensity") private var homeGreetingGlowIntensity = 0.45
-    @AppStorage("beans.homeGreetingUnderline") private var homeGreetingUnderline = false
-    @AppStorage("beans.homeGreetingGradient") private var homeGreetingGradient = false
-    @AppStorage("beans.homeGreetingGradientStartHex") private var homeGreetingGradientStartHex = ""
-    @AppStorage("beans.homeGreetingGradientEndHex") private var homeGreetingGradientEndHex = ""
-    @AppStorage("beans.homeGreetingFont") private var homeGreetingFontName = ""
-    @AppStorage("beans.homeHideUsername") private var homeHideUsername = false
-    @AppStorage("beans.pauseHomeRendering") private var homeRenderingPaused = false
-    @AppStorage("beans.homeHeaderHideSort") private var homeHeaderHideSort = false
-    @AppStorage("beans.homeHeaderHideRefresh") private var homeHeaderHideRefresh = true
-    @AppStorage("beans.homePlatformHintDismissed") private var homePlatformHintDismissed = false
-    @AppStorage("beans.homeWallpaperBlur") private var homeWallpaperBlur = 0.0
+    @AppStorage("glass.homeSource") private var homeSourceRaw = SearchProvider.netease.rawValue
+    @AppStorage("glass.homeGreetingText") private var homeGreetingText = ""
+    @AppStorage("glass.homeGreetingSize") private var homeGreetingSize = 30.0
+    @AppStorage("glass.homeGreetingHeight") private var homeGreetingHeight = 0.0
+    @AppStorage("glass.homeGreetingColorHex") private var homeGreetingColorHex = ""
+    @AppStorage("glass.homeGreetingLine1Size") private var homeGreetingLine1Size = 0.0
+    @AppStorage("glass.homeGreetingLine2Size") private var homeGreetingLine2Size = 0.0
+    @AppStorage("glass.homeGreetingLine3Size") private var homeGreetingLine3Size = 0.0
+    @AppStorage("glass.homeGreetingLine1ColorHex") private var homeGreetingLine1ColorHex = ""
+    @AppStorage("glass.homeGreetingLine2ColorHex") private var homeGreetingLine2ColorHex = ""
+    @AppStorage("glass.homeGreetingLine3ColorHex") private var homeGreetingLine3ColorHex = ""
+    @AppStorage("glass.homeGreetingLine1OffsetY") private var homeGreetingLine1OffsetY = 0.0
+    @AppStorage("glass.homeGreetingLine2OffsetY") private var homeGreetingLine2OffsetY = 0.0
+    @AppStorage("glass.homeGreetingLine3OffsetY") private var homeGreetingLine3OffsetY = 0.0
+    @AppStorage("glass.homeGreetingLine1GradientStartHex") private var homeGreetingLine1GradientStartHex = ""
+    @AppStorage("glass.homeGreetingLine2GradientStartHex") private var homeGreetingLine2GradientStartHex = ""
+    @AppStorage("glass.homeGreetingLine3GradientStartHex") private var homeGreetingLine3GradientStartHex = ""
+    @AppStorage("glass.homeGreetingLine1GradientEndHex") private var homeGreetingLine1GradientEndHex = ""
+    @AppStorage("glass.homeGreetingLine2GradientEndHex") private var homeGreetingLine2GradientEndHex = ""
+    @AppStorage("glass.homeGreetingLine3GradientEndHex") private var homeGreetingLine3GradientEndHex = ""
+    @AppStorage("glass.homeGreetingGlowEnabled") private var homeGreetingGlowEnabled = false
+    @AppStorage("glass.homeGreetingGlowIntensity") private var homeGreetingGlowIntensity = 0.45
+    @AppStorage("glass.homeGreetingUnderline") private var homeGreetingUnderline = false
+    @AppStorage("glass.homeGreetingGradient") private var homeGreetingGradient = false
+    @AppStorage("glass.homeGreetingGradientStartHex") private var homeGreetingGradientStartHex = ""
+    @AppStorage("glass.homeGreetingGradientEndHex") private var homeGreetingGradientEndHex = ""
+    @AppStorage("glass.homeGreetingFont") private var homeGreetingFontName = ""
+    @AppStorage("glass.homeHideUsername") private var homeHideUsername = false
+    @AppStorage("glass.pauseHomeRendering") private var homeRenderingPaused = false
+    @AppStorage("glass.homeHeaderHideSort") private var homeHeaderHideSort = false
+    @AppStorage("glass.homeHeaderHideRefresh") private var homeHeaderHideRefresh = true
+    @AppStorage("glass.homePlatformHintDismissed") private var homePlatformHintDismissed = false
+    @AppStorage("glass.homeWallpaperBlur") private var homeWallpaperBlur = 0.0
     @AppStorage(PlatformPreferenceStore.hidePickerKey) private var hidePlatformPicker = false
-    @AppStorage("beans.uiStyle") private var uiStyleRaw = BeansUIStyle.liquid.rawValue
-    @AppStorage("beans.showSongVIPBadge") private var showSongVIPBadge = true
+    @AppStorage("glass.uiStyle") private var uiStyleRaw = GlassUIStyle.liquid.rawValue
+    @AppStorage("glass.showSongVIPBadge") private var showSongVIPBadge = true
     private var homeProviders: [SearchProvider] { platformPrefs.enabledSearchProviders }
     /// 首页数据源：网易云 / QQ音乐（与搜索页同一控件样式）
     private var source: SearchProvider {
@@ -80,7 +80,7 @@ struct DiscoverView: View {
         }
         return saved
     }
-    private var isNativeClean: Bool { BeansUIStyle(rawValue: uiStyleRaw) == .nativeClean }
+    private var isNativeClean: Bool { GlassUIStyle(rawValue: uiStyleRaw) == .nativeClean }
 
     @State private var qqTopLists: [QQTopInfo] = []
     @State private var kugouTopLists: [KugouTopInfo] = []
@@ -92,7 +92,7 @@ struct DiscoverView: View {
     @State private var lastLoadedKey = ""
     @State private var lastLoadedAt = Date.distantPast
     /// 首次启动免责声明：确认进入后若加载失败自动刷新
-    @AppStorage("beans.disclaimerAccepted") private var disclaimerAccepted = false
+    @AppStorage("glass.disclaimerAccepted") private var disclaimerAccepted = false
     /// 网易云歌单广场当前分类（「全部」展示官方精品歌单）
     @State private var neteaseCat = "全部"
     /// 官方歌单分类列表
@@ -102,7 +102,7 @@ struct DiscoverView: View {
 
     var body: some View {
         let _ = theme.accent
-        BeansNavigationStackWithPath(path: $navigationPath) {
+        GlassNavigationStackWithPath(path: $navigationPath) {
         ZStack {
             // 主页背景：壁纸/背景色永远在发现页生效（homeMode），同步开启时其他页面也生效
             GlassBackdrop(customColor: theme.customBackground, homeMode: true, wallpaperBlur: CGFloat(homeWallpaperBlur))
@@ -167,7 +167,7 @@ struct DiscoverView: View {
                     }
                 }
             }
-            .beansScrollIndicatorsHidden()
+            .glassScrollIndicatorsHidden()
             .simultaneousGesture(
                 DragGesture(minimumDistance: 6)
                     .onChanged { _ in
@@ -214,17 +214,17 @@ struct DiscoverView: View {
                     Task { await load(force: true) }
                 }
             }
-            .onReceive(NotificationCenter.default.publisher(for: .beansNeteaseLoginDidUpdate)) { _ in
+            .onReceive(NotificationCenter.default.publisher(for: .glassNeteaseLoginDidUpdate)) { _ in
                 guard !homeRenderingPaused else { return }
                 guard platformPrefs.isEnabled(SearchProvider.netease) else { return }
                 reloadAfterLoginUpdate(.netease)
             }
-            .onReceive(NotificationCenter.default.publisher(for: .beansQQLoginDidUpdate)) { _ in
+            .onReceive(NotificationCenter.default.publisher(for: .glassQQLoginDidUpdate)) { _ in
                 guard !homeRenderingPaused else { return }
                 guard platformPrefs.isEnabled(SearchProvider.qq) else { return }
                 reloadAfterLoginUpdate(.qq)
             }
-            .onReceive(NotificationCenter.default.publisher(for: .beansKugouLoginDidUpdate)) { _ in
+            .onReceive(NotificationCenter.default.publisher(for: .glassKugouLoginDidUpdate)) { _ in
                 guard !homeRenderingPaused else { return }
                 guard platformPrefs.isEnabled(SearchProvider.kugou) else { return }
                 reloadAfterLoginUpdate(.kugou)
@@ -247,7 +247,7 @@ struct DiscoverView: View {
                     .onDisappear { SectionOrderStore.save(SectionOrderStore.homeKey, homeOrder) }
             }
         }
-            .beansNavigationDestination(for: DiscoverRoute.self) { route in
+            .glassNavigationDestination(for: DiscoverRoute.self) { route in
                 discoverDestination(route)
             }
         }
@@ -296,11 +296,11 @@ struct DiscoverView: View {
             HStack(spacing: 10) {
                 // 右上角头像：点击打开账号面板
                 Button {
-                    BeansHaptics.tap()
+                    GlassHaptics.tap()
                     showAccountHub = true
                 } label: {
                     ZStack {
-                        Circle().fill(Color.beansGlassFill)
+                        Circle().fill(Color.glassGlassFill)
                         if let image = ProfileAvatarStore.loadImage() {
                             Image(uiImage: image)
                                 .resizable()
@@ -329,13 +329,13 @@ struct DiscoverView: View {
 
                 if !homeHeaderHideSort {
                     GlassIconButton(systemName: "arrow.up.arrow.down", size: 38) {
-                        BeansHaptics.tap()
+                        GlassHaptics.tap()
                         showSectionSort = true
                     }
                 }
                 if !homeHeaderHideRefresh {
                     GlassIconButton(systemName: "arrow.clockwise", size: 38) {
-                        BeansHaptics.tap()
+                        GlassHaptics.tap()
                         Task { await load(force: true) }
                     }
                 }
@@ -348,7 +348,7 @@ struct DiscoverView: View {
     private var avatarPlaceholder: some View {
         Image(systemName: "person.crop.circle.fill")
             .font(.system(size: 22))
-            .foregroundStyle(Color.beansComment)
+            .foregroundStyle(Color.glassComment)
             .frame(width: 44, height: 44)
     }
 
@@ -363,7 +363,7 @@ struct DiscoverView: View {
     /// 平台切换图标：点击在图标位置弹出平台 Logo 菜单
     private var platformMenuButton: some View {
         Button {
-            BeansHaptics.select()
+            GlassHaptics.select()
             withAnimation(.spring(response: 0.32, dampingFraction: 0.88)) {
                 showPlatformSwitcher.toggle()
             }
@@ -374,10 +374,10 @@ struct DiscoverView: View {
                         .resizable()
                         .scaledToFill()
                 } else {
-                    Circle().fill(Color.beansGlassFill)
+                    Circle().fill(Color.glassGlassFill)
                     Image(systemName: source.icon)
                         .font(.system(size: 17, weight: .semibold))
-                        .foregroundStyle(isNativeClean ? Color.primary : Color.beansLabel)
+                        .foregroundStyle(isNativeClean ? Color.primary : Color.glassLabel)
                 }
             }
             .frame(width: 38, height: 38)
@@ -403,7 +403,7 @@ struct DiscoverView: View {
         VStack(spacing: 0) {
             ForEach(homeProviders) { provider in
                 Button {
-                    BeansHaptics.select()
+                    GlassHaptics.select()
                     if source != provider { homeSourceRaw = provider.rawValue }
                     withAnimation(.spring(response: 0.28, dampingFraction: 0.9)) {
                         showPlatformSwitcher = false
@@ -414,13 +414,13 @@ struct DiscoverView: View {
                             .frame(width: 28, height: 28)
                             .clipShape(Circle())
                         Text(LocalizedStringKey(provider.rawValue))
-                            .font(BeansFont.appFont(14, .semibold))
-                            .foregroundStyle(Color.beansLabel)
+                            .font(GlassFont.appFont(14, .semibold))
+                            .foregroundStyle(Color.glassLabel)
                         Spacer(minLength: 6)
                         if provider == source {
                             Image(systemName: "checkmark")
                                 .font(.system(size: 12, weight: .bold))
-                                .foregroundStyle(Color.beansAmber)
+                                .foregroundStyle(Color.glassAmber)
                         }
                     }
                     .padding(.horizontal, 12)
@@ -433,13 +433,13 @@ struct DiscoverView: View {
         .padding(.vertical, 4)
         .frame(width: 172)
         .background {
-            BeansGlass(shape: RoundedRectangle(cornerRadius: 18, style: .continuous))
+            GlassPane(shape: RoundedRectangle(cornerRadius: 18, style: .continuous))
         }
         .overlay {
             RoundedRectangle(cornerRadius: 18, style: .continuous)
                 .strokeBorder(Color.white.opacity(0.14), lineWidth: 0.8)
         }
-        .beansCardShadow(radius: 14, y: 6)
+        .glassCardShadow(radius: 14, y: 6)
     }
 
     @ViewBuilder
@@ -449,10 +449,10 @@ struct DiscoverView: View {
                 .resizable()
                 .scaledToFill()
         } else {
-            Circle().fill(Color.beansGlassFill)
+            Circle().fill(Color.glassGlassFill)
             Image(systemName: provider.icon)
                 .font(.system(size: 14, weight: .semibold))
-                .foregroundStyle(Color.beansLabel)
+                .foregroundStyle(Color.glassLabel)
         }
     }
 
@@ -461,7 +461,7 @@ struct DiscoverView: View {
         HStack(spacing: 4) {
             ForEach(homeProviders) { p in
                 Button {
-                    BeansHaptics.tap()
+                    GlassHaptics.tap()
                     if source != p { homeSourceRaw = p.rawValue }
                 } label: {
                     HStack(spacing: 6) {
@@ -475,9 +475,9 @@ struct DiscoverView: View {
                                 .font(.system(size: 11, weight: .semibold))
                         }
                         Text(LocalizedStringKey(p.rawValue))
-                            .font(BeansFont.appFont(13, .semibold))
+                            .font(GlassFont.appFont(13, .semibold))
                     }
-                    .foregroundStyle(source == p ? Color.white : Color.beansComment)
+                    .foregroundStyle(source == p ? Color.white : Color.glassComment)
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 9)
                     .background {
@@ -494,13 +494,13 @@ struct DiscoverView: View {
         .padding(4)
         .background {
             if isNativeClean {
-                BeansSurface(shape: Capsule())
+                GlassSurface(shape: Capsule())
             } else {
-                BeansGlass(shape: Capsule())
+                GlassPane(shape: Capsule())
             }
         }
         .clipShape(Capsule())
-        .beansCardShadow(radius: isNativeClean ? 2 : 6, y: isNativeClean ? 1 : 2)
+        .glassCardShadow(radius: isNativeClean ? 2 : 6, y: isNativeClean ? 1 : 2)
     }
 
     private var greeting: String {
@@ -603,22 +603,22 @@ struct DiscoverView: View {
     private var rankCardsContent: some View {
         if source == .netease {
             ForEach(Array(neteaseTopLists.prefix(displayedRankCount).enumerated()), id: \.element.id) { index, topList in
-                rankCard(index: index, name: beansChartName(topList.name), subtitle: beansChartSubtitle(topList.updateFrequency), coverURL: topList.coverURL) {
-                    BeansHaptics.tap()
+                rankCard(index: index, name: glassChartName(topList.name), subtitle: glassChartSubtitle(topList.updateFrequency), coverURL: topList.coverURL) {
+                    GlassHaptics.tap()
                     openRoute(DiscoverRoute.topList(topList))
                 }
             }
         } else if source == .qq {
             ForEach(Array(qqTopLists.prefix(displayedRankCount).enumerated()), id: \.element.id) { index, info in
-                rankCard(index: index, name: beansChartName(info.name), subtitle: beansChartSubtitle(info.subTitle), coverURL: info.coverURL) {
-                    BeansHaptics.tap()
+                rankCard(index: index, name: glassChartName(info.name), subtitle: glassChartSubtitle(info.subTitle), coverURL: info.coverURL) {
+                    GlassHaptics.tap()
                     openRoute(DiscoverRoute.qqTopList(info))
                 }
             }
         } else if source == .kugou {
             ForEach(Array(kugouTopLists.prefix(displayedRankCount).enumerated()), id: \.element.id) { index, info in
-                rankCard(index: index, name: beansChartName(info.name), subtitle: beansChartSubtitle(info.updateFrequency), coverURL: info.coverURL) {
-                    BeansHaptics.tap()
+                rankCard(index: index, name: glassChartName(info.name), subtitle: glassChartSubtitle(info.updateFrequency), coverURL: info.coverURL) {
+                    GlassHaptics.tap()
                     openRoute(DiscoverRoute.kugouTopList(info))
                 }
             }
@@ -628,7 +628,7 @@ struct DiscoverView: View {
     /// 榜单卡：150pt 封面 + 底部渐变上的名称 / 更新频率 + 左上角名次胶囊（前三名强调色）
     private func rankCard(index: Int, name: String, subtitle: String, coverURL: URL?, action: @escaping () -> Void) -> some View {
         Button {
-            BeansHaptics.tap()
+            GlassHaptics.tap()
             action()
         } label: {
             ZStack(alignment: .bottomLeading) {
@@ -642,11 +642,11 @@ struct DiscoverView: View {
 
                 VStack(alignment: .leading, spacing: 2) {
                     Text(name)
-                        .font(BeansFont.appFont(14, .bold))
+                        .font(GlassFont.appFont(14, .bold))
                         .foregroundStyle(.white)
                         .lineLimit(1)
                     Text(subtitle)
-                        .font(BeansFont.appFont(10))
+                        .font(GlassFont.appFont(10))
                         .foregroundStyle(.white.opacity(0.82))
                         .lineLimit(1)
                 }
@@ -654,11 +654,11 @@ struct DiscoverView: View {
                 .frame(width: 150, alignment: .leading)
 
                 Text("\(index + 1)")
-                    .font(BeansFont.appFont(11, .bold, .rounded))
+                    .font(GlassFont.appFont(11, .bold, .rounded))
                     .foregroundStyle(.white)
                     .padding(.horizontal, 7)
                     .padding(.vertical, 3)
-                    .background(Capsule().fill(index < 3 ? Color.beansAmber : Color.black.opacity(0.45)))
+                    .background(Capsule().fill(index < 3 ? Color.glassAmber : Color.black.opacity(0.45)))
                     .padding(6)
                     .frame(width: 150, height: 150, alignment: .topLeading)
             }
@@ -675,19 +675,19 @@ struct DiscoverView: View {
                 LazyHStack(spacing: 16) {
                     if source == .netease {
                         ForEach(Array(neteaseTopLists.prefix(min(visibleRankCount, 10)).enumerated()), id: \.element.id) { index, topList in
-                            nativeRankCard(index: index, name: beansChartName(topList.name), subtitle: beansChartSubtitle(topList.updateFrequency), coverURL: topList.coverURL) {
+                            nativeRankCard(index: index, name: glassChartName(topList.name), subtitle: glassChartSubtitle(topList.updateFrequency), coverURL: topList.coverURL) {
                                 openRoute(DiscoverRoute.topList(topList))
                             }
                         }
                     } else if source == .qq {
                         ForEach(Array(qqTopLists.prefix(min(visibleRankCount, 10)).enumerated()), id: \.element.id) { index, info in
-                            nativeRankCard(index: index, name: beansChartName(info.name), subtitle: beansChartSubtitle(info.subTitle), coverURL: info.coverURL) {
+                            nativeRankCard(index: index, name: glassChartName(info.name), subtitle: glassChartSubtitle(info.subTitle), coverURL: info.coverURL) {
                                 openRoute(DiscoverRoute.qqTopList(info))
                             }
                         }
                     } else {
                         ForEach(Array(kugouTopLists.prefix(min(visibleRankCount, 10)).enumerated()), id: \.element.id) { index, info in
-                            nativeRankCard(index: index, name: beansChartName(info.name), subtitle: beansChartSubtitle(info.updateFrequency), coverURL: info.coverURL) {
+                            nativeRankCard(index: index, name: glassChartName(info.name), subtitle: glassChartSubtitle(info.updateFrequency), coverURL: info.coverURL) {
                                 openRoute(DiscoverRoute.kugouTopList(info))
                             }
                         }
@@ -703,7 +703,7 @@ struct DiscoverView: View {
 
     private func nativeRankCard(index: Int, name: String, subtitle: String, coverURL: URL?, action: @escaping () -> Void) -> some View {
         Button {
-            BeansHaptics.tap()
+            GlassHaptics.tap()
             action()
         } label: {
             VStack(alignment: .leading, spacing: 10) {
@@ -722,12 +722,12 @@ struct DiscoverView: View {
                 .frame(width: 148, height: 148)
                 .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
                 Text(name)
-                    .font(BeansFont.appFont(15, .bold))
+                    .font(GlassFont.appFont(15, .bold))
                     .foregroundStyle(Color.primary)
                     .lineLimit(1)
                     .frame(width: 148, alignment: .leading)
                 Text(subtitle)
-                    .font(BeansFont.appFont(12, .medium))
+                    .font(GlassFont.appFont(12, .medium))
                     .foregroundStyle(Color.secondary)
                     .lineLimit(1)
             }
@@ -778,7 +778,7 @@ struct DiscoverView: View {
                         gradient: [Color(red: 0.95, green: 0.36, blue: 0.28), Color(red: 0.96, green: 0.68, blue: 0.30)],
                         loadingKey: nil
                     ) {
-                        BeansHaptics.tap()
+                        GlassHaptics.tap()
                         openRoute(DiscoverRoute.dailySongs(dailySongs))
                     }
 
@@ -831,7 +831,7 @@ struct DiscoverView: View {
     /// 首页「每日推荐」主卡：全宽圆角卡片，左侧大号日期 + 文案，右侧第一首的封面
     private var dailyHeroCard: some View {
         Button {
-            BeansHaptics.tap()
+            GlassHaptics.tap()
             openRoute(DiscoverRoute.dailySongs(dailySongs))
         } label: {
             ZStack(alignment: .trailing) {
@@ -852,14 +852,14 @@ struct DiscoverView: View {
                 HStack(spacing: 14) {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(Self.dayNumberText())
-                            .font(BeansFont.appFont(isNativeClean ? 54 : 50, .bold, .rounded))
+                            .font(GlassFont.appFont(isNativeClean ? 54 : 50, .bold, .rounded))
                             .foregroundStyle(.white.opacity(0.96))
                             .lineLimit(1)
                         Text("每日推荐")
-                            .font(BeansFont.appFont(18, .bold))
+                            .font(GlassFont.appFont(18, .bold))
                             .foregroundStyle(.white)
                         Text(dailyRecommendationSubtitle)
-                            .font(BeansFont.appFont(11.5, .semibold))
+                            .font(GlassFont.appFont(11.5, .semibold))
                             .foregroundStyle(.white.opacity(0.82))
                             .lineLimit(1)
                             .minimumScaleFactor(0.8)
@@ -926,17 +926,17 @@ struct DiscoverView: View {
                         Image(systemName: icon)
                             .font(.system(size: 15, weight: .bold))
                         if let loadingKey, recommendationActionLoading == loadingKey {
-                            BeansLoader(size: .mini, color: .white)
+                            GlassLoader(size: .mini, color: .white)
                         }
                     }
                     .foregroundStyle(.white.opacity(0.92))
                     Spacer(minLength: 0)
                     Text(title)
-                        .font(BeansFont.appFont(16, .bold))
+                        .font(GlassFont.appFont(16, .bold))
                         .foregroundStyle(.white)
                         .lineLimit(1)
                     Text(subtitle)
-                        .font(BeansFont.appFont(11, .semibold))
+                        .font(GlassFont.appFont(11, .semibold))
                         .foregroundStyle(.white.opacity(0.78))
                         .lineLimit(2)
                         .minimumScaleFactor(0.8)
@@ -960,7 +960,7 @@ struct DiscoverView: View {
                 LazyHStack(spacing: 12) {
                     ForEach(Array(dailySongs.prefix(8).enumerated()), id: \.element.identityKey) { index, song in
                         Button {
-                            BeansHaptics.tap()
+                            GlassHaptics.tap()
                             player.play(songs: dailySongs, startAt: index)
                         } label: {
                             VStack(alignment: .leading, spacing: 6) {
@@ -968,7 +968,7 @@ struct DiscoverView: View {
                                     .overlay(alignment: .topLeading) {
                                     if showSongVIPBadge, song.isVIP {
                                             Text("VIP")
-                                                .font(BeansFont.appFont(9, .bold))
+                                                .font(GlassFont.appFont(9, .bold))
                                                 .foregroundStyle(.white)
                                                 .padding(.horizontal, 5)
                                                 .padding(.vertical, 1.5)
@@ -980,14 +980,14 @@ struct DiscoverView: View {
                                         dailyPlayStateBadge(for: song)
                                     }
                                 Text(song.name)
-                                    .font(BeansFont.appFont(12, .medium))
-                                .foregroundStyle(Color.beansLabel)
+                                    .font(GlassFont.appFont(12, .medium))
+                                .foregroundStyle(Color.glassLabel)
                                 .lineLimit(1)
-                                .font(BeansFont.appFont(isNativeClean ? 15 : 12, isNativeClean ? .bold : .medium))
+                                .font(GlassFont.appFont(isNativeClean ? 15 : 12, isNativeClean ? .bold : .medium))
                                 .frame(width: isNativeClean ? 156 : 108, alignment: .leading)
                                 Text(song.artists.isEmpty ? song.album : song.artists)
-                                    .font(BeansFont.appFont(10))
-                                    .foregroundStyle(Color.beansComment)
+                                    .font(GlassFont.appFont(10))
+                                    .foregroundStyle(Color.glassComment)
                                     .lineLimit(1)
                                     .frame(width: isNativeClean ? 156 : 108, alignment: .leading)
                             }
@@ -995,18 +995,18 @@ struct DiscoverView: View {
                         .buttonStyle(GlassPressButtonStyle(scale: 0.94))
                     }
                     Button {
-                        BeansHaptics.tap()
+                        GlassHaptics.tap()
                         openRoute(DiscoverRoute.dailySongs(dailySongs))
                     } label: {
                         VStack(spacing: 5) {
                             Image(systemName: "chevron.right")
                                 .font(.system(size: 15, weight: .semibold))
                             Text("查看更多")
-                                .font(BeansFont.appFont(11, .semibold))
+                                .font(GlassFont.appFont(11, .semibold))
                         }
-                        .foregroundStyle(Color.beansLabel)
+                        .foregroundStyle(Color.glassLabel)
                         .frame(width: isNativeClean ? 58 : 56, height: isNativeClean ? 96 : 84)
-                        .background { BeansGlass(shape: RoundedRectangle(cornerRadius: 14, style: .continuous)) }
+                        .background { GlassPane(shape: RoundedRectangle(cornerRadius: 14, style: .continuous)) }
                     }
                     .buttonStyle(GlassPressButtonStyle(scale: 0.94))
                 }
@@ -1019,9 +1019,9 @@ struct DiscoverView: View {
 
     private var dailyRecommendationSubtitle: String {
         if dailySongs.isEmpty {
-            return beansLocalized("每天 6:00 更新", "Refreshes at 6:00 daily")
+            return glassLocalized("每天 6:00 更新", "Refreshes at 6:00 daily")
         }
-        return String(format: beansLocalized("%d 首 · 每天 6:00 更新", "%d songs · refreshes at 6:00 daily"), dailySongs.count)
+        return String(format: glassLocalized("%d 首 · 每天 6:00 更新", "%d songs · refreshes at 6:00 daily"), dailySongs.count)
     }
 
     private func neteaseRecommendationCard(
@@ -1067,17 +1067,17 @@ struct DiscoverView: View {
                         Image(systemName: icon)
                             .font(.system(size: 15, weight: .bold))
                         if let loadingKey, recommendationActionLoading == loadingKey {
-                            BeansLoader(size: .mini, color: .white)
+                            GlassLoader(size: .mini, color: .white)
                         }
                     }
                     .foregroundStyle(.white.opacity(0.92))
                     Spacer(minLength: 0)
                     Text(LocalizedStringKey(title))
-                        .font(BeansFont.appFont(isNativeClean ? 20 : 18, .bold))
+                        .font(GlassFont.appFont(isNativeClean ? 20 : 18, .bold))
                         .foregroundStyle(.white)
                         .lineLimit(1)
                     Text(subtitle)
-                        .font(BeansFont.appFont(12, .semibold))
+                        .font(GlassFont.appFont(12, .semibold))
                         .foregroundStyle(.white.opacity(0.78))
                         .lineLimit(2)
                         .minimumScaleFactor(0.82)
@@ -1114,7 +1114,7 @@ struct DiscoverView: View {
                 }
             } catch {
                 await MainActor.run {
-                    BeansLogger.shared.log("私人漫游加载失败：\(error.localizedDescription)", level: .error)
+                    GlassLogger.shared.log("私人漫游加载失败：\(error.localizedDescription)", level: .error)
                     ToastCenter.shared.show("私人漫游加载失败")
                 }
             }
@@ -1142,7 +1142,7 @@ struct DiscoverView: View {
                 }
             } catch {
                 await MainActor.run {
-                    BeansLogger.shared.log("酷狗私人漫游加载失败：\(error.localizedDescription)", level: .error)
+                    GlassLogger.shared.log("酷狗私人漫游加载失败：\(error.localizedDescription)", level: .error)
                     ToastCenter.shared.show("私人漫游加载失败")
                 }
             }
@@ -1169,10 +1169,10 @@ struct DiscoverView: View {
                         return
                     }
                     songs = try await NetEaseAPI.shared.intelligenceList(songID: seed.id, playlistID: liked.id)
-                    BeansLogger.shared.log("心动模式：喜欢歌单 specialType=\(liked.specialType) id=\(liked.id) seed=\(seed.id) 返回 \(songs.count) 首", level: songs.isEmpty ? .warn : .info)
+                    GlassLogger.shared.log("心动模式：喜欢歌单 specialType=\(liked.specialType) id=\(liked.id) seed=\(seed.id) 返回 \(songs.count) 首", level: songs.isEmpty ? .warn : .info)
                 } else if let seed = dailySongs.randomElement() ?? player.currentSong {
                     songs = try await NetEaseAPI.shared.simiSongs(id: seed.id)
-                    BeansLogger.shared.log("心动模式：未找到喜欢歌单，使用相似歌曲兜底 seed=\(seed.id) 返回 \(songs.count) 首", level: songs.isEmpty ? .warn : .info)
+                    GlassLogger.shared.log("心动模式：未找到喜欢歌单，使用相似歌曲兜底 seed=\(seed.id) 返回 \(songs.count) 首", level: songs.isEmpty ? .warn : .info)
                 } else {
                     await MainActor.run { ToastCenter.shared.show("先播放或收藏一些歌曲吧") }
                     return
@@ -1187,7 +1187,7 @@ struct DiscoverView: View {
                 }
             } catch {
                 await MainActor.run {
-                    BeansLogger.shared.log("心动模式加载失败：\(error.localizedDescription)", level: .error)
+                    GlassLogger.shared.log("心动模式加载失败：\(error.localizedDescription)", level: .error)
                     ToastCenter.shared.show("心动模式加载失败")
                 }
             }
@@ -1199,7 +1199,7 @@ struct DiscoverView: View {
         let current = SearchProvider(rawValue: homeSourceRaw) ?? homeProviders.first ?? .netease
         ForEach(homeProviders) { provider in
             Button {
-                BeansHaptics.select()
+                GlassHaptics.select()
                 homeSourceRaw = provider.rawValue
             } label: {
                 Label(LocalizedStringKey(provider.rawValue), systemImage: provider == current ? "checkmark" : provider.icon)
@@ -1227,20 +1227,20 @@ struct DiscoverView: View {
                     LazyHStack(spacing: 16) {
                         ForEach(visiblePersonalizedPlaylists, id: \.id) { (playlist: Playlist) in
                             Button {
-                                BeansHaptics.tap()
+                                GlassHaptics.tap()
                                 openRoute(DiscoverRoute.playlist(playlist))
                             } label: {
                                 VStack(alignment: .leading, spacing: 8) {
                                     CoverImage(url: playlist.coverURL, size: 166, cornerRadius: 16)
                                     Text(playlist.name)
-                                        .font(BeansFont.appFont(15, .bold))
+                                        .font(GlassFont.appFont(15, .bold))
                                         .foregroundStyle(Color.primary)
                                         .lineLimit(2)
                                         .multilineTextAlignment(.leading)
                                         .frame(width: 166, alignment: .leading)
                                     if playlist.trackCount > 0 {
-                                        Text(beansSongCountText(playlist.trackCount))
-                                            .font(BeansFont.appFont(12, .medium))
+                                        Text(glassSongCountText(playlist.trackCount))
+                                            .font(GlassFont.appFont(12, .medium))
                                             .foregroundStyle(Color.secondary)
                                             .lineLimit(1)
                                     }
@@ -1262,8 +1262,8 @@ struct DiscoverView: View {
                                 CoverImage(url: playlist.coverURL, size: 144, cornerRadius: 18)
                                     .frame(maxWidth: .infinity)
                                 Text(playlist.name)
-                                    .font(BeansFont.appFont(12, .medium))
-                                    .foregroundStyle(Color.beansLabel)
+                                    .font(GlassFont.appFont(12, .medium))
+                                    .foregroundStyle(Color.glassLabel)
                                     .lineLimit(2)
                                     .multilineTextAlignment(.leading)
                             }
@@ -1274,7 +1274,7 @@ struct DiscoverView: View {
                                     RoundedRectangle(cornerRadius: 16, style: .continuous)
                                         .fill(Color.primary.opacity(0.04))
                                 } else {
-                                    BeansGlass(shape: RoundedRectangle(cornerRadius: 22, style: .continuous))
+                                    GlassPane(shape: RoundedRectangle(cornerRadius: 22, style: .continuous))
                                 }
                             }
                         }
@@ -1284,27 +1284,27 @@ struct DiscoverView: View {
             }
             if personalized.count > collapsedPlaylistCount {
                 Button {
-                    BeansHaptics.select()
+                    GlassHaptics.select()
                     withAnimation(.spring(response: 0.35, dampingFraction: 0.86)) {
                         playlistsExpanded.toggle()
                     }
                 } label: {
                     HStack(spacing: 6) {
                         Text(playlistsExpanded
-                             ? beansLocalized("收起歌单广场", "Collapse Playlist Square")
-                             : beansLocalized("展开全部（\(personalized.count)）", "Show all (\(personalized.count))"))
-                            .font(BeansFont.appFont(13, .semibold))
+                             ? glassLocalized("收起歌单广场", "Collapse Playlist Square")
+                             : glassLocalized("展开全部（\(personalized.count)）", "Show all (\(personalized.count))"))
+                            .font(GlassFont.appFont(13, .semibold))
                         Image(systemName: playlistsExpanded ? "chevron.up" : "chevron.down")
                             .font(.system(size: 11, weight: .semibold))
                     }
-                    .foregroundStyle(Color.beansAmber)
+                    .foregroundStyle(Color.glassAmber)
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 11)
                     .background {
                         if isNativeClean {
                             Capsule().fill(Color.primary.opacity(0.045))
                         } else {
-                            BeansGlass(shape: Capsule())
+                            GlassPane(shape: Capsule())
                         }
                     }
                     .contentShape(Rectangle())
@@ -1395,7 +1395,7 @@ struct DiscoverView: View {
             return
         }
         guard !Task.isCancelled, requestedSource == source else {
-            BeansLogger.shared.log("首页刷新被取消或平台已切换：\(requestedSource.rawValue)｜\(requestedCat)", level: .debug)
+            GlassLogger.shared.log("首页刷新被取消或平台已切换：\(requestedSource.rawValue)｜\(requestedCat)", level: .debug)
             return
         }
         loading = false
@@ -1408,10 +1408,10 @@ struct DiscoverView: View {
             lastLoadedKey = loadKey
             lastLoadedAt = Date()
         } else if !hasAnyData {
-            errorMessage = beansLocalized("加载超时，请检查网络后下拉重试", "Timed out. Check your network and pull to refresh.")
+            errorMessage = glassLocalized("加载超时，请检查网络后下拉重试", "Timed out. Check your network and pull to refresh.")
         }
         if snapshot == nil {
-            BeansLogger.shared.log("首页刷新 15 秒内未完成（\(requestedSource.rawValue)｜\(requestedCat)），保留现有内容", level: .warn)
+            GlassLogger.shared.log("首页刷新 15 秒内未完成（\(requestedSource.rawValue)｜\(requestedCat)），保留现有内容", level: .warn)
         }
     }
 
@@ -1422,7 +1422,7 @@ struct DiscoverView: View {
                 do {
                     return try await fetchSnapshot(for: source, neteaseCat: neteaseCat)
                 } catch {
-                    BeansLogger.shared.log("首页刷新请求失败：\(error.localizedDescription)", level: .warn)
+                    GlassLogger.shared.log("首页刷新请求失败：\(error.localizedDescription)", level: .warn)
                     return nil
                 }
             }
@@ -1513,7 +1513,7 @@ struct DiscoverView: View {
 
     private var homeGreetingColor: Color {
         if let color = Color(hex: homeGreetingColorHex) { return color }
-        return Color.beansLabel
+        return Color.glassLabel
     }
 
     /// 网易云歌单广场：切换官方分类时单独拉取（不写缓存）
@@ -1541,7 +1541,7 @@ struct DiscoverView: View {
             async let c: [Playlist] = (try? await QQMusicAPI.shared.hotPlaylists(limit: 18)) ?? []
             let (dr, tl, pp) = await (a, b, c)
             if pp.isEmpty {
-                BeansLogger.shared.log("QQ音乐热门歌单为空：保留板块并显示空状态", level: .warn)
+                GlassLogger.shared.log("QQ音乐热门歌单为空：保留板块并显示空状态", level: .warn)
             }
             snapshot.dailySongs = dr
             snapshot.qqTopLists = tl
@@ -1630,7 +1630,7 @@ struct QQTopListDetailView: View {
                 } else {
                     ScrollView {
                         LazyVStack(spacing: 0) {
-                            MediaHeroHeader(coverURL: tracks.first?.coverURL, title: beansChartName(name), subtitle: beansPlatformName(.qq), count: tracks.count)
+                            MediaHeroHeader(coverURL: tracks.first?.coverURL, title: glassChartName(name), subtitle: glassPlatformName(.qq), count: tracks.count)
                             MediaActionBar(songs: filteredTracks)
                             MediaDetailDivider()
                             MediaSearchField(text: $searchText)
@@ -1638,7 +1638,7 @@ struct QQTopListDetailView: View {
                             ForEach(Array(filteredTracks.enumerated()), id: \.element.identityKey) { index, song in
                                 // 榜单带名次：封面颜色渐变 + 液态玻璃背景
                                 RankSongRow(index: index, song: song) {
-                                    BeansHaptics.tap()
+                                    GlassHaptics.tap()
                                     player.play(songs: filteredTracks, startAt: index)
                                 }
                                 .padding(.horizontal, 12)
@@ -1646,7 +1646,7 @@ struct QQTopListDetailView: View {
                         }
                         .padding(.bottom, 120)
                     }
-                    .beansScrollIndicatorsHidden()
+                    .glassScrollIndicatorsHidden()
                     .ignoresSafeArea(edges: .top)
                 }
             }
@@ -1703,7 +1703,7 @@ struct QQTopListDetailView: View {
             if tracks.isEmpty {
                 errorMessage = error.localizedDescription
             } else {
-                BeansLogger.shared.log(
+                GlassLogger.shared.log(
                     "QQ 排行榜详情后台刷新失败，继续使用缓存 topID=\(topID) error=\(error.localizedDescription)",
                     level: .warn
                 )
@@ -1746,14 +1746,14 @@ struct QQPlaylistSongsSheet: View {
                 } else {
                     ScrollView {
                         LazyVStack(spacing: 0) {
-                            MediaHeroHeader(coverURL: playlist.coverURL, title: playlist.name, subtitle: beansPlatformName(.qq), count: tracks.count)
+                            MediaHeroHeader(coverURL: playlist.coverURL, title: playlist.name, subtitle: glassPlatformName(.qq), count: tracks.count)
                             MediaActionBar(songs: filteredTracks)
                             MediaDetailDivider()
                             MediaSearchField(text: $searchText)
                             Color.clear.frame(height: 12)
                             ForEach(Array(filteredTracks.enumerated()), id: \.element.identityKey) { index, song in
                                 SongCell(song: song, forceLightText: true) {
-                                    BeansHaptics.tap()
+                                    GlassHaptics.tap()
                                     player.play(songs: filteredTracks, startAt: index)
                                 }
                                 .padding(.horizontal, 16)
@@ -1762,7 +1762,7 @@ struct QQPlaylistSongsSheet: View {
                         }
                         .padding(.bottom, 120)
                     }
-                    .beansScrollIndicatorsHidden()
+                    .glassScrollIndicatorsHidden()
                     .ignoresSafeArea(edges: .top)
                 }
             }
@@ -1833,15 +1833,15 @@ struct DailySongsSheet: View {
                 } else {
                     ScrollView {
                         LazyVStack(spacing: 0) {
-                            MediaHeroHeader(coverURL: songs.first?.coverURL, title: "今日推荐", subtitle: beansPlatformName(.netease), count: songs.count)
+                            MediaHeroHeader(coverURL: songs.first?.coverURL, title: "今日推荐", subtitle: glassPlatformName(.netease), count: songs.count)
                             MediaActionBar(songs: filteredSongs)
-                            MediaDetailDescription(text: beansLocalized("根据你听歌偏好，每天为你整理一组推荐歌曲。", "A fresh set of songs picked for your taste, every day."))
+                            MediaDetailDescription(text: glassLocalized("根据你听歌偏好，每天为你整理一组推荐歌曲。", "A fresh set of songs picked for your taste, every day."))
                             MediaDetailDivider()
                             MediaSearchField(text: $searchText)
                             Color.clear.frame(height: 12)
                             ForEach(Array(filteredSongs.enumerated()), id: \.element.identityKey) { index, song in
                                 SongCell(song: song, forceLightText: true) {
-                                    BeansHaptics.tap()
+                                    GlassHaptics.tap()
                                     player.play(songs: filteredSongs, startAt: index)
                                 }
                                 .padding(.horizontal, 16)
@@ -1850,7 +1850,7 @@ struct DailySongsSheet: View {
                         }
                         .padding(.bottom, 120)
                     }
-                    .beansScrollIndicatorsHidden()
+                    .glassScrollIndicatorsHidden()
                     .ignoresSafeArea(edges: .top)
                 }
             }
@@ -1924,7 +1924,7 @@ struct TopListDetailView: View {
                 } else {
                     ScrollView {
                         LazyVStack(spacing: 0) {
-                            MediaHeroHeader(coverURL: topList.coverURL, title: beansChartName(topList.name), subtitle: beansPlatformName(.netease), count: tracks.count)
+                            MediaHeroHeader(coverURL: topList.coverURL, title: glassChartName(topList.name), subtitle: glassPlatformName(.netease), count: tracks.count)
                             MediaActionBar(songs: filteredTracks)
                             MediaDetailDivider()
                             MediaSearchField(text: $searchText)
@@ -1932,7 +1932,7 @@ struct TopListDetailView: View {
                             ForEach(Array(filteredTracks.enumerated()), id: \.element.identityKey) { index, song in
                                 // 榜单带名次：封面颜色渐变 + 液态玻璃背景
                                 RankSongRow(index: index, song: song) {
-                                    BeansHaptics.tap()
+                                    GlassHaptics.tap()
                                     player.play(songs: filteredTracks, startAt: index)
                                 }
                                 .padding(.horizontal, 12)
@@ -1940,7 +1940,7 @@ struct TopListDetailView: View {
                         }
                         .padding(.bottom, 120)
                     }
-                    .beansScrollIndicatorsHidden()
+                    .glassScrollIndicatorsHidden()
                     .ignoresSafeArea(edges: .top)
                 }
             }
@@ -1965,23 +1965,23 @@ struct TopListDetailView: View {
         HStack(spacing: 14) {
             CoverImage(url: topList.coverURL, size: 88, cornerRadius: 8)
             VStack(alignment: .leading, spacing: 6) {
-                Text(beansChartName(topList.name))
-                    .font(BeansFont.appFont(18, .bold))
-                    .foregroundStyle(Color.beansLabel)
-                Text(beansChartSubtitle(topList.updateFrequency))
-                    .font(BeansFont.appFont(12))
-                    .foregroundStyle(Color.beansComment)
-                Text(beansSongCountText(tracks.count))
-                    .font(BeansFont.appFont(12))
-                    .foregroundStyle(Color.beansComment)
+                Text(glassChartName(topList.name))
+                    .font(GlassFont.appFont(18, .bold))
+                    .foregroundStyle(Color.glassLabel)
+                Text(glassChartSubtitle(topList.updateFrequency))
+                    .font(GlassFont.appFont(12))
+                    .foregroundStyle(Color.glassComment)
+                Text(glassSongCountText(tracks.count))
+                    .font(GlassFont.appFont(12))
+                    .foregroundStyle(Color.glassComment)
             }
             Spacer()
         }
         .padding(14)
         .background {
-            BeansGlass(shape: RoundedRectangle(cornerRadius: 22, style: .continuous))
+            GlassPane(shape: RoundedRectangle(cornerRadius: 22, style: .continuous))
         }
-        .beansCardShadow(radius: 8, y: 3)
+        .glassCardShadow(radius: 8, y: 3)
         .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 16))
         .listRowBackground(Color.clear)
         .listRowSeparator(.hidden)
@@ -2023,7 +2023,7 @@ struct TopListDetailView: View {
             if tracks.isEmpty {
                 errorMessage = error.localizedDescription
             } else {
-                BeansLogger.shared.log(
+                GlassLogger.shared.log(
                     "网易云排行榜详情后台刷新失败，继续使用缓存 id=\(topList.id) error=\(error.localizedDescription)",
                     level: .warn
                 )
@@ -2075,11 +2075,11 @@ struct KugouTopListDetailView: View {
                         Task { await load() }
                     }
                 } else if tracks.isEmpty {
-                    EmptyStateView(icon: "music.note.list", text: beansLocalized("该排行榜暂无歌曲", "This chart has no songs yet"))
+                    EmptyStateView(icon: "music.note.list", text: glassLocalized("该排行榜暂无歌曲", "This chart has no songs yet"))
                 } else {
                     ScrollView {
                         LazyVStack(spacing: 0) {
-                            MediaHeroHeader(coverURL: topList.coverURL, title: beansChartName(topList.name), subtitle: beansPlatformName(.kugou), count: tracks.count)
+                            MediaHeroHeader(coverURL: topList.coverURL, title: glassChartName(topList.name), subtitle: glassPlatformName(.kugou), count: tracks.count)
                             MediaActionBar(songs: filteredTracks)
                             MediaDetailDivider()
                             MediaSearchField(text: $searchText)
@@ -2087,7 +2087,7 @@ struct KugouTopListDetailView: View {
                             ForEach(Array(filteredTracks.enumerated()), id: \.element.identityKey) { index, song in
                                 // 榜单带名次：封面颜色渐变 + 液态玻璃背景
                                 RankSongRow(index: index, song: song) {
-                                    BeansHaptics.tap()
+                                    GlassHaptics.tap()
                                     player.play(songs: filteredTracks, startAt: index)
                                 }
                                 .padding(.horizontal, 12)
@@ -2095,7 +2095,7 @@ struct KugouTopListDetailView: View {
                         }
                         .padding(.bottom, 120)
                     }
-                    .beansScrollIndicatorsHidden()
+                    .glassScrollIndicatorsHidden()
                     .ignoresSafeArea(edges: .top)
                 }
             }
@@ -2120,26 +2120,26 @@ struct KugouTopListDetailView: View {
         HStack(spacing: 14) {
             CoverImage(url: topList.coverURL, size: 88, cornerRadius: 8)
             VStack(alignment: .leading, spacing: 6) {
-                Text(beansChartName(topList.name))
-                    .font(BeansFont.appFont(18, .bold))
-                    .foregroundStyle(Color.beansLabel)
+                Text(glassChartName(topList.name))
+                    .font(GlassFont.appFont(18, .bold))
+                    .foregroundStyle(Color.glassLabel)
                     .lineLimit(2)
                 if !topList.updateFrequency.isEmpty {
-                    Text(beansChartSubtitle(topList.updateFrequency))
-                        .font(BeansFont.appFont(12))
-                        .foregroundStyle(Color.beansComment)
+                    Text(glassChartSubtitle(topList.updateFrequency))
+                        .font(GlassFont.appFont(12))
+                        .foregroundStyle(Color.glassComment)
                 }
-                Text(beansSongCountText(tracks.count))
-                    .font(BeansFont.appFont(12))
-                    .foregroundStyle(Color.beansComment)
+                Text(glassSongCountText(tracks.count))
+                    .font(GlassFont.appFont(12))
+                    .foregroundStyle(Color.glassComment)
             }
             Spacer(minLength: 0)
         }
         .padding(14)
         .background {
-            BeansGlass(shape: RoundedRectangle(cornerRadius: 22, style: .continuous))
+            GlassPane(shape: RoundedRectangle(cornerRadius: 22, style: .continuous))
         }
-        .beansCardShadow(radius: 8, y: 3)
+        .glassCardShadow(radius: 8, y: 3)
         .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 16))
         .listRowBackground(Color.clear)
         .listRowSeparator(.hidden)
@@ -2181,7 +2181,7 @@ struct KugouTopListDetailView: View {
             if tracks.isEmpty {
                 errorMessage = error.localizedDescription
             } else {
-                BeansLogger.shared.log(
+                GlassLogger.shared.log(
                     "酷狗排行榜详情后台刷新失败，继续使用缓存 id=\(topList.id) error=\(error.localizedDescription)",
                     level: .warn
                 )
@@ -2214,7 +2214,7 @@ private struct HomeUnifiedSearchSheet: View {
     }
 
     var body: some View {
-        BeansNavigationStack {
+        GlassNavigationStack {
             ZStack {
                 GlassBackdrop(frosted: true)
             VStack(spacing: 12) {
@@ -2258,12 +2258,12 @@ private struct HomeUnifiedSearchSheet: View {
         HStack(spacing: 10) {
             Image(systemName: "magnifyingglass")
                 .font(.system(size: 15, weight: .medium))
-                .foregroundStyle(Color.beansComment)
+                .foregroundStyle(Color.glassComment)
             SearchTextField(
                 text: $keyword,
                 controller: searchController,
-                placeholder: beansLocalized("搜索三平台歌曲", "Search across three platforms"),
-                textColor: UIColor.beansLabel,
+                placeholder: glassLocalized("搜索三平台歌曲", "Search across three platforms"),
+                textColor: UIColor.glassLabel,
                 onSubmit: { text in
                     let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
                     guard !trimmed.isEmpty else { return }
@@ -2275,7 +2275,7 @@ private struct HomeUnifiedSearchSheet: View {
             .frame(maxWidth: .infinity)
 
             ZStack {
-                BeansLoader(size: .compact)
+                GlassLoader(size: .compact)
                     .opacity(searching ? 1 : 0)
             }
             .frame(width: 20, height: 22)
@@ -2291,7 +2291,7 @@ private struct HomeUnifiedSearchSheet: View {
                 } label: {
                     Image(systemName: "xmark.circle.fill")
                         .font(.system(size: 16))
-                        .foregroundStyle(Color.beansComment.opacity(0.85))
+                        .foregroundStyle(Color.glassComment.opacity(0.85))
                 }
                 .buttonStyle(.plain)
                 .opacity(keyword.isEmpty ? 0 : 1)
@@ -2307,11 +2307,11 @@ private struct HomeUnifiedSearchSheet: View {
                 Task { await startSearch(trimmed) }
             } label: {
                 Text("搜索")
-                    .font(BeansFont.appFont(13, .semibold))
-                    .foregroundStyle(Color.beansAmber)
+                    .font(GlassFont.appFont(13, .semibold))
+                    .foregroundStyle(Color.glassAmber)
                     .padding(.horizontal, 12)
                     .padding(.vertical, 6)
-                    .background { BeansGlass(shape: Capsule()) }
+                    .background { GlassPane(shape: Capsule()) }
             }
             .buttonStyle(GlassPressButtonStyle(scale: 0.9))
             .frame(width: 54, height: 30)
@@ -2319,9 +2319,9 @@ private struct HomeUnifiedSearchSheet: View {
         .padding(.horizontal, 16)
         .padding(.vertical, 9)
         .background {
-            BeansGlass(shape: RoundedRectangle(cornerRadius: 22, style: .continuous))
+            GlassPane(shape: RoundedRectangle(cornerRadius: 22, style: .continuous))
         }
-        .beansCardShadow(radius: 8, y: 3)
+        .glassCardShadow(radius: 8, y: 3)
         .frame(maxWidth: .infinity)
     }
 
@@ -2345,24 +2345,24 @@ private struct HomeUnifiedSearchSheet: View {
             ScrollView {
                 LazyVStack(spacing: 8) {
                     HStack(spacing: 8) {
-                        Text(beansLocalized("找到 \(results.count) 首 · 全平台", "Found \(results.count) songs · All Platforms"))
-                            .font(BeansFont.appFont(12))
-                            .foregroundStyle(Color.beansComment)
+                        Text(glassLocalized("找到 \(results.count) 首 · 全平台", "Found \(results.count) songs · All Platforms"))
+                            .font(GlassFont.appFont(12))
+                            .foregroundStyle(Color.glassComment)
                             .lineLimit(1)
                             .minimumScaleFactor(0.72)
                             .truncationMode(.tail)
                             .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
                             .layoutPriority(1)
                         Button {
-                            BeansHaptics.tap()
+                            GlassHaptics.tap()
                             player.play(songs: results, startAt: 0)
                         } label: {
                             Label("播放全部", systemImage: "play.fill")
-                                .font(BeansFont.appFont(12, .semibold))
-                                .foregroundStyle(Color.beansAmber)
+                                .font(GlassFont.appFont(12, .semibold))
+                                .foregroundStyle(Color.glassAmber)
                                 .padding(.horizontal, 10)
                                 .padding(.vertical, 5)
-                                .background { BeansGlass(shape: Capsule()) }
+                                .background { GlassPane(shape: Capsule()) }
                         }
                         .buttonStyle(.plain)
                         .fixedSize(horizontal: true, vertical: false)
@@ -2372,13 +2372,13 @@ private struct HomeUnifiedSearchSheet: View {
 
                     ForEach(Array(results.enumerated()), id: \.element.identityKey) { index, song in
                         SongCell(song: song) {
-                            BeansHaptics.tap()
+                            GlassHaptics.tap()
                             player.play(songs: results, startAt: index)
                         }
                         .padding(.horizontal, 6)
                         .padding(.vertical, 2)
                         .background {
-                            BeansGlass(shape: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                            GlassPane(shape: RoundedRectangle(cornerRadius: 14, style: .continuous))
                         }
                         .transition(.opacity.combined(with: .move(edge: .bottom)))
                     }
@@ -2386,8 +2386,8 @@ private struct HomeUnifiedSearchSheet: View {
                 .padding(.horizontal, 16)
                 .padding(.bottom, 120)
             }
-            .beansScrollIndicatorsHidden()
-            .beansScrollDismissesKeyboard()
+            .glassScrollIndicatorsHidden()
+            .glassScrollDismissesKeyboard()
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
     }
@@ -2400,7 +2400,7 @@ private struct HomeUnifiedSearchSheet: View {
         searchTask = Task {
             searching = true
             errorMessage = nil
-            BeansLogger.shared.log("主页聚合搜索：\(trimmed)", level: .info)
+            GlassLogger.shared.log("主页聚合搜索：\(trimmed)", level: .info)
             defer { if !Task.isCancelled { searching = false } }
 
             let enabledProviders = providers
@@ -2414,9 +2414,9 @@ private struct HomeUnifiedSearchSheet: View {
             if results.isEmpty {
                 errorMessage = "三个平台都没有返回可展示的歌曲"
             } else {
-                BeansHaptics.success()
+                GlassHaptics.success()
             }
-            BeansLogger.shared.log("主页聚合搜索完成：\(trimmed) 结果=\(results.count)", level: .info)
+            GlassLogger.shared.log("主页聚合搜索完成：\(trimmed) 结果=\(results.count)", level: .info)
         }
         await searchTask?.value
     }

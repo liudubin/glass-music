@@ -561,7 +561,7 @@
 "输入歌名后会同时搜索网易云、QQ音乐和酷狗音乐" = "Enter a song name to search NetEase Cloud Music, QQ Music, and Kugou Music together.";
 "输入歌名搜索" = "Search by song name";
 "输入歌名搜索，点击结果加入本地歌单" = "Search by song name, then tap a result to add it to the local playlist.";
-"输入后才会启用第三方音源。密钥只保存在本机，不会上传到任何服务器。" = "Third-party sources are enabled only after a key is entered. Keys are stored locally and never uploaded to the Beans server.";
+"输入后才会启用第三方音源。密钥只保存在本机，不会上传到任何服务器。" = "Third-party sources are enabled only after a key is entered. Keys are stored locally and never uploaded to the Glass Music server.";
 "数据解析失败" = "Failed";
 "数据解析失败：\\(snippet)" = "Log message \(snippet)";
 "刷新" = "Refresh";
@@ -927,7 +927,7 @@
 "Glass Music 公告" = "Glass Music Announcement";
 "Glass Music 启动（版本 \\(Self.appVersion)）" = "Glass Music started (version \\(Self.appVersion))";
 "Glass Music 是一款聚合网易云音乐、QQ 音乐与酷狗音乐歌单同步能力的第三方音乐播放器客户端，仅供个人学习研究使用。" = "Glass Music is a third-party music player for syncing NetEase Cloud Music, QQ Music, and Kugou playlists. For personal learning only.";
-"GlassMusic设置备份-\\(Self.backupDateString())" = "Beans-\\(Self.backupDateString())";
+"GlassMusic设置备份-\\(Self.backupDateString())" = "Glass-\\(Self.backupDateString())";
 "Cookie 格式或登录态无效，请确认已完整复制" = "Cookie format or sign-in state is invalid. Make sure the full Cookie was copied.";
 "DJ 节奏脉冲光效" = "DJ Beat Pulse";
 "iOS 26 原生液态玻璃 · 聚合网易云 / QQ / 酷狗\\n纯 SwiftUI · 完全开源" = "iOS 26 · / QQ / \\n SwiftUI ·";

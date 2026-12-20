@@ -34,7 +34,7 @@ extension ThirdPartyAudioQuality {
     }
 
     /// 酷狗官方接口所能理解的质量档位。
-    var beansQuality: BeansAudioQuality {
+    var glassQuality: GlassAudioQuality {
         switch self {
         case .kb128: return .standard
         case .kb320: return .exhigh
@@ -79,7 +79,7 @@ final class DownloadManager {
     func download(song: Song, quality: DownloadQuality) async -> Result<DownloadResult, Error> {
         let chain = quality.fallbackChain
         var lastError: Error = NetEaseError.unknown("下载失败")
-        BeansLogger.shared.log(
+        GlassLogger.shared.log(
             "下载开始：\(song.name) 平台=\(song.source.rawValue) 请求音质=\(quality.rawValue)",
             level: .info
         )
@@ -108,7 +108,7 @@ final class DownloadManager {
                 }
                 guard isUsableAudioFile(at: downloaded, response: response) else {
                     lastError = NetEaseError.unknown("返回内容不是有效音频")
-                    BeansLogger.shared.log(
+                    GlassLogger.shared.log(
                         "下载音频校验失败，继续尝试降级：\(song.name) 平台=\(song.source.rawValue) 音质=\(current.rawValue) MIME=\(response.mimeType ?? "未知")",
                         level: .debug
                     )
@@ -123,7 +123,7 @@ final class DownloadManager {
 
             // 3) 保存到临时目录（不占用户存储；分享面板自带「存储到文件 / 转发」选项）
             let dir = FileManager.default.temporaryDirectory
-                .appendingPathComponent("BeansShare", isDirectory: true)
+                .appendingPathComponent("GlassShare", isDirectory: true)
             try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
             let safeName = "\(song.name) - \(song.artists)"
                 .replacingOccurrences(of: "/", with: "-")
@@ -139,7 +139,7 @@ final class DownloadManager {
                 continue
             }
             let downgraded = index > 0 || actualQuality != quality
-            BeansLogger.shared.log(
+            GlassLogger.shared.log(
                 "下载成功：\(song.name) 平台=\(song.source.rawValue) 请求音质=\(quality.rawValue) 实际音质=\(actualQuality.rawValue) 降级=\(downgraded ? "是" : "否") 地址=\(safeURLSummary(resolved.url))",
                 level: .info
             )
@@ -153,7 +153,7 @@ final class DownloadManager {
                 )
             )
         }
-        BeansLogger.shared.log(
+        GlassLogger.shared.log(
             "下载失败：\(song.name) 平台=\(song.source.rawValue) 请求音质=\(quality.rawValue) 所有候选质量均失败",
             level: .error
         )
@@ -174,7 +174,7 @@ final class DownloadManager {
             kugouID: thirdPartyKugouID,
             quality: quality
         ) {
-            BeansLogger.shared.log(
+            GlassLogger.shared.log(
                 "下载使用第三方音源：\(song.name) 来源=\(resolved.source) 请求音质=\(quality.rawValue) 实际音质=\(resolved.quality.rawValue)",
                 level: .info
             )
@@ -189,7 +189,7 @@ final class DownloadManager {
             guard let result = try? await QQMusicAPI.shared.songURLResult(
                 songmid: mid,
                 mediaMid: song.qqMediaMid,
-                quality: quality.beansQuality
+                quality: quality.glassQuality
             ),
             let url = URL(string: result.url) else { return nil }
             return ResolvedDownloadURL(
@@ -198,7 +198,7 @@ final class DownloadManager {
                 sourceName: nil
             )
         } else if song.source == .kugou {
-            guard let urlString = try? await KugouMusicAPI.shared.songURL(song: song, quality: quality.beansQuality),
+            guard let urlString = try? await KugouMusicAPI.shared.songURL(song: song, quality: quality.glassQuality),
                   let url = URL(string: urlString) else { return nil }
             return ResolvedDownloadURL(url: url, actualQuality: quality, sourceName: nil)
         } else {
@@ -422,7 +422,7 @@ private final class ProgressDownloadDelegate: NSObject, URLSessionDownloadDelega
     func urlSession(_ session: URLSession, downloadTask: URLSessionDownloadTask, didFinishDownloadingTo location: URL) {
         // 回调返回后系统会删掉临时文件，先搬到自己的临时路径
         let moved = FileManager.default.temporaryDirectory
-            .appendingPathComponent("BeansDownload-\(UUID().uuidString)", isDirectory: true)
+            .appendingPathComponent("GlassDownload-\(UUID().uuidString)", isDirectory: true)
         try? FileManager.default.createDirectory(at: moved, withIntermediateDirectories: true)
         let dest = moved.appendingPathComponent(location.lastPathComponent.isEmpty ? "file" : location.lastPathComponent)
         do {

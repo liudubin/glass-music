@@ -15,7 +15,7 @@ struct PlayerView: View {
 
     @State private var lyrics: [LyricLine] = []
     @State private var showLyrics = false
-    @AppStorage("beans.player.lastLyricsPage") private var lastLyricsPage = false
+    @AppStorage("glass.player.lastLyricsPage") private var lastLyricsPage = false
     @State private var showQueue = false
     @State private var showSleepTimer = false
     @State private var showAddToPlaylist = false
@@ -23,7 +23,7 @@ struct PlayerView: View {
     @State private var showDownloadPicker = false
     @State private var showMoreActions = false
     @State private var showMoreSettingsHint = false
-    @AppStorage("beans.playerMoreSettingsHintSeen") private var playerMoreSettingsHintSeen = false
+    @AppStorage("glass.playerMoreSettingsHintSeen") private var playerMoreSettingsHintSeen = false
     private let downloadFeatureUnlocked = true
     /// 下载完成后直接弹原生分享（用户自行选择保存或转发）
     @State private var shareFile: ShareFileItem?
@@ -37,90 +37,90 @@ struct PlayerView: View {
     @State private var vinylLyricsViewportHeight: CGFloat = 0
     @State private var vinylIsDraggingLyrics = false
     @State private var vinylLyricsResumeTask: Task<Void, Never>?
-    @AppStorage("beans.djVisual") private var djVisualEnabled = false
-    @AppStorage("beans.djVisualIntensity") private var djVisualIntensity = 0.8
+    @AppStorage("glass.djVisual") private var djVisualEnabled = false
+    @AppStorage("glass.djVisualIntensity") private var djVisualIntensity = 0.8
     @State private var dominantColor: RGBColor?
     @Namespace private var coverNS
-    @AppStorage("beans.lyricFontSize") private var lyricFontSize = 17
-    @AppStorage("beans.lyricColor") private var lyricColorRaw = "accent"
-    @AppStorage("beans.lyricDimColor") private var lyricDimColorRaw = "dim"
-    @AppStorage("beans.lyricGlow") private var lyricGlowLevel = 1
-    @AppStorage("beans.lyricGradStart") private var lyricGradStartRaw = ""
-    @AppStorage("beans.lyricGradEnd") private var lyricGradEndRaw = ""
+    @AppStorage("glass.lyricFontSize") private var lyricFontSize = 17
+    @AppStorage("glass.lyricColor") private var lyricColorRaw = "accent"
+    @AppStorage("glass.lyricDimColor") private var lyricDimColorRaw = "dim"
+    @AppStorage("glass.lyricGlow") private var lyricGlowLevel = 1
+    @AppStorage("glass.lyricGradStart") private var lyricGradStartRaw = ""
+    @AppStorage("glass.lyricGradEnd") private var lyricGradEndRaw = ""
     /// 渐变模式：0=跟随封面自动取色（默认），1=始终保持用户自定义渐变
-    @AppStorage("beans.lyricGradMode") private var lyricGradMode = 0
+    @AppStorage("glass.lyricGradMode") private var lyricGradMode = 0
     /// 歌词行距（14~40，默认 24）
-    @AppStorage("beans.lyricSpacing") private var lyricLineSpacing = 24
+    @AppStorage("glass.lyricSpacing") private var lyricLineSpacing = 24
     /// 播放器氛围：背景流动开关 / 速度 / 呼吸光晕强度
-    @AppStorage("beans.playerBreath") private var playerBreath = 0.6
-    @AppStorage("beans.playerDustMode") private var playerDustModeRaw = BeansPlayerDustMode.off.rawValue
-    @AppStorage("beans.playerDustDensity") private var playerDustDensity = 1.0
-    @AppStorage("beans.playerDustSize") private var playerDustSize = 1.0
+    @AppStorage("glass.playerBreath") private var playerBreath = 0.6
+    @AppStorage("glass.playerDustMode") private var playerDustModeRaw = GlassPlayerDustMode.off.rawValue
+    @AppStorage("glass.playerDustDensity") private var playerDustDensity = 1.0
+    @AppStorage("glass.playerDustSize") private var playerDustSize = 1.0
     /// 播放控件颜色是否跟随封面主色；关闭后使用全局主题色
-    @AppStorage("beans.playerControlsUseCoverColor") private var controlsUseCoverColor = true
-    @AppStorage("beans.playerMainIconColorHex") private var playerMainIconColorHex = ""
-    @AppStorage("beans.playerSecondaryIconColorHex") private var playerSecondaryIconColorHex = ""
-    @AppStorage("beans.playerPrimaryButtonColorHex") private var playerPrimaryButtonColorHex = ""
+    @AppStorage("glass.playerControlsUseCoverColor") private var controlsUseCoverColor = true
+    @AppStorage("glass.playerMainIconColorHex") private var playerMainIconColorHex = ""
+    @AppStorage("glass.playerSecondaryIconColorHex") private var playerSecondaryIconColorHex = ""
+    @AppStorage("glass.playerPrimaryButtonColorHex") private var playerPrimaryButtonColorHex = ""
     /// 播放器顶部与底部控制按钮的统一样式
-    @AppStorage("beans.playerButtonStyle") private var playerButtonStyleRaw = BeansPlayerButtonStyle.glass.rawValue
-    @AppStorage("beans.lyricTranslation") private var lyricTranslation = true
+    @AppStorage("glass.playerButtonStyle") private var playerButtonStyleRaw = GlassPlayerButtonStyle.glass.rawValue
+    @AppStorage("glass.lyricTranslation") private var lyricTranslation = true
     /// 进度条样式：0 流光 / 1 辉光 / 2 极光 / 3 波浪
-    @AppStorage("beans.progressBarStyle") private var progressBarStyle = 3
+    @AppStorage("glass.progressBarStyle") private var progressBarStyle = 3
     /// 进度条单独强调色；空值时跟随播放控件颜色
-    @AppStorage("beans.progressAccentHex") private var progressAccentHex = ""
+    @AppStorage("glass.progressAccentHex") private var progressAccentHex = ""
     /// 播放器布局自由调整：开关 + 各组件 x/y/z 数据 + 当前选中组件
-    @AppStorage("beans.playerLayoutMode") private var layoutMode = false
-    @AppStorage("beans.playerLayoutSelectedPart") private var layoutPartRaw = PlayerLayoutPart.progress.rawValue
+    @AppStorage("glass.playerLayoutMode") private var layoutMode = false
+    @AppStorage("glass.playerLayoutSelectedPart") private var layoutPartRaw = PlayerLayoutPart.progress.rawValue
     @State private var layoutData: [String: PlayerLayoutEntry] = PlayerLayoutStore.load()
     @State private var layoutPart: PlayerLayoutPart = .progress
     @ObservedObject private var appleLayout = AppleMusicLayoutStore.shared
     @State private var appleLayoutPart: AppleMusicLayoutPart = .cover
     /// 歌词布局：对齐样式 / 水平偏移 / 垂直重心（底部更多或顶部更多歌词）
-    @AppStorage("beans.lyricAlignRaw") private var lyricAlignRaw = "center"
-    @AppStorage("beans.lyricOffsetX") private var lyricOffsetX = 0.0
-    @AppStorage("beans.lyricAnchorY") private var lyricAnchorY = 0.0
+    @AppStorage("glass.lyricAlignRaw") private var lyricAlignRaw = "center"
+    @AppStorage("glass.lyricOffsetX") private var lyricOffsetX = 0.0
+    @AppStorage("glass.lyricAnchorY") private var lyricAnchorY = 0.0
     /// 歌词大小缩放（布局调整弹窗「大小」滑杆）
-    @AppStorage("beans.lyricScale") private var lyricScale = 1.0
+    @AppStorage("glass.lyricScale") private var lyricScale = 1.0
     /// 底部指示线开关（上滑呼出评论区）
-    @AppStorage("beans.deckGrabberEnabled") private var deckGrabberEnabled = true
+    @AppStorage("glass.deckGrabberEnabled") private var deckGrabberEnabled = true
     /// 圆形封面模式（播放器大封面 / 歌词页左上角小封面）
-    @AppStorage("beans.circularCover") private var circularCover = true
+    @AppStorage("glass.circularCover") private var circularCover = true
     /// 圆形封面自动旋转
-    @AppStorage("beans.circularCoverSpin") private var circularCoverSpin = true
+    @AppStorage("glass.circularCoverSpin") private var circularCoverSpin = true
     /// 歌词自定义发光颜色（留空跟随当前行颜色 / 封面取色）
-    @AppStorage("beans.lyricGlowColorRaw") private var lyricGlowColorRaw = ""
+    @AppStorage("glass.lyricGlowColorRaw") private var lyricGlowColorRaw = ""
     /// 侧边滑动切歌（抖音式刷视频交互，默认开启）
-    @AppStorage("beans.swipeSwitchSong") private var swipeSwitchSong = true
+    @AppStorage("glass.swipeSwitchSong") private var swipeSwitchSong = true
     /// 歌词模糊控制：起始距离（距当前行几行开始模糊）+ 模糊强度（0 = 关闭）
-    @AppStorage("beans.lyricBlurStart") private var lyricBlurStart = 1
-    @AppStorage("beans.lyricBlurAmount") private var lyricBlurAmount = 1.1
+    @AppStorage("glass.lyricBlurStart") private var lyricBlurStart = 1
+    @AppStorage("glass.lyricBlurAmount") private var lyricBlurAmount = 1.1
     /// 歌词 3D 倾斜角度（0 = 关闭；顶部向后倒，立体透视感）
-    @AppStorage("beans.lyricTilt") private var lyricTilt = 0
+    @AppStorage("glass.lyricTilt") private var lyricTilt = 0
     /// 歌词左右倾斜角度（0 = 关闭；负值向左、正值向右，立体透视感）
-    @AppStorage("beans.lyricTiltY") private var lyricTiltY = 0
+    @AppStorage("glass.lyricTiltY") private var lyricTiltY = 0
     /// 歌词进度偏移（秒）：歌词与音频不同步时手动校正，正数提前、负数延后
-    @AppStorage("beans.lyricOffset") private var lyricOffset = 0.0
+    @AppStorage("glass.lyricOffset") private var lyricOffset = 0.0
     /// 歌词界面自定义背景
-    @AppStorage("beans.lyricBackground.image") private var lyricBackgroundImagePath = ""
-    @AppStorage("beans.lyricBackground.blur") private var lyricBackgroundBlur = 12.0
-    @AppStorage("beans.lyricBackground.syncCover") private var lyricBackgroundSyncCover = false
-    @AppStorage("beans.albumTitleColorHex") private var albumTitleColorHex = ""
-    @AppStorage("beans.albumArtistColorHex") private var albumArtistColorHex = ""
-    @AppStorage("beans.albumPreviewLyricColorHex") private var albumPreviewLyricColorHex = ""
-    @AppStorage("beans.albumPreviewDimColorHex") private var albumPreviewDimColorHex = ""
-    @AppStorage("beans.albumTextGradient") private var albumTextGradient = false
-    @AppStorage("beans.albumTextGlow") private var albumTextGlow = false
-    @AppStorage("beans.albumTextGlowIntensity") private var albumTextGlowIntensity = 1.0
-    @AppStorage("beans.coverPlayerStyle") private var coverPlayerStyleRaw = BeansCoverPlayerStyle.classic.rawValue
-    @AppStorage("beans.appleMusic.showVolume") private var appleShowVolume = false
-    @AppStorage("beans.appleMusic.primaryHex") private var applePrimaryHex = ""
-    @AppStorage("beans.appleMusic.secondaryHex") private var appleSecondaryHex = ""
-    @AppStorage("beans.appleMusic.accentHex") private var appleAccentHex = ""
-    @AppStorage("beans.appleMusic.volumeHex") private var appleVolumeHex = ""
-    @AppStorage("beans.appleMusic.syncWallpaper") private var appleSyncWallpaper = false
-    @AppStorage("beans.appleMusic.wallpaperBlur") private var appleWallpaperBlur = 14.0
-    @AppStorage("beans.showSongVIPBadge") private var showSongVIPBadge = true
-    @AppStorage("beans.appleMusic.showLyricPreview") private var appleShowLyricPreview = true
+    @AppStorage("glass.lyricBackground.image") private var lyricBackgroundImagePath = ""
+    @AppStorage("glass.lyricBackground.blur") private var lyricBackgroundBlur = 12.0
+    @AppStorage("glass.lyricBackground.syncCover") private var lyricBackgroundSyncCover = false
+    @AppStorage("glass.albumTitleColorHex") private var albumTitleColorHex = ""
+    @AppStorage("glass.albumArtistColorHex") private var albumArtistColorHex = ""
+    @AppStorage("glass.albumPreviewLyricColorHex") private var albumPreviewLyricColorHex = ""
+    @AppStorage("glass.albumPreviewDimColorHex") private var albumPreviewDimColorHex = ""
+    @AppStorage("glass.albumTextGradient") private var albumTextGradient = false
+    @AppStorage("glass.albumTextGlow") private var albumTextGlow = false
+    @AppStorage("glass.albumTextGlowIntensity") private var albumTextGlowIntensity = 1.0
+    @AppStorage("glass.coverPlayerStyle") private var coverPlayerStyleRaw = GlassCoverPlayerStyle.classic.rawValue
+    @AppStorage("glass.appleMusic.showVolume") private var appleShowVolume = false
+    @AppStorage("glass.appleMusic.primaryHex") private var applePrimaryHex = ""
+    @AppStorage("glass.appleMusic.secondaryHex") private var appleSecondaryHex = ""
+    @AppStorage("glass.appleMusic.accentHex") private var appleAccentHex = ""
+    @AppStorage("glass.appleMusic.volumeHex") private var appleVolumeHex = ""
+    @AppStorage("glass.appleMusic.syncWallpaper") private var appleSyncWallpaper = false
+    @AppStorage("glass.appleMusic.wallpaperBlur") private var appleWallpaperBlur = 14.0
+    @AppStorage("glass.showSongVIPBadge") private var showSongVIPBadge = true
+    @AppStorage("glass.appleMusic.showLyricPreview") private var appleShowLyricPreview = true
     /// 侧边滑动手势当前位移（刷视频式切歌过渡）
     @State private var swipeOffset: CGFloat = 0
     @State private var coverDrag: CGSize = .zero
@@ -174,19 +174,19 @@ struct PlayerView: View {
         if playerPrimaryButtonColorHex.hasPrefix("#"), let color = Color(hex: playerPrimaryButtonColorHex) {
             return color
         }
-        return controlsUseCoverColor ? palette.accent : Color.beansAmber
+        return controlsUseCoverColor ? palette.accent : Color.glassAmber
     }
 
     private var controlAccentSoft: Color {
-        return controlsUseCoverColor ? palette.accentSoft : Color.beansAmber.opacity(0.28)
+        return controlsUseCoverColor ? palette.accentSoft : Color.glassAmber.opacity(0.28)
     }
 
-    private var playerButtonStyle: BeansPlayerButtonStyle {
-        BeansPlayerButtonStyle(rawValue: playerButtonStyleRaw) ?? .glass
+    private var playerButtonStyle: GlassPlayerButtonStyle {
+        GlassPlayerButtonStyle(rawValue: playerButtonStyleRaw) ?? .glass
     }
 
-    private var coverPlayerStyle: BeansCoverPlayerStyle {
-        return BeansCoverPlayerStyle(rawValue: coverPlayerStyleRaw) ?? .appleMusic
+    private var coverPlayerStyle: GlassCoverPlayerStyle {
+        return GlassCoverPlayerStyle(rawValue: coverPlayerStyleRaw) ?? .appleMusic
     }
 
     private enum VinylLayoutDefaults {
@@ -204,17 +204,17 @@ struct PlayerView: View {
         if localLibrary.containsSong(song) {
             let removed = localLibrary.removeSongFromAllPlaylists(song)
             ToastCenter.shared.show(removed > 0 ? "已取消收藏" : "歌曲不在本地歌单中")
-            BeansHaptics.success()
+            GlassHaptics.success()
         } else if localLibrary.playlists.count > 1 {
             showAddToLocalPlaylist = true
         } else {
             ToastCenter.shared.show(localLibrary.addToDefaultFavorites(song))
-            BeansHaptics.success()
+            GlassHaptics.success()
         }
     }
 
-    private var playerDustMode: BeansPlayerDustMode {
-        return BeansPlayerDustMode(rawValue: playerDustModeRaw) ?? .off
+    private var playerDustMode: GlassPlayerDustMode {
+        return GlassPlayerDustMode(rawValue: playerDustModeRaw) ?? .off
     }
 
     private var playerButtonText: Color {
@@ -292,7 +292,7 @@ struct PlayerView: View {
     @Environment(\.scenePhase) private var scenePhase
     @State private var thermalState = ProcessInfo.processInfo.thermalState
     @State private var lowPowerMode = ProcessInfo.processInfo.isLowPowerModeEnabled
-    @AppStorage("beans.enableHighRefresh") private var enableHighRefresh = true
+    @AppStorage("glass.enableHighRefresh") private var enableHighRefresh = true
 
     private var rotationFrameInterval: TimeInterval {
         let limit = RotationFrameRate.limit(maximum: UIScreen.main.maximumFramesPerSecond,
@@ -341,7 +341,7 @@ struct PlayerView: View {
         guard lyricGradMode == 1 else { return palette.accent }
         switch lyricColorRaw {
         case "white": return .white
-        case "amber": return Color.beansAmber
+        case "amber": return Color.glassAmber
         case "cyan": return Color(red: 0.35, green: 0.85, blue: 0.96)
         case "pink": return Color(red: 1.0, green: 0.62, blue: 0.82)
         case "green": return Color(red: 0.42, green: 0.90, blue: 0.62)
@@ -513,7 +513,7 @@ struct PlayerView: View {
                     lowPowerMode = ProcessInfo.processInfo.isLowPowerModeEnabled
                 }
         }
-        .beansEdgeSwipeDismiss { closePlayer() }
+        .glassEdgeSwipeDismiss { closePlayer() }
         // 「更多操作」面板挂在播放页最顶层（overlay）并从底部弹出：
         // 真机日志证实顶部弹出的版本里第一行中间两格（0.75x / 1x）被屏幕上方的东西盖住，
         // 点按从未到达 App；底部区域没有系统层，按钮一定能点到。
@@ -538,7 +538,7 @@ struct PlayerView: View {
         .overlay(alignment: .top) {
             if showMoreSettingsHint {
                 Text("点击顶部中间正在播放的标题，可打开更多设置")
-                    .font(BeansFont.appFont(13, .semibold))
+                    .font(GlassFont.appFont(13, .semibold))
                     .foregroundStyle(.white)
                     .padding(.horizontal, 14)
                     .padding(.vertical, 10)
@@ -584,10 +584,10 @@ struct PlayerView: View {
             player.suppressProgressPublishing = false
         }
         // 诊断：设置页改动是否传到播放页（用户反馈「播放器设置全部失效」时看这条日志）
-        .onChange(of: lyricFontSize) { value in BeansLogger.shared.log("播放页收到设置：歌词字体=\(value)", level: .info) }
-        .onChange(of: progressBarStyle) { value in BeansLogger.shared.log("播放页收到设置：进度条样式=\(value)", level: .info) }
-        .onChange(of: playerButtonStyleRaw) { value in BeansLogger.shared.log("播放页收到设置：按钮样式=\(value)", level: .info) }
-        .onChange(of: coverPlayerStyleRaw) { value in BeansLogger.shared.log("播放页收到设置：播放器风格=\(value)", level: .info) }
+        .onChange(of: lyricFontSize) { value in GlassLogger.shared.log("播放页收到设置：歌词字体=\(value)", level: .info) }
+        .onChange(of: progressBarStyle) { value in GlassLogger.shared.log("播放页收到设置：进度条样式=\(value)", level: .info) }
+        .onChange(of: playerButtonStyleRaw) { value in GlassLogger.shared.log("播放页收到设置：按钮样式=\(value)", level: .info) }
+        .onChange(of: coverPlayerStyleRaw) { value in GlassLogger.shared.log("播放页收到设置：播放器风格=\(value)", level: .info) }
         .onAppear {
             thermalState = ProcessInfo.processInfo.thermalState
             lowPowerMode = ProcessInfo.processInfo.isLowPowerModeEnabled
@@ -657,7 +657,7 @@ struct PlayerView: View {
             ForEach(Array(artistNames.enumerated()), id: \.offset) { _, name in
                 Button(name) {
                     pickedArtistName = name
-                    BeansHaptics.tap()
+                    GlassHaptics.tap()
                     showArtistHome = true
                 }
             }
@@ -730,7 +730,7 @@ struct PlayerView: View {
 
     @ViewBuilder
     private var lyricPlayerBackgroundLayer: some View {
-        if let image = BeansImageFileCache.image(at: lyricBackgroundImagePath) {
+        if let image = GlassImageFileCache.image(at: lyricBackgroundImagePath) {
             GeometryReader { proxy in
                 Image(uiImage: image)
                     .resizable()
@@ -754,7 +754,7 @@ struct PlayerView: View {
     private var headerBar: some View {
         HStack(spacing: 12) {
             Button {
-                BeansHaptics.tap()
+                GlassHaptics.tap()
                 closePlayer()
             } label: {
                 Image(systemName: "chevron.left")
@@ -774,15 +774,15 @@ struct PlayerView: View {
             VStack(spacing: 2) {
                 HStack(spacing: 6) {
                     if player.isBuffering {
-                        BeansLoader(size: .mini, color: palette.secondary)
+                        GlassLoader(size: .mini, color: palette.secondary)
                     }
                     Text(LocalizedStringKey(player.isBuffering ? "加载中…" : (player.isPlaying ? "正在播放" : "已暂停")))
-                        .font(BeansFont.appFont(12, .semibold))
+                        .font(GlassFont.appFont(12, .semibold))
                         .foregroundStyle(palette.secondary)
                         .lineLimit(1)
                 }
                 Text(headerSubtitle)
-                    .font(BeansFont.appFont(10))
+                    .font(GlassFont.appFont(10))
                     .foregroundStyle(palette.secondary.opacity(0.85))
                     .lineLimit(1)
                     .truncationMode(.tail)
@@ -790,13 +790,13 @@ struct PlayerView: View {
             .frame(minWidth: 118, maxWidth: 190)
             .contentShape(Rectangle())
             .onTapGesture {
-                BeansHaptics.tap()
+                GlassHaptics.tap()
                 withAnimation(.spring(response: 0.3, dampingFraction: 0.86)) {
                     showMoreActions = true
                 }
             }
             .onLongPressGesture(minimumDuration: 0.5) {
-                BeansHaptics.medium()
+                GlassHaptics.medium()
                 withAnimation(.spring(response: 0.3, dampingFraction: 0.86)) {
                     showMoreActions = true
                 }
@@ -805,7 +805,7 @@ struct PlayerView: View {
 
             Spacer(minLength: 0)
             Button {
-                BeansHaptics.tap()
+                GlassHaptics.tap()
                 if let song {
                     toggleLocalFavorite(song)
                 }
@@ -823,7 +823,7 @@ struct PlayerView: View {
             .modifier(Layoutable(part: .topFavorite, enabled: false, data: $layoutData))
 
             Button {
-                BeansHaptics.tap()
+                GlassHaptics.tap()
                 withAnimation(.spring(response: 0.3, dampingFraction: 0.86)) {
                     showMoreActions = true
                 }
@@ -852,7 +852,7 @@ struct PlayerView: View {
                 Image(systemName: "speedometer")
                     .font(.system(size: 13, weight: .semibold))
                 Text("倍速播放")
-                    .font(BeansFont.appFont(13, .semibold))
+                    .font(GlassFont.appFont(13, .semibold))
                 Spacer(minLength: 0)
             }
             .foregroundStyle(palette.text)
@@ -865,10 +865,10 @@ struct PlayerView: View {
                     let selected = abs(player.rate - option) < 0.01
                     Button {
                         player.setRate(option)
-                        BeansHaptics.select()
+                        GlassHaptics.select()
                     } label: {
                         Text(rateLabel(option))
-                            .font(BeansFont.appFont(11, .semibold))
+                            .font(GlassFont.appFont(11, .semibold))
                             .foregroundStyle(selected ? Color.white : palette.text)
                             .lineLimit(1)
                             .minimumScaleFactor(0.7)
@@ -910,15 +910,15 @@ struct PlayerView: View {
         .frame(maxWidth: 440)
         .frame(maxWidth: .infinity)
         .background {
-            BeansGlass(shape: RoundedRectangle(cornerRadius: 26, style: .continuous))
+            GlassPane(shape: RoundedRectangle(cornerRadius: 26, style: .continuous))
         }
         .clipShape(RoundedRectangle(cornerRadius: 26, style: .continuous))
-        .beansCardShadow(radius: 16, y: 8)
+        .glassCardShadow(radius: 16, y: 8)
     }
 
     private func moreActionRow(_ title: String, systemName: String, action: @escaping () -> Void) -> some View {
         Button {
-            BeansHaptics.tap()
+            GlassHaptics.tap()
             withAnimation(.spring(response: 0.20, dampingFraction: 0.9)) {
                 action()
             }
@@ -928,7 +928,7 @@ struct PlayerView: View {
                     .font(.system(size: 13, weight: .semibold))
                     .frame(width: 20)
                 Text(LocalizedStringKey(title))
-                    .font(BeansFont.appFont(13, .semibold))
+                    .font(GlassFont.appFont(13, .semibold))
                 Spacer()
             }
             .foregroundStyle(palette.text)
@@ -948,7 +948,7 @@ struct PlayerView: View {
             if song == nil {
                 placeholderView
             } else if coverPlayerStyle == .vinyl {
-                // 黑胶布局参考 kumone 的 Now Playing / Vinyl 页面结构，保留 Beans 自己的控制逻辑。
+                // 黑胶布局参考 kumone 的 Now Playing / Vinyl 页面结构，保留 Glass 自己的控制逻辑。
                 if showLyrics {
                     vinylLyricsPanel(geo: geo)
                         .transition(.opacity)
@@ -1030,13 +1030,13 @@ struct PlayerView: View {
             VStack(alignment: .leading, spacing: 3) {
                 HStack(spacing: 7) {
                     Text(song?.name ?? "未在播放")
-                        .font(BeansFont.appFont(15, .semibold))
+                        .font(GlassFont.appFont(15, .semibold))
                         .foregroundStyle(albumTitleForeground)
                         .lineLimit(1)
                         .truncationMode(.tail)
                     if showSongVIPBadge, song?.isVIP == true {
                         Text("VIP")
-                            .font(BeansFont.appFont(8, .bold))
+                            .font(GlassFont.appFont(8, .bold))
                             .foregroundStyle(.white)
                             .padding(.horizontal, 4)
                             .padding(.vertical, 1.5)
@@ -1044,7 +1044,7 @@ struct PlayerView: View {
                     }
                 }
                 Text(subtitle)
-                    .font(BeansFont.appFont(12, .medium))
+                    .font(GlassFont.appFont(12, .medium))
                     .foregroundStyle(albumArtistForeground)
                     .lineLimit(1)
                     .truncationMode(.tail)
@@ -1055,7 +1055,7 @@ struct PlayerView: View {
             Spacer(minLength: 0)
 
             Button {
-                BeansHaptics.tap()
+                GlassHaptics.tap()
                 guard let song else { return }
                 toggleLocalFavorite(song)
             } label: {
@@ -1098,7 +1098,7 @@ struct PlayerView: View {
         return VStack(spacing: 5) {
             if rows.isEmpty {
                 Text("暂无歌词，点击唱盘查看完整歌词")
-                    .font(BeansFont.appFont(12))
+                    .font(GlassFont.appFont(12))
                     .foregroundStyle(albumPreviewDimForeground)
                     .lineLimit(1)
                     .frame(maxWidth: .infinity)
@@ -1106,10 +1106,10 @@ struct PlayerView: View {
                 ForEach(Array(rows.enumerated()), id: \.offset) { _, item in
                     HStack(spacing: 6) {
                         Text(item.isCurrent ? "●" : "·")
-                            .font(BeansFont.appFont(8))
+                            .font(GlassFont.appFont(8))
                             .foregroundStyle(item.isCurrent ? albumPreviewLyricColor : albumPreviewDimColor.opacity(0.5))
                         Text(item.text)
-                            .font(BeansFont.appFont(12, item.isCurrent ? .semibold : .regular))
+                            .font(GlassFont.appFont(12, item.isCurrent ? .semibold : .regular))
                             .foregroundStyle(item.isCurrent ? albumPreviewForeground : albumPreviewDimForeground)
                             .lineLimit(1)
                             .minimumScaleFactor(0.7)
@@ -1219,7 +1219,7 @@ struct PlayerView: View {
     private var vinylLyricsHeader: some View {
         HStack(spacing: 12) {
             Button {
-                BeansHaptics.tap()
+                GlassHaptics.tap()
                 toggleLyrics()
             } label: {
                 CoverImage(url: song?.coverURL, size: 48, cornerRadius: 10)
@@ -1230,13 +1230,13 @@ struct PlayerView: View {
             VStack(alignment: .leading, spacing: 3) {
                 HStack(spacing: 7) {
                     Text(song?.name ?? "未在播放")
-                        .font(BeansFont.appFont(15, .semibold))
+                        .font(GlassFont.appFont(15, .semibold))
                         .foregroundStyle(albumTitleForeground)
                         .lineLimit(1)
                         .truncationMode(.tail)
                     if showSongVIPBadge, song?.isVIP == true {
                         Text("VIP")
-                            .font(BeansFont.appFont(8, .bold))
+                            .font(GlassFont.appFont(8, .bold))
                             .foregroundStyle(.white)
                             .padding(.horizontal, 4)
                             .padding(.vertical, 1.5)
@@ -1244,7 +1244,7 @@ struct PlayerView: View {
                     }
                 }
                 Text(subtitle)
-                    .font(BeansFont.appFont(12, .medium))
+                    .font(GlassFont.appFont(12, .medium))
                     .foregroundStyle(albumArtistForeground)
                     .lineLimit(1)
                     .truncationMode(.tail)
@@ -1255,7 +1255,7 @@ struct PlayerView: View {
             Spacer(minLength: 0)
 
             Button {
-                BeansHaptics.tap()
+                GlassHaptics.tap()
                 guard let song else { return }
                 toggleLocalFavorite(song)
             } label: {
@@ -1292,42 +1292,42 @@ struct PlayerView: View {
                 .font(.system(size: 34, weight: .light))
                 .foregroundStyle(albumArtistForeground.opacity(0.5))
             Text("暂无歌词")
-                .font(BeansFont.appFont(15, .semibold))
+                .font(GlassFont.appFont(15, .semibold))
                 .foregroundStyle(albumTitleForeground.opacity(0.9))
             Text("点击封面区域返回歌曲页面")
-                .font(BeansFont.appFont(12))
+                .font(GlassFont.appFont(12))
                 .foregroundStyle(albumArtistForeground.opacity(0.56))
             Spacer()
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .contentShape(Rectangle())
         .onTapGesture {
-            BeansHaptics.tap()
+            GlassHaptics.tap()
             toggleLyrics()
         }
     }
 
     private func vinylLyricLine(_ line: LyricLine, isFocused: Bool) -> some View {
         Button {
-            BeansHaptics.tap()
+            GlassHaptics.tap()
             player.seek(to: LyricTiming.seekTime(for: line, userOffset: lyricOffset))
         } label: {
             VStack(alignment: .leading, spacing: 3) {
                 HStack(alignment: .firstTextBaseline, spacing: 10) {
                     Text(line.text.isEmpty ? " " : line.text)
-                        .font(BeansFont.appFont(isFocused ? 27 : 23, isFocused ? .bold : .semibold))
+                        .font(GlassFont.appFont(isFocused ? 27 : 23, isFocused ? .bold : .semibold))
                         .foregroundStyle(albumTitleForeground.opacity(isFocused ? 1 : 0.36))
                         .fixedSize(horizontal: false, vertical: true)
                     if isFocused, vinylIsDraggingLyrics {
                         Spacer(minLength: 8)
-                        Text(beansTimeString(line.time))
-                            .font(BeansFont.appFont(11, .semibold, .monospaced))
+                        Text(glassTimeString(line.time))
+                            .font(GlassFont.appFont(11, .semibold, .monospaced))
                             .foregroundStyle(albumArtistForeground.opacity(0.82))
                     }
                 }
                 if isFocused, let translation = line.translation, !translation.isEmpty {
                     Text(translation)
-                        .font(BeansFont.appFont(15, .medium))
+                        .font(GlassFont.appFont(15, .medium))
                         .foregroundStyle(albumArtistForeground.opacity(0.68))
                         .fixedSize(horizontal: false, vertical: true)
                 }
@@ -1415,8 +1415,8 @@ struct PlayerView: View {
             .frame(height: 1)
 
             if let index = vinylCurrentVisualIndex, lyrics.indices.contains(index) {
-                Text(beansTimeString(lyrics[index].time))
-                    .font(BeansFont.appFont(11, .semibold, .monospaced))
+                Text(glassTimeString(lyrics[index].time))
+                    .font(GlassFont.appFont(11, .semibold, .monospaced))
                     .foregroundStyle(albumArtistForeground.opacity(0.8))
                     .offset(x: 25)
             }
@@ -1451,12 +1451,12 @@ struct PlayerView: View {
                                 .scaleEffect(1.0)
                             // 液态玻璃托盘（圆形模式用圆形托盘）
                             if circularCover {
-                                BeansGlass(shape: Circle())
+                                GlassPane(shape: Circle())
                                     .frame(width: size * 1.10, height: size * 1.10)
                                     .shadow(color: .black.opacity(0.28), radius: 26, y: 12)
                                     .offset(y: 0)
                             } else {
-                                BeansGlass(shape: RoundedRectangle(cornerRadius: min(30, size * 0.10), style: .continuous))
+                                GlassPane(shape: RoundedRectangle(cornerRadius: min(30, size * 0.10), style: .continuous))
                                     .frame(width: size * 1.10, height: size * 1.10)
                                     .shadow(color: .black.opacity(0.28), radius: 26, y: 12)
                                     .offset(y: 0)
@@ -1516,7 +1516,7 @@ struct PlayerView: View {
             VStack(spacing: 6) {
                 HStack(spacing: 8) {
                     Text(song?.name ?? "未在播放")
-                        .font(BeansFont.appFont(22, .bold))
+                        .font(GlassFont.appFont(22, .bold))
                         .foregroundStyle(albumTitleForeground)
                         .lineLimit(2)
                         .minimumScaleFactor(0.55)
@@ -1524,7 +1524,7 @@ struct PlayerView: View {
                         .shadow(color: albumGlow(albumTitleColor, strong: true), radius: albumTextGlow ? 10 : 0, y: 2)
                     if showSongVIPBadge, song?.isVIP == true {
                         Text("VIP")
-                            .font(BeansFont.appFont(9, .bold))
+                            .font(GlassFont.appFont(9, .bold))
                             .foregroundStyle(.white)
                             .padding(.horizontal, 6)
                             .padding(.vertical, 2)
@@ -1534,7 +1534,7 @@ struct PlayerView: View {
                 }
                 .shadow(color: albumTextGlow ? palette.accent.opacity(0.30) : .clear, radius: albumTextGlow ? 10 : 0)
                 Text(subtitle)
-                    .font(BeansFont.appFont(14, .medium))
+                    .font(GlassFont.appFont(14, .medium))
                     .foregroundStyle(albumArtistForeground)
                     .lineLimit(1)
                     .truncationMode(.tail)
@@ -1617,7 +1617,7 @@ struct PlayerView: View {
                             Image(systemName: player.isPlaying ? "waveform" : "pause.fill")
                                 .font(.system(size: 12, weight: .semibold))
                             Text(player.isPlaying ? "正在播放" : "已暂停")
-                                .font(BeansFont.appFont(12, .semibold))
+                                .font(GlassFont.appFont(12, .semibold))
                         }
                         .foregroundStyle(.white)
                         .padding(.horizontal, 10)
@@ -1653,14 +1653,14 @@ struct PlayerView: View {
 
                 VStack(spacing: 4) {
                     Text(song?.name ?? "未在播放")
-                        .font(BeansFont.appFont(20, .bold))
+                        .font(GlassFont.appFont(20, .bold))
                         .foregroundStyle(albumTitleForeground)
                         .lineLimit(2)
                         .minimumScaleFactor(0.58)
                         .multilineTextAlignment(.center)
                         .shadow(color: albumGlow(albumTitleColor, strong: true), radius: albumTextGlow ? 10 : 0, y: 2)
                     Text(subtitle)
-                        .font(BeansFont.appFont(13, .medium))
+                        .font(GlassFont.appFont(13, .medium))
                         .foregroundStyle(albumArtistForeground)
                         .lineLimit(1)
                         .truncationMode(.tail)
@@ -1732,7 +1732,7 @@ struct PlayerView: View {
     private func controlPanelSurface(corner: CGFloat) -> some View {
         let shape = RoundedRectangle(cornerRadius: corner, style: .continuous)
         return ZStack {
-            BeansGlass(shape: shape)
+            GlassPane(shape: shape)
             shape
                 .fill(
                     LinearGradient(
@@ -1758,13 +1758,13 @@ struct PlayerView: View {
         return VStack(spacing: 5) {
             if rows.isEmpty {
                 Text("暂无歌词，点击封面查看完整歌词")
-                    .font(BeansFont.appFont(12, .medium))
+                    .font(GlassFont.appFont(12, .medium))
                     .foregroundStyle(albumPreviewDimForeground)
                     .lineLimit(1)
             } else {
                 ForEach(Array(rows.prefix(3).enumerated()), id: \.offset) { _, item in
                     Text(item.text)
-                        .font(BeansFont.appFont(item.isCurrent ? 14 : 12, item.isCurrent ? .bold : .regular))
+                        .font(GlassFont.appFont(item.isCurrent ? 14 : 12, item.isCurrent ? .bold : .regular))
                         .foregroundStyle(item.isCurrent ? albumPreviewForeground : albumPreviewDimForeground)
                         .lineLimit(1)
                         .minimumScaleFactor(0.72)
@@ -1783,7 +1783,7 @@ struct PlayerView: View {
 
     private func controlPanelAction(icon: String, title: String, active: Bool = false, action: @escaping () -> Void) -> some View {
         Button {
-            BeansHaptics.tap()
+            GlassHaptics.tap()
             action()
         } label: {
             VStack(spacing: 5) {
@@ -1795,7 +1795,7 @@ struct PlayerView: View {
                             .fill(active ? controlAccent.opacity(0.24) : Color.white.opacity(0.08))
                     )
                 Text(title)
-                    .font(BeansFont.appFont(10, .semibold))
+                    .font(GlassFont.appFont(10, .semibold))
                     .lineLimit(1)
             }
             .foregroundStyle(active ? controlAccent : albumPreviewDimColor)
@@ -1812,7 +1812,7 @@ struct PlayerView: View {
         return VStack(spacing: 3) {
             if rows.isEmpty {
                 Text("暂无歌词，点击封面查看完整歌词")
-                    .font(BeansFont.appFont(12))
+                    .font(GlassFont.appFont(12))
                     .foregroundStyle(albumPreviewDimForeground)
                     .lineLimit(1)
                     .frame(maxWidth: .infinity)
@@ -1820,10 +1820,10 @@ struct PlayerView: View {
                 ForEach(Array(rows.enumerated()), id: \.offset) { index, item in
                     HStack(spacing: 6) {
                         Text(item.isCurrent ? "●" : "·")
-                            .font(BeansFont.appFont(8))
+                            .font(GlassFont.appFont(8))
                             .foregroundStyle(item.isCurrent ? albumPreviewLyricColor : albumPreviewDimColor.opacity(0.5))
                         Text(item.text)
-                            .font(BeansFont.appFont(12, item.isCurrent ? .semibold : .regular))
+                            .font(GlassFont.appFont(12, item.isCurrent ? .semibold : .regular))
                             .foregroundStyle(item.isCurrent ? albumPreviewForeground : albumPreviewDimForeground)
                             .lineLimit(1)
                             .minimumScaleFactor(0.7)
@@ -1886,13 +1886,13 @@ struct PlayerView: View {
                 VStack(alignment: .leading, spacing: 2) {
                     HStack(spacing: 5) {
                         Text(song?.name ?? "")
-                            .font(BeansFont.appFont(14, .semibold))
+                            .font(GlassFont.appFont(14, .semibold))
                             .foregroundStyle(palette.text)
                             .lineLimit(1)
                             .truncationMode(.tail)
                         if showSongVIPBadge, song?.isVIP == true {
                             Text("VIP")
-                                .font(BeansFont.appFont(8, .bold))
+                                .font(GlassFont.appFont(8, .bold))
                                 .foregroundStyle(.white)
                                 .padding(.horizontal, 4)
                                 .padding(.vertical, 1.5)
@@ -1901,14 +1901,14 @@ struct PlayerView: View {
                     }
                     HStack(spacing: 8) {
                         Text(song?.artists ?? "")
-                            .font(BeansFont.appFont(12))
+                            .font(GlassFont.appFont(12))
                             .foregroundStyle(palette.secondary)
                             .lineLimit(1)
                             .truncationMode(.tail)
                             .contentShape(Rectangle())
                             .onTapGesture { openArtistHome() }
                         PlaybackTimeLabel()
-                            .font(BeansFont.appFont(11, .medium))
+                            .font(GlassFont.appFont(11, .medium))
                             .foregroundStyle(palette.secondary.opacity(0.78))
                             .monospacedDigit()
                     }
@@ -1945,7 +1945,7 @@ struct PlayerView: View {
                         tiltY: CGFloat(lyricTiltY),
                         currentIndex: playbackLineIndex
                     ) { line in
-                        BeansHaptics.tap()
+                        GlassHaptics.tap()
                         player.seek(to: LyricTiming.seekTime(for: line, userOffset: lyricOffset))
                     }
                 }
@@ -1965,22 +1965,22 @@ struct PlayerView: View {
                 .font(.system(size: 44, weight: .light))
                 .foregroundStyle(palette.secondary)
             Text("暂无播放内容")
-                .font(BeansFont.appFont(16, .medium))
+                .font(GlassFont.appFont(16, .medium))
                 .foregroundStyle(palette.text)
             Text("返回选择一首歌曲即可开始播放")
-                .font(BeansFont.appFont(13))
+                .font(GlassFont.appFont(13))
                 .foregroundStyle(palette.secondary)
             Button {
-                BeansHaptics.tap()
+                GlassHaptics.tap()
                 closePlayer()
             } label: {
                 Text("返回")
-                    .font(BeansFont.appFont(14, .semibold))
+                    .font(GlassFont.appFont(14, .semibold))
                     .foregroundStyle(palette.text)
                     .padding(.horizontal, 26)
                     .padding(.vertical, 10)
                     .background {
-                                                BeansGlass(shape: Capsule())
+                                                GlassPane(shape: Capsule())
                     }
             }
             .buttonStyle(GlassPressButtonStyle())
@@ -1998,10 +1998,10 @@ struct PlayerView: View {
                     .font(.system(size: 30, weight: .light))
                     .foregroundStyle(palette.secondary.opacity(0.7))
                 Text("暂无歌词")
-                    .font(BeansFont.appFont(14, .medium))
+                    .font(GlassFont.appFont(14, .medium))
                     .foregroundStyle(palette.text)
                 Text("点击左上角封面返回专辑视图")
-                    .font(BeansFont.appFont(11))
+                    .font(GlassFont.appFont(11))
                     .foregroundStyle(palette.secondary.opacity(0.8))
             }
             Spacer(minLength: 40)
@@ -2059,7 +2059,7 @@ struct PlayerView: View {
             .frame(maxWidth: .infinity, alignment: .leading)
 
             Button {
-                BeansHaptics.tap()
+                GlassHaptics.tap()
                 player.togglePlayPause()
             } label: {
                 Image(systemName: player.isPlaying ? "pause.fill" : "play.fill")
@@ -2086,12 +2086,12 @@ struct PlayerView: View {
 
     private func vinylSideControl(icon: String, active: Bool = false, action: @escaping () -> Void) -> some View {
         Button {
-            BeansHaptics.tap()
+            GlassHaptics.tap()
             action()
         } label: {
             Image(systemName: icon)
                 .font(.system(size: 18, weight: .semibold))
-                .foregroundStyle(active ? Color.beansAmber : .white.opacity(0.86))
+                .foregroundStyle(active ? Color.glassAmber : .white.opacity(0.86))
                 .frame(width: 44, height: 44)
                 .contentShape(Rectangle())
         }
@@ -2100,7 +2100,7 @@ struct PlayerView: View {
 
     private func vinylTransportControl(icon: String, size: CGFloat, action: @escaping () -> Void) -> some View {
         Button {
-            BeansHaptics.tap()
+            GlassHaptics.tap()
             action()
         } label: {
             Image(systemName: icon)
@@ -2145,7 +2145,7 @@ struct PlayerView: View {
                     : AnyGesture(DragGesture(minimumDistance: 25)
                         .onEnded { value in
                             if value.translation.height < -50, song != nil {
-                                BeansHaptics.medium()
+                                GlassHaptics.medium()
                                 showComments = true
                             }
                         })
@@ -2180,12 +2180,12 @@ struct PlayerView: View {
                     seekPillButton("gobackward.15") { player.seekBy(-15) }
                 }
                 PlaybackTimeLabel()
-                    .font(BeansFont.appFont(10, .regular, .monospaced))
+                    .font(GlassFont.appFont(10, .regular, .monospaced))
                     .foregroundStyle(timeColor)
                     .frame(minWidth: 34, alignment: .leading)
                 Spacer(minLength: 0)
                 PlaybackTimeLabel(showDuration: true)
-                    .font(BeansFont.appFont(10, .regular, .monospaced))
+                    .font(GlassFont.appFont(10, .regular, .monospaced))
                     .foregroundStyle(timeColor)
                     .frame(minWidth: 34, alignment: .trailing)
                 if !isAppleMusicStyle {
@@ -2197,7 +2197,7 @@ struct PlayerView: View {
 
     private func seekPillButton(_ icon: String, action: @escaping () -> Void) -> some View {
         Button {
-            BeansHaptics.tap()
+            GlassHaptics.tap()
             action()
         } label: {
             Image(systemName: icon)
@@ -2234,12 +2234,12 @@ struct PlayerView: View {
             // 中间主控制组：上一曲 / 播放暂停 / 下一曲 真正居中
             HStack(spacing: 16) {
                 deckButton(icon: "backward.fill", expand: false, part: .previous) {
-                    BeansHaptics.tap()
+                    GlassHaptics.tap()
                     player.previous()
                 }
                 playButton
                 deckButton(icon: "forward.fill", expand: false, part: .next) {
-                    BeansHaptics.tap()
+                    GlassHaptics.tap()
                     player.next()
                 }
             }
@@ -2255,7 +2255,7 @@ struct PlayerView: View {
             }
             HStack(spacing: 26) {
                 Button {
-                    BeansHaptics.tap()
+                    GlassHaptics.tap()
                     player.previous()
                 } label: {
                     Image(systemName: "backward.fill")
@@ -2268,7 +2268,7 @@ struct PlayerView: View {
                 .modifier(Layoutable(part: .previous, enabled: layoutMode, data: $layoutData))
 
                 Button {
-                    BeansHaptics.tap()
+                    GlassHaptics.tap()
                     player.togglePlayPause()
                 } label: {
                     PlayPauseMorphIcon(isPlaying: player.isPlaying, size: 20)
@@ -2282,7 +2282,7 @@ struct PlayerView: View {
                 .modifier(Layoutable(part: .playPause, enabled: layoutMode, data: $layoutData))
 
                 Button {
-                    BeansHaptics.tap()
+                    GlassHaptics.tap()
                     player.next()
                 } label: {
                     Image(systemName: "forward.fill")
@@ -2314,7 +2314,7 @@ struct PlayerView: View {
         switch playerButtonStyle {
         case .glass:
             ZStack {
-                BeansGlass(shape: Circle())
+                GlassPane(shape: Circle())
                 Circle()
                     .strokeBorder(
                         active ? controlAccent.opacity(0.52) : .white.opacity(0.22),
@@ -2349,7 +2349,7 @@ struct PlayerView: View {
     /// 循环 / 随机播放按钮（随机模式高亮）
     private var modeButton: some View {
         Button {
-            BeansHaptics.select()
+            GlassHaptics.select()
             player.togglePlayMode()
         } label: {
             Image(systemName: player.playMode.icon)
@@ -2368,7 +2368,7 @@ struct PlayerView: View {
     /// 播放列表按钮
     private var queueButton: some View {
         Button {
-            BeansHaptics.tap()
+            GlassHaptics.tap()
             showQueue = true
         } label: {
             Image(systemName: "list.bullet")
@@ -2386,7 +2386,7 @@ struct PlayerView: View {
 
     private func deckButton(icon: String, accent: Bool = false, expand: Bool = true, part: PlayerLayoutPart? = nil, action: @escaping () -> Void) -> some View {
         Button {
-            BeansHaptics.tap()
+            GlassHaptics.tap()
             action()
         } label: {
             Image(systemName: icon)
@@ -2407,7 +2407,7 @@ struct PlayerView: View {
 
     private var playButton: some View {
         Button {
-            BeansHaptics.tap()
+            GlassHaptics.tap()
             player.togglePlayPause()
         } label: {
             PlayPauseMorphIcon(isPlaying: player.isPlaying, size: 22)
@@ -2484,18 +2484,18 @@ struct PlayerView: View {
         VStack(spacing: 10) {
             HStack {
                 Text("自定义布局")
-                    .font(BeansFont.appFont(15, .bold))
+                    .font(GlassFont.appFont(15, .bold))
                 Spacer()
                 Button {
-                    BeansHaptics.select()
+                    GlassHaptics.select()
                     withAnimation(.spring(response: 0.3, dampingFraction: 0.86)) { layoutMode = false }
                 } label: {
                     Text("完成")
-                        .font(BeansFont.appFont(13, .semibold))
-                        .foregroundStyle(Color.beansAmber)
+                        .font(GlassFont.appFont(13, .semibold))
+                        .foregroundStyle(Color.glassAmber)
                         .padding(.horizontal, 16)
                         .padding(.vertical, 7)
-                        .background { BeansSurface(shape: Capsule()) }
+                        .background { GlassSurface(shape: Capsule()) }
                 }
                 .buttonStyle(.plain)
             }
@@ -2503,19 +2503,19 @@ struct PlayerView: View {
                 HStack(spacing: 8) {
                     ForEach(PlayerLayoutPart.editableCases) { part in
                         Button {
-                            BeansHaptics.select()
+                            GlassHaptics.select()
                             layoutPart = part
                             layoutPartRaw = part.rawValue
                         } label: {
                             Text(LocalizedStringKey(part.rawValue))
-                                .font(BeansFont.appFont(12, .semibold))
+                                .font(GlassFont.appFont(12, .semibold))
                                 .lineLimit(1)
                                 .fixedSize(horizontal: true, vertical: false)
                                 .foregroundStyle(layoutPart == part ? Color.white : palette.secondary)
                                 .padding(.horizontal, 11)
                                 .padding(.vertical, 7)
                                 .background {
-                                    Capsule().fill(layoutPart == part ? Color.beansAmber : Color.beansGlassFill)
+                                    Capsule().fill(layoutPart == part ? Color.glassAmber : Color.glassGlassFill)
                                 }
                         }
                         .buttonStyle(.plain)
@@ -2528,22 +2528,22 @@ struct PlayerView: View {
             HStack(spacing: 10) {
                 Button {
                     resetCurrentLayoutPart()
-                    BeansHaptics.success()
+                    GlassHaptics.success()
                 } label: {
                     Label("恢复默认", systemImage: "arrow.counterclockwise")
-                        .font(BeansFont.appFont(13, .medium))
-                        .foregroundStyle(Color.beansAmber)
+                        .font(GlassFont.appFont(13, .medium))
+                        .foregroundStyle(Color.glassAmber)
                 }
                 .buttonStyle(.plain)
                 Spacer()
                 Text("编辑模式：顶部、经典封面、歌词和底部控件都可调")
-                    .font(BeansFont.appFont(11))
+                    .font(GlassFont.appFont(11))
                     .foregroundStyle(palette.secondary)
             }
         }
         .padding(14)
         .background {
-            BeansGlass(shape: RoundedRectangle(cornerRadius: 20, style: .continuous))
+            GlassPane(shape: RoundedRectangle(cornerRadius: 20, style: .continuous))
         }
         .padding(.horizontal, 12)
     }
@@ -2552,18 +2552,18 @@ struct PlayerView: View {
         VStack(spacing: 10) {
             HStack {
                 Text("Apple Music 实时布局")
-                    .font(BeansFont.appFont(15, .bold))
+                    .font(GlassFont.appFont(15, .bold))
                 Spacer()
                 Button {
-                    BeansHaptics.select()
+                    GlassHaptics.select()
                     withAnimation(.spring(response: 0.3, dampingFraction: 0.86)) { layoutMode = false }
                 } label: {
                     Text("完成")
-                        .font(BeansFont.appFont(13, .semibold))
-                        .foregroundStyle(Color.beansAmber)
+                        .font(GlassFont.appFont(13, .semibold))
+                        .foregroundStyle(Color.glassAmber)
                         .padding(.horizontal, 16)
                         .padding(.vertical, 7)
-                        .background { BeansSurface(shape: Capsule()) }
+                        .background { GlassSurface(shape: Capsule()) }
                 }
                 .buttonStyle(.plain)
             }
@@ -2584,26 +2584,26 @@ struct PlayerView: View {
                     HStack(spacing: 10) {
                         Button {
                             resetAppleMusicCurrentLayoutPart()
-                            BeansHaptics.success()
+                            GlassHaptics.success()
                         } label: {
                             Label("恢复当前", systemImage: "arrow.counterclockwise")
-                                .font(BeansFont.appFont(13, .medium))
-                                .foregroundStyle(Color.beansAmber)
+                                .font(GlassFont.appFont(13, .medium))
+                                .foregroundStyle(Color.glassAmber)
                         }
                         .buttonStyle(.plain)
                         Spacer()
                         Button {
                             resetAppleMusicSettings()
-                            BeansHaptics.success()
+                            GlassHaptics.success()
                         } label: {
                             Label("恢复全部", systemImage: "arrow.counterclockwise.circle")
-                                .font(BeansFont.appFont(13, .medium))
-                                .foregroundStyle(Color.beansAmber)
+                                .font(GlassFont.appFont(13, .medium))
+                                .foregroundStyle(Color.glassAmber)
                         }
                         .buttonStyle(.plain)
                     }
                     Text("X / Y / 大小和 Apple Music 外观会立即同步到当前播放页")
-                        .font(BeansFont.appFont(11))
+                        .font(GlassFont.appFont(11))
                         .foregroundStyle(palette.secondary)
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }
@@ -2612,23 +2612,23 @@ struct PlayerView: View {
         }
         .padding(14)
         .background {
-            BeansGlass(shape: RoundedRectangle(cornerRadius: 20, style: .continuous))
+            GlassPane(shape: RoundedRectangle(cornerRadius: 20, style: .continuous))
         }
         .padding(.horizontal, 12)
     }
 
     private func appleLayoutChip(_ title: String, isSelected: Bool, action: @escaping () -> Void) -> some View {
         Button {
-            BeansHaptics.select()
+            GlassHaptics.select()
             action()
         } label: {
             Text(LocalizedStringKey(title))
-                .font(BeansFont.appFont(12, .semibold))
+                .font(GlassFont.appFont(12, .semibold))
                 .foregroundStyle(isSelected ? Color.white : palette.secondary)
                 .padding(.horizontal, 10)
                 .padding(.vertical, 7)
                 .background {
-                    Capsule().fill(isSelected ? Color.beansAmber : Color.beansGlassFill)
+                    Capsule().fill(isSelected ? Color.glassAmber : Color.glassGlassFill)
                 }
         }
         .buttonStyle(.plain)
@@ -2672,7 +2672,7 @@ struct PlayerView: View {
                 if appleSecondaryHex.hasPrefix("#"), let color = Color(hex: appleSecondaryHex) {
                     return color
                 }
-                return Color.beansComment
+                return Color.glassComment
             },
             set: { appleSecondaryHex = "#" + UIColor($0).hexString }
         )
@@ -2705,38 +2705,38 @@ struct PlayerView: View {
     private var appleMusicAppearanceControls: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text("Apple Music 外观")
-                .font(BeansFont.appFont(12, .semibold))
-                .foregroundStyle(Color.beansLabel)
+                .font(GlassFont.appFont(12, .semibold))
+                .foregroundStyle(Color.glassLabel)
                 .frame(maxWidth: .infinity, alignment: .leading)
 
             Toggle("显示音量条", isOn: $appleShowVolume)
-                .font(BeansFont.appFont(12))
-                .tint(Color.beansAmber)
+                .font(GlassFont.appFont(12))
+                .tint(Color.glassAmber)
             Toggle("同步主页壁纸", isOn: $appleSyncWallpaper)
-                .font(BeansFont.appFont(12))
-                .tint(Color.beansAmber)
+                .font(GlassFont.appFont(12))
+                .tint(Color.glassAmber)
             if appleSyncWallpaper {
                 HStack(spacing: 8) {
                     Text("壁纸模糊")
-                        .font(BeansFont.appFont(12))
+                        .font(GlassFont.appFont(12))
                         .foregroundStyle(palette.secondary)
                         .frame(width: 58, alignment: .leading)
                     Slider(value: $appleWallpaperBlur, in: 0...32, step: 1)
-                        .tint(Color.beansAmber)
+                        .tint(Color.glassAmber)
                     Text("\(Int(appleWallpaperBlur))")
-                        .font(BeansFont.appFont(11, .semibold, .monospaced))
-                        .foregroundStyle(Color.beansAmber)
+                        .font(GlassFont.appFont(11, .semibold, .monospaced))
+                        .foregroundStyle(Color.glassAmber)
                         .frame(width: 28, alignment: .trailing)
                 }
             }
             ColorPicker("主图标与当前歌词", selection: applePrimaryColorBinding, supportsOpacity: false)
-                .font(BeansFont.appFont(12))
+                .font(GlassFont.appFont(12))
             ColorPicker("次级文字与时间", selection: appleSecondaryColorBinding, supportsOpacity: false)
-                .font(BeansFont.appFont(12))
+                .font(GlassFont.appFont(12))
             ColorPicker("高亮颜色", selection: appleAccentColorBinding, supportsOpacity: false)
-                .font(BeansFont.appFont(12))
+                .font(GlassFont.appFont(12))
             ColorPicker("音量条颜色", selection: appleVolumeColorBinding, supportsOpacity: false)
-                .font(BeansFont.appFont(12))
+                .font(GlassFont.appFont(12))
         }
         .padding(10)
         .background(Color.black.opacity(0.12), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
@@ -2769,14 +2769,14 @@ struct PlayerView: View {
     private func layoutSlider(_ title: String, value: Binding<CGFloat>, range: ClosedRange<CGFloat>, step: CGFloat = 1, format: String = "%.0f") -> some View {
         HStack(spacing: 10) {
             Text(LocalizedStringKey(title))
-                .font(BeansFont.appFont(12, .medium))
+                .font(GlassFont.appFont(12, .medium))
                 .foregroundStyle(palette.secondary)
                 .frame(width: 56, alignment: .leading)
             Slider(value: value, in: range, step: step)
-                .tint(Color.beansAmber)
+                .tint(Color.glassAmber)
                 .transaction { transaction in transaction.animation = nil }
             Text(String(format: format, value.wrappedValue))
-                .font(BeansFont.appFont(11, .regular, .monospaced))
+                .font(GlassFont.appFont(11, .regular, .monospaced))
                 .foregroundStyle(palette.secondary)
                 .frame(width: 34, alignment: .trailing)
         }
@@ -2817,7 +2817,7 @@ struct PlayerView: View {
     private func downloadCurrent(_ quality: DownloadQuality) async {
         guard let song else { return }
         UserDefaults.standard.set(quality.rawValue, forKey: ThirdPartyAudioQuality.downloadStorageKey)
-        BeansHaptics.medium()
+        GlassHaptics.medium()
         ToastCenter.shared.show("开始下载：\(song.name)（\(quality.displayName)）")
         let result = await DownloadManager.shared.download(song: song, quality: quality)
         switch result {
@@ -2827,14 +2827,14 @@ struct PlayerView: View {
             } else {
                 ToastCenter.shared.show("下载完成：\(downloadResult.actualQuality.displayName)", duration: 2)
             }
-            BeansLogger.shared.log(
+            GlassLogger.shared.log(
                 "下载完成，弹出分享：\(song.name)（请求=\(downloadResult.requestedQuality.rawValue) 实际=\(downloadResult.actualQuality.rawValue)\(downloadResult.downgraded ? "，已自动降级" : "")）",
                 level: .info
             )
             sharedFileURL = downloadResult.url
             shareFile = ShareFileItem(url: downloadResult.url)
         case .failure(let error):
-            BeansLogger.shared.log("下载失败：\(song.name) - \(error.localizedDescription)", level: .error)
+            GlassLogger.shared.log("下载失败：\(song.name) - \(error.localizedDescription)", level: .error)
             ToastCenter.shared.show("下载失败：\(error.localizedDescription)", duration: 3)
         }
     }
@@ -2867,7 +2867,7 @@ struct PlayerView: View {
 
     private func openArtistHome() {
         guard !primaryArtistName.isEmpty else { return }
-        BeansHaptics.tap()
+        GlassHaptics.tap()
         if artistNames.count > 1 {
             showArtistPicker = true
         } else {
@@ -2877,14 +2877,14 @@ struct PlayerView: View {
     }
 
     private func toggleLyrics() {
-        BeansHaptics.tap()
+        GlassHaptics.tap()
         withAnimation(.easeInOut(duration: 0.22)) {
             showLyrics.toggle()
         }
     }
 
     private func closePlayer() {
-        BeansSlideBackTransition.perform {
+        GlassSlideBackTransition.perform {
             isPresented = false
         }
     }
@@ -2900,11 +2900,11 @@ struct PlayerView: View {
         guard swipeSwitchSong else { return }
         let x = horizontal
         if x < -70 {
-            BeansHaptics.tap()
+            GlassHaptics.tap()
             coverDrag = .zero
             flySwipe(direction: -1)
         } else if x > 70 {
-            BeansHaptics.tap()
+            GlassHaptics.tap()
             coverDrag = .zero
             flySwipe(direction: 1)
         } else {
@@ -3040,11 +3040,11 @@ private struct VinylKumoneScrubber: View {
             .frame(height: 14)
 
             HStack {
-                Text(beansTimeString(currentProgress))
+                Text(glassTimeString(currentProgress))
                 Spacer(minLength: 0)
                 PlaybackTimeLabel(showDuration: true)
             }
-            .font(BeansFont.appFont(10, .regular, .monospaced))
+            .font(GlassFont.appFont(10, .regular, .monospaced))
             .foregroundStyle(.white.opacity(0.55))
             .monospacedDigit()
         }
@@ -3190,8 +3190,8 @@ struct SeekBar: View {
                 }
 
                 if scrubbing {
-                    Text(beansTimeString(scrubValue))
-                        .font(BeansFont.appFont(11, .semibold, .monospaced))
+                    Text(glassTimeString(scrubValue))
+                        .font(GlassFont.appFont(11, .semibold, .monospaced))
                         .foregroundStyle(.white)
                         .padding(.horizontal, 9)
                         .padding(.vertical, 5)
@@ -3219,7 +3219,7 @@ struct SeekBar: View {
                 DragGesture(minimumDistance: 0)
                     .onChanged { value in
                         if !scrubbing {
-                            BeansHaptics.medium()
+                            GlassHaptics.medium()
                         }
                         scrubbing = true
                         let raw = min(max(value.location.x / width, 0), 1) * total
@@ -3227,12 +3227,12 @@ struct SeekBar: View {
                         scrubValue = snapped
                         let previewSecond = Int(snapped)
                         if previewSecond != lastPreviewSecond, previewSecond % 15 == 0 {
-                            BeansHaptics.select()
+                            GlassHaptics.select()
                         }
                         lastPreviewSecond = previewSecond
                     }
                     .onEnded { _ in
-                        BeansHaptics.tap()
+                        GlassHaptics.tap()
                         player.seek(to: scrubValue)
                         scrubbing = false
                         lastPreviewSecond = nil
@@ -3380,7 +3380,7 @@ struct LyricsSection: View {
                                 GeometryReader { rowGeometry in
                                     Color.clear.preference(
                                         key: LyricCenterPreferenceKey.self,
-                                        value: [index: rowGeometry.frame(in: .named("beansLyricsViewport")).midY]
+                                        value: [index: rowGeometry.frame(in: .named("glassLyricsViewport")).midY]
                                     )
                                 }
                             }
@@ -3404,7 +3404,7 @@ struct LyricsSection: View {
                                 }
                             }
                             .onLongPressGesture(minimumDuration: 0.35) {
-                                BeansHaptics.medium()
+                                GlassHaptics.medium()
                                 withAnimation(.easeInOut(duration: 0.2)) {
                                     if !selectionMode {
                                         selectionMode = true
@@ -3423,8 +3423,8 @@ struct LyricsSection: View {
             }
             .frame(maxWidth: .infinity)
             .offset(x: offsetX)
-            .coordinateSpace(name: "beansLyricsViewport")
-            .beansScrollIndicatorsHidden()
+            .coordinateSpace(name: "glassLyricsViewport")
+            .glassScrollIndicatorsHidden()
             .rotation3DEffect(.degrees(Double(tilt)), axis: (x: 1, y: 0, z: 0), anchor: .bottom, perspective: 0.5)
             .rotation3DEffect(.degrees(Double(tiltY)), axis: (x: 0, y: 1, z: 0), anchor: .center, perspective: 0.5)
             // 上下渐隐遮罩：歌词接近顶部或底部时自然淡出。
@@ -3525,7 +3525,7 @@ struct LyricsSection: View {
         }
         let glowColor = glowColorOverride ?? (gradientStart ?? accent)
 
-        let lineFont: Font = BeansFont.appFont(size)
+        let lineFont: Font = GlassFont.appFont(size)
         // 翻译行只展示在当前视觉焦点行下方。
         let translationText = (isCurrent && showTranslation) ? line.translation : nil
 
@@ -3550,7 +3550,7 @@ struct LyricsSection: View {
                 .fixedSize(horizontal: false, vertical: true)
             if let translationText, !translationText.isEmpty {
                 Text(translationText)
-                    .font(BeansFont.appFont(size * 0.68, .regular))
+                    .font(GlassFont.appFont(size * 0.68, .regular))
                     .foregroundStyle(secondary.opacity(isCurrent ? 0.9 : 0.45))
                     .multilineTextAlignment(alignment == .leading ? .leading : .center)
                     .lineLimit(nil)
@@ -3563,8 +3563,8 @@ struct LyricsSection: View {
         .padding(.horizontal, alignment == .leading ? 40 : 36)
         .overlay(alignment: .trailing) {
             if isUserScrolling && isFocused {
-                Text(beansTimeString(line.time))
-                    .font(BeansFont.appFont(11, .semibold, .monospaced))
+                Text(glassTimeString(line.time))
+                    .font(GlassFont.appFont(11, .semibold, .monospaced))
                     .foregroundStyle(secondary.opacity(0.82))
                     .padding(.trailing, alignment == .leading ? 40 : 36)
                     .transition(.opacity)
@@ -3590,7 +3590,7 @@ struct LyricsSection: View {
             .joined(separator: "\n")
         guard !text.isEmpty else { return }
         UIPasteboard.general.string = text
-        BeansHaptics.success()
+        GlassHaptics.success()
         withAnimation(.easeInOut(duration: 0.2)) {
             selectionMode = false
             selected = []
@@ -3603,7 +3603,7 @@ struct LyricsSection: View {
                 withAnimation(.easeInOut(duration: 0.15)) { selected = Set(lyrics.indices) }
             } label: {
                 Text("全选")
-                    .font(BeansFont.appFont(13, .medium))
+                    .font(GlassFont.appFont(13, .medium))
                     .foregroundStyle(accent)
             }
             .buttonStyle(.plain)
@@ -3611,7 +3611,7 @@ struct LyricsSection: View {
                 copySelected()
             } label: {
                 Text(selected.isEmpty ? "复制" : "复制 (\(selected.count))")
-                    .font(BeansFont.appFont(13, .semibold))
+                    .font(GlassFont.appFont(13, .semibold))
                     .foregroundStyle(accent)
             }
             .buttonStyle(.plain)
@@ -3623,7 +3623,7 @@ struct LyricsSection: View {
                 }
             } label: {
                 Text("取消")
-                    .font(BeansFont.appFont(13))
+                    .font(GlassFont.appFont(13))
                     .foregroundStyle(secondary)
             }
             .buttonStyle(.plain)
@@ -3669,66 +3669,66 @@ struct LyricPreset {
 struct PlayerSettingsSheet: View {
     @EnvironmentObject private var theme: ThemeStore
     private let onDismiss: (() -> Void)?
-    @AppStorage("beans.playerBreath") private var breath = 0.6
-    @AppStorage("beans.playerDustMode") private var playerDustModeRaw = BeansPlayerDustMode.off.rawValue
-    @AppStorage("beans.playerDustDensity") private var playerDustDensity = 1.0
-    @AppStorage("beans.playerDustSize") private var playerDustSize = 1.0
-    @AppStorage("beans.playerControlsUseCoverColor") private var controlsUseCoverColor = true
-    @AppStorage("beans.playerMainIconColorHex") private var playerMainIconColorHex = ""
-    @AppStorage("beans.playerSecondaryIconColorHex") private var playerSecondaryIconColorHex = ""
-    @AppStorage("beans.playerPrimaryButtonColorHex") private var playerPrimaryButtonColorHex = ""
-    @AppStorage("beans.progressBarStyle") private var progressBarStyle = 3
-    @AppStorage("beans.progressAccentHex") private var progressAccentHex = ""
-    @AppStorage("beans.playback.autoSkipOnFailure") private var autoSkipOnFailure = true
-    @AppStorage("beans.lyricFontSize") private var fontSize = 17
-    @AppStorage("beans.lyricSpacing") private var lineSpacing = 24
-    @AppStorage("beans.lyricGlow") private var glowLevel = 1
-    @AppStorage("beans.lyricColor") private var currentColorRaw = "accent"
-    @AppStorage("beans.lyricDimColor") private var dimColorRaw = "dim"
-    @AppStorage("beans.lyricGradStart") private var gradStartRaw = ""
-    @AppStorage("beans.lyricGradEnd") private var gradEndRaw = ""
-    @AppStorage("beans.lyricGradMode") private var gradMode = 0
-    @AppStorage("beans.lyricTranslation") private var lyricTranslation = true
-    @AppStorage("beans.playerLayoutMode") private var layoutMode = false
-    @AppStorage("beans.playerLayoutSelectedPart") private var layoutPartRaw = PlayerLayoutPart.progress.rawValue
-    @AppStorage("beans.lyricAlignRaw") private var lyricAlignRaw = "center"
-    @AppStorage("beans.lyricOffsetX") private var lyricOffsetX = 0.0
-    @AppStorage("beans.lyricAnchorY") private var lyricAnchorY = 0.0
-    @AppStorage("beans.deckGrabberEnabled") private var deckGrabberEnabled = true
-    @AppStorage("beans.circularCover") private var circularCover = true
-    @AppStorage("beans.circularCoverSpin") private var circularCoverSpin = true
-    @AppStorage("beans.djVisual") private var djVisualEnabled = false
-    @AppStorage("beans.djVisualIntensity") private var djVisualIntensity = 0.8
-    @AppStorage("beans.lyricGlowColorRaw") private var glowColorRaw = ""
-    @AppStorage("beans.swipeSwitchSong") private var swipeSwitchSong = true
-    @AppStorage("beans.lyricBlurStart") private var lyricBlurStart = 1
-    @AppStorage("beans.lyricBlurAmount") private var lyricBlurAmount = 1.1
-    @AppStorage("beans.lyricTilt") private var lyricTilt = 0
-    @AppStorage("beans.lyricTiltY") private var lyricTiltY = 0
-    @AppStorage("beans.lyricOffset") private var lyricOffset = 0.0
-    @AppStorage("beans.lyricBackground.image") private var lyricBackgroundImagePath = ""
-    @AppStorage("beans.lyricBackground.blur") private var lyricBackgroundBlur = 12.0
-    @AppStorage("beans.lyricBackground.syncCover") private var lyricBackgroundSyncCover = false
-    @AppStorage("beans.audio.mixothers.v1") private var mixesWithOthers = false
-    @AppStorage("beans.player.backgroundPlayback") private var backgroundPlayback = true
-    @AppStorage("beans.keepAlive") private var keepAlive = false
-    @AppStorage("beans.playerButtonStyle") private var playerButtonStyleRaw = BeansPlayerButtonStyle.glass.rawValue
-    @AppStorage("beans.albumTitleColorHex") private var albumTitleColorHex = ""
-    @AppStorage("beans.albumArtistColorHex") private var albumArtistColorHex = ""
-    @AppStorage("beans.albumPreviewLyricColorHex") private var albumPreviewLyricColorHex = ""
-    @AppStorage("beans.albumPreviewDimColorHex") private var albumPreviewDimColorHex = ""
-    @AppStorage("beans.albumTextGradient") private var albumTextGradient = false
-    @AppStorage("beans.albumTextGlow") private var albumTextGlow = false
-    @AppStorage("beans.albumTextGlowIntensity") private var albumTextGlowIntensity = 1.0
-    @AppStorage("beans.coverPlayerStyle") private var coverPlayerStyleRaw = BeansCoverPlayerStyle.classic.rawValue
-    @AppStorage("beans.appleMusic.showLyricPreview") private var appleShowLyricPreview = true
+    @AppStorage("glass.playerBreath") private var breath = 0.6
+    @AppStorage("glass.playerDustMode") private var playerDustModeRaw = GlassPlayerDustMode.off.rawValue
+    @AppStorage("glass.playerDustDensity") private var playerDustDensity = 1.0
+    @AppStorage("glass.playerDustSize") private var playerDustSize = 1.0
+    @AppStorage("glass.playerControlsUseCoverColor") private var controlsUseCoverColor = true
+    @AppStorage("glass.playerMainIconColorHex") private var playerMainIconColorHex = ""
+    @AppStorage("glass.playerSecondaryIconColorHex") private var playerSecondaryIconColorHex = ""
+    @AppStorage("glass.playerPrimaryButtonColorHex") private var playerPrimaryButtonColorHex = ""
+    @AppStorage("glass.progressBarStyle") private var progressBarStyle = 3
+    @AppStorage("glass.progressAccentHex") private var progressAccentHex = ""
+    @AppStorage("glass.playback.autoSkipOnFailure") private var autoSkipOnFailure = true
+    @AppStorage("glass.lyricFontSize") private var fontSize = 17
+    @AppStorage("glass.lyricSpacing") private var lineSpacing = 24
+    @AppStorage("glass.lyricGlow") private var glowLevel = 1
+    @AppStorage("glass.lyricColor") private var currentColorRaw = "accent"
+    @AppStorage("glass.lyricDimColor") private var dimColorRaw = "dim"
+    @AppStorage("glass.lyricGradStart") private var gradStartRaw = ""
+    @AppStorage("glass.lyricGradEnd") private var gradEndRaw = ""
+    @AppStorage("glass.lyricGradMode") private var gradMode = 0
+    @AppStorage("glass.lyricTranslation") private var lyricTranslation = true
+    @AppStorage("glass.playerLayoutMode") private var layoutMode = false
+    @AppStorage("glass.playerLayoutSelectedPart") private var layoutPartRaw = PlayerLayoutPart.progress.rawValue
+    @AppStorage("glass.lyricAlignRaw") private var lyricAlignRaw = "center"
+    @AppStorage("glass.lyricOffsetX") private var lyricOffsetX = 0.0
+    @AppStorage("glass.lyricAnchorY") private var lyricAnchorY = 0.0
+    @AppStorage("glass.deckGrabberEnabled") private var deckGrabberEnabled = true
+    @AppStorage("glass.circularCover") private var circularCover = true
+    @AppStorage("glass.circularCoverSpin") private var circularCoverSpin = true
+    @AppStorage("glass.djVisual") private var djVisualEnabled = false
+    @AppStorage("glass.djVisualIntensity") private var djVisualIntensity = 0.8
+    @AppStorage("glass.lyricGlowColorRaw") private var glowColorRaw = ""
+    @AppStorage("glass.swipeSwitchSong") private var swipeSwitchSong = true
+    @AppStorage("glass.lyricBlurStart") private var lyricBlurStart = 1
+    @AppStorage("glass.lyricBlurAmount") private var lyricBlurAmount = 1.1
+    @AppStorage("glass.lyricTilt") private var lyricTilt = 0
+    @AppStorage("glass.lyricTiltY") private var lyricTiltY = 0
+    @AppStorage("glass.lyricOffset") private var lyricOffset = 0.0
+    @AppStorage("glass.lyricBackground.image") private var lyricBackgroundImagePath = ""
+    @AppStorage("glass.lyricBackground.blur") private var lyricBackgroundBlur = 12.0
+    @AppStorage("glass.lyricBackground.syncCover") private var lyricBackgroundSyncCover = false
+    @AppStorage("glass.audio.mixothers.v1") private var mixesWithOthers = false
+    @AppStorage("glass.player.backgroundPlayback") private var backgroundPlayback = true
+    @AppStorage("glass.keepAlive") private var keepAlive = false
+    @AppStorage("glass.playerButtonStyle") private var playerButtonStyleRaw = GlassPlayerButtonStyle.glass.rawValue
+    @AppStorage("glass.albumTitleColorHex") private var albumTitleColorHex = ""
+    @AppStorage("glass.albumArtistColorHex") private var albumArtistColorHex = ""
+    @AppStorage("glass.albumPreviewLyricColorHex") private var albumPreviewLyricColorHex = ""
+    @AppStorage("glass.albumPreviewDimColorHex") private var albumPreviewDimColorHex = ""
+    @AppStorage("glass.albumTextGradient") private var albumTextGradient = false
+    @AppStorage("glass.albumTextGlow") private var albumTextGlow = false
+    @AppStorage("glass.albumTextGlowIntensity") private var albumTextGlowIntensity = 1.0
+    @AppStorage("glass.coverPlayerStyle") private var coverPlayerStyleRaw = GlassCoverPlayerStyle.classic.rawValue
+    @AppStorage("glass.appleMusic.showLyricPreview") private var appleShowLyricPreview = true
     @Environment(\.dismiss) private var dismiss
-    @AppStorage("beans.playerSettings.playbackExpanded") private var playbackExpanded = false
-    @AppStorage("beans.playerSettings.lyricDisplayExpanded") private var lyricDisplayExpanded = false
-    @AppStorage("beans.playerSettings.lyricEffectExpanded") private var lyricEffectExpanded = false
-    @AppStorage("beans.playerSettings.layoutExpanded") private var layoutExpanded = false
-    @AppStorage("beans.playerSettings.coverExpanded") private var coverExpanded = false
-    @AppStorage("beans.playerSettings.appleMusicExpanded") private var appleMusicExpanded = false
+    @AppStorage("glass.playerSettings.playbackExpanded") private var playbackExpanded = false
+    @AppStorage("glass.playerSettings.lyricDisplayExpanded") private var lyricDisplayExpanded = false
+    @AppStorage("glass.playerSettings.lyricEffectExpanded") private var lyricEffectExpanded = false
+    @AppStorage("glass.playerSettings.layoutExpanded") private var layoutExpanded = false
+    @AppStorage("glass.playerSettings.coverExpanded") private var coverExpanded = false
+    @AppStorage("glass.playerSettings.appleMusicExpanded") private var appleMusicExpanded = false
     @State private var showLyricBackgroundPicker = false
 
     init(onDismiss: (() -> Void)? = nil) {
@@ -3747,25 +3747,25 @@ struct PlayerSettingsSheet: View {
             gradEndRaw = preset.end
             glowLevel = preset.glow
             gradMode = 1
-            BeansHaptics.select()
+            GlassHaptics.select()
         } label: {
             VStack(spacing: 5) {
                 RoundedRectangle(cornerRadius: 8, style: .continuous)
                     .fill(LinearGradient(
-                        colors: [(Color(hex: preset.start) ?? Color.beansAmber), (Color(hex: preset.end) ?? Color.beansComment)],
+                        colors: [(Color(hex: preset.start) ?? Color.glassAmber), (Color(hex: preset.end) ?? Color.glassComment)],
                         startPoint: .topLeading,
                         endPoint: .bottomTrailing
                     ))
                     .frame(height: 26)
                 Text(preset.name)
-                    .font(BeansFont.appFont(10, .medium))
-                    .foregroundStyle(Color.beansLabel)
+                    .font(GlassFont.appFont(10, .medium))
+                    .foregroundStyle(Color.glassLabel)
                     .lineLimit(1)
                     .minimumScaleFactor(0.7)
             }
             .padding(6)
             .frame(maxWidth: .infinity)
-            .background { BeansSurface(shape: RoundedRectangle(cornerRadius: 12, style: .continuous)) }
+            .background { GlassSurface(shape: RoundedRectangle(cornerRadius: 12, style: .continuous)) }
         }
         .buttonStyle(.plain)
     }
@@ -3775,7 +3775,7 @@ struct PlayerSettingsSheet: View {
         Binding(
             get: {
                 if currentColorRaw.hasPrefix("#"), let c = Color(hex: currentColorRaw) { return c }
-                return Color.beansAmber
+                return Color.glassAmber
             },
             set: { newValue in
                 currentColorRaw = "#" + UIColor(newValue).hexString
@@ -3789,7 +3789,7 @@ struct PlayerSettingsSheet: View {
         Binding(
             get: {
                 if dimColorRaw.hasPrefix("#"), let c = Color(hex: dimColorRaw) { return c }
-                return Color.beansComment
+                return Color.glassComment
             },
             set: { newValue in
                 dimColorRaw = "#" + UIColor(newValue).hexString
@@ -3803,7 +3803,7 @@ struct PlayerSettingsSheet: View {
         Binding(
             get: {
                 if glowColorRaw.hasPrefix("#"), let c = Color(hex: glowColorRaw) { return c }
-                return Color.beansAmber
+                return Color.glassAmber
             },
             set: { newValue in
                 glowColorRaw = "#" + UIColor(newValue).hexString
@@ -3816,7 +3816,7 @@ struct PlayerSettingsSheet: View {
         Binding(
             get: {
                 if progressAccentHex.hasPrefix("#"), let c = Color(hex: progressAccentHex) { return c }
-                return Color.beansAmber
+                return Color.glassAmber
             },
             set: { newValue in
                 progressAccentHex = "#" + UIColor(newValue).hexString
@@ -3828,7 +3828,7 @@ struct PlayerSettingsSheet: View {
         Binding(
             get: {
                 if playerMainIconColorHex.hasPrefix("#"), let c = Color(hex: playerMainIconColorHex) { return c }
-                return Color.beansLabel
+                return Color.glassLabel
             },
             set: { playerMainIconColorHex = "#" + UIColor($0).hexString }
         )
@@ -3838,7 +3838,7 @@ struct PlayerSettingsSheet: View {
         Binding(
             get: {
                 if playerSecondaryIconColorHex.hasPrefix("#"), let c = Color(hex: playerSecondaryIconColorHex) { return c }
-                return Color.beansComment
+                return Color.glassComment
             },
             set: { playerSecondaryIconColorHex = "#" + UIColor($0).hexString }
         )
@@ -3848,7 +3848,7 @@ struct PlayerSettingsSheet: View {
         Binding(
             get: {
                 if playerPrimaryButtonColorHex.hasPrefix("#"), let c = Color(hex: playerPrimaryButtonColorHex) { return c }
-                return Color.beansAmber
+                return Color.glassAmber
             },
             set: { playerPrimaryButtonColorHex = "#" + UIColor($0).hexString }
         )
@@ -3858,7 +3858,7 @@ struct PlayerSettingsSheet: View {
         Binding(
             get: {
                 if albumTitleColorHex.hasPrefix("#"), let c = Color(hex: albumTitleColorHex) { return c }
-                return Color.beansLabel
+                return Color.glassLabel
             },
             set: { albumTitleColorHex = "#" + UIColor($0).hexString }
         )
@@ -3868,7 +3868,7 @@ struct PlayerSettingsSheet: View {
         Binding(
             get: {
                 if albumArtistColorHex.hasPrefix("#"), let c = Color(hex: albumArtistColorHex) { return c }
-                return Color.beansComment
+                return Color.glassComment
             },
             set: { albumArtistColorHex = "#" + UIColor($0).hexString }
         )
@@ -3878,7 +3878,7 @@ struct PlayerSettingsSheet: View {
         Binding(
             get: {
                 if albumPreviewLyricColorHex.hasPrefix("#"), let c = Color(hex: albumPreviewLyricColorHex) { return c }
-                return Color.beansLabel
+                return Color.glassLabel
             },
             set: { albumPreviewLyricColorHex = "#" + UIColor($0).hexString }
         )
@@ -3888,7 +3888,7 @@ struct PlayerSettingsSheet: View {
         Binding(
             get: {
                 if albumPreviewDimColorHex.hasPrefix("#"), let c = Color(hex: albumPreviewDimColorHex) { return c }
-                return Color.beansComment
+                return Color.glassComment
             },
             set: { albumPreviewDimColorHex = "#" + UIColor($0).hexString }
         )
@@ -3897,46 +3897,46 @@ struct PlayerSettingsSheet: View {
     private var coverPlayerStyleSelector: some View {
         VStack(alignment: .leading, spacing: 9) {
             Text("播放器风格")
-                .font(BeansFont.appFont(13, .semibold))
-                .foregroundStyle(Color.beansLabel)
-            ForEach(BeansCoverPlayerStyle.allCases) { style in
+                .font(GlassFont.appFont(13, .semibold))
+                .foregroundStyle(Color.glassLabel)
+            ForEach(GlassCoverPlayerStyle.allCases) { style in
                 let selected = coverPlayerStyleRaw == style.rawValue
                 Button {
                     coverPlayerStyleRaw = style.rawValue
-                    BeansHaptics.select()
+                    GlassHaptics.select()
                 } label: {
                     HStack(spacing: 10) {
                         Image(systemName: style.icon)
                             .font(.system(size: 14, weight: .semibold))
-                            .foregroundStyle(selected ? .white : Color.beansAmber)
+                            .foregroundStyle(selected ? .white : Color.glassAmber)
                             .frame(width: 32, height: 32)
-                            .background(selected ? Color.beansAmber : Color.beansAmber.opacity(0.12), in: Circle())
+                            .background(selected ? Color.glassAmber : Color.glassAmber.opacity(0.12), in: Circle())
                         VStack(alignment: .leading, spacing: 2) {
                             Text(LocalizedStringKey(style.title))
-                                .font(BeansFont.appFont(13, .semibold))
-                                .foregroundStyle(Color.beansLabel)
+                                .font(GlassFont.appFont(13, .semibold))
+                                .foregroundStyle(Color.glassLabel)
                             Text(LocalizedStringKey(style.subtitle))
-                                .font(BeansFont.appFont(11))
-                                .foregroundStyle(Color.beansComment)
+                                .font(GlassFont.appFont(11))
+                                .foregroundStyle(Color.glassComment)
                                 .lineLimit(1)
                         }
                         Spacer()
                         if selected {
                             Image(systemName: "checkmark.circle.fill")
                                 .font(.system(size: 15, weight: .semibold))
-                                .foregroundStyle(Color.beansAmber)
+                                .foregroundStyle(Color.glassAmber)
                         }
                     }
                     .padding(.horizontal, 10)
                     .padding(.vertical, 9)
                     .frame(maxWidth: .infinity)
                     .background(
-                        selected ? Color.beansAmber.opacity(0.12) : Color.primary.opacity(0.035),
+                        selected ? Color.glassAmber.opacity(0.12) : Color.primary.opacity(0.035),
                         in: RoundedRectangle(cornerRadius: 14, style: .continuous)
                     )
                     .overlay {
                         RoundedRectangle(cornerRadius: 14, style: .continuous)
-                            .strokeBorder(selected ? Color.beansAmber.opacity(0.42) : Color.beansComment.opacity(0.10), lineWidth: 0.8)
+                            .strokeBorder(selected ? Color.glassAmber.opacity(0.42) : Color.glassComment.opacity(0.10), lineWidth: 0.8)
                     }
                 }
                 .buttonStyle(.plain)
@@ -3949,7 +3949,7 @@ struct PlayerSettingsSheet: View {
         Binding(
             get: {
                 if gradStartRaw.hasPrefix("#"), let c = Color(hex: gradStartRaw) { return c }
-                return Color.beansAmber
+                return Color.glassAmber
             },
             set: { newValue in
                 gradStartRaw = "#" + UIColor(newValue).hexString
@@ -3963,7 +3963,7 @@ struct PlayerSettingsSheet: View {
         Binding(
             get: {
                 if gradEndRaw.hasPrefix("#"), let c = Color(hex: gradEndRaw) { return c }
-                return Color.beansComment
+                return Color.glassComment
             },
             set: { newValue in
                 gradEndRaw = "#" + UIColor(newValue).hexString
@@ -3974,7 +3974,7 @@ struct PlayerSettingsSheet: View {
 
     var body: some View {
         let _ = theme.accent
-        BeansNavigationStack {
+        GlassNavigationStack {
             ScrollView {
                 LazyVStack(spacing: 12) {
                     playingCard
@@ -4011,7 +4011,7 @@ struct PlayerSettingsSheet: View {
             WallpaperPhotoPicker { data in
                 if let path = LyricBackgroundStore.save(data) {
                     lyricBackgroundImagePath = path
-                    BeansHaptics.success()
+                    GlassHaptics.success()
                     ToastCenter.shared.show("歌词背景已应用")
                 } else {
                     ToastCenter.shared.show("歌词背景保存失败")
@@ -4025,7 +4025,7 @@ struct PlayerSettingsSheet: View {
             }
         }
         .onDisappear {
-            BeansLogger.shared.log(
+            GlassLogger.shared.log(
                 "播放器设置关闭：字号=\(fontSize) 行距=\(lineSpacing) 进度条=\(progressBarStyle) 按钮=\(playerButtonStyleRaw) 风格=\(coverPlayerStyleRaw) 圆形封面=\(circularCover) 旋转=\(circularCoverSpin) 翻译=\(lyricTranslation) 后台播放=\(backgroundPlayback) 混音=\(mixesWithOthers)",
                 level: .info
             )
@@ -4042,16 +4042,16 @@ struct PlayerSettingsSheet: View {
                     withAnimation(.spring(response: 0.42, dampingFraction: 0.86)) {
                         isExpanded.wrappedValue.toggle()
                     }
-                    BeansHaptics.select()
+                    GlassHaptics.select()
                 } label: {
                     HStack(spacing: 10) {
                         Text(LocalizedStringKey(title))
-                            .font(BeansFont.appFont(13, .bold))
-                            .foregroundStyle(Color.beansLabel)
+                            .font(GlassFont.appFont(13, .bold))
+                            .foregroundStyle(Color.glassLabel)
                         Spacer()
                         Image(systemName: "chevron.down")
                             .font(.system(size: 12, weight: .semibold))
-                            .foregroundStyle(Color.beansComment)
+                            .foregroundStyle(Color.glassComment)
                             .rotationEffect(.degrees(isExpanded.wrappedValue ? 0 : -90))
                             .frame(width: 24, height: 24)
                     }
@@ -4067,8 +4067,8 @@ struct PlayerSettingsSheet: View {
                 }
             } else {
                 Text(LocalizedStringKey(title))
-                    .font(BeansFont.appFont(14, .bold))
-                    .foregroundStyle(Color.beansLabel)
+                    .font(GlassFont.appFont(14, .bold))
+                    .foregroundStyle(Color.glassLabel)
                 content()
             }
         }
@@ -4084,12 +4084,12 @@ struct PlayerSettingsSheet: View {
     private func settingToggle(_ title: String, isOn: Binding<Bool>, caption: String? = nil) -> some View {
         VStack(alignment: .leading, spacing: 2) {
             Toggle(LocalizedStringKey(title), isOn: isOn)
-                .tint(Color.beansAmber)
-                .font(BeansFont.appFont(14))
+                .tint(Color.glassAmber)
+                .font(GlassFont.appFont(14))
             if let caption {
                 Text(LocalizedStringKey(caption))
-                    .font(BeansFont.appFont(12))
-                    .foregroundStyle(Color.beansComment)
+                    .font(GlassFont.appFont(12))
+                    .foregroundStyle(Color.glassComment)
             }
         }
     }
@@ -4099,12 +4099,12 @@ struct PlayerSettingsSheet: View {
         VStack(spacing: 5) {
             HStack {
                 Text(LocalizedStringKey(title))
-                    .font(BeansFont.appFont(13))
-                    .foregroundStyle(Color.beansLabel)
+                    .font(GlassFont.appFont(13))
+                    .foregroundStyle(Color.glassLabel)
                 Spacer()
-                Text(beansLocalizedSettingValue(valueText))
-                    .font(BeansFont.appFont(12, .semibold))
-                    .foregroundStyle(Color.beansAmber)
+                Text(glassLocalizedSettingValue(valueText))
+                    .font(GlassFont.appFont(12, .semibold))
+                    .foregroundStyle(Color.glassAmber)
             }
             slider()
         }
@@ -4120,23 +4120,23 @@ struct PlayerSettingsSheet: View {
                               caption: "关闭后使用全局主题色")
                 Divider().opacity(0.35)
                 ColorPicker("顶部/底部主图标颜色", selection: playerMainIconColor, supportsOpacity: false)
-                    .font(BeansFont.appFont(13))
+                    .font(GlassFont.appFont(13))
                 ColorPicker("顶部/底部次级图标颜色", selection: playerSecondaryIconColor, supportsOpacity: false)
-                    .font(BeansFont.appFont(13))
+                    .font(GlassFont.appFont(13))
                 ColorPicker("播放按钮强调色", selection: playerPrimaryButtonColor, supportsOpacity: false)
-                    .font(BeansFont.appFont(13))
+                    .font(GlassFont.appFont(13))
                 Button {
                     playerMainIconColorHex = ""
                     playerSecondaryIconColorHex = ""
                     playerPrimaryButtonColorHex = ""
-                    BeansHaptics.select()
+                    GlassHaptics.select()
                 } label: {
                     Text("恢复播放页控件颜色默认")
-                        .font(BeansFont.appFont(12, .semibold))
-                        .foregroundStyle(Color.beansAmber)
+                        .font(GlassFont.appFont(12, .semibold))
+                        .foregroundStyle(Color.glassAmber)
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 8)
-                        .background(Color.beansAmber.opacity(0.12), in: Capsule())
+                        .background(Color.glassAmber.opacity(0.12), in: Capsule())
                 }
                 .buttonStyle(.plain)
                 Divider().opacity(0.35)
@@ -4149,49 +4149,49 @@ struct PlayerSettingsSheet: View {
                 HStack(spacing: 12) {
                     VStack(alignment: .leading, spacing: 2) {
                         Text("进度条颜色")
-                            .font(BeansFont.appFont(13))
-                            .foregroundStyle(Color.beansLabel)
+                            .font(GlassFont.appFont(13))
+                            .foregroundStyle(Color.glassLabel)
                         Text(LocalizedStringKey(progressAccentHex.isEmpty ? "跟随播放控件" : "自定义"))
-                            .font(BeansFont.appFont(12))
-                            .foregroundStyle(Color.beansComment)
+                            .font(GlassFont.appFont(12))
+                            .foregroundStyle(Color.glassComment)
                     }
                     Spacer()
                     ColorPicker("", selection: progressAccentColor)
                         .labelsHidden()
                     Button {
                         progressAccentHex = ""
-                        BeansHaptics.select()
+                        GlassHaptics.select()
                     } label: {
                         Text("跟随")
-                            .font(BeansFont.appFont(12, .semibold))
-                            .foregroundStyle(Color.beansAmber)
+                            .font(GlassFont.appFont(12, .semibold))
+                            .foregroundStyle(Color.glassAmber)
                             .padding(.horizontal, 10)
                             .padding(.vertical, 6)
-                            .background(Color.beansAmber.opacity(0.12), in: Capsule())
+                            .background(Color.glassAmber.opacity(0.12), in: Capsule())
                     }
                     .buttonStyle(.plain)
                 }
             }
             Divider().opacity(0.5)
             Text("进度条样式")
-                .font(BeansFont.appFont(13, .semibold))
-                .foregroundStyle(Color.beansLabel)
+                .font(GlassFont.appFont(13, .semibold))
+                .foregroundStyle(Color.glassLabel)
             progressStyleGrid
             Divider().opacity(0.5)
             settingSlider("背景光晕强度", valueText: "\(Int((breath * 100).rounded()))%") {
                 Slider(value: $breath, in: 0...1, step: 0.05)
-                    .tint(Color.beansAmber)
+                    .tint(Color.glassAmber)
             }
             Divider().opacity(0.5)
             dustModeSelector
-            if playerDustModeRaw == BeansPlayerDustMode.snow.rawValue {
+            if playerDustModeRaw == GlassPlayerDustMode.snow.rawValue {
                 settingSlider("浮尘密度", valueText: String(format: "%.1fx", playerDustDensity)) {
                     Slider(value: $playerDustDensity, in: 0.4...2.6, step: 0.1)
-                        .tint(Color.beansAmber)
+                        .tint(Color.glassAmber)
                 }
                 settingSlider("浮尘大小", valueText: String(format: "%.1fx", playerDustSize)) {
                     Slider(value: $playerDustSize, in: 0.8...2.8, step: 0.1)
-                        .tint(Color.beansAmber)
+                        .tint(Color.glassAmber)
                 }
             }
             Divider().opacity(0.5)
@@ -4202,7 +4202,7 @@ struct PlayerSettingsSheet: View {
                     Divider().opacity(0.35)
                     settingSlider("光效强度", valueText: "\(Int((djVisualIntensity * 100).rounded()))%") {
                         Slider(value: $djVisualIntensity, in: 0...1, step: 0.05)
-                            .tint(Color.beansAmber)
+                            .tint(Color.glassAmber)
                     }
                 }
                 Divider().opacity(0.35)
@@ -4233,60 +4233,60 @@ struct PlayerSettingsSheet: View {
             HStack {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("播放器按钮样式")
-                        .font(BeansFont.appFont(13, .semibold))
-                        .foregroundStyle(Color.beansLabel)
+                        .font(GlassFont.appFont(13, .semibold))
+                        .foregroundStyle(Color.glassLabel)
                     Text("只换按钮外观，不改变播放逻辑")
-                        .font(BeansFont.appFont(12))
-                        .foregroundStyle(Color.beansComment)
+                        .font(GlassFont.appFont(12))
+                        .foregroundStyle(Color.glassComment)
                 }
                 Spacer()
                 Image(systemName: "circle.grid.2x2")
                     .font(.system(size: 15, weight: .semibold))
-                    .foregroundStyle(Color.beansAmber)
+                    .foregroundStyle(Color.glassAmber)
                     .frame(width: 30, height: 30)
-                    .background(Color.beansAmber.opacity(0.12), in: Circle())
+                    .background(Color.glassAmber.opacity(0.12), in: Circle())
             }
-            ForEach(BeansPlayerButtonStyle.allCases) { style in
+            ForEach(GlassPlayerButtonStyle.allCases) { style in
                 let selected = playerButtonStyleRaw == style.rawValue
                 Button {
                     playerButtonStyleRaw = style.rawValue
-                    BeansHaptics.select()
+                    GlassHaptics.select()
                 } label: {
                     HStack(spacing: 10) {
                         ZStack {
                             Circle()
-                                .fill(selected ? Color.beansAmber : Color.primary.opacity(0.06))
+                                .fill(selected ? Color.glassAmber : Color.primary.opacity(0.06))
                                 .frame(width: 32, height: 32)
                             Image(systemName: style.previewIcon)
                                 .font(.system(size: 13, weight: .semibold))
-                                .foregroundStyle(selected ? Color.white : Color.beansLabel)
+                                .foregroundStyle(selected ? Color.white : Color.glassLabel)
                         }
                         VStack(alignment: .leading, spacing: 2) {
                             Text(LocalizedStringKey(style.title))
-                                .font(BeansFont.appFont(13, .semibold))
-                                .foregroundStyle(Color.beansLabel)
+                                .font(GlassFont.appFont(13, .semibold))
+                                .foregroundStyle(Color.glassLabel)
                             Text(LocalizedStringKey(style.subtitle))
-                                .font(BeansFont.appFont(11))
-                                .foregroundStyle(Color.beansComment)
+                                .font(GlassFont.appFont(11))
+                                .foregroundStyle(Color.glassComment)
                                 .lineLimit(1)
                         }
                         Spacer()
                         if selected {
                             Image(systemName: "checkmark.circle.fill")
                                 .font(.system(size: 15, weight: .semibold))
-                                .foregroundStyle(Color.beansAmber)
+                                .foregroundStyle(Color.glassAmber)
                         }
                     }
                     .frame(maxWidth: .infinity)
                     .padding(.horizontal, 10)
                     .padding(.vertical, 9)
                     .background(
-                        selected ? Color.beansAmber.opacity(0.12) : Color.primary.opacity(0.035),
+                        selected ? Color.glassAmber.opacity(0.12) : Color.primary.opacity(0.035),
                         in: RoundedRectangle(cornerRadius: 14, style: .continuous)
                     )
                     .overlay {
                         RoundedRectangle(cornerRadius: 14, style: .continuous)
-                            .strokeBorder(selected ? Color.beansAmber.opacity(0.42) : Color.beansComment.opacity(0.10), lineWidth: 0.8)
+                            .strokeBorder(selected ? Color.glassAmber.opacity(0.42) : Color.glassComment.opacity(0.10), lineWidth: 0.8)
                     }
                 }
                 .buttonStyle(.plain)
@@ -4297,13 +4297,13 @@ struct PlayerSettingsSheet: View {
     private var appleMusicCard: some View {
         settingCard("Apple Music 样式", isExpanded: $appleMusicExpanded) {
             Toggle("显示封面页歌词预览", isOn: $appleShowLyricPreview)
-                .font(BeansFont.appFont(13, .medium))
-                .tint(Color.beansAmber)
+                .font(GlassFont.appFont(13, .medium))
+                .tint(Color.glassAmber)
             Button {
-                coverPlayerStyleRaw = BeansCoverPlayerStyle.appleMusic.rawValue
-                playerButtonStyleRaw = BeansPlayerButtonStyle.appleMusic.rawValue
+                coverPlayerStyleRaw = GlassCoverPlayerStyle.appleMusic.rawValue
+                playerButtonStyleRaw = GlassPlayerButtonStyle.appleMusic.rawValue
                 layoutMode = true
-                BeansHaptics.select()
+                GlassHaptics.select()
                 if let onDismiss {
                     onDismiss()
                 } else {
@@ -4314,7 +4314,7 @@ struct PlayerSettingsSheet: View {
                     Image(systemName: "play.rectangle.on.rectangle")
                     Text("进入 Apple Music 悬浮调试")
                 }
-                .font(BeansFont.appFont(13, .semibold))
+                .font(GlassFont.appFont(13, .semibold))
                 .foregroundStyle(Color.white)
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 10)
@@ -4322,8 +4322,8 @@ struct PlayerSettingsSheet: View {
             }
             .buttonStyle(GlassPressButtonStyle(scale: 0.97))
             Text("Apple Music 的显示、颜色、背景和每个组件的 X / Y / 大小，请在播放页顶部的悬浮调试中调整。")
-                .font(BeansFont.appFont(12))
-                .foregroundStyle(Color.beansComment)
+                .font(GlassFont.appFont(12))
+                .foregroundStyle(Color.glassComment)
                 .fixedSize(horizontal: false, vertical: true)
         }
     }
@@ -4340,24 +4340,24 @@ struct PlayerSettingsSheet: View {
             ForEach(styles, id: \.0) { idx, name, icon in
                 Button {
                     progressBarStyle = idx
-                    BeansHaptics.select()
+                    GlassHaptics.select()
                 } label: {
                     VStack(spacing: 5) {
                         Image(systemName: icon)
                             .font(.system(size: 15, weight: .medium))
                         Text(name)
-                            .font(BeansFont.appFont(11, .medium))
+                            .font(GlassFont.appFont(11, .medium))
                     }
-                    .foregroundStyle(progressBarStyle == idx ? Color.beansAmber : Color.beansLabel)
+                    .foregroundStyle(progressBarStyle == idx ? Color.glassAmber : Color.glassLabel)
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 10)
                     .background(
-                        (progressBarStyle == idx ? Color.beansAmber.opacity(0.16) : Color.primary.opacity(0.05)),
+                        (progressBarStyle == idx ? Color.glassAmber.opacity(0.16) : Color.primary.opacity(0.05)),
                         in: RoundedRectangle(cornerRadius: 12, style: .continuous)
                     )
                     .overlay(
                         RoundedRectangle(cornerRadius: 12, style: .continuous)
-                            .strokeBorder(progressBarStyle == idx ? Color.beansAmber.opacity(0.5) : .clear, lineWidth: 1)
+                            .strokeBorder(progressBarStyle == idx ? Color.glassAmber.opacity(0.5) : .clear, lineWidth: 1)
                     )
                 }
                 .buttonStyle(.plain)
@@ -4381,7 +4381,7 @@ struct PlayerSettingsSheet: View {
                     in: 12...28,
                     step: 1
                 )
-                .tint(Color.beansAmber)
+                .tint(Color.glassAmber)
             }
             Divider().opacity(0.5)
             settingSlider("歌词行距", valueText: "\(lineSpacing) pt") {
@@ -4390,21 +4390,21 @@ struct PlayerSettingsSheet: View {
                     in: 14...40,
                     step: 1
                 )
-                .tint(Color.beansAmber)
+                .tint(Color.glassAmber)
             }
             Divider().opacity(0.5)
             settingSlider("歌词进度偏移", valueText: lyricOffsetText) {
                 Slider(value: Binding(get: { lyricOffset }, set: { lyricOffset = Double($0) }), in: -10...10, step: 0.1)
-                    .tint(Color.beansAmber)
+                    .tint(Color.glassAmber)
             }
             HStack {
                 Text("歌词与音频不同步时手动校正（正数提前、负数延后）")
-                    .font(BeansFont.appFont(11))
-                    .foregroundStyle(Color.beansComment)
+                    .font(GlassFont.appFont(11))
+                    .foregroundStyle(Color.glassComment)
                 Spacer()
                 Button("重置") { lyricOffset = 0 }
-                    .font(BeansFont.appFont(12, .semibold))
-                    .foregroundStyle(Color.beansAmber)
+                    .font(GlassFont.appFont(12, .semibold))
+                    .foregroundStyle(Color.glassAmber)
                     .buttonStyle(.plain)
             }
             Divider().opacity(0.5)
@@ -4418,21 +4418,21 @@ struct PlayerSettingsSheet: View {
         settingCard("歌词效果", isExpanded: $lyricEffectExpanded) {
             settingSlider("模糊起始距离", valueText: "\(lyricBlurStart) 行") {
                 Slider(value: Binding(get: { Double(lyricBlurStart) }, set: { lyricBlurStart = Int($0) }), in: 0...4, step: 1)
-                    .tint(Color.beansAmber)
+                    .tint(Color.glassAmber)
             }
             settingSlider("模糊强度", valueText: lyricBlurAmount < 0.05 ? "关闭" : String(format: "%.1f", lyricBlurAmount)) {
                 Slider(value: $lyricBlurAmount, in: 0...6, step: 0.1)
-                    .tint(Color.beansAmber)
+                    .tint(Color.glassAmber)
             }
             Divider().opacity(0.5)
             settingSlider("3D 倾斜", valueText: lyricTilt == 0 ? "关闭" : "\(lyricTilt)°") {
                 Slider(value: Binding(get: { Double(lyricTilt) }, set: { lyricTilt = Int($0) }), in: 0...45, step: 1)
-                    .tint(Color.beansAmber)
+                    .tint(Color.glassAmber)
             }
             Divider().opacity(0.5)
             settingSlider("左右倾斜", valueText: tiltYText) {
                 Slider(value: Binding(get: { Double(lyricTiltY) }, set: { lyricTiltY = Int($0) }), in: -45...45, step: 1)
-                    .tint(Color.beansAmber)
+                    .tint(Color.glassAmber)
             }
             Divider().opacity(0.5)
             settingSlider("歌词发光", valueText: glowName(glowLevel)) {
@@ -4441,57 +4441,57 @@ struct PlayerSettingsSheet: View {
                     in: 0...5,
                     step: 1
                 )
-                .tint(Color.beansAmber)
+                .tint(Color.glassAmber)
             }
             Divider().opacity(0.5)
             settingToggle("保持自定义配色", isOn: Binding(get: { gradMode == 1 }, set: { gradMode = $0 ? 1 : 0 }),
                           caption: "关闭时自动跟随歌曲封面取色调整")
             ColorPicker("当前行颜色", selection: currentColor, supportsOpacity: false)
-                .font(BeansFont.appFont(14))
+                .font(GlassFont.appFont(14))
             ColorPicker("未播放行颜色", selection: dimColor, supportsOpacity: false)
-                .font(BeansFont.appFont(14))
+                .font(GlassFont.appFont(14))
             ColorPicker("歌词发光颜色", selection: glowColor, supportsOpacity: false)
-                .font(BeansFont.appFont(14))
+                .font(GlassFont.appFont(14))
             Divider().opacity(0.5)
             ColorPicker("渐变起始色", selection: gradStart, supportsOpacity: false)
-                .font(BeansFont.appFont(14))
+                .font(GlassFont.appFont(14))
             ColorPicker("渐变结束色", selection: gradEnd, supportsOpacity: false)
-                .font(BeansFont.appFont(14))
+                .font(GlassFont.appFont(14))
             Divider().opacity(0.5)
             HStack(spacing: 12) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("歌词界面背景")
-                        .font(BeansFont.appFont(13))
-                        .foregroundStyle(Color.beansLabel)
+                        .font(GlassFont.appFont(13))
+                        .foregroundStyle(Color.glassLabel)
                     Text(LocalizedStringKey(lyricBackgroundImagePath.isEmpty ? "未设置" : "已使用自定义图片"))
-                        .font(BeansFont.appFont(12))
-                        .foregroundStyle(Color.beansComment)
+                        .font(GlassFont.appFont(12))
+                        .foregroundStyle(Color.glassComment)
                 }
                 Spacer()
                 Button {
                     showLyricBackgroundPicker = true
-                    BeansHaptics.tap()
+                    GlassHaptics.tap()
                 } label: {
                     Text("上传")
-                        .font(BeansFont.appFont(12, .semibold))
-                        .foregroundStyle(Color.beansAmber)
+                        .font(GlassFont.appFont(12, .semibold))
+                        .foregroundStyle(Color.glassAmber)
                         .padding(.horizontal, 10)
                         .padding(.vertical, 6)
-                        .background { BeansSurface(shape: Capsule()) }
+                        .background { GlassSurface(shape: Capsule()) }
                 }
                 .buttonStyle(.plain)
                 if !lyricBackgroundImagePath.isEmpty {
                     Button {
                         LyricBackgroundStore.clear()
                         lyricBackgroundImagePath = ""
-                        BeansHaptics.select()
+                        GlassHaptics.select()
                     } label: {
                         Text("清除")
-                            .font(BeansFont.appFont(12, .semibold))
+                            .font(GlassFont.appFont(12, .semibold))
                             .foregroundStyle(Color.red)
                             .padding(.horizontal, 10)
                             .padding(.vertical, 6)
-                            .background { BeansSurface(shape: Capsule()) }
+                            .background { GlassSurface(shape: Capsule()) }
                     }
                     .buttonStyle(.plain)
                 }
@@ -4499,7 +4499,7 @@ struct PlayerSettingsSheet: View {
             if !lyricBackgroundImagePath.isEmpty {
                 settingSlider("背景模糊", valueText: "\(Int(lyricBackgroundBlur))") {
                     Slider(value: $lyricBackgroundBlur, in: 0...30, step: 1)
-                        .tint(Color.beansAmber)
+                        .tint(Color.glassAmber)
                 }
                 settingToggle("同步到封面页背景", isOn: $lyricBackgroundSyncCover,
                               caption: "开启后播放器封面界面也使用这张自定义背景")
@@ -4510,19 +4510,19 @@ struct PlayerSettingsSheet: View {
                     dimColorRaw = ""
                     glowColorRaw = ""
                     gradMode = 0
-                    BeansHaptics.select()
+                    GlassHaptics.select()
                 }
-                .font(BeansFont.appFont(13))
-                .foregroundStyle(Color.beansAmber)
+                .font(GlassFont.appFont(13))
+                .foregroundStyle(Color.glassAmber)
                 Spacer()
                 Button("恢复默认渐变") {
                     gradStartRaw = ""
                     gradEndRaw = ""
                     gradMode = 0
-                    BeansHaptics.select()
+                    GlassHaptics.select()
                 }
-                .font(BeansFont.appFont(13))
-                .foregroundStyle(Color.beansAmber)
+                .font(GlassFont.appFont(13))
+                .foregroundStyle(Color.glassAmber)
             }
         }
     }
@@ -4551,8 +4551,8 @@ struct PlayerSettingsSheet: View {
             Divider().opacity(0.5)
             HStack {
                 Text("歌词对齐样式")
-                    .font(BeansFont.appFont(13))
-                    .foregroundStyle(Color.beansLabel)
+                    .font(GlassFont.appFont(13))
+                    .foregroundStyle(Color.glassLabel)
                 Spacer()
                 Picker("歌词对齐样式", selection: $lyricAlignRaw) {
                     Text("居中").tag("center")
@@ -4565,10 +4565,10 @@ struct PlayerSettingsSheet: View {
                 lyricAlignRaw = "center"
                 lyricOffsetX = 0
                 lyricAnchorY = 0
-                BeansHaptics.select()
+                GlassHaptics.select()
             }
-            .font(BeansFont.appFont(13))
-            .foregroundStyle(Color.beansAmber)
+            .font(GlassFont.appFont(13))
+            .foregroundStyle(Color.glassAmber)
         }
     }
 
@@ -4585,29 +4585,29 @@ struct PlayerSettingsSheet: View {
             Divider().opacity(0.5)
             CompactSettingGroup {
                 Text("封面页文字颜色")
-                    .font(BeansFont.appFont(13, .semibold))
-                    .foregroundStyle(Color.beansLabel)
+                    .font(GlassFont.appFont(13, .semibold))
+                    .foregroundStyle(Color.glassLabel)
                 Toggle("文字渐变", isOn: $albumTextGradient)
-                    .tint(Color.beansAmber)
-                    .font(BeansFont.appFont(13))
+                    .tint(Color.glassAmber)
+                    .font(GlassFont.appFont(13))
                 Toggle("文字高光", isOn: $albumTextGlow)
-                    .tint(Color.beansAmber)
-                    .font(BeansFont.appFont(13))
+                    .tint(Color.glassAmber)
+                    .font(GlassFont.appFont(13))
                 if albumTextGlow {
                     settingSlider("高光强度", valueText: "\(Int((albumTextGlowIntensity * 100).rounded()))%") {
                         Slider(value: $albumTextGlowIntensity, in: 0.2...2.0, step: 0.05)
-                            .tint(Color.beansAmber)
+                            .tint(Color.glassAmber)
                     }
                 }
                 Divider().opacity(0.35)
                 ColorPicker("歌名颜色", selection: albumTitleColor, supportsOpacity: false)
-                    .font(BeansFont.appFont(13))
+                    .font(GlassFont.appFont(13))
                 ColorPicker("歌手颜色", selection: albumArtistColor, supportsOpacity: false)
-                    .font(BeansFont.appFont(13))
+                    .font(GlassFont.appFont(13))
                 ColorPicker("预览歌词颜色", selection: albumPreviewLyricColor, supportsOpacity: false)
-                    .font(BeansFont.appFont(13))
+                    .font(GlassFont.appFont(13))
                 ColorPicker("预览未播放颜色", selection: albumPreviewDimColor, supportsOpacity: false)
-                    .font(BeansFont.appFont(13))
+                    .font(GlassFont.appFont(13))
                 Button {
                     albumTitleColorHex = ""
                     albumArtistColorHex = ""
@@ -4616,14 +4616,14 @@ struct PlayerSettingsSheet: View {
                     albumTextGradient = false
                     albumTextGlow = false
                     albumTextGlowIntensity = 1.0
-                    BeansHaptics.select()
+                    GlassHaptics.select()
                 } label: {
                     Text("恢复封面页文字默认")
-                        .font(BeansFont.appFont(12, .semibold))
-                        .foregroundStyle(Color.beansAmber)
+                        .font(GlassFont.appFont(12, .semibold))
+                        .foregroundStyle(Color.glassAmber)
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 8)
-                        .background(Color.beansAmber.opacity(0.12), in: Capsule())
+                        .background(Color.glassAmber.opacity(0.12), in: Capsule())
                 }
                 .buttonStyle(.plain)
             }
@@ -4634,32 +4634,32 @@ struct PlayerSettingsSheet: View {
         VStack(alignment: .leading, spacing: 9) {
             VStack(alignment: .leading, spacing: 2) {
                 Text("背景浮尘")
-                    .font(BeansFont.appFont(13, .semibold))
-                    .foregroundStyle(Color.beansLabel)
+                    .font(GlassFont.appFont(13, .semibold))
+                    .foregroundStyle(Color.glassLabel)
                 Text("关闭可隐藏播放页小白点，动态轻雪只在播放时运动")
-                    .font(BeansFont.appFont(12))
-                    .foregroundStyle(Color.beansComment)
+                    .font(GlassFont.appFont(12))
+                    .foregroundStyle(Color.glassComment)
             }
             HStack(spacing: 8) {
-                ForEach(BeansPlayerDustMode.allCases) { mode in
+                ForEach(GlassPlayerDustMode.allCases) { mode in
                     let selected = playerDustModeRaw == mode.rawValue
                     Button {
                         playerDustModeRaw = mode.rawValue
-                        BeansHaptics.select()
+                        GlassHaptics.select()
                     } label: {
                         VStack(spacing: 5) {
                             Image(systemName: mode.icon)
                                 .font(.system(size: 14, weight: .semibold))
                             Text(LocalizedStringKey(mode.title))
-                                .font(BeansFont.appFont(11, .semibold))
+                                .font(GlassFont.appFont(11, .semibold))
                                 .lineLimit(1)
                                 .minimumScaleFactor(0.78)
                         }
-                        .foregroundStyle(selected ? Color.white : Color.beansLabel)
+                        .foregroundStyle(selected ? Color.white : Color.glassLabel)
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 9)
                         .background(
-                            selected ? Color.beansAmber : Color.primary.opacity(0.045),
+                            selected ? Color.glassAmber : Color.primary.opacity(0.045),
                             in: RoundedRectangle(cornerRadius: 13, style: .continuous)
                         )
                     }
@@ -4682,7 +4682,7 @@ struct PlayerSettingsSheet: View {
 }
 
 private struct CompactSettingGroup<Content: View>: View {
-    @AppStorage("beans.uiStyle") private var uiStyleRaw = BeansUIStyle.liquid.rawValue
+    @AppStorage("glass.uiStyle") private var uiStyleRaw = GlassUIStyle.liquid.rawValue
     let content: Content
 
     init(@ViewBuilder content: () -> Content) {
@@ -4697,17 +4697,17 @@ private struct CompactSettingGroup<Content: View>: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .background {
             RoundedRectangle(cornerRadius: 14, style: .continuous)
-                .fill(Color.primary.opacity(uiStyleRaw == BeansUIStyle.nativeClean.rawValue ? 0.025 : 0.035))
+                .fill(Color.primary.opacity(uiStyleRaw == GlassUIStyle.nativeClean.rawValue ? 0.025 : 0.035))
         }
     }
 }
 
 private struct PlayerSettingsLiquidGlass<S: Shape>: View {
-    @AppStorage("beans.uiStyle") private var uiStyleRaw = BeansUIStyle.liquid.rawValue
+    @AppStorage("glass.uiStyle") private var uiStyleRaw = GlassUIStyle.liquid.rawValue
     let shape: S
 
-    private var uiStyle: BeansUIStyle {
-        uiStyleRaw == "outline" ? .clear : (BeansUIStyle(rawValue: uiStyleRaw) ?? .liquid)
+    private var uiStyle: GlassUIStyle {
+        uiStyleRaw == "outline" ? .clear : (GlassUIStyle(rawValue: uiStyleRaw) ?? .liquid)
     }
 
     var body: some View {
@@ -4716,7 +4716,7 @@ private struct PlayerSettingsLiquidGlass<S: Shape>: View {
         case .clear, .liquid:
             shape.fill(.ultraThinMaterial)
         case .compact:
-            shape.fill(Color.beansGlassFill.opacity(0.74))
+            shape.fill(Color.glassGlassFill.opacity(0.74))
         case .nativeClean:
             shape.fill(Color.primary.opacity(0.038))
         }
@@ -4851,7 +4851,7 @@ private struct PlaybackTimeLabel: View {
     var showDuration = false
 
     var body: some View {
-        Text(beansTimeString(showDuration ? clock.duration : clock.progress))
+        Text(glassTimeString(showDuration ? clock.duration : clock.progress))
     }
 }
 

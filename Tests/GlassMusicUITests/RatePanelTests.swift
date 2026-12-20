@@ -47,7 +47,7 @@ final class RatePanelTests: XCTestCase {
     func testPlayerSettingsScrollsWithoutExpandingMediumSheet() throws {
         guard #available(iOS 16, *) else { throw XCTSkip("需要支持半屏的系统") }
         let app = XCUIApplication()
-        app.launchArguments += ["-UITestPlayerSettings", "-beans.playerSettings.playbackExpanded", "YES"]
+        app.launchArguments += ["-UITestPlayerSettings", "-glass.playerSettings.playbackExpanded", "YES"]
         UITestSupport.launchDemo(app)
         let list = app.scrollViews["player-settings-scroll"].firstMatch
         let first = app.buttons["player-settings-section-播放"].firstMatch
@@ -85,7 +85,7 @@ final class RatePanelTests: XCTestCase {
 
     func testAppleMusicMenuRateOptionsSelect() throws {
         let app = XCUIApplication()
-        app.launchArguments += ["-beans.coverPlayerStyle", "appleMusic"]
+        app.launchArguments += ["-glass.coverPlayerStyle", "appleMusic"]
         UITestSupport.launchDemo(app)
         let more = openPlayerAndFindMore(app: app, moreIdentifier: "reference-more", style: "applemusic")
         more.tap()

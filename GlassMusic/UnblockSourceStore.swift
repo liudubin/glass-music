@@ -61,14 +61,14 @@ struct ThirdPartySource: Identifiable, Codable, Hashable, Sendable {
 final class UnblockSourceStore: ObservableObject {
     static let shared = UnblockSourceStore()
     private static let removedBuiltInSourceIDs: Set<String> = [
-        "beans.preset.shiqianjiang.lx.v7",
-        "beans.preset.shiqianjiang.cr.v7",
-        "beans.preset.shiqianjiang.qt.v7",
-        "beans.preset.legacy.guoyue.qq.v1",
-        "beans.preset.legacy.guoyue.netease.v1",
-        "beans.preset.cerumusic.free.v1",
-        "beans.preset.quandouyao.free.v1",
-        "beans.special.cr.v1"
+        "glass.preset.shiqianjiang.lx.v7",
+        "glass.preset.shiqianjiang.cr.v7",
+        "glass.preset.shiqianjiang.qt.v7",
+        "glass.preset.legacy.guoyue.qq.v1",
+        "glass.preset.legacy.guoyue.netease.v1",
+        "glass.preset.cerumusic.free.v1",
+        "glass.preset.quandouyao.free.v1",
+        "glass.special.cr.v1"
     ]
     @Published var sources: [ThirdPartySource] {
         didSet { save() }
@@ -79,11 +79,11 @@ final class UnblockSourceStore: ObservableObject {
     }
 
     private let defaults = UserDefaults.standard
-    private let presetsKey = "beans.unblock.presets"
-    private let legacyCustomKey = "beans.unblock.custom"
-    private let legacyLXKey = "beans.unblock.lxScripts"
-    private static let builtInLXSourceID = "beans.builtin.linglan.lx.v9"
-    private static let builtInLXInstalledKey = "beans.builtin.linglan.lx.installed"
+    private let presetsKey = "glass.unblock.presets"
+    private let legacyCustomKey = "glass.unblock.custom"
+    private let legacyLXKey = "glass.unblock.lxScripts"
+    private static let builtInLXSourceID = "glass.builtin.linglan.lx.v9"
+    private static let builtInLXInstalledKey = "glass.builtin.linglan.lx.installed"
 
     private init() {
         let savedSources: [ThirdPartySource]
@@ -106,11 +106,11 @@ final class UnblockSourceStore: ObservableObject {
         }
         defaults.removeObject(forKey: legacyCustomKey)
         defaults.removeObject(forKey: legacyLXKey)
-        defaults.removeObject(forKey: "beans.thirdPartyAPIKeys")
-        defaults.removeObject(forKey: "beans.paidAudioSource.usageRecorded")
-        defaults.removeObject(forKey: "beans.enableUnblock")
-        defaults.removeObject(forKey: "beans.useFreeAudioSource")
-        defaults.removeObject(forKey: "beans.showThirdPartyKeys")
+        defaults.removeObject(forKey: "glass.thirdPartyAPIKeys")
+        defaults.removeObject(forKey: "glass.paidAudioSource.usageRecorded")
+        defaults.removeObject(forKey: "glass.enableUnblock")
+        defaults.removeObject(forKey: "glass.useFreeAudioSource")
+        defaults.removeObject(forKey: "glass.showThirdPartyKeys")
         installBuiltInSourcesIfNeeded()
         save()
     }

@@ -9,11 +9,11 @@ enum ThirdPartySourceImportError: LocalizedError {
 
     var errorDescription: String? {
         switch self {
-        case .empty: return beansLocalized("内容为空", "Content is empty")
-        case .unsupported: return beansLocalized("无法识别该音源格式", "Unsupported source format")
-        case .invalidURL: return beansLocalized("链接无效", "Invalid URL")
+        case .empty: return glassLocalized("内容为空", "Content is empty")
+        case .unsupported: return glassLocalized("无法识别该音源格式", "Unsupported source format")
+        case .invalidURL: return glassLocalized("链接无效", "Invalid URL")
         case .network(let message): return message
-        case .noValidSource: return beansLocalized("没有可导入的音源", "No importable sources found")
+        case .noValidSource: return glassLocalized("没有可导入的音源", "No importable sources found")
         }
     }
 }
@@ -104,7 +104,7 @@ enum ThirdPartySourceImportParser {
         guard let dict else { return nil }
         let name = string(in: dict, keys: ["name", "title", "sourceName"])
             ?? fallbackName
-            ?? beansLocalized("未命名音源", "Untitled source")
+            ?? glassLocalized("未命名音源", "Untitled source")
         let script = string(in: dict, keys: ["script", "scriptText", "code"])
         let kind = string(in: dict, keys: ["kind", "type"])
             ?? (script == nil ? "keyword" : "script")
@@ -191,7 +191,7 @@ enum ThirdPartySourceImportParser {
         }
 
         guard !values.isEmpty else { return nil }
-        let name = values["name"]?.isEmpty == false ? values["name"]! : (fallbackName ?? beansLocalized("未命名音源", "Untitled source"))
+        let name = values["name"]?.isEmpty == false ? values["name"]! : (fallbackName ?? glassLocalized("未命名音源", "Untitled source"))
         let kind = values["kind"].flatMap { $0.isEmpty ? nil : $0 } ?? "keyword"
         let quality = values["quality"].flatMap { $0.isEmpty ? nil : $0 } ?? values["br"].flatMap { $0.isEmpty ? nil : $0 } ?? "320k"
         let template = values["template"].flatMap { $0.isEmpty ? nil : $0 }
@@ -235,7 +235,7 @@ enum ThirdPartySourceImportParser {
 
     private static func parseLooseScript(_ text: String, fallbackName: String?) -> [ThirdPartySource]? {
         guard looksLikeScript(text) else { return nil }
-        let name = extractHeaderName(text) ?? fallbackName ?? beansLocalized("未命名脚本音源", "Untitled script source")
+        let name = extractHeaderName(text) ?? fallbackName ?? glassLocalized("未命名脚本音源", "Untitled script source")
         let headers = extractLooseHeaders(from: text)
         let quality = headers["quality"] ?? headers["br"] ?? "320k"
         let source = ThirdPartySource(

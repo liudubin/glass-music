@@ -8,10 +8,10 @@ struct ProfileView: View {
     @EnvironmentObject private var theme: ThemeStore
     @EnvironmentObject private var auth: AuthStore
     @EnvironmentObject private var player: PlayerManager
-    @AppStorage("beans.themeMode") private var themeModeRaw = BeansThemeMode.system.rawValue
-    @AppStorage("beans.uiStyle") private var uiStyleRaw = BeansUIStyle.liquid.rawValue
-    @AppStorage("beans.homeHeaderHideSort") private var homeHeaderHideSort = false
-    @AppStorage("beans.pauseHomeRendering") private var homeRenderingPaused = false
+    @AppStorage("glass.themeMode") private var themeModeRaw = GlassThemeMode.system.rawValue
+    @AppStorage("glass.uiStyle") private var uiStyleRaw = GlassUIStyle.liquid.rawValue
+    @AppStorage("glass.homeHeaderHideSort") private var homeHeaderHideSort = false
+    @AppStorage("glass.pauseHomeRendering") private var homeRenderingPaused = false
 
     @State private var showHistory = false
 
@@ -30,7 +30,7 @@ struct ProfileView: View {
     @ObservedObject private var qqAuth = QQMusicAuth.shared
     @ObservedObject private var kugouAuth = KugouMusicAuth.shared
     @ObservedObject private var platformPrefs = PlatformPreferenceStore.shared
-    @AppStorage("beans.language") private var languageRaw = AppLanguage.chinese.rawValue
+    @AppStorage("glass.language") private var languageRaw = AppLanguage.chinese.rawValue
     @ObservedObject private var favorites = FavoritesStore.shared
 
     private var favoritesCount: Int {
@@ -38,12 +38,12 @@ struct ProfileView: View {
             + favorites.kugouFavoriteSongs.count + favorites.pluginFavoriteSongs.count
     }
 
-    private var themeMode: BeansThemeMode {
-        BeansThemeMode(rawValue: themeModeRaw) ?? .system
+    private var themeMode: GlassThemeMode {
+        GlassThemeMode(rawValue: themeModeRaw) ?? .system
     }
 
     private var isNativeClean: Bool {
-        BeansUIStyle(rawValue: uiStyleRaw) == .nativeClean
+        GlassUIStyle(rawValue: uiStyleRaw) == .nativeClean
     }
 
     private var isEnglish: Bool { languageRaw == AppLanguage.english.rawValue }
@@ -97,26 +97,26 @@ struct ProfileView: View {
         VStack(alignment: .leading, spacing: 14) {
             HStack(alignment: .center, spacing: 12) {
                 Text("我的")
-                    .font(BeansFont.appFont(34, .bold))
-                    .foregroundStyle(Color.beansAmber)
+                    .font(GlassFont.appFont(34, .bold))
+                    .foregroundStyle(Color.glassAmber)
                 Spacer(minLength: 12)
                 HStack(spacing: 10) {
                     Button {
-                        BeansHaptics.select()
+                        GlassHaptics.select()
                         cycleThemeMode()
                     } label: {
                         ThemeModeIcon()
                             .frame(width: 40, height: 40)
-                            .background { BeansGlass(shape: Circle()) }
+                            .background { GlassPane(shape: Circle()) }
                     }
                     .buttonStyle(GlassPressButtonStyle(scale: 0.92))
                     .accessibilityIdentifier("profile-theme-button")
 
                     Button {
-                        BeansHaptics.tap()
+                        GlassHaptics.tap()
                         showSettings = true
                     } label: {
-                        BeansIcon(slot: .settings, size: 38)
+                        GlassIcon(slot: .settings, size: 38)
                             .clipShape(Circle())
                             .shadow(color: .black.opacity(0.12), radius: 5, y: 2)
                     }
@@ -125,14 +125,14 @@ struct ProfileView: View {
                 }
             }
             Rectangle()
-                .fill(Color.beansLabel.opacity(0.10))
+                .fill(Color.glassLabel.opacity(0.10))
                 .frame(height: 1)
         }
         .padding(.top, 8)
     }
 
     private func cycleThemeMode() {
-        let next: BeansThemeMode
+        let next: GlassThemeMode
         switch themeMode {
         case .system: next = .light
         case .light: next = .dark
@@ -167,7 +167,7 @@ struct ProfileView: View {
                 .frame(maxWidth: 860)
                 .frame(maxWidth: .infinity)
             }
-            .beansScrollIndicatorsHidden()
+            .glassScrollIndicatorsHidden()
         }
         .task {
             guard !didRefreshProfileAccount else { return }
@@ -203,7 +203,7 @@ struct ProfileView: View {
             WallpaperPhotoPicker { data in
                 if ProfileAvatarStore.save(data: data) {
                     avatarRefresh += 1
-                    BeansHaptics.success()
+                    GlassHaptics.success()
                     ToastCenter.shared.show("头像已更新")
                 } else {
                     ToastCenter.shared.show("头像保存失败")
@@ -234,7 +234,7 @@ struct ProfileView: View {
         VStack(alignment: .leading, spacing: 16) {
             HStack(alignment: .center, spacing: 14) {
                 Button {
-                    BeansHaptics.tap()
+                    GlassHaptics.tap()
                     showAvatarPicker = true
                 } label: {
                     ZStack(alignment: .bottomTrailing) {
@@ -245,7 +245,7 @@ struct ProfileView: View {
                             .font(.system(size: 10, weight: .semibold))
                             .foregroundStyle(.white)
                             .frame(width: 24, height: 24)
-                            .background(Circle().fill(Color.beansAmber))
+                            .background(Circle().fill(Color.glassAmber))
                             .overlay(Circle().strokeBorder(Color.white.opacity(0.85), lineWidth: 1.5))
                             .offset(x: 2, y: 2)
                     }
@@ -267,14 +267,14 @@ struct ProfileView: View {
 
                 VStack(alignment: .leading, spacing: 6) {
                     Button {
-                        BeansHaptics.tap()
+                        GlassHaptics.tap()
                         showAccountHub = true
                     } label: {
                         VStack(alignment: .leading, spacing: 4) {
                             HStack(spacing: 6) {
                                 Text(profileNickname)
-                                    .font(BeansFont.appFont(21, .semibold))
-                                    .foregroundStyle(auth.isLoggedIn ? Color.beansAmber : Color.beansLabel)
+                                    .font(GlassFont.appFont(21, .semibold))
+                                    .foregroundStyle(auth.isLoggedIn ? Color.glassAmber : Color.glassLabel)
                                     .lineLimit(1)
                                     .minimumScaleFactor(0.7)
                                 if auth.isLoggedIn, let badge = auth.user?.vipBadge {
@@ -282,8 +282,8 @@ struct ProfileView: View {
                                 }
                             }
                             Text(accountStatusLine)
-                                .font(BeansFont.appFont(11.5))
-                                .foregroundStyle(Color.beansComment)
+                                .font(GlassFont.appFont(11.5))
+                                .foregroundStyle(Color.glassComment)
                                 .lineLimit(1)
                                 .minimumScaleFactor(0.8)
                         }
@@ -295,22 +295,22 @@ struct ProfileView: View {
 
                     // 设备 ID（4 位数字，点击复制完整 ID）
                     Button {
-                        BeansHaptics.tap()
+                        GlassHaptics.tap()
                         UIPasteboard.general.string = DeviceIdentity.rawID
                         ToastCenter.shared.show("已复制ID")
                     } label: {
                         HStack(spacing: 4) {
                             Text("ID \(DeviceIdentity.displayID)")
-                                .font(BeansFont.appFont(10.5, .medium))
+                                .font(GlassFont.appFont(10.5, .medium))
                                 .lineLimit(1)
                             Image(systemName: "chevron.right")
                                 .font(.system(size: 9, weight: .semibold))
                                 .opacity(0.6)
                         }
-                        .foregroundStyle(Color.beansComment)
+                        .foregroundStyle(Color.glassComment)
                         .padding(.horizontal, 8)
                         .padding(.vertical, 3)
-                        .background { Capsule().fill(Color.beansLabel.opacity(0.07)) }
+                        .background { Capsule().fill(Color.glassLabel.opacity(0.07)) }
                         .contentShape(Capsule())
                     }
                     .buttonStyle(.plain)
@@ -319,10 +319,10 @@ struct ProfileView: View {
 
                 Image(systemName: "chevron.right")
                     .font(.system(size: 12, weight: .semibold))
-                    .foregroundStyle(Color.beansComment.opacity(0.6))
+                    .foregroundStyle(Color.glassComment.opacity(0.6))
             }
 
-            Divider().overlay(Color.beansComment.opacity(0.16))
+            Divider().overlay(Color.glassComment.opacity(0.16))
 
             // 三项统计：听歌时长 / 最近播放 / 音乐收藏
             HStack(spacing: 0) {
@@ -340,28 +340,28 @@ struct ProfileView: View {
         }
         .padding(18)
         .background {
-            BeansGlass(shape: RoundedRectangle(cornerRadius: 28, style: .continuous))
+            GlassPane(shape: RoundedRectangle(cornerRadius: 28, style: .continuous))
         }
-        .beansCardShadow(radius: 10, y: 4)
+        .glassCardShadow(radius: 10, y: 4)
     }
 
     private func profileStat(value: String, unit: String? = nil, label: String, identifier: String) -> some View {
         VStack(spacing: 4) {
             HStack(alignment: .firstTextBaseline, spacing: 2) {
                 Text(value)
-                    .font(BeansFont.appFont(16, .bold))
-                    .foregroundStyle(Color.beansLabel)
+                    .font(GlassFont.appFont(16, .bold))
+                    .foregroundStyle(Color.glassLabel)
                     .lineLimit(1)
                     .minimumScaleFactor(0.6)
                 if let unit {
                     Text(unit)
-                        .font(BeansFont.appFont(11, .medium))
-                        .foregroundStyle(Color.beansComment)
+                        .font(GlassFont.appFont(11, .medium))
+                        .foregroundStyle(Color.glassComment)
                 }
             }
             Text(label)
-                .font(BeansFont.appFont(11))
-                .foregroundStyle(Color.beansComment)
+                .font(GlassFont.appFont(11))
+                .foregroundStyle(Color.glassComment)
         }
         .frame(maxWidth: .infinity)
         .accessibilityElement(children: .combine)
@@ -370,7 +370,7 @@ struct ProfileView: View {
 
     private var profileStatDivider: some View {
         Rectangle()
-            .fill(Color.beansComment.opacity(0.16))
+            .fill(Color.glassComment.opacity(0.16))
             .frame(width: 1, height: 26)
     }
 
@@ -395,10 +395,10 @@ struct ProfileView: View {
 
     private var avatarPlaceholderImage: some View {
         ZStack {
-            Color.beansLabel.opacity(0.08)
+            Color.glassLabel.opacity(0.08)
             Image(systemName: "person.fill")
                 .font(.system(size: 30))
-                .foregroundStyle(Color.beansComment)
+                .foregroundStyle(Color.glassComment)
         }
     }
 
@@ -417,7 +417,7 @@ struct ProfileView: View {
         guard auth.isLoggedIn, let uid = auth.user?.uid else { return }
         UIPasteboard.general.string = String(uid)
         ToastCenter.shared.show("已复制 ID")
-        BeansHaptics.success()
+        GlassHaptics.success()
     }
 
     private var listeningTimeText: String {
@@ -467,34 +467,34 @@ struct ProfileView: View {
                 subtitle: hasVisibleAccountLogin ? accountStatusLine : "登录 \(platformPrefs.summaryText)",
                 identifier: "profile-entry-accounts"
             ) {
-                BeansHaptics.tap()
+                GlassHaptics.tap()
                 showAccountHub = true
             }
         }
     }
 
-    private func quickEntryCard(slot: BeansIconSlot, title: String, subtitle: String, identifier: String, action: @escaping () -> Void) -> some View {
+    private func quickEntryCard(slot: GlassIconSlot, title: String, subtitle: String, identifier: String, action: @escaping () -> Void) -> some View {
         Button {
-            BeansHaptics.tap()
+            GlassHaptics.tap()
             action()
         } label: {
             VStack(alignment: .leading, spacing: 8) {
                 HStack {
-                    BeansIcon(slot: slot, size: 40)
+                    GlassIcon(slot: slot, size: 40)
                         .shadow(color: .black.opacity(0.10), radius: 4, y: 2)
                     Spacer(minLength: 0)
                     Image(systemName: "chevron.right")
                         .font(.system(size: 11, weight: .semibold))
-                        .foregroundStyle(Color.beansComment.opacity(0.6))
+                        .foregroundStyle(Color.glassComment.opacity(0.6))
                 }
                 Spacer(minLength: 4)
                 Text(title)
-                    .font(BeansFont.appFont(14.5, .semibold))
-                    .foregroundStyle(Color.beansLabel)
+                    .font(GlassFont.appFont(14.5, .semibold))
+                    .foregroundStyle(Color.glassLabel)
                     .lineLimit(1)
                 Text(subtitle)
-                    .font(BeansFont.appFont(11))
-                    .foregroundStyle(Color.beansComment)
+                    .font(GlassFont.appFont(11))
+                    .foregroundStyle(Color.glassComment)
                     .lineLimit(2)
                     .minimumScaleFactor(0.8)
                     .multilineTextAlignment(.leading)
@@ -503,9 +503,9 @@ struct ProfileView: View {
             .padding(14)
             .frame(maxWidth: .infinity, minHeight: 108, alignment: .topLeading)
             .background {
-                BeansGlass(shape: RoundedRectangle(cornerRadius: 22, style: .continuous))
+                GlassPane(shape: RoundedRectangle(cornerRadius: 22, style: .continuous))
             }
-            .beansCardShadow(radius: 8, y: 3)
+            .glassCardShadow(radius: 8, y: 3)
             .contentShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
         }
         .buttonStyle(GlassPressButtonStyle(scale: 0.97))
@@ -515,11 +515,11 @@ struct ProfileView: View {
     private var profileFooterNote: some View {
         VStack(spacing: 4) {
             Text("Glass Music · 仅供学习交流")
-                .font(BeansFont.appFont(11))
-                .foregroundStyle(Color.beansComment.opacity(0.7))
+                .font(GlassFont.appFont(11))
+                .foregroundStyle(Color.glassComment.opacity(0.7))
             Text("接入网易云音乐、QQ 音乐等公开接口")
-                .font(BeansFont.appFont(11))
-                .foregroundStyle(Color.beansComment.opacity(0.7))
+                .font(GlassFont.appFont(11))
+                .foregroundStyle(Color.glassComment.opacity(0.7))
         }
         .frame(maxWidth: .infinity)
         .padding(.top, 4)
@@ -548,11 +548,11 @@ struct ProfileView: View {
                 .scaledToFit()
                 .frame(width: 16, height: 16)
             Text(name)
-                .font(BeansFont.appFont(12, .semibold))
-                .foregroundStyle(Color.beansLabel)
+                .font(GlassFont.appFont(12, .semibold))
+                .foregroundStyle(Color.glassLabel)
             Text(status)
-                .font(BeansFont.appFont(11))
-                .foregroundStyle(Color.beansComment)
+                .font(GlassFont.appFont(11))
+                .foregroundStyle(Color.glassComment)
                 .lineLimit(1)
                 .minimumScaleFactor(0.75)
             if let badge {
@@ -561,7 +561,7 @@ struct ProfileView: View {
         }
         .padding(.horizontal, 10)
         .padding(.vertical, 6)
-        .background { BeansSurface(shape: Capsule()) }
+        .background { GlassSurface(shape: Capsule()) }
     }
 
 
@@ -571,16 +571,16 @@ struct ProfileView: View {
         let isActive = path == theme.backgroundImagePath
         return ZStack(alignment: .topTrailing) {
             Button {
-                BeansHaptics.tap()
+                GlassHaptics.tap()
                 theme.applyWallpaper(at: path)
             } label: {
                 Group {
-                    if let img = BeansImageFileCache.image(at: path) {
+                    if let img = GlassImageFileCache.image(at: path) {
                         Image(uiImage: img)
                             .resizable()
                             .scaledToFill()
                     } else {
-                        Color.beansGlassFill
+                        Color.glassGlassFill
                     }
                 }
                 .frame(height: 108)
@@ -590,8 +590,8 @@ struct ProfileView: View {
                     if isActive {
                         Image(systemName: "checkmark.circle.fill")
                             .font(.system(size: 18))
-                            .foregroundStyle(Color.beansAmber)
-                            .background { BeansSurface(shape: Circle()) }
+                            .foregroundStyle(Color.glassAmber)
+                            .background { GlassSurface(shape: Circle()) }
                             .padding(5)
                     }
                 }
@@ -599,14 +599,14 @@ struct ProfileView: View {
             .buttonStyle(.plain)
 
             Button {
-                BeansHaptics.medium()
+                GlassHaptics.medium()
                 theme.deleteWallpaper(at: path)
             } label: {
                 Image(systemName: "xmark.circle.fill")
                     .font(.system(size: 16, weight: .semibold))
-                    .foregroundStyle(Color.beansComment)
+                    .foregroundStyle(Color.glassComment)
                     .frame(width: 28, height: 28)
-                    .background { BeansSurface(shape: Circle()) }
+                    .background { GlassSurface(shape: Circle()) }
                     .clipShape(Circle())
                     .contentShape(Circle())
                     .padding(6)
@@ -619,8 +619,8 @@ struct ProfileView: View {
     /// 功能宫格：常用功能统一整合排版
     private var profileVersionFooter: some View {
         Text(appVersionText)
-            .font(BeansFont.appFont(11))
-            .foregroundStyle(Color.beansComment.opacity(0.7))
+            .font(GlassFont.appFont(11))
+            .foregroundStyle(Color.glassComment.opacity(0.7))
             .multilineTextAlignment(.center)
             .frame(maxWidth: .infinity)
             .padding(.top, 2)
@@ -635,7 +635,7 @@ struct AccountHubSheet: View {
     @ObservedObject private var qqAuth = QQMusicAuth.shared
     @ObservedObject private var kugouAuth = KugouMusicAuth.shared
     @ObservedObject private var platformPrefs = PlatformPreferenceStore.shared
-    @AppStorage("beans.language") private var languageRaw = AppLanguage.chinese.rawValue
+    @AppStorage("glass.language") private var languageRaw = AppLanguage.chinese.rawValue
     @Environment(\.dismiss) private var dismiss
 
     @State private var showNeteaseLogin = false
@@ -656,7 +656,7 @@ struct AccountHubSheet: View {
     }
 
     var body: some View {
-        BeansNavigationStack {
+        GlassNavigationStack {
             ZStack {
                 GlassBackdrop(frosted: true)
                 ScrollView {
@@ -678,13 +678,13 @@ struct AccountHubSheet: View {
                                 .environmentObject(auth)
                         }
                         Text(isEnglish ? "Sign in to \(displayPlatformSummary) to sync playlists and improve playback availability" : "\(platformPrefs.summaryText) 登录后可同步歌单并提升可播成功率")
-                            .font(BeansFont.appFont(11))
-                            .foregroundStyle(Color.beansComment)
+                            .font(GlassFont.appFont(11))
+                            .foregroundStyle(Color.glassComment)
                             .padding(.horizontal, 4)
                     }
                     .padding(16)
                 }
-                .beansScrollIndicatorsHidden()
+                .glassScrollIndicatorsHidden()
 
                 if let platform = logoutPrompt {
                     Color.black.opacity(0.25)
@@ -741,11 +741,11 @@ struct AccountHubSheet: View {
     private func logoutPromptCard(_ platform: SearchProvider) -> some View {
         VStack(spacing: 12) {
             Text(logoutPromptTitle(platform))
-                .font(BeansFont.appFont(17, .bold))
-                .foregroundStyle(Color.beansLabel)
+                .font(GlassFont.appFont(17, .bold))
+                .foregroundStyle(Color.glassLabel)
                 .multilineTextAlignment(.center)
             Button {
-                BeansHaptics.tap()
+                GlassHaptics.tap()
                 withAnimation(.spring(response: 0.25, dampingFraction: 0.9)) {
                     logoutPrompt = nil
                 }
@@ -759,7 +759,7 @@ struct AccountHubSheet: View {
             }
             .buttonStyle(GlassPressButtonStyle(scale: 0.97))
             Button(role: .destructive) {
-                BeansHaptics.medium()
+                GlassHaptics.medium()
                 performLogout(platform)
                 withAnimation(.spring(response: 0.25, dampingFraction: 0.9)) {
                     logoutPrompt = nil
@@ -769,7 +769,7 @@ struct AccountHubSheet: View {
             }
             .buttonStyle(GlassPressButtonStyle(scale: 0.97))
             Button {
-                BeansHaptics.tap()
+                GlassHaptics.tap()
                 withAnimation(.spring(response: 0.25, dampingFraction: 0.9)) {
                     logoutPrompt = nil
                 }
@@ -780,21 +780,21 @@ struct AccountHubSheet: View {
         }
         .padding(16)
         .frame(maxWidth: 320)
-        .background { BeansGlass(shape: RoundedRectangle(cornerRadius: 24, style: .continuous)) }
+        .background { GlassPane(shape: RoundedRectangle(cornerRadius: 24, style: .continuous)) }
         .overlay {
             RoundedRectangle(cornerRadius: 24, style: .continuous)
                 .strokeBorder(Color.white.opacity(0.16), lineWidth: 0.8)
         }
-        .beansCardShadow(radius: 18, y: 8)
+        .glassCardShadow(radius: 18, y: 8)
     }
 
     private func logoutPromptRow(_ title: String, destructive: Bool = false) -> some View {
         Text(title)
-            .font(BeansFont.appFont(15, .semibold))
-            .foregroundStyle(destructive ? Color.red : Color.beansLabel)
+            .font(GlassFont.appFont(15, .semibold))
+            .foregroundStyle(destructive ? Color.red : Color.glassLabel)
             .frame(maxWidth: .infinity)
             .padding(.vertical, 12)
-            .background(Capsule().fill(Color.beansLabel.opacity(0.09)))
+            .background(Capsule().fill(Color.glassLabel.opacity(0.09)))
             .contentShape(Capsule())
     }
 
@@ -818,7 +818,7 @@ struct AccountHubSheet: View {
     /// 网易云账号卡片
     private var neteaseCard: some View {
         Button {
-            BeansHaptics.tap()
+            GlassHaptics.tap()
             if auth.isLoggedIn { logoutPrompt = .netease } else { showNeteaseLogin = true }
         } label: {
             HStack(spacing: 14) {
@@ -834,8 +834,8 @@ struct AccountHubSheet: View {
                 }
                 VStack(alignment: .leading, spacing: 3) {
                     Text("网易云音乐")
-                        .font(BeansFont.appFont(15, .semibold))
-                        .foregroundStyle(Color.beansLabel)
+                        .font(GlassFont.appFont(15, .semibold))
+                        .foregroundStyle(Color.glassLabel)
                     HStack(spacing: 6) {
                         Group {
                             if auth.isLoggedIn {
@@ -844,8 +844,8 @@ struct AccountHubSheet: View {
                                 Text(LocalizedStringKey("未登录 · 扫码登录同步歌单"))
                             }
                         }
-                        .font(BeansFont.appFont(12))
-                        .foregroundStyle(Color.beansComment)
+                        .font(GlassFont.appFont(12))
+                        .foregroundStyle(Color.glassComment)
                         .lineLimit(2)
                         .minimumScaleFactor(0.8)
                         if auth.isLoggedIn, let badge = auth.user?.vipBadge {
@@ -855,15 +855,15 @@ struct AccountHubSheet: View {
                 }
                 Spacer()
                 Text(auth.isLoggedIn ? "退出" : "登录")
-                    .font(BeansFont.appFont(13, .medium))
-                    .foregroundStyle(auth.isLoggedIn ? Color.red : Color.beansAmber)
+                    .font(GlassFont.appFont(13, .medium))
+                    .foregroundStyle(auth.isLoggedIn ? Color.red : Color.glassAmber)
                     .padding(.horizontal, 14)
                     .padding(.vertical, 6)
-                    .background { BeansSurface(shape: Capsule()) }
+                    .background { GlassSurface(shape: Capsule()) }
             }
             .padding(14)
             .background {
-                                BeansGlass(shape: RoundedRectangle(cornerRadius: 20, style: .continuous))
+                                GlassPane(shape: RoundedRectangle(cornerRadius: 20, style: .continuous))
             }
             .contentShape(Rectangle())
         }
@@ -873,7 +873,7 @@ struct AccountHubSheet: View {
     /// QQ 音乐账号卡片
     private var qqCard: some View {
         Button {
-            BeansHaptics.tap()
+            GlassHaptics.tap()
             if qqAuth.isLoggedIn { logoutPrompt = .qq } else { showQQLogin = true }
         } label: {
             HStack(spacing: 14) {
@@ -889,8 +889,8 @@ struct AccountHubSheet: View {
                 }
                 VStack(alignment: .leading, spacing: 3) {
                     Text("QQ 音乐")
-                        .font(BeansFont.appFont(15, .semibold))
-                        .foregroundStyle(Color.beansLabel)
+                        .font(GlassFont.appFont(15, .semibold))
+                        .foregroundStyle(Color.glassLabel)
                     HStack(spacing: 6) {
                         Group {
                             if qqAuth.isLoggedIn {
@@ -899,8 +899,8 @@ struct AccountHubSheet: View {
                                 Text(LocalizedStringKey("未登录 · 网页 / 扫码 / Cookie 登录"))
                             }
                         }
-                        .font(BeansFont.appFont(12))
-                        .foregroundStyle(Color.beansComment)
+                        .font(GlassFont.appFont(12))
+                        .foregroundStyle(Color.glassComment)
                         .lineLimit(2)
                         .minimumScaleFactor(0.8)
                         if qqAuth.isLoggedIn, let badge = qqAuth.vipBadge {
@@ -910,15 +910,15 @@ struct AccountHubSheet: View {
                 }
                 Spacer()
                 Text(qqAuth.isLoggedIn ? "退出" : "登录")
-                    .font(BeansFont.appFont(13, .medium))
-                    .foregroundStyle(qqAuth.isLoggedIn ? Color.red : Color.beansAmber)
+                    .font(GlassFont.appFont(13, .medium))
+                    .foregroundStyle(qqAuth.isLoggedIn ? Color.red : Color.glassAmber)
                     .padding(.horizontal, 14)
                     .padding(.vertical, 6)
-                    .background { BeansSurface(shape: Capsule()) }
+                    .background { GlassSurface(shape: Capsule()) }
             }
             .padding(14)
             .background {
-                                BeansGlass(shape: RoundedRectangle(cornerRadius: 20, style: .continuous))
+                                GlassPane(shape: RoundedRectangle(cornerRadius: 20, style: .continuous))
             }
             .contentShape(Rectangle())
         }
@@ -927,7 +927,7 @@ struct AccountHubSheet: View {
 
     private var kugouCard: some View {
         Button {
-            BeansHaptics.tap()
+            GlassHaptics.tap()
             if kugouAuth.isLoggedIn { logoutPrompt = .kugou } else { showKugouLogin = true }
         } label: {
             HStack(spacing: 14) {
@@ -939,8 +939,8 @@ struct AccountHubSheet: View {
                     .shadow(color: Color(red: 0.08, green: 0.43, blue: 1.0).opacity(0.22), radius: 10, y: 4)
                 VStack(alignment: .leading, spacing: 3) {
                     Text("酷狗音乐")
-                        .font(BeansFont.appFont(15, .semibold))
-                        .foregroundStyle(Color.beansLabel)
+                        .font(GlassFont.appFont(15, .semibold))
+                        .foregroundStyle(Color.glassLabel)
                     HStack(spacing: 6) {
                         Group {
                             if kugouAuth.isLoggedIn {
@@ -949,8 +949,8 @@ struct AccountHubSheet: View {
                                 Text(LocalizedStringKey("未登录 · App 扫码同步歌单"))
                             }
                         }
-                        .font(BeansFont.appFont(12))
-                        .foregroundStyle(Color.beansComment)
+                        .font(GlassFont.appFont(12))
+                        .foregroundStyle(Color.glassComment)
                         .lineLimit(2)
                         .minimumScaleFactor(0.8)
                         if kugouAuth.isLoggedIn, let badge = kugouAuth.vipBadge {
@@ -960,15 +960,15 @@ struct AccountHubSheet: View {
                 }
                 Spacer()
                 Text(kugouAuth.isLoggedIn ? "退出" : "登录")
-                    .font(BeansFont.appFont(13, .medium))
-                    .foregroundStyle(kugouAuth.isLoggedIn ? Color.red : Color.beansAmber)
+                    .font(GlassFont.appFont(13, .medium))
+                    .foregroundStyle(kugouAuth.isLoggedIn ? Color.red : Color.glassAmber)
                     .padding(.horizontal, 14)
                     .padding(.vertical, 6)
-                    .background { BeansSurface(shape: Capsule()) }
+                    .background { GlassSurface(shape: Capsule()) }
             }
             .padding(14)
             .background {
-                BeansGlass(shape: RoundedRectangle(cornerRadius: 20, style: .continuous))
+                GlassPane(shape: RoundedRectangle(cornerRadius: 20, style: .continuous))
             }
             .contentShape(Rectangle())
         }
@@ -983,63 +983,63 @@ struct SettingsView: View {
     @EnvironmentObject private var theme: ThemeStore
     @Environment(\.dismiss) private var dismiss
     @Environment(\.colorScheme) private var colorScheme
-    @AppStorage("beans.themeMode") private var themeModeRaw = BeansThemeMode.system.rawValue
-    @AppStorage("beans.language") private var languageRaw = AppLanguage.chinese.rawValue
-    @AppStorage("beans.homeWallpaperBlur") private var homeWallpaperBlur = 0.0
+    @AppStorage("glass.themeMode") private var themeModeRaw = GlassThemeMode.system.rawValue
+    @AppStorage("glass.language") private var languageRaw = AppLanguage.chinese.rawValue
+    @AppStorage("glass.homeWallpaperBlur") private var homeWallpaperBlur = 0.0
     /// 底栏是否显示文字（关闭后只显示图标）
-    @AppStorage("beans.tabLabelsVisible") private var tabLabelsVisible = true
+    @AppStorage("glass.tabLabelsVisible") private var tabLabelsVisible = true
     /// 图标风格（底栏 + 「我的」页快捷入口）
-    @AppStorage("beans.iconStyle") private var iconStyleRaw = AppIconStyle.ktClay.rawValue
-    @AppStorage("beans.legacyTabCornerRadius") private var legacyTabCornerRadius = 32.0
-    @AppStorage("beans.legacyTabWidth") private var legacyTabWidth = 356.0
-    @AppStorage("beans.legacyTabOffsetX") private var legacyTabOffsetX = 0.0
-    @AppStorage("beans.legacyTabOffsetY") private var legacyTabOffsetY = 0.0
+    @AppStorage("glass.iconStyle") private var iconStyleRaw = AppIconStyle.ktClay.rawValue
+    @AppStorage("glass.legacyTabCornerRadius") private var legacyTabCornerRadius = 32.0
+    @AppStorage("glass.legacyTabWidth") private var legacyTabWidth = 356.0
+    @AppStorage("glass.legacyTabOffsetX") private var legacyTabOffsetX = 0.0
+    @AppStorage("glass.legacyTabOffsetY") private var legacyTabOffsetY = 0.0
     /// 第三方音源播放会员歌成功时提醒，默认开启
-    @AppStorage("beans.showThirdPartyVIPNotice") private var showThirdPartyVIPNotice = true
-    @AppStorage("beans.showSongVIPBadge") private var showSongVIPBadge = true
+    @AppStorage("glass.showThirdPartyVIPNotice") private var showThirdPartyVIPNotice = true
+    @AppStorage("glass.showSongVIPBadge") private var showSongVIPBadge = true
     /// 高刷新率请求，默认开启
-    @AppStorage("beans.enableHighRefresh") private var enableHighRefresh = true
-    @AppStorage("beans.audio.mixothers.v1") private var mixesWithOthers = false
-    @AppStorage("beans.audioQuality") private var playbackAudioQualityRaw = BeansAudioQuality.hires.rawValue
-    @AppStorage(BeansHaptics.enabledKey) private var hapticsEnabled = true
-    @AppStorage("beans.playback.autoResumeLast") private var autoResumeLastPlayback = false
-    @AppStorage("beans.labelColorHex") private var labelColorHex = ""
-    @AppStorage("beans.homeGreetingText") private var homeGreetingText = ""
-    @AppStorage("beans.homeGreetingSize") private var homeGreetingSize = 30.0
-    @AppStorage("beans.homeGreetingHeight") private var homeGreetingHeight = 0.0
-    @AppStorage("beans.homeGreetingColorHex") private var homeGreetingColorHex = ""
-    @AppStorage("beans.homeGreetingLine1Size") private var homeGreetingLine1Size = 0.0
-    @AppStorage("beans.homeGreetingLine2Size") private var homeGreetingLine2Size = 0.0
-    @AppStorage("beans.homeGreetingLine3Size") private var homeGreetingLine3Size = 0.0
-    @AppStorage("beans.homeGreetingLine1ColorHex") private var homeGreetingLine1ColorHex = ""
-    @AppStorage("beans.homeGreetingLine2ColorHex") private var homeGreetingLine2ColorHex = ""
-    @AppStorage("beans.homeGreetingLine3ColorHex") private var homeGreetingLine3ColorHex = ""
-    @AppStorage("beans.homeGreetingLine1OffsetY") private var homeGreetingLine1OffsetY = 0.0
-    @AppStorage("beans.homeGreetingLine2OffsetY") private var homeGreetingLine2OffsetY = 0.0
-    @AppStorage("beans.homeGreetingLine3OffsetY") private var homeGreetingLine3OffsetY = 0.0
-    @AppStorage("beans.homeGreetingLine1GradientStartHex") private var homeGreetingLine1GradientStartHex = ""
-    @AppStorage("beans.homeGreetingLine2GradientStartHex") private var homeGreetingLine2GradientStartHex = ""
-    @AppStorage("beans.homeGreetingLine3GradientStartHex") private var homeGreetingLine3GradientStartHex = ""
-    @AppStorage("beans.homeGreetingLine1GradientEndHex") private var homeGreetingLine1GradientEndHex = ""
-    @AppStorage("beans.homeGreetingLine2GradientEndHex") private var homeGreetingLine2GradientEndHex = ""
-    @AppStorage("beans.homeGreetingLine3GradientEndHex") private var homeGreetingLine3GradientEndHex = ""
-    @AppStorage("beans.homeGreetingGlowEnabled") private var homeGreetingGlowEnabled = false
-    @AppStorage("beans.homeGreetingGlowIntensity") private var homeGreetingGlowIntensity = 0.45
-    @AppStorage("beans.homeGreetingUnderline") private var homeGreetingUnderline = false
-    @AppStorage("beans.homeGreetingGradient") private var homeGreetingGradient = false
-    @AppStorage("beans.homeGreetingGradientStartHex") private var homeGreetingGradientStartHex = ""
-    @AppStorage("beans.homeGreetingGradientEndHex") private var homeGreetingGradientEndHex = ""
-    @AppStorage("beans.homeGreetingFont") private var homeGreetingFontName = ""
-    @AppStorage("beans.pauseHomeRendering") private var homeRenderingPaused = false
-    /// 「液态玻璃实时折射」开关（与 BeansGlass / GlassCard 共用同一个键与默认值）
-    @AppStorage(BeansLiquidGlassPreference.key) private var liquidGlassEffects = BeansLiquidGlassPreference.defaultValue
+    @AppStorage("glass.enableHighRefresh") private var enableHighRefresh = true
+    @AppStorage("glass.audio.mixothers.v1") private var mixesWithOthers = false
+    @AppStorage("glass.audioQuality") private var playbackAudioQualityRaw = GlassAudioQuality.hires.rawValue
+    @AppStorage(GlassHaptics.enabledKey) private var hapticsEnabled = true
+    @AppStorage("glass.playback.autoResumeLast") private var autoResumeLastPlayback = false
+    @AppStorage("glass.labelColorHex") private var labelColorHex = ""
+    @AppStorage("glass.homeGreetingText") private var homeGreetingText = ""
+    @AppStorage("glass.homeGreetingSize") private var homeGreetingSize = 30.0
+    @AppStorage("glass.homeGreetingHeight") private var homeGreetingHeight = 0.0
+    @AppStorage("glass.homeGreetingColorHex") private var homeGreetingColorHex = ""
+    @AppStorage("glass.homeGreetingLine1Size") private var homeGreetingLine1Size = 0.0
+    @AppStorage("glass.homeGreetingLine2Size") private var homeGreetingLine2Size = 0.0
+    @AppStorage("glass.homeGreetingLine3Size") private var homeGreetingLine3Size = 0.0
+    @AppStorage("glass.homeGreetingLine1ColorHex") private var homeGreetingLine1ColorHex = ""
+    @AppStorage("glass.homeGreetingLine2ColorHex") private var homeGreetingLine2ColorHex = ""
+    @AppStorage("glass.homeGreetingLine3ColorHex") private var homeGreetingLine3ColorHex = ""
+    @AppStorage("glass.homeGreetingLine1OffsetY") private var homeGreetingLine1OffsetY = 0.0
+    @AppStorage("glass.homeGreetingLine2OffsetY") private var homeGreetingLine2OffsetY = 0.0
+    @AppStorage("glass.homeGreetingLine3OffsetY") private var homeGreetingLine3OffsetY = 0.0
+    @AppStorage("glass.homeGreetingLine1GradientStartHex") private var homeGreetingLine1GradientStartHex = ""
+    @AppStorage("glass.homeGreetingLine2GradientStartHex") private var homeGreetingLine2GradientStartHex = ""
+    @AppStorage("glass.homeGreetingLine3GradientStartHex") private var homeGreetingLine3GradientStartHex = ""
+    @AppStorage("glass.homeGreetingLine1GradientEndHex") private var homeGreetingLine1GradientEndHex = ""
+    @AppStorage("glass.homeGreetingLine2GradientEndHex") private var homeGreetingLine2GradientEndHex = ""
+    @AppStorage("glass.homeGreetingLine3GradientEndHex") private var homeGreetingLine3GradientEndHex = ""
+    @AppStorage("glass.homeGreetingGlowEnabled") private var homeGreetingGlowEnabled = false
+    @AppStorage("glass.homeGreetingGlowIntensity") private var homeGreetingGlowIntensity = 0.45
+    @AppStorage("glass.homeGreetingUnderline") private var homeGreetingUnderline = false
+    @AppStorage("glass.homeGreetingGradient") private var homeGreetingGradient = false
+    @AppStorage("glass.homeGreetingGradientStartHex") private var homeGreetingGradientStartHex = ""
+    @AppStorage("glass.homeGreetingGradientEndHex") private var homeGreetingGradientEndHex = ""
+    @AppStorage("glass.homeGreetingFont") private var homeGreetingFontName = ""
+    @AppStorage("glass.pauseHomeRendering") private var homeRenderingPaused = false
+    /// 「液态玻璃实时折射」开关（与 GlassPane / GlassCard 共用同一个键与默认值）
+    @AppStorage(GlassLiquidGlassPreference.key) private var liquidGlassEffects = GlassLiquidGlassPreference.defaultValue
     @State private var settingsVisible = false
-    @AppStorage("beans.homeHideUsername") private var homeHideUsername = false
-    @AppStorage("beans.homeHeaderHideSort") private var homeHeaderHideSort = false
-    @AppStorage("beans.homeHeaderHideRefresh") private var homeHeaderHideRefresh = true
+    @AppStorage("glass.homeHideUsername") private var homeHideUsername = false
+    @AppStorage("glass.homeHeaderHideSort") private var homeHeaderHideSort = false
+    @AppStorage("glass.homeHeaderHideRefresh") private var homeHeaderHideRefresh = true
     @AppStorage(PlatformPreferenceStore.hidePickerKey) private var hidePlatformPicker = false
     @ObservedObject private var sourceStore = UnblockSourceStore.shared
-    @ObservedObject private var equalizer = BeansEqualizer.shared
+    @ObservedObject private var equalizer = GlassEqualizer.shared
     @AppStorage(ThirdPartyAudioQuality.storageKey) private var thirdPartyAudioQualityRaw = ThirdPartyAudioQuality.kb320.rawValue
     @ObservedObject private var platformPrefs = PlatformPreferenceStore.shared
 
@@ -1047,13 +1047,13 @@ struct SettingsView: View {
     @State private var platformExpanded = false
     @State private var playbackExpanded = false
     @State private var showWallpaperPicker = false
-    @State private var wallpaperAppearanceTarget: BeansWallpaperAppearance = .light
+    @State private var wallpaperAppearanceTarget: GlassWallpaperAppearance = .light
     @State private var showFontImporter = false
     @State private var showGreetingFontImporter = false
     /// 全局字号缩放（0.85 ~ 1.3）
-    @AppStorage(BeansFont.scaleKey) private var fontScale = 1.0
+    @AppStorage(GlassFont.scaleKey) private var fontScale = 1.0
     /// DEBUG：显示帧率浮层
-    @AppStorage("beans.debugFPS") private var debugFPSOverlay = false
+    @AppStorage("glass.debugFPS") private var debugFPSOverlay = false
     @State private var backupDoc: BackupDocument?
     @State private var showExportBackup = false
     @State private var showRestorePicker = false
@@ -1072,9 +1072,9 @@ struct SettingsView: View {
     @State private var settingsQuery = ""
     @State private var wallpaperExpanded = false
     @State private var sourceQualityExpanded = false
-    @AppStorage("beans.playback.sourceMode") private var playbackSourceModeRaw = "auto"
-    @AppStorage("beans.playback.qualityByNetwork") private var playbackQualityByNetwork = false
-    @AppStorage("beans.playback.crossPlatformFallback") private var crossPlatformFallback = true
+    @AppStorage("glass.playback.sourceMode") private var playbackSourceModeRaw = "auto"
+    @AppStorage("glass.playback.qualityByNetwork") private var playbackQualityByNetwork = false
+    @AppStorage("glass.playback.crossPlatformFallback") private var crossPlatformFallback = true
     @State private var showChangelog = false
     @State private var showDonationSheet = false
     @State private var showSettingsTabOrderSheet = false
@@ -1110,7 +1110,7 @@ struct SettingsView: View {
     /// 清理某一类缓存
     private func clearCacheCategory(_ category: AppCacheManager.Category) {
         guard cacheClearingCategory == nil, !cacheClearing else { return }
-        BeansHaptics.medium()
+        GlassHaptics.medium()
         cacheClearingCategory = category
         cacheClearMessage = nil
         DispatchQueue.global(qos: .userInitiated).async {
@@ -1135,8 +1135,8 @@ struct SettingsView: View {
     @State private var pendingUpdateInfo: UpdateChecker.ReleaseInfo?
     @ObservedObject private var updateCenter = UpdatePromptCenter.shared
 
-    private var themeMode: BeansThemeMode {
-        BeansThemeMode(rawValue: themeModeRaw) ?? .system
+    private var themeMode: GlassThemeMode {
+        GlassThemeMode(rawValue: themeModeRaw) ?? .system
     }
 
     private var customSourceCount: Int {
@@ -1161,11 +1161,11 @@ struct SettingsView: View {
     }
 
     private var thirdPartyAudioQualityTitle: String {
-        beansLocalized("第三方音源音质", "Third-party source quality")
+        glassLocalized("第三方音源音质", "Third-party source quality")
     }
 
     private var thirdPartyAudioQualityHint: String {
-        beansLocalized("会优先按所选音质解析第三方音源，不可用时会自动降级。", "Third-party sources will try the selected quality first and downgrade automatically when unavailable.")
+        glassLocalized("会优先按所选音质解析第三方音源，不可用时会自动降级。", "Third-party sources will try the selected quality first and downgrade automatically when unavailable.")
     }
 
     private var thirdPartyAudioQualityOptionsSignature: String {
@@ -1179,9 +1179,9 @@ struct SettingsView: View {
         }
     }
 
-    private var playbackAudioQualitySelection: Binding<BeansAudioQuality> {
+    private var playbackAudioQualitySelection: Binding<GlassAudioQuality> {
         Binding(
-            get: { BeansAudioQuality(rawValue: playbackAudioQualityRaw) ?? .hires },
+            get: { GlassAudioQuality(rawValue: playbackAudioQualityRaw) ?? .hires },
             set: { playbackAudioQualityRaw = $0.rawValue }
         )
     }
@@ -1191,15 +1191,15 @@ struct SettingsView: View {
             HStack(spacing: 9) {
                 Image(systemName: "waveform")
                     .font(.system(size: 13, weight: .semibold))
-                    .foregroundStyle(Color.beansAmber)
+                    .foregroundStyle(Color.glassAmber)
                     .frame(width: 22)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(beansLocalized("播放音质", "Playback quality"))
-                        .font(BeansFont.appFont(14, .semibold))
-                        .foregroundStyle(Color.beansLabel)
-                    Text(beansLocalized("按列表选择，无法使用时会由平台自动降级。", "Choose a quality below; the platform will downgrade automatically when unavailable."))
-                        .font(BeansFont.appFont(10))
-                        .foregroundStyle(Color.beansComment)
+                    Text(glassLocalized("播放音质", "Playback quality"))
+                        .font(GlassFont.appFont(14, .semibold))
+                        .foregroundStyle(Color.glassLabel)
+                    Text(glassLocalized("按列表选择，无法使用时会由平台自动降级。", "Choose a quality below; the platform will downgrade automatically when unavailable."))
+                        .font(GlassFont.appFont(10))
+                        .foregroundStyle(Color.glassComment)
                         .lineLimit(1)
                 }
                 Spacer()
@@ -1207,11 +1207,11 @@ struct SettingsView: View {
 
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 8) {
-                    ForEach(BeansAudioQuality.allCases) { quality in
+                    ForEach(GlassAudioQuality.allCases) { quality in
                         let selected = playbackAudioQualitySelection.wrappedValue == quality
                         Button {
                             playbackAudioQualitySelection.wrappedValue = quality
-                            BeansHaptics.select()
+                            GlassHaptics.select()
                         } label: {
                             HStack(spacing: 5) {
                                 Text(quality.displayName)
@@ -1220,17 +1220,17 @@ struct SettingsView: View {
                                         .font(.system(size: 9, weight: .bold))
                                 }
                             }
-                            .font(BeansFont.appFont(12, selected ? .semibold : .medium))
-                            .foregroundStyle(selected ? Color.beansAmber : Color.beansLabel)
+                            .font(GlassFont.appFont(12, selected ? .semibold : .medium))
+                            .foregroundStyle(selected ? Color.glassAmber : Color.glassLabel)
                             .padding(.horizontal, 12)
                             .frame(height: 31)
                             .background {
                                 Capsule()
-                                    .fill(selected ? Color.beansAmber.opacity(0.14) : Color.beansLabel.opacity(0.055))
+                                    .fill(selected ? Color.glassAmber.opacity(0.14) : Color.glassLabel.opacity(0.055))
                             }
                             .overlay {
                                 Capsule()
-                                    .strokeBorder(selected ? Color.beansAmber.opacity(0.42) : Color.beansLabel.opacity(0.08), lineWidth: 0.8)
+                                    .strokeBorder(selected ? Color.glassAmber.opacity(0.42) : Color.glassLabel.opacity(0.08), lineWidth: 0.8)
                             }
                         }
                         .buttonStyle(.plain)
@@ -1275,7 +1275,7 @@ struct SettingsView: View {
                 case 1: raw = homeGreetingLine2ColorHex
                 default: raw = homeGreetingLine3ColorHex
                 }
-                return Color(hex: raw) ?? (Color(hex: homeGreetingColorHex) ?? Color.beansLabel)
+                return Color(hex: raw) ?? (Color(hex: homeGreetingColorHex) ?? Color.glassLabel)
             },
             set: { color in
                 let hex = color.hexString
@@ -1316,7 +1316,7 @@ struct SettingsView: View {
                 case 1: raw = homeGreetingLine2GradientStartHex
                 default: raw = homeGreetingLine3GradientStartHex
                 }
-                return Color(hex: raw) ?? (Color(hex: homeGreetingGradientStartHex) ?? Color.beansLabel)
+                return Color(hex: raw) ?? (Color(hex: homeGreetingGradientStartHex) ?? Color.glassLabel)
             },
             set: { color in
                 switch index {
@@ -1337,7 +1337,7 @@ struct SettingsView: View {
                 case 1: raw = homeGreetingLine2GradientEndHex
                 default: raw = homeGreetingLine3GradientEndHex
                 }
-                return Color(hex: raw) ?? (Color(hex: homeGreetingGradientEndHex) ?? Color.beansLabel)
+                return Color(hex: raw) ?? (Color(hex: homeGreetingGradientEndHex) ?? Color.glassLabel)
             },
             set: { color in
                 switch index {
@@ -1492,7 +1492,7 @@ struct SettingsView: View {
                             }
                             if showPlatformRow {
                                 SettingsActionRow(icon: "checklist", title: "平台显示", chevron: (platformExpanded || isSearchingSettings) ? .up : .down) {
-                                    BeansHaptics.select()
+                                    GlassHaptics.select()
                                     withAnimation(.spring(response: 0.42, dampingFraction: 0.86)) {
                                         platformExpanded.toggle()
                                     }
@@ -1512,7 +1512,7 @@ struct SettingsView: View {
                         SettingsGroupCard(title: "外观与界面") {
                             if showThemeRow {
                                 SettingsActionRow(icon: "paintpalette.fill", title: "主题模式", chevron: (appearanceExpanded || isSearchingSettings) ? .up : .down) {
-                                    BeansHaptics.select()
+                                    GlassHaptics.select()
                                     withAnimation(.spring(response: 0.42, dampingFraction: 0.86)) {
                                         appearanceExpanded.toggle()
                                     }
@@ -1530,7 +1530,7 @@ struct SettingsView: View {
                             }
                             if showWallpaperRow {
                                 SettingsActionRow(icon: "wand.and.stars", title: "动态壁纸", chevron: (wallpaperExpanded || isSearchingSettings) ? .up : .down) {
-                                    BeansHaptics.select()
+                                    GlassHaptics.select()
                                     withAnimation(.spring(response: 0.42, dampingFraction: 0.86)) {
                                         wallpaperExpanded.toggle()
                                     }
@@ -1554,7 +1554,7 @@ struct SettingsView: View {
                             }
                             if showTabOrderRow {
                                 SettingsActionRow(icon: "arrow.up.arrow.down", title: "底部标签栏排序", chevron: .right) {
-                                    BeansHaptics.tap()
+                                    GlassHaptics.tap()
                                     showSettingsTabOrderSheet = true
                                 }
                             }
@@ -1565,7 +1565,7 @@ struct SettingsView: View {
                         SettingsGroupCard(title: "播放与音效") {
                             if showSourceRow {
                                 SettingsActionRow(icon: "waveform", title: "音源与音质", subtitle: "统一音质", chevron: (sourceQualityExpanded || isSearchingSettings) ? .up : .down) {
-                                    BeansHaptics.select()
+                                    GlassHaptics.select()
                                     withAnimation(.spring(response: 0.42, dampingFraction: 0.86)) {
                                         sourceQualityExpanded.toggle()
                                     }
@@ -1583,7 +1583,7 @@ struct SettingsView: View {
                             }
                             if showPlaybackRow {
                                 SettingsActionRow(icon: "play.circle.fill", title: "播放设置", chevron: (playbackExpanded || isSearchingSettings) ? .up : .down) {
-                                    BeansHaptics.select()
+                                    GlassHaptics.select()
                                     withAnimation(.spring(response: 0.42, dampingFraction: 0.86)) {
                                         playbackExpanded.toggle()
                                     }
@@ -1610,7 +1610,7 @@ struct SettingsView: View {
                     if showBackupRow {
                         SettingsGroupCard(title: "数据管理") {
                             SettingsActionRow(icon: "externaldrive.fill", title: "备份与恢复", chevron: (backupExpanded || isSearchingSettings) ? .up : .down) {
-                                BeansHaptics.select()
+                                GlassHaptics.select()
                                 withAnimation(.spring(response: 0.42, dampingFraction: 0.86)) {
                                     backupExpanded.toggle()
                                 }
@@ -1669,7 +1669,7 @@ struct SettingsView: View {
                             }
                             if showCacheRow {
                                 SettingsActionRow(icon: "archivebox.fill", title: "缓存清理", trailingText: cacheSizeLoading ? "计算中…" : AppCacheManager.formatted(cacheSizeBytes), chevron: cacheExpanded ? .up : .down) {
-                                    BeansHaptics.select()
+                                    GlassHaptics.select()
                                     if !cacheExpanded {
                                         refreshCacheSizes()
                                     }
@@ -1683,35 +1683,35 @@ struct SettingsView: View {
                                     VStack(alignment: .leading, spacing: 0) {
                                         ForEach(Array(AppCacheManager.Category.allCases.enumerated()), id: \.element.id) { index, category in
                                             if index > 0 {
-                                                Divider().overlay(Color.beansComment.opacity(0.12))
+                                                Divider().overlay(Color.glassComment.opacity(0.12))
                                             }
                                             HStack(spacing: 12) {
                                                 Image(systemName: category.icon)
                                                     .font(.system(size: 14))
-                                                    .foregroundStyle(Color.beansAmber)
+                                                    .foregroundStyle(Color.glassAmber)
                                                     .frame(width: 24)
                                                 VStack(alignment: .leading, spacing: 2) {
                                                     Text(category.rawValue)
-                                                        .font(BeansFont.appFont(13.5, .medium))
-                                                        .foregroundStyle(Color.beansLabel)
+                                                        .font(GlassFont.appFont(13.5, .medium))
+                                                        .foregroundStyle(Color.glassLabel)
                                                     Text(category.subtitle)
-                                                        .font(BeansFont.appFont(11))
-                                                        .foregroundStyle(Color.beansComment)
+                                                        .font(GlassFont.appFont(11))
+                                                        .foregroundStyle(Color.glassComment)
                                                         .lineLimit(1)
                                                 }
                                                 Spacer(minLength: 8)
                                                 Text(cacheSizeLoading && cacheCategorySizes[category] == nil
                                                      ? "计算中…"
                                                      : (cacheCategorySizes[category]?.text ?? "—"))
-                                                    .font(BeansFont.appFont(12, .medium))
-                                                    .foregroundStyle(Color.beansComment)
+                                                    .font(GlassFont.appFont(12, .medium))
+                                                    .foregroundStyle(Color.glassComment)
                                                     .lineLimit(1)
                                                 Button {
                                                     clearCacheCategory(category)
                                                 } label: {
                                                     Image(systemName: "trash")
                                                         .font(.system(size: 14, weight: .semibold))
-                                                        .foregroundStyle((cacheCategorySizes[category]?.total ?? 0) > 0 ? Color.beansAmber : Color.beansComment.opacity(0.4))
+                                                        .foregroundStyle((cacheCategorySizes[category]?.total ?? 0) > 0 ? Color.glassAmber : Color.glassComment.opacity(0.4))
                                                         .frame(width: 34, height: 34)
                                                         .contentShape(Rectangle())
                                                 }
@@ -1722,11 +1722,11 @@ struct SettingsView: View {
                                             }
                                             .padding(.vertical, 8)
                                         }
-                                        Divider().overlay(Color.beansComment.opacity(0.12))
+                                        Divider().overlay(Color.glassComment.opacity(0.12))
                                         HStack(spacing: 12) {
                                             Button {
                                                 guard !cacheClearing, cacheClearingCategory == nil else { return }
-                                                BeansHaptics.medium()
+                                                GlassHaptics.medium()
                                                 cacheClearing = true
                                                 cacheClearMessage = nil
                                                 cacheSizeGeneration += 1
@@ -1742,24 +1742,24 @@ struct SettingsView: View {
                                                 }
                                             } label: {
                                                 Label(cacheClearing ? "正在清理…" : "清理全部缓存", systemImage: "trash")
-                                                    .font(BeansFont.appFont(14, .semibold))
-                                                    .foregroundStyle(Color.beansLabel)
+                                                    .font(GlassFont.appFont(14, .semibold))
+                                                    .foregroundStyle(Color.glassLabel)
                                                     .frame(maxWidth: .infinity)
                                                     .padding(.vertical, 11)
-                                                    .background { BeansGlass(shape: RoundedRectangle(cornerRadius: 14, style: .continuous)) }
+                                                    .background { GlassPane(shape: RoundedRectangle(cornerRadius: 14, style: .continuous)) }
                                                     .contentShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
                                             }
                                             .buttonStyle(GlassPressButtonStyle(scale: 0.96))
                                             .disabled(cacheClearing || cacheClearingCategory != nil)
                                             Button {
-                                                BeansHaptics.tap()
+                                                GlassHaptics.tap()
                                                 refreshCacheSizes()
                                             } label: {
                                                 Image(systemName: "arrow.clockwise")
                                                     .font(.system(size: 15, weight: .semibold))
-                                                    .foregroundStyle(Color.beansAmber)
+                                                    .foregroundStyle(Color.glassAmber)
                                                     .frame(width: 44, height: 44)
-                                                    .background { BeansGlass(shape: RoundedRectangle(cornerRadius: 14, style: .continuous)) }
+                                                    .background { GlassPane(shape: RoundedRectangle(cornerRadius: 14, style: .continuous)) }
                                                     .contentShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
                                             }
                                             .buttonStyle(GlassPressButtonStyle(scale: 0.94))
@@ -1768,14 +1768,14 @@ struct SettingsView: View {
                                         }
                                         .padding(.top, 4)
                                         Text("清理不会删除账号、歌单、本地音乐与自定义壁纸。")
-                                            .font(BeansFont.appFont(11.5))
-                                            .foregroundStyle(Color.beansComment)
+                                            .font(GlassFont.appFont(11.5))
+                                            .foregroundStyle(Color.glassComment)
                                             .fixedSize(horizontal: false, vertical: true)
                                             .padding(.top, 2)
                                         if let cacheClearMessage {
                                             Text(cacheClearMessage)
-                                                .font(BeansFont.appFont(11.5, .medium))
-                                                .foregroundStyle(Color.beansAmber)
+                                                .font(GlassFont.appFont(11.5, .medium))
+                                                .foregroundStyle(Color.glassAmber)
                                         }
                                     }
                                     .padding(.horizontal, 14)
@@ -1788,7 +1788,7 @@ struct SettingsView: View {
                             }
                             if showDisclaimerRow {
                                 SettingsActionRow(icon: "exclamationmark.triangle.fill", title: "免责声明", chevron: disclaimerExpanded ? .up : .down) {
-                                    BeansHaptics.select()
+                                    GlassHaptics.select()
                                     withAnimation(.spring(response: 0.42, dampingFraction: 0.86)) {
                                         disclaimerExpanded.toggle()
                                     }
@@ -1806,7 +1806,7 @@ struct SettingsView: View {
                             }
                             if showRuntimeRow {
                                 SettingsActionRow(icon: "iphone", title: "运行环境", chevron: runtimeExpanded ? .up : .down) {
-                                    BeansHaptics.select()
+                                    GlassHaptics.select()
                                     withAnimation(.spring(response: 0.42, dampingFraction: 0.86)) {
                                         runtimeExpanded.toggle()
                                     }
@@ -1843,9 +1843,9 @@ struct SettingsView: View {
                 .frame(maxWidth: 860)
                 .frame(maxWidth: .infinity)
             }
-            .beansScrollIndicatorsHidden()
+            .glassScrollIndicatorsHidden()
         }
-        .beansEdgeSwipeDismiss()
+        .glassEdgeSwipeDismiss()
         .preferredColorScheme(themeMode.colorScheme)
         .onAppear {
             wallpaperAppearanceTarget = colorScheme == .dark ? .dark : .light
@@ -1853,7 +1853,7 @@ struct SettingsView: View {
         .sheet(isPresented: $showWallpaperPicker) {
             WallpaperPhotoPicker { data in
                 theme.addWallpaper(data, for: wallpaperAppearanceTarget.colorScheme)
-                BeansHaptics.success()
+                GlassHaptics.success()
             }
             .ignoresSafeArea()
         }
@@ -1973,7 +1973,7 @@ struct SettingsView: View {
             return
         }
         if let name = FontManager.install(from: url) {
-            BeansHaptics.success()
+            GlassHaptics.success()
             ToastCenter.shared.show("字体已应用：\(name)")
         } else {
             ToastCenter.shared.show("字体安装失败，请使用 ttf / otf 文件")
@@ -1988,7 +1988,7 @@ struct SettingsView: View {
         }
         if let name = FontManager.installGreeting(from: url) {
             homeGreetingFontName = name
-            BeansHaptics.success()
+            GlassHaptics.success()
             ToastCenter.shared.show("主页问候字体已应用：\(name)")
         } else {
             ToastCenter.shared.show("主页问候字体安装失败，请使用 ttf / otf 文件")
@@ -1998,7 +1998,7 @@ struct SettingsView: View {
     private var platformSection: some View {
         VStack(alignment: .leading, spacing: 12) {
             Button {
-                BeansHaptics.select()
+                GlassHaptics.select()
                 withAnimation(.spring(response: 0.42, dampingFraction: 0.86)) {
                     platformExpanded.toggle()
                 }
@@ -2006,22 +2006,22 @@ struct SettingsView: View {
                 HStack(spacing: 12) {
                     Image(systemName: "checklist")
                         .font(.system(size: 14))
-                        .foregroundStyle(Color.beansAmber)
+                        .foregroundStyle(Color.glassAmber)
                         .frame(width: 28)
                     VStack(alignment: .leading, spacing: 2) {
                         Text("平台显示")
-                            .font(BeansFont.appFont(15))
-                            .foregroundStyle(Color.beansLabel)
+                            .font(GlassFont.appFont(15))
+                            .foregroundStyle(Color.glassLabel)
                     }
                     Spacer()
                     Image(systemName: platformExpanded ? "chevron.up" : "chevron.down")
                         .font(.system(size: 11, weight: .semibold))
-                        .foregroundStyle(Color.beansComment.opacity(0.6))
+                        .foregroundStyle(Color.glassComment.opacity(0.6))
                 }
                 .padding(.horizontal, 14)
                 .padding(.vertical, 13)
                 .background {
-                    BeansGlass(shape: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                    GlassPane(shape: RoundedRectangle(cornerRadius: 18, style: .continuous))
                 }
                 .contentShape(Rectangle())
             }
@@ -2031,7 +2031,7 @@ struct SettingsView: View {
                 PlatformPreferencePicker()
                     .padding(14)
                     .background {
-                        BeansGlass(shape: RoundedRectangle(cornerRadius: 22, style: .continuous))
+                        GlassPane(shape: RoundedRectangle(cornerRadius: 22, style: .continuous))
                     }
                     .transition(.opacity)
             }
@@ -2043,7 +2043,7 @@ struct SettingsView: View {
         VStack(alignment: .leading, spacing: 14) {
 
                 Picker("主题模式", selection: $themeModeRaw) {
-                    ForEach(BeansThemeMode.allCases) { mode in
+                    ForEach(GlassThemeMode.allCases) { mode in
                         Text(LocalizedStringKey(mode.title)).tag(mode.rawValue)
                     }
                 }
@@ -2055,57 +2055,57 @@ struct SettingsView: View {
                     }
                 }
                 .pickerStyle(.menu)
-                .tint(Color.beansAmber)
+                .tint(Color.glassAmber)
 
                 Toggle(isOn: $tabLabelsVisible) {
                     HStack(spacing: 12) {
                         Image(systemName: "rectangle.3.group")
                             .font(.system(size: 14))
-                            .foregroundStyle(Color.beansAmber)
+                            .foregroundStyle(Color.glassAmber)
                             .frame(width: 28)
                         VStack(alignment: .leading, spacing: 2) {
                             Text("底栏显示文字")
-                                .font(BeansFont.appFont(15))
-                                .foregroundStyle(Color.beansLabel)
+                                .font(GlassFont.appFont(15))
+                                .foregroundStyle(Color.glassLabel)
                         }
                     }
                 }
                 .toggleStyle(.switch)
-                .tint(Color.beansAmber)
+                .tint(Color.glassAmber)
 
                 Toggle(isOn: $showSongVIPBadge) {
                     HStack(spacing: 12) {
                         Image(systemName: "crown.fill")
                             .font(.system(size: 14))
-                            .foregroundStyle(Color.beansAmber)
+                            .foregroundStyle(Color.glassAmber)
                             .frame(width: 28)
                         VStack(alignment: .leading, spacing: 2) {
                             Text("显示歌曲 VIP 图标")
-                                .font(BeansFont.appFont(15))
-                                .foregroundStyle(Color.beansLabel)
+                                .font(GlassFont.appFont(15))
+                                .foregroundStyle(Color.glassLabel)
                         }
                     }
                 }
                 .toggleStyle(.switch)
-                .tint(Color.beansAmber)
+                .tint(Color.glassAmber)
 
                 // 图标风格：系统符号 / 各套贴纸图标，点一下立即生效
                 VStack(alignment: .leading, spacing: 8) {
                     HStack(spacing: 12) {
                         Image(systemName: "square.grid.2x2.fill")
                             .font(.system(size: 14))
-                            .foregroundStyle(Color.beansAmber)
+                            .foregroundStyle(Color.glassAmber)
                             .frame(width: 28)
                         Text("图标风格")
-                            .font(BeansFont.appFont(15))
-                            .foregroundStyle(Color.beansLabel)
+                            .font(GlassFont.appFont(15))
+                            .foregroundStyle(Color.glassLabel)
                         Spacer()
                     }
                     ScrollView(.horizontal, showsIndicators: false) {
                         HStack(spacing: 12) {
                             ForEach(AppIconStyle.allCases) { style in
                                 Button {
-                                    BeansHaptics.select()
+                                    GlassHaptics.select()
                                     withAnimation(.easeInOut(duration: 0.18)) {
                                         iconStyleRaw = style.rawValue
                                     }
@@ -2116,13 +2116,13 @@ struct SettingsView: View {
                                             .overlay {
                                                 RoundedRectangle(cornerRadius: 15, style: .continuous)
                                                     .strokeBorder(
-                                                        iconStyleRaw == style.rawValue ? Color.beansAmber : Color.clear,
+                                                        iconStyleRaw == style.rawValue ? Color.glassAmber : Color.clear,
                                                         lineWidth: 2
                                                     )
                                             }
                                         Text(style.title)
-                                            .font(BeansFont.appFont(10.5, iconStyleRaw == style.rawValue ? .semibold : .regular))
-                                            .foregroundStyle(iconStyleRaw == style.rawValue ? Color.beansAmber : Color.beansComment)
+                                            .font(GlassFont.appFont(10.5, iconStyleRaw == style.rawValue ? .semibold : .regular))
+                                            .foregroundStyle(iconStyleRaw == style.rawValue ? Color.glassAmber : Color.glassComment)
                                             .lineLimit(1)
                                     }
                                 }
@@ -2135,32 +2135,32 @@ struct SettingsView: View {
                     }
                 }
 
-                Divider().overlay(Color.beansComment.opacity(0.15))
+                Divider().overlay(Color.glassComment.opacity(0.15))
 
-                Divider().overlay(Color.beansComment.opacity(0.15))
+                Divider().overlay(Color.glassComment.opacity(0.15))
 
                 if #unavailable(iOS 26) {
                     legacyTabBarSettings
 
-                    Divider().overlay(Color.beansComment.opacity(0.15))
+                    Divider().overlay(Color.glassComment.opacity(0.15))
                 }
 
                 VStack(alignment: .leading, spacing: 8) {
                     HStack {
                         Image(systemName: "square.stack.3d.up.fill")
                             .font(.system(size: 14))
-                            .foregroundStyle(Color.beansAmber)
+                            .foregroundStyle(Color.glassAmber)
                             .frame(width: 28)
                         Text("全局 UI 样式")
-                            .font(BeansFont.appFont(15))
-                            .foregroundStyle(Color.beansLabel)
+                            .font(GlassFont.appFont(15))
+                            .foregroundStyle(Color.glassLabel)
                         Spacer()
                     }
                     Picker("全局 UI 样式", selection: Binding(
                         get: { theme.uiStyle },
                         set: { theme.setUIStyle($0) }
                     )) {
-                        ForEach(BeansUIStyle.allCases, id: \.self) { style in
+                        ForEach(GlassUIStyle.allCases, id: \.self) { style in
                             Text(LocalizedStringKey(style.title)).tag(style)
                         }
                     }
@@ -2168,35 +2168,35 @@ struct SettingsView: View {
                 }
 
                 if #available(iOS 26, *) {
-                    Divider().overlay(Color.beansComment.opacity(0.15))
+                    Divider().overlay(Color.glassComment.opacity(0.15))
 
                     Toggle(isOn: $liquidGlassEffects) {
                         VStack(alignment: .leading, spacing: 3) {
                             Text("液态玻璃实时折射")
-                                .font(BeansFont.appFont(15))
-                                .foregroundStyle(Color.beansLabel)
+                                .font(GlassFont.appFont(15))
+                                .foregroundStyle(Color.glassLabel)
                             Text("开启：「默认液态 / Apple 简洁」下的卡片、列表与面板使用 Liquid Glass 折射效果；关闭：改用轻量磨砂材质，滑动更流畅")
-                                .font(BeansFont.appFont(12))
-                                .foregroundStyle(Color.beansComment)
+                                .font(GlassFont.appFont(12))
+                                .foregroundStyle(Color.glassComment)
                                 .fixedSize(horizontal: false, vertical: true)
                         }
                     }
-                    .tint(Color.beansAmber)
+                    .tint(Color.glassAmber)
                 }
 
-                Divider().overlay(Color.beansComment.opacity(0.15))
+                Divider().overlay(Color.glassComment.opacity(0.15))
 
                 HStack {
                     Image(systemName: "eyedropper.halffull")
                         .font(.system(size: 14))
-                        .foregroundStyle(Color.beansAmber)
+                        .foregroundStyle(Color.glassAmber)
                         .frame(width: 28)
                     Text("自定义强调色")
-                        .font(BeansFont.appFont(15))
-                        .foregroundStyle(Color.beansLabel)
+                        .font(GlassFont.appFont(15))
+                        .foregroundStyle(Color.glassLabel)
                     Spacer()
                     ColorPicker("", selection: Binding(
-                        get: { theme.customAccent ?? Color.beansAmber },
+                        get: { theme.customAccent ?? Color.glassAmber },
                         set: { theme.setCustomAccent($0.hexString) }
                     ))
                     .labelsHidden()
@@ -2204,23 +2204,23 @@ struct SettingsView: View {
                 HStack(spacing: 12) {
                     Button {
                         theme.clearCustomAccent()
-                        BeansHaptics.select()
+                        GlassHaptics.select()
                     } label: {
                         Text("恢复预设")
-                            .font(BeansFont.appFont(13, .medium))
-                            .foregroundStyle(Color.beansAmber)
+                            .font(GlassFont.appFont(13, .medium))
+                            .foregroundStyle(Color.glassAmber)
                             .padding(.horizontal, 12)
                             .padding(.vertical, 6)
-                            .background { BeansSurface(shape: Capsule()) }
+                            .background { GlassSurface(shape: Capsule()) }
                     }
                     .buttonStyle(.plain)
                     Spacer()
                             Text(LocalizedStringKey(theme.customAccentHex == nil ? "使用预设主题" : "已自定义"))
-                        .font(BeansFont.appFont(12))
-                        .foregroundStyle(Color.beansComment)
+                        .font(GlassFont.appFont(12))
+                        .foregroundStyle(Color.glassComment)
                 }
 
-                    Divider().overlay(Color.beansComment.opacity(0.15))
+                    Divider().overlay(Color.glassComment.opacity(0.15))
         }
     }
 
@@ -2229,31 +2229,31 @@ struct SettingsView: View {
                     HStack {
                         Image(systemName: "photo.fill")
                             .font(.system(size: 14))
-                            .foregroundStyle(Color.beansAmber)
+                            .foregroundStyle(Color.glassAmber)
                             .frame(width: 28)
-                        Text(beansLocalized("主页背景色", "Home Background Color"))
-                            .font(BeansFont.appFont(15))
-                            .foregroundStyle(Color.beansLabel)
+                        Text(glassLocalized("主页背景色", "Home Background Color"))
+                            .font(GlassFont.appFont(15))
+                            .foregroundStyle(Color.glassLabel)
                         Spacer()
                     }
-                    Picker(beansLocalized("背景模式", "Background Mode"), selection: $wallpaperAppearanceTarget) {
-                        ForEach(BeansWallpaperAppearance.allCases) { appearance in
+                    Picker(glassLocalized("背景模式", "Background Mode"), selection: $wallpaperAppearanceTarget) {
+                        ForEach(GlassWallpaperAppearance.allCases) { appearance in
                             Text(appearance.title).tag(appearance)
                         }
                     }
                     .pickerStyle(.segmented)
-                    .tint(Color.beansAmber)
+                    .tint(Color.glassAmber)
                     HStack {
                         Image(systemName: "circle.lefthalf.filled")
                             .font(.system(size: 14))
-                            .foregroundStyle(Color.beansAmber)
+                            .foregroundStyle(Color.glassAmber)
                             .frame(width: 28)
-                        Text(beansLocalized("背景颜色", "Background Color"))
-                            .font(BeansFont.appFont(15))
-                            .foregroundStyle(Color.beansLabel)
+                        Text(glassLocalized("背景颜色", "Background Color"))
+                            .font(GlassFont.appFont(15))
+                            .foregroundStyle(Color.glassLabel)
                         Spacer()
                         ColorPicker("", selection: Binding(
-                            get: { theme.customBackground(for: wallpaperAppearanceTarget.colorScheme) ?? Color.beansBackground },
+                            get: { theme.customBackground(for: wallpaperAppearanceTarget.colorScheme) ?? Color.glassBackground },
                             set: { theme.setBackground($0.hexString, for: wallpaperAppearanceTarget.colorScheme) }
                         ))
                         .labelsHidden()
@@ -2262,19 +2262,19 @@ struct SettingsView: View {
                     HStack(spacing: 10) {
                         Image(systemName: "photo.on.rectangle.angled")
                             .font(.system(size: 14))
-                            .foregroundStyle(Color.beansAmber)
+                            .foregroundStyle(Color.glassAmber)
                             .frame(width: 28)
                         Button {
                             showWallpaperPicker = true
                         } label: {
                             HStack(spacing: 8) {
                                 Text("上传壁纸（可多张）")
-                                    .font(BeansFont.appFont(15))
-                                    .foregroundStyle(Color.beansLabel)
+                                    .font(GlassFont.appFont(15))
+                                    .foregroundStyle(Color.glassLabel)
                                 Spacer()
                                 Image(systemName: "plus.circle.fill")
                                     .font(.system(size: 22))
-                                    .foregroundStyle(Color.beansAmber)
+                                    .foregroundStyle(Color.glassAmber)
                             }
                         }
                         .buttonStyle(.plain)
@@ -2290,10 +2290,10 @@ struct SettingsView: View {
                         HStack(spacing: 12) {
                             Image(systemName: "photo.stack")
                                 .font(.system(size: 13))
-                                .foregroundStyle(Color.beansComment)
+                                .foregroundStyle(Color.glassComment)
                             Text("还没有壁纸，上传后会显示在这里")
-                                .font(BeansFont.appFont(12))
-                                .foregroundStyle(Color.beansComment)
+                                .font(GlassFont.appFont(12))
+                                .foregroundStyle(Color.glassComment)
                             Spacer()
                         }
                     }
@@ -2301,21 +2301,21 @@ struct SettingsView: View {
                         if theme.customBackgroundImage(for: wallpaperAppearanceTarget.colorScheme) != nil {
                             Button {
                                 theme.clearBackgroundImage(for: wallpaperAppearanceTarget.colorScheme)
-                                BeansHaptics.select()
+                                GlassHaptics.select()
                             } label: {
                                 Text("清除当前背景")
-                                    .font(BeansFont.appFont(13, .medium))
+                                    .font(GlassFont.appFont(13, .medium))
                                     .foregroundStyle(.red)
                                     .padding(.horizontal, 12)
                                     .padding(.vertical, 6)
-                                    .background { BeansSurface(shape: Capsule()) }
+                                    .background { GlassSurface(shape: Capsule()) }
                             }
                             .buttonStyle(.plain)
                         }
                         Spacer()
                             Text(LocalizedStringKey(theme.customBackgroundImage(for: wallpaperAppearanceTarget.colorScheme) == nil ? "当前：默认背景" : "当前：已应用壁纸"))
-                            .font(BeansFont.appFont(12))
-                            .foregroundStyle(Color.beansComment)
+                            .font(GlassFont.appFont(12))
+                            .foregroundStyle(Color.glassComment)
                     }
                 Toggle(isOn: Binding(
                     get: { theme.backgroundSyncAll },
@@ -2324,88 +2324,88 @@ struct SettingsView: View {
                     HStack(spacing: 8) {
                         Image(systemName: "square.grid.2x2.fill")
                             .font(.system(size: 12))
-                            .foregroundStyle(Color.beansAmber)
+                            .foregroundStyle(Color.glassAmber)
                         Text(LocalizedStringKey("同步到搜索 / 音乐库 / 我的"))
-                            .font(BeansFont.appFont(13))
-                            .foregroundStyle(Color.beansLabel)
+                            .font(GlassFont.appFont(13))
+                            .foregroundStyle(Color.glassLabel)
                     }
                 }
                 .toggleStyle(.switch)
-                .tint(Color.beansAmber)
+                .tint(Color.glassAmber)
 
-                Divider().overlay(Color.beansComment.opacity(0.15))
+                Divider().overlay(Color.glassComment.opacity(0.15))
 
                 HStack {
                     Button {
                         theme.setBackground("")
-                        BeansHaptics.select()
+                        GlassHaptics.select()
                     } label: {
                         Text("恢复默认背景")
-                            .font(BeansFont.appFont(13, .medium))
-                            .foregroundStyle(Color.beansAmber)
+                            .font(GlassFont.appFont(13, .medium))
+                            .foregroundStyle(Color.glassAmber)
                             .padding(.horizontal, 12)
                             .padding(.vertical, 6)
-                        .background { BeansSurface(shape: Capsule()) }
+                        .background { GlassSurface(shape: Capsule()) }
                     }
                     .buttonStyle(.plain)
                     Spacer()
                 }
 
-                Divider().overlay(Color.beansComment.opacity(0.15))
+                Divider().overlay(Color.glassComment.opacity(0.15))
 
                 HStack {
                     Image(systemName: "text.quote")
                         .font(.system(size: 14))
-                        .foregroundStyle(Color.beansAmber)
+                        .foregroundStyle(Color.glassAmber)
                         .frame(width: 28)
                     Text("注释文字颜色")
-                        .font(BeansFont.appFont(15))
-                        .foregroundStyle(Color.beansLabel)
+                        .font(GlassFont.appFont(15))
+                        .foregroundStyle(Color.glassLabel)
                     Spacer()
                     ColorPicker("", selection: Binding(
                         get: {
-                            if let raw = UserDefaults.standard.string(forKey: "beans.commentColorHex"),
+                            if let raw = UserDefaults.standard.string(forKey: "glass.commentColorHex"),
                                let c = Color(hex: raw) { return c }
-                            return Color.beansComment
+                            return Color.glassComment
                         },
-                        set: { UserDefaults.standard.set($0.hexString, forKey: "beans.commentColorHex") }
+                        set: { UserDefaults.standard.set($0.hexString, forKey: "glass.commentColorHex") }
                     ))
                     .labelsHidden()
                 }
                 HStack(spacing: 12) {
                     Button {
-                        UserDefaults.standard.removeObject(forKey: "beans.commentColorHex")
-                        BeansHaptics.select()
+                        UserDefaults.standard.removeObject(forKey: "glass.commentColorHex")
+                        GlassHaptics.select()
                     } label: {
                         Text("恢复默认")
-                            .font(BeansFont.appFont(13, .medium))
-                            .foregroundStyle(Color.beansAmber)
+                            .font(GlassFont.appFont(13, .medium))
+                            .foregroundStyle(Color.glassAmber)
                             .padding(.horizontal, 12)
                             .padding(.vertical, 6)
-                        .background { BeansSurface(shape: Capsule()) }
+                        .background { GlassSurface(shape: Capsule()) }
                     }
                     .buttonStyle(.plain)
                     Spacer()
                     Text(LocalizedStringKey("全 App 说明文字颜色"))
-                        .font(BeansFont.appFont(12))
-                        .foregroundStyle(Color.beansComment)
+                        .font(GlassFont.appFont(12))
+                        .foregroundStyle(Color.glassComment)
                 }
 
-                Divider().overlay(Color.beansComment.opacity(0.15))
+                Divider().overlay(Color.glassComment.opacity(0.15))
 
                 HStack {
                     Image(systemName: "house.fill")
                         .font(.system(size: 14))
-                        .foregroundStyle(Color.beansAmber)
+                        .foregroundStyle(Color.glassAmber)
                         .frame(width: 28)
                     Text("主文字颜色")
-                        .font(BeansFont.appFont(15))
-                        .foregroundStyle(Color.beansLabel)
+                        .font(GlassFont.appFont(15))
+                        .foregroundStyle(Color.glassLabel)
                     Spacer()
                     ColorPicker("", selection: Binding(
                         get: {
                             if let c = Color(hex: labelColorHex) { return c }
-                            return Color.beansLabel
+                            return Color.glassLabel
                         },
                         set: {
                             labelColorHex = $0.hexString
@@ -2418,23 +2418,23 @@ struct SettingsView: View {
                     Button {
                         labelColorHex = ""
                         theme.objectWillChange.send()
-                        BeansHaptics.select()
+                        GlassHaptics.select()
                     } label: {
                         Text("恢复默认")
-                            .font(BeansFont.appFont(13, .medium))
-                            .foregroundStyle(Color.beansAmber)
+                            .font(GlassFont.appFont(13, .medium))
+                            .foregroundStyle(Color.glassAmber)
                             .padding(.horizontal, 12)
                             .padding(.vertical, 6)
-                        .background { BeansSurface(shape: Capsule()) }
+                        .background { GlassSurface(shape: Capsule()) }
                     }
                     .buttonStyle(.plain)
                     Spacer()
                     Text(LocalizedStringKey("全 App 主文字颜色"))
-                        .font(BeansFont.appFont(12))
-                        .foregroundStyle(Color.beansComment)
+                        .font(GlassFont.appFont(12))
+                        .foregroundStyle(Color.glassComment)
                 }
 
-                Divider().overlay(Color.beansComment.opacity(0.15))
+                Divider().overlay(Color.glassComment.opacity(0.15))
 
                 // Greeting customization was removed; retain only wallpaper controls below.
                 if false {
@@ -2442,14 +2442,14 @@ struct SettingsView: View {
                     HStack {
                         Image(systemName: "text.badge.star")
                             .font(.system(size: 14))
-                            .foregroundStyle(Color.beansAmber)
+                            .foregroundStyle(Color.glassAmber)
                             .frame(width: 28)
                         Text("主页问候文字")
-                            .font(BeansFont.appFont(15))
-                            .foregroundStyle(Color.beansLabel)
+                            .font(GlassFont.appFont(15))
+                            .foregroundStyle(Color.glassLabel)
                         Spacer()
                         ColorPicker("", selection: Binding(
-                            get: { Color(hex: homeGreetingColorHex) ?? Color.beansLabel },
+                            get: { Color(hex: homeGreetingColorHex) ?? Color.glassLabel },
                             set: { homeGreetingColorHex = $0.hexString }
                         ), supportsOpacity: false)
                         .labelsHidden()
@@ -2458,28 +2458,28 @@ struct SettingsView: View {
                     HStack {
                         Image(systemName: "drop.fill")
                             .font(.system(size: 14))
-                            .foregroundStyle(Color.beansAmber)
+                            .foregroundStyle(Color.glassAmber)
                             .frame(width: 28)
                         Text("主页壁纸模糊度")
-                            .font(BeansFont.appFont(15))
-                            .foregroundStyle(Color.beansLabel)
+                            .font(GlassFont.appFont(15))
+                            .foregroundStyle(Color.glassLabel)
                         Spacer()
                         Text("\(Int(homeWallpaperBlur))")
-                            .font(BeansFont.appFont(12))
-                            .foregroundStyle(Color.beansComment)
+                            .font(GlassFont.appFont(12))
+                            .foregroundStyle(Color.glassComment)
                     }
                     Slider(value: $homeWallpaperBlur, in: 0...30, step: 1)
-                        .tint(Color.beansAmber)
+                        .tint(Color.glassAmber)
                     TextEditor(text: $homeGreetingText)
-                        .font(BeansFont.appFont(15))
+                        .font(GlassFont.appFont(15))
                         .frame(minHeight: 88, maxHeight: 180)
                         .padding(6)
                         .background(Color.primary.opacity(0.04), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
                         .overlay {
                             if homeGreetingText.isEmpty {
                                 Text(LocalizedStringKey("留空自动显示早上好/下午好/晚上好"))
-                                    .font(BeansFont.appFont(13))
-                                    .foregroundStyle(Color.beansComment.opacity(0.8))
+                                    .font(GlassFont.appFont(13))
+                                    .foregroundStyle(Color.glassComment.opacity(0.8))
                                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
                                     .padding(.horizontal, 12)
                                     .padding(.vertical, 14)
@@ -2491,41 +2491,41 @@ struct SettingsView: View {
                             Text("文字大小")
                             Spacer()
                             Text("\(Int(homeGreetingSize))")
-                                .foregroundStyle(Color.beansComment)
+                                .foregroundStyle(Color.glassComment)
                         }
                         Slider(value: $homeGreetingSize, in: 20...64, step: 1)
                         HStack {
                             Text("标题区高度")
                             Spacer()
                             Text(homeGreetingHeight <= 0 ? "自动" : "\(Int(homeGreetingHeight))")
-                                .foregroundStyle(Color.beansComment)
+                                .foregroundStyle(Color.glassComment)
                         }
                         Slider(value: $homeGreetingHeight, in: 0...260, step: 1)
                     }
-                    .font(BeansFont.appFont(12))
-                    .foregroundStyle(Color.beansLabel)
+                    .font(GlassFont.appFont(12))
+                    .foregroundStyle(Color.glassLabel)
                     VStack(alignment: .leading, spacing: 8) {
                         Toggle("开启文字背景发光", isOn: $homeGreetingGlowEnabled)
                         HStack {
                             Text("发光强度")
                             Spacer()
                             Text("\(Int(homeGreetingGlowIntensity * 100))%")
-                                .foregroundStyle(Color.beansComment)
+                                .foregroundStyle(Color.glassComment)
                         }
                         Slider(value: $homeGreetingGlowIntensity, in: 0...2, step: 0.01)
-                            .tint(Color.beansAmber)
+                            .tint(Color.glassAmber)
                             .disabled(!homeGreetingGlowEnabled)
                     }
-                    .font(BeansFont.appFont(12))
-                    .foregroundStyle(Color.beansLabel)
+                    .font(GlassFont.appFont(12))
+                    .foregroundStyle(Color.glassLabel)
                     VStack(alignment: .leading, spacing: 10) {
                         HStack {
                             Image(systemName: "textformat")
-                                .foregroundStyle(Color.beansAmber)
+                                .foregroundStyle(Color.glassAmber)
                             Text("问候语专属字体")
                             Spacer()
                             Text(LocalizedStringKey(homeGreetingFontName.isEmpty ? "跟随全局" : "已设置"))
-                                .foregroundStyle(Color.beansComment)
+                                .foregroundStyle(Color.glassComment)
                         }
                         HStack(spacing: 10) {
                             Button {
@@ -2534,76 +2534,76 @@ struct SettingsView: View {
                                 Label("选择字体", systemImage: "text.badge.plus")
                             }
                             .buttonStyle(.bordered)
-                            .tint(Color.beansAmber)
+                            .tint(Color.glassAmber)
                             if !homeGreetingFontName.isEmpty {
                                 Button("清除专属字体") {
                                     FontManager.clearGreeting()
                                     homeGreetingFontName = ""
-                                    BeansHaptics.select()
+                                    GlassHaptics.select()
                                 }
                                 .buttonStyle(.bordered)
-                                .tint(Color.beansComment)
+                                .tint(Color.glassComment)
                             }
                         }
                         Text("仅主页问候语使用该字体；清除后跟随全局字体，没有全局字体时使用系统字体。")
-                            .font(BeansFont.appFont(11))
-                            .foregroundStyle(Color.beansComment)
+                            .font(GlassFont.appFont(11))
+                            .foregroundStyle(Color.glassComment)
                     }
-                    .font(BeansFont.appFont(12))
-                    .foregroundStyle(Color.beansLabel)
+                    .font(GlassFont.appFont(12))
+                    .foregroundStyle(Color.glassLabel)
                     VStack(alignment: .leading, spacing: 8) {
                         Toggle("显示底部横线", isOn: $homeGreetingUnderline)
                         Toggle("开启上下渐变字", isOn: $homeGreetingGradient)
                         if homeGreetingGradient {
                             ColorPicker("渐变起始颜色", selection: Binding(
-                                get: { Color(hex: homeGreetingGradientStartHex) ?? (Color(hex: homeGreetingColorHex) ?? Color.beansLabel) },
+                                get: { Color(hex: homeGreetingGradientStartHex) ?? (Color(hex: homeGreetingColorHex) ?? Color.glassLabel) },
                                 set: { homeGreetingGradientStartHex = $0.hexString }
                             ), supportsOpacity: false)
                             ColorPicker("渐变结束颜色", selection: Binding(
-                                get: { Color(hex: homeGreetingGradientEndHex) ?? (Color(hex: homeGreetingColorHex) ?? Color.beansLabel) },
+                                get: { Color(hex: homeGreetingGradientEndHex) ?? (Color(hex: homeGreetingColorHex) ?? Color.glassLabel) },
                                 set: { homeGreetingGradientEndHex = $0.hexString }
                             ), supportsOpacity: false)
                         }
                     }
-                    .font(BeansFont.appFont(12))
-                    .foregroundStyle(Color.beansLabel)
+                    .font(GlassFont.appFont(12))
+                    .foregroundStyle(Color.glassLabel)
                     VStack(alignment: .leading, spacing: 12) {
                         Text("逐行调节")
-                            .font(BeansFont.appFont(13, .semibold))
-                            .foregroundStyle(Color.beansLabel)
+                            .font(GlassFont.appFont(13, .semibold))
+                            .foregroundStyle(Color.glassLabel)
                         ForEach(Array(homeGreetingLines.prefix(3).enumerated()), id: \.offset) { index, line in
                             VStack(alignment: .leading, spacing: 7) {
                                 HStack {
                                     Text(String(format: NSLocalizedString("第%d行", comment: ""), index + 1))
-                                        .font(BeansFont.appFont(12, .semibold))
+                                        .font(GlassFont.appFont(12, .semibold))
                                     Text(line.isEmpty ? "空行" : line)
-                                        .font(BeansFont.appFont(11))
-                                        .foregroundStyle(Color.beansComment)
+                                        .font(GlassFont.appFont(11))
+                                        .foregroundStyle(Color.glassComment)
                                         .lineLimit(1)
                                     Spacer()
                                     Button("跟随全局") {
                                         resetGreetingLineStyle(index)
                                     }
-                                    .font(BeansFont.appFont(11, .medium))
-                                    .foregroundStyle(Color.beansAmber)
+                                    .font(GlassFont.appFont(11, .medium))
+                                    .foregroundStyle(Color.glassAmber)
                                     .buttonStyle(.plain)
                                 }
                                 HStack {
                                     Text("字号")
                                     Spacer()
                                     Text("\(Int(greetingLineSizeBinding(index).wrappedValue))")
-                                        .foregroundStyle(Color.beansComment)
+                                        .foregroundStyle(Color.glassComment)
                                 }
                                 Slider(value: greetingLineSizeBinding(index), in: 12...80, step: 1)
-                                    .tint(Color.beansAmber)
+                                    .tint(Color.glassAmber)
                                 HStack(spacing: 12) {
                                     ColorPicker("颜色", selection: greetingLineColorBinding(index), supportsOpacity: false)
                                     Spacer()
                                     Text("上下偏移 \(Int(greetingLineOffsetBinding(index).wrappedValue))")
-                                        .foregroundStyle(Color.beansComment)
+                                        .foregroundStyle(Color.glassComment)
                                 }
                                 Slider(value: greetingLineOffsetBinding(index), in: -80...80, step: 1)
-                                    .tint(Color.beansAmber)
+                                    .tint(Color.glassAmber)
                                 if homeGreetingGradient {
                                     HStack(spacing: 12) {
                                         ColorPicker("渐变起始", selection: greetingLineGradientStartBinding(index), supportsOpacity: false)
@@ -2616,8 +2616,8 @@ struct SettingsView: View {
                             .background(Color.primary.opacity(0.035), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
                         }
                     }
-                    .font(BeansFont.appFont(12))
-                    .foregroundStyle(Color.beansLabel)
+                    .font(GlassFont.appFont(12))
+                    .foregroundStyle(Color.glassLabel)
                 }
 
                 }
@@ -2627,60 +2627,60 @@ struct SettingsView: View {
                         Text("主页壁纸模糊度")
                         Spacer()
                         Text("\(Int(homeWallpaperBlur))")
-                            .foregroundStyle(Color.beansComment)
+                            .foregroundStyle(Color.glassComment)
                     }
-                    .font(BeansFont.appFont(12))
+                    .font(GlassFont.appFont(12))
                     Slider(value: $homeWallpaperBlur, in: 0...30, step: 1)
-                        .tint(Color.beansAmber)
+                        .tint(Color.glassAmber)
                 }
 
-                Divider().overlay(Color.beansComment.opacity(0.15))
+                Divider().overlay(Color.glassComment.opacity(0.15))
 
                 Toggle("隐藏主页用户名", isOn: $homeHideUsername)
-                    .font(BeansFont.appFont(13))
+                    .font(GlassFont.appFont(13))
                 Toggle("隐藏所有界面排序按钮", isOn: $homeHeaderHideSort)
-                    .font(BeansFont.appFont(13))
+                    .font(GlassFont.appFont(13))
                 Toggle("隐藏顶部平台列表", isOn: $hidePlatformPicker)
-                    .font(BeansFont.appFont(13))
+                    .font(GlassFont.appFont(13))
                 Toggle("隐藏主页刷新按钮", isOn: $homeHeaderHideRefresh)
-                    .font(BeansFont.appFont(13))
+                    .font(GlassFont.appFont(13))
 
                 HStack {
                     Image(systemName: "textformat")
                         .font(.system(size: 14))
-                        .foregroundStyle(Color.beansAmber)
+                        .foregroundStyle(Color.glassAmber)
                         .frame(width: 28)
                     Text("全局字体")
-                        .font(BeansFont.appFont(15))
-                        .foregroundStyle(Color.beansLabel)
+                        .font(GlassFont.appFont(15))
+                        .foregroundStyle(Color.glassLabel)
                     Spacer()
                     Text(FontManager.installedFontName ?? "系统默认")
-                        .font(BeansFont.appFont(12))
-                        .foregroundStyle(Color.beansComment)
+                        .font(GlassFont.appFont(12))
+                        .foregroundStyle(Color.glassComment)
                 }
                 HStack(spacing: 12) {
                     Button {
                         showFontImporter = true
                     } label: {
                         Text("上传字体")
-                            .font(BeansFont.appFont(13, .medium))
-                            .foregroundStyle(Color.beansAmber)
+                            .font(GlassFont.appFont(13, .medium))
+                            .foregroundStyle(Color.glassAmber)
                             .padding(.horizontal, 12)
                             .padding(.vertical, 6)
-                    .background { BeansSurface(shape: Capsule()) }
+                    .background { GlassSurface(shape: Capsule()) }
                     }
                     .buttonStyle(.plain)
                     Button {
                         FontManager.clear()
-                        BeansHaptics.select()
+                        GlassHaptics.select()
                         ToastCenter.shared.show("已恢复系统默认字体")
                     } label: {
                         Text("恢复默认字体")
-                            .font(BeansFont.appFont(13, .medium))
-                            .foregroundStyle(Color.beansAmber)
+                            .font(GlassFont.appFont(13, .medium))
+                            .foregroundStyle(Color.glassAmber)
                             .padding(.horizontal, 12)
                             .padding(.vertical, 6)
-                    .background { BeansSurface(shape: Capsule()) }
+                    .background { GlassSurface(shape: Capsule()) }
                     }
                     .buttonStyle(.plain)
                     Spacer()
@@ -2691,23 +2691,23 @@ struct SettingsView: View {
                     HStack {
                         Image(systemName: "textformat.size")
                             .font(.system(size: 14))
-                            .foregroundStyle(Color.beansAmber)
+                            .foregroundStyle(Color.glassAmber)
                             .frame(width: 28)
                         Text("字号")
-                            .font(BeansFont.appFont(15))
-                            .foregroundStyle(Color.beansLabel)
+                            .font(GlassFont.appFont(15))
+                            .foregroundStyle(Color.glassLabel)
                         Spacer()
-                        Text(String(format: "%.0f%%", BeansFont.scale * 100))
-                            .font(BeansFont.appFont(12))
+                        Text(String(format: "%.0f%%", GlassFont.scale * 100))
+                            .font(GlassFont.appFont(12))
                             .monospacedDigit()
-                            .foregroundStyle(Color.beansComment)
+                            .foregroundStyle(Color.glassComment)
                     }
                     Slider(value: $fontScale, in: 0.85...1.3, step: 0.05)
-                        .tint(Color.beansAmber)
+                        .tint(Color.glassAmber)
                         .accessibilityIdentifier("font-scale-slider")
                     Text("示例：液态玻璃里的音乐 Glass Music 123")
-                        .font(BeansFont.appFont(13))
-                        .foregroundStyle(Color.beansComment)
+                        .font(GlassFont.appFont(13))
+                        .foregroundStyle(Color.glassComment)
                 }
                     }
     }
@@ -2715,34 +2715,34 @@ struct SettingsView: View {
     /// 播放与歌词设置。
     private var equalizerSection: some View {
         Button {
-            BeansHaptics.select()
+            GlassHaptics.select()
             showEqualizer = true
         } label: {
             HStack(spacing: 12) {
                 Image(systemName: "slider.horizontal.3")
                     .font(.system(size: 14, weight: .semibold))
-                    .foregroundStyle(Color.beansAmber)
+                    .foregroundStyle(Color.glassAmber)
                     .frame(width: 28)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(beansLocalized("均衡器", "Equalizer"))
-                        .font(BeansFont.appFont(15))
-                        .foregroundStyle(Color.beansLabel)
-                    Text(beansLocalized("调节低音、人声与高音", "Adjust bass, vocals, and treble"))
-                        .font(BeansFont.appFont(11))
-                        .foregroundStyle(Color.beansComment)
+                    Text(glassLocalized("均衡器", "Equalizer"))
+                        .font(GlassFont.appFont(15))
+                        .foregroundStyle(Color.glassLabel)
+                    Text(glassLocalized("调节低音、人声与高音", "Adjust bass, vocals, and treble"))
+                        .font(GlassFont.appFont(11))
+                        .foregroundStyle(Color.glassComment)
                 }
                 Spacer()
-                Text(equalizer.isEnabled ? beansLocalized("已开启", "On") : beansLocalized("已关闭", "Off"))
-                    .font(BeansFont.appFont(12, .medium))
-                    .foregroundStyle(equalizer.isEnabled ? Color.beansAmber : Color.beansComment)
+                Text(equalizer.isEnabled ? glassLocalized("已开启", "On") : glassLocalized("已关闭", "Off"))
+                    .font(GlassFont.appFont(12, .medium))
+                    .foregroundStyle(equalizer.isEnabled ? Color.glassAmber : Color.glassComment)
                 Image(systemName: "chevron.right")
                     .font(.system(size: 11, weight: .semibold))
-                    .foregroundStyle(Color.beansComment.opacity(0.6))
+                    .foregroundStyle(Color.glassComment.opacity(0.6))
             }
             .padding(.horizontal, 14)
             .padding(.vertical, 13)
             .background {
-                BeansGlass(shape: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                GlassPane(shape: RoundedRectangle(cornerRadius: 18, style: .continuous))
             }
             .contentShape(Rectangle())
         }
@@ -2752,7 +2752,7 @@ struct SettingsView: View {
     private var playbackSection: some View {
         VStack(alignment: .leading, spacing: 12) {
             Button {
-                BeansHaptics.select()
+                GlassHaptics.select()
                 withAnimation(.spring(response: 0.42, dampingFraction: 0.86)) {
                     playbackExpanded.toggle()
                 }
@@ -2760,22 +2760,22 @@ struct SettingsView: View {
                 HStack(spacing: 12) {
                     Image(systemName: "play.circle.fill")
                         .font(.system(size: 14))
-                        .foregroundStyle(Color.beansAmber)
+                        .foregroundStyle(Color.glassAmber)
                         .frame(width: 28)
                     VStack(alignment: .leading, spacing: 2) {
                         Text("播放设置")
-                            .font(BeansFont.appFont(15))
-                            .foregroundStyle(Color.beansLabel)
+                            .font(GlassFont.appFont(15))
+                            .foregroundStyle(Color.glassLabel)
                     }
                     Spacer()
                     Image(systemName: playbackExpanded ? "chevron.up" : "chevron.down")
                         .font(.system(size: 11, weight: .semibold))
-                        .foregroundStyle(Color.beansComment.opacity(0.6))
+                        .foregroundStyle(Color.glassComment.opacity(0.6))
                 }
                 .padding(.horizontal, 14)
                 .padding(.vertical, 13)
                 .background {
-                    BeansGlass(shape: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                    GlassPane(shape: RoundedRectangle(cornerRadius: 18, style: .continuous))
                 }
                 .contentShape(Rectangle())
             }
@@ -2787,106 +2787,106 @@ struct SettingsView: View {
                     HStack(spacing: 12) {
                         Image(systemName: "speaker.wave.2.fill")
                             .font(.system(size: 14))
-                            .foregroundStyle(Color.beansAmber)
+                            .foregroundStyle(Color.glassAmber)
                             .frame(width: 28)
                         VStack(alignment: .leading, spacing: 2) {
                             Text("与其他音频同时播放")
-                                .font(BeansFont.appFont(15))
-                                .foregroundStyle(Color.beansLabel)
+                                .font(GlassFont.appFont(15))
+                                .foregroundStyle(Color.glassLabel)
                         }
                     }
                 }
                 .toggleStyle(.switch)
-                .tint(Color.beansAmber)
+                .tint(Color.glassAmber)
                 .onChange(of: mixesWithOthers) { value in
                     PlayerManager.applyAudioMixPreference(value)
                 }
 
-                Divider().overlay(Color.beansComment.opacity(0.15))
+                Divider().overlay(Color.glassComment.opacity(0.15))
 
                 SettingsToggleRow(icon: "speedometer", title: "封面高刷新率", subtitle: "自适应最高 120 帧，关闭后最高 30 帧", isOn: $enableHighRefresh)
 
-                Divider().overlay(Color.beansComment.opacity(0.15))
+                Divider().overlay(Color.glassComment.opacity(0.15))
 
                 Toggle(isOn: $autoResumeLastPlayback) {
                     HStack(spacing: 12) {
                         Image(systemName: "play.square.stack.fill")
                             .font(.system(size: 14))
-                            .foregroundStyle(Color.beansAmber)
+                            .foregroundStyle(Color.glassAmber)
                             .frame(width: 28)
                         VStack(alignment: .leading, spacing: 2) {
-                            Text(beansLocalized("启动时自动播放上次歌曲", "Auto-play the last song on launch"))
-                                .font(BeansFont.appFont(15))
-                                .foregroundStyle(Color.beansLabel)
-                            Text(beansLocalized("打开软件后自动恢复上次未播放完的歌曲", "Automatically resume the last unfinished song when the app starts."))
-                                .font(BeansFont.appFont(11))
-                                .foregroundStyle(Color.beansComment)
+                            Text(glassLocalized("启动时自动播放上次歌曲", "Auto-play the last song on launch"))
+                                .font(GlassFont.appFont(15))
+                                .foregroundStyle(Color.glassLabel)
+                            Text(glassLocalized("打开软件后自动恢复上次未播放完的歌曲", "Automatically resume the last unfinished song when the app starts."))
+                                .font(GlassFont.appFont(11))
+                                .foregroundStyle(Color.glassComment)
                         }
                     }
                 }
                 .toggleStyle(.switch)
-                .tint(Color.beansAmber)
+                .tint(Color.glassAmber)
 
-                Divider().overlay(Color.beansComment.opacity(0.15))
+                Divider().overlay(Color.glassComment.opacity(0.15))
 
                 playbackQualitySection
 
-                Divider().overlay(Color.beansComment.opacity(0.15))
+                Divider().overlay(Color.glassComment.opacity(0.15))
 
                 Toggle(isOn: $hapticsEnabled) {
                     HStack(spacing: 12) {
                         Image(systemName: "iphone.radiowaves.left.and.right")
                             .font(.system(size: 14))
-                            .foregroundStyle(Color.beansAmber)
+                            .foregroundStyle(Color.glassAmber)
                             .frame(width: 28)
-                        Text(beansLocalized("触感反馈", "Haptic Feedback"))
-                            .font(BeansFont.appFont(15))
-                            .foregroundStyle(Color.beansLabel)
+                        Text(glassLocalized("触感反馈", "Haptic Feedback"))
+                            .font(GlassFont.appFont(15))
+                            .foregroundStyle(Color.glassLabel)
                     }
                 }
                 .toggleStyle(.switch)
-                .tint(Color.beansAmber)
+                .tint(Color.glassAmber)
 
-                Divider().overlay(Color.beansComment.opacity(0.15))
+                Divider().overlay(Color.glassComment.opacity(0.15))
 
                 Toggle(isOn: $showThirdPartyVIPNotice) {
                     HStack(spacing: 12) {
                         Image(systemName: "bell.badge.fill")
                             .font(.system(size: 14))
-                            .foregroundStyle(Color.beansAmber)
+                            .foregroundStyle(Color.glassAmber)
                             .frame(width: 28)
                         VStack(alignment: .leading, spacing: 2) {
-                            Text(beansLocalized("第三方播放会员歌提醒", "VIP song notice for third-party playback"))
-                                .font(BeansFont.appFont(15))
-                                .foregroundStyle(Color.beansLabel)
+                            Text(glassLocalized("第三方播放会员歌提醒", "VIP song notice for third-party playback"))
+                                .font(GlassFont.appFont(15))
+                                .foregroundStyle(Color.glassLabel)
                         }
                     }
                 }
                 .toggleStyle(.switch)
-                .tint(Color.beansAmber)
+                .tint(Color.glassAmber)
 
                 HStack(spacing: 10) {
                     Image(systemName: "shippingbox.fill")
                         .font(.system(size: 14))
-                        .foregroundStyle(Color.beansAmber)
-                    Text(beansLocalized("第三方音源", "Third-party Sources"))
-                        .font(BeansFont.appFont(13, .semibold))
-                        .foregroundStyle(Color.beansLabel)
+                        .foregroundStyle(Color.glassAmber)
+                    Text(glassLocalized("第三方音源", "Third-party Sources"))
+                        .font(GlassFont.appFont(13, .semibold))
+                        .foregroundStyle(Color.glassLabel)
                     Spacer()
-                    Text(beansLocalized("\(customSourceCount) 个", "\(customSourceCount) sources"))
-                        .font(BeansFont.appFont(12))
-                        .foregroundStyle(Color.beansComment)
+                    Text(glassLocalized("\(customSourceCount) 个", "\(customSourceCount) sources"))
+                        .font(GlassFont.appFont(12))
+                        .foregroundStyle(Color.glassComment)
                 }
 
                 Button {
                     showSourceManager = true
-                    BeansHaptics.tap()
+                    GlassHaptics.tap()
                 } label: {
                     HStack(spacing: 8) {
                         Image(systemName: "square.and.pencil")
-                        Text(beansLocalized("管理 / 导入音源", "Manage / Import Sources"))
+                        Text(glassLocalized("管理 / 导入音源", "Manage / Import Sources"))
                     }
-                    .font(BeansFont.appFont(13, .semibold))
+                    .font(GlassFont.appFont(13, .semibold))
                     .foregroundStyle(Color.white)
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 10)
@@ -2898,15 +2898,15 @@ struct SettingsView: View {
                     HStack(spacing: 8) {
                         Image(systemName: "speaker.wave.2.fill")
                             .font(.system(size: 14))
-                            .foregroundStyle(Color.beansAmber)
+                            .foregroundStyle(Color.glassAmber)
                             .frame(width: 28)
                         Text(thirdPartyAudioQualityTitle)
-                            .font(BeansFont.appFont(13, .semibold))
-                            .foregroundStyle(Color.beansLabel)
+                            .font(GlassFont.appFont(13, .semibold))
+                            .foregroundStyle(Color.glassLabel)
                         Spacer()
                         Text(thirdPartyAudioQualitySelection.wrappedValue.displayName)
-                            .font(BeansFont.appFont(12))
-                            .foregroundStyle(Color.beansComment)
+                            .font(GlassFont.appFont(12))
+                            .foregroundStyle(Color.glassComment)
                     }
                     ScrollView(.horizontal, showsIndicators: false) {
                         HStack(spacing: 8) {
@@ -2914,7 +2914,7 @@ struct SettingsView: View {
                                 let selected = thirdPartyAudioQualitySelection.wrappedValue == quality
                                 Button {
                                     thirdPartyAudioQualitySelection.wrappedValue = quality
-                                    BeansHaptics.select()
+                                    GlassHaptics.select()
                                 } label: {
                                     HStack(spacing: 5) {
                                         Text(quality.displayName)
@@ -2923,17 +2923,17 @@ struct SettingsView: View {
                                                 .font(.system(size: 9, weight: .bold))
                                         }
                                     }
-                                    .font(BeansFont.appFont(12, selected ? .semibold : .medium))
-                                    .foregroundStyle(selected ? Color.beansAmber : Color.beansLabel)
+                                    .font(GlassFont.appFont(12, selected ? .semibold : .medium))
+                                    .foregroundStyle(selected ? Color.glassAmber : Color.glassLabel)
                                     .padding(.horizontal, 12)
                                     .frame(height: 31)
                                     .background {
                                         Capsule()
-                                            .fill(selected ? Color.beansAmber.opacity(0.14) : Color.beansLabel.opacity(0.055))
+                                            .fill(selected ? Color.glassAmber.opacity(0.14) : Color.glassLabel.opacity(0.055))
                                     }
                                     .overlay {
                                         Capsule()
-                                            .strokeBorder(selected ? Color.beansAmber.opacity(0.42) : Color.beansLabel.opacity(0.08), lineWidth: 0.8)
+                                            .strokeBorder(selected ? Color.glassAmber.opacity(0.42) : Color.glassLabel.opacity(0.08), lineWidth: 0.8)
                                     }
                                 }
                                 .buttonStyle(.plain)
@@ -2942,16 +2942,16 @@ struct SettingsView: View {
                         .padding(.horizontal, 1)
                     }
                     Text(thirdPartyAudioQualityHint)
-                        .font(BeansFont.appFont(11))
-                        .foregroundStyle(Color.beansComment)
+                        .font(GlassFont.appFont(11))
+                        .foregroundStyle(Color.glassComment)
                 }
 
             }
             .padding(16)
             .background {
-                                BeansGlass(shape: RoundedRectangle(cornerRadius: 22, style: .continuous))
+                                GlassPane(shape: RoundedRectangle(cornerRadius: 22, style: .continuous))
             }
-            .beansCardShadow(radius: 9, y: 3)
+            .glassCardShadow(radius: 9, y: 3)
             .transition(.opacity)
             .task(id: thirdPartyAudioQualityOptionsSignature) {
                 normalizeThirdPartyAudioQualitySelection()
@@ -2963,26 +2963,26 @@ struct SettingsView: View {
     private var backupSection: some View {
         VStack(alignment: .leading, spacing: 12) {
             Button {
-                BeansHaptics.select()
+                GlassHaptics.select()
                 withAnimation(.spring(response: 0.42, dampingFraction: 0.86)) {
                     backupExpanded.toggle()
                 }
             } label: {
                 HStack(spacing: 12) {
                     Image(systemName: "externaldrive.fill")
-                        .foregroundStyle(Color.beansAmber)
+                        .foregroundStyle(Color.glassAmber)
                     VStack(alignment: .leading, spacing: 2) {
                         Text("备份与恢复")
-                            .font(BeansFont.appFont(15))
-                            .foregroundStyle(Color.beansLabel)
+                            .font(GlassFont.appFont(15))
+                            .foregroundStyle(Color.glassLabel)
                     }
                     Spacer()
                     Image(systemName: backupExpanded ? "chevron.up" : "chevron.down")
-                        .foregroundStyle(Color.beansComment)
+                        .foregroundStyle(Color.glassComment)
                 }
                 .padding(14)
                 .background {
-                    BeansGlass(shape: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                    GlassPane(shape: RoundedRectangle(cornerRadius: 18, style: .continuous))
                 }
             }
             .buttonStyle(.plain)
@@ -2990,36 +2990,36 @@ struct SettingsView: View {
             if backupExpanded {
             VStack(spacing: 10) {
                 Toggle("备份登录信息", isOn: $backupIncludeAccounts)
-                    .tint(Color.beansAmber)
-                    .font(BeansFont.appFont(13))
+                    .tint(Color.glassAmber)
+                    .font(GlassFont.appFont(13))
                 Divider().opacity(0.35)
                 Toggle("备份壁纸图片", isOn: $backupIncludeWallpapers)
-                    .tint(Color.beansAmber)
-                    .font(BeansFont.appFont(13))
+                    .tint(Color.glassAmber)
+                    .font(GlassFont.appFont(13))
                 Divider().opacity(0.35)
                 Text("默认不带账号登录信息；关闭壁纸后只备份普通设置，不写入壁纸图片数据")
-                    .font(BeansFont.appFont(11))
-                    .foregroundStyle(Color.beansComment)
+                    .font(GlassFont.appFont(11))
+                    .foregroundStyle(Color.glassComment)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
             .padding(14)
             .background {
-                BeansGlass(shape: RoundedRectangle(cornerRadius: 20, style: .continuous))
+                GlassPane(shape: RoundedRectangle(cornerRadius: 20, style: .continuous))
             }
             HStack(spacing: 10) {
                 backupActionButton(icon: "square.and.arrow.up", title: "导出备份") {
-                    BeansHaptics.tap()
+                    GlassHaptics.tap()
                     exportBackup(includeAccounts: backupIncludeAccounts, includeWallpapers: backupIncludeWallpapers)
                 }
                 backupActionButton(icon: "square.and.arrow.down", title: "导入恢复") {
-                    BeansHaptics.tap()
+                    GlassHaptics.tap()
                     showRestorePicker = true
                 }
             }
             if let backupMessage {
                 Text(backupMessage)
-                    .font(BeansFont.appFont(11))
-                    .foregroundStyle(Color.beansComment)
+                    .font(GlassFont.appFont(11))
+                    .foregroundStyle(Color.glassComment)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
             }
@@ -3032,44 +3032,44 @@ struct SettingsView: View {
                 Image(systemName: icon)
                 Text(LocalizedStringKey(title))
             }
-            .font(BeansFont.appFont(14, .semibold))
-            .foregroundStyle(Color.beansLabel)
+            .font(GlassFont.appFont(14, .semibold))
+            .foregroundStyle(Color.glassLabel)
             .frame(maxWidth: .infinity)
             .padding(.vertical, 12)
             .background {
-                BeansGlass(shape: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                GlassPane(shape: RoundedRectangle(cornerRadius: 14, style: .continuous))
             }
         }
         .buttonStyle(GlassPressButtonStyle(scale: 0.95))
     }
 
     private static func isAccountBackupKey(_ key: String) -> Bool {
-        key == "beans.user"
-            || key.hasPrefix("beans.netease.")
-            || key.hasPrefix("beans.qqmusic.")
-            || key.hasPrefix("beans.kugou.")
+        key == "glass.user"
+            || key.hasPrefix("glass.netease.")
+            || key.hasPrefix("glass.qqmusic.")
+            || key.hasPrefix("glass.kugou.")
     }
 
     private static func isPrivacyBackupKey(_ key: String) -> Bool {
-        key.hasPrefix("beans.search.")
-            || key.hasPrefix("beans.log")
-            || key.hasPrefix("beans.crash")
-            || key == "beans.thirdPartyAPIKeys"
-            || key == "beans.launchInProgress"
-            || key == "beans.wallpapers.deleted"
+        key.hasPrefix("glass.search.")
+            || key.hasPrefix("glass.log")
+            || key.hasPrefix("glass.crash")
+            || key == "glass.thirdPartyAPIKeys"
+            || key == "glass.launchInProgress"
+            || key == "glass.wallpapers.deleted"
     }
 
     private static func isWallpaperBackupKey(_ key: String) -> Bool {
-        key == "beans.background.image"
-            || key == "beans.background.image.light"
-            || key == "beans.background.image.dark"
-            || key == "beans.background.custom"
-            || key == "beans.background.custom.light"
-            || key == "beans.background.custom.dark"
-            || key == "beans.wallpapers.list"
-            || key == "beans.wallpapers.data"
-            || key == "beans.lyricBackground.image"
-            || key == "beans.lyricBackground.data"
+        key == "glass.background.image"
+            || key == "glass.background.image.light"
+            || key == "glass.background.image.dark"
+            || key == "glass.background.custom"
+            || key == "glass.background.custom.light"
+            || key == "glass.background.custom.dark"
+            || key == "glass.wallpapers.list"
+            || key == "glass.wallpapers.data"
+            || key == "glass.lyricBackground.image"
+            || key == "glass.lyricBackground.data"
     }
 
     private static func isSystemBackupKey(_ key: String) -> Bool {
@@ -3080,15 +3080,15 @@ struct SettingsView: View {
     }
 
     private static func isBackupCandidateKey(_ key: String) -> Bool {
-        key.hasPrefix("beans.") && !isSystemBackupKey(key)
+        key.hasPrefix("glass.") && !isSystemBackupKey(key)
     }
 
     private static func isExcludedBackupKey(_ key: String, includeAccounts: Bool = false, includeWallpapers: Bool = true) -> Bool {
         (!includeAccounts && isAccountBackupKey(key))
             || (!includeWallpapers && isWallpaperBackupKey(key))
             || isPrivacyBackupKey(key)
-            || key == "beans.backup.meta"
-            || key == "beans.font.restore"
+            || key == "glass.backup.meta"
+            || key == "glass.font.restore"
     }
 
     /// 导出：收集本 App 设置，排除账号、搜索记录和日志，交给系统原生导出面板
@@ -3102,7 +3102,7 @@ struct SettingsView: View {
         for (key, value) in defaults.dictionaryRepresentation() {
             guard Self.isBackupCandidateKey(key) else { continue }
             guard !Self.isExcludedBackupKey(key, includeAccounts: includeAccounts, includeWallpapers: includeWallpapers) else { continue }
-            // 超大原始 Data 直接跳过（壁纸 base64 已以字符串形式存于 beans.wallpapers.data，不受影响）
+            // 超大原始 Data 直接跳过（壁纸 base64 已以字符串形式存于 glass.wallpapers.data，不受影响）
             if let data = value as? Data, data.count > 2 * 1024 * 1024 { continue }
             let safe = backupJSONSafe(value)
             // 逐个校验可序列化，异常类型直接跳过，避免整份备份生成失败
@@ -3111,13 +3111,13 @@ struct SettingsView: View {
         }
         // 字体文件（Documents/Fonts）随备份一起导出
         if let font = FontManager.exportFontData() {
-            payload["beans.font.restore"] = [
+            payload["glass.font.restore"] = [
                 "name": font.name,
                 "data": font.data.base64EncodedString(),
             ] as [String: Any]
         }
         let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.0"
-        payload["beans.backup.meta"] = [
+        payload["glass.backup.meta"] = [
             "app": "Glass Music",
             "created": ISO8601DateFormatter().string(from: Date()),
             "version": version,
@@ -3137,7 +3137,7 @@ struct SettingsView: View {
         }
         backupDoc = BackupDocument(data: data)
         backupMessage = nil
-        BeansLogger.shared.log("导出配置备份（\(payload.count) 项，账号=\(includeAccounts ? "包含" : "排除") 壁纸=\(includeWallpapers ? "包含" : "排除")）", level: .info)
+        GlassLogger.shared.log("导出配置备份（\(payload.count) 项，账号=\(includeAccounts ? "包含" : "排除") 壁纸=\(includeWallpapers ? "包含" : "排除")）", level: .info)
         showExportBackup = true
     }
 
@@ -3171,26 +3171,26 @@ struct SettingsView: View {
             count += 1
         }
         // 兼容旧备份：旧版本只有一套背景，恢复后让浅色和深色都继承它。
-        if json["beans.background.custom.light"] == nil,
-           json["beans.background.custom.dark"] == nil,
-           let legacy = json["beans.background.custom"] as? String {
-            defaults.set(legacy, forKey: "beans.background.custom.light")
-            defaults.set(legacy, forKey: "beans.background.custom.dark")
+        if json["glass.background.custom.light"] == nil,
+           json["glass.background.custom.dark"] == nil,
+           let legacy = json["glass.background.custom"] as? String {
+            defaults.set(legacy, forKey: "glass.background.custom.light")
+            defaults.set(legacy, forKey: "glass.background.custom.dark")
         }
-        if json["beans.background.image.light"] == nil,
-           json["beans.background.image.dark"] == nil,
-           let legacy = json["beans.background.image"] as? String {
-            defaults.set(legacy, forKey: "beans.background.image.light")
-            defaults.set(legacy, forKey: "beans.background.image.dark")
+        if json["glass.background.image.light"] == nil,
+           json["glass.background.image.dark"] == nil,
+           let legacy = json["glass.background.image"] as? String {
+            defaults.set(legacy, forKey: "glass.background.image.light")
+            defaults.set(legacy, forKey: "glass.background.image.dark")
         }
         theme.reloadBackgroundSettings()
-        defaults.removeObject(forKey: "beans.wallpapers.deleted")
-        // 恢复壁纸：写回 beans.wallpapers.* 后重建文件（沙盒路径变化也能恢复）
+        defaults.removeObject(forKey: "glass.wallpapers.deleted")
+        // 恢复壁纸：写回 glass.wallpapers.* 后重建文件（沙盒路径变化也能恢复）
         theme.reloadWallpapersFromBackup()
         // 恢复歌词背景图片：路径变化时按备份的 base64 重建文件
         LyricBackgroundStore.restoreFromBackup()
         // 恢复字体文件
-        if let fontPayload = json["beans.font.restore"] as? [String: Any],
+        if let fontPayload = json["glass.font.restore"] as? [String: Any],
            let name = fontPayload["name"] as? String,
            let b64 = fontPayload["data"] as? String,
            let fontData = Data(base64Encoded: b64) {
@@ -3198,9 +3198,9 @@ struct SettingsView: View {
                 count += 1
             }
         }
-        BeansLogger.shared.log("恢复配置备份：\(count) 项设置", level: .info)
+        GlassLogger.shared.log("恢复配置备份：\(count) 项设置", level: .info)
         if count > 0 {
-            BeansHaptics.success()
+            GlassHaptics.success()
             backupMessage = "已恢复 \(count) 项设置，部分设置需重启应用后完全生效"
             ToastCenter.shared.show("已恢复 \(count) 项设置")
         } else {
@@ -3213,45 +3213,45 @@ struct SettingsView: View {
             HStack(spacing: 12) {
                 Image(systemName: "iphone.gen3")
                     .font(.system(size: 14))
-                    .foregroundStyle(Color.beansAmber)
+                    .foregroundStyle(Color.glassAmber)
                     .frame(width: 28)
                 VStack(alignment: .leading, spacing: 2) {
                     Text("低系统悬浮底栏")
-                        .font(BeansFont.appFont(15))
-                        .foregroundStyle(Color.beansLabel)
+                        .font(GlassFont.appFont(15))
+                        .foregroundStyle(Color.glassLabel)
                     Text("仅 iOS 26 以下生效，用来模拟高系统悬浮底栏")
-                        .font(BeansFont.appFont(11))
-                        .foregroundStyle(Color.beansComment)
+                        .font(GlassFont.appFont(11))
+                        .foregroundStyle(Color.glassComment)
                 }
                 Spacer()
                 Button("默认") {
                     resetLegacyTabBar()
-                    BeansHaptics.select()
+                    GlassHaptics.select()
                 }
-                .font(BeansFont.appFont(12, .semibold))
-                .foregroundStyle(Color.beansAmber)
+                .font(GlassFont.appFont(12, .semibold))
+                .foregroundStyle(Color.glassAmber)
                 .buttonStyle(.plain)
             }
             settingsSlider("圆润度", valueText: "\(Int(legacyTabCornerRadius))") {
                 Slider(value: $legacyTabCornerRadius, in: 18...42, step: 1)
-                    .tint(Color.beansAmber)
+                    .tint(Color.glassAmber)
             }
             settingsSlider("长度", valueText: "\(Int(legacyTabWidth))") {
                 Slider(value: $legacyTabWidth, in: 300...420, step: 1)
-                    .tint(Color.beansAmber)
+                    .tint(Color.glassAmber)
             }
             settingsSlider("X 位置", valueText: signedIntText(legacyTabOffsetX)) {
                 Slider(value: $legacyTabOffsetX, in: -40...40, step: 1)
-                    .tint(Color.beansAmber)
+                    .tint(Color.glassAmber)
             }
             settingsSlider("Y 位置", valueText: signedIntText(legacyTabOffsetY)) {
                 Slider(value: $legacyTabOffsetY, in: -36...36, step: 1)
-                    .tint(Color.beansAmber)
+                    .tint(Color.glassAmber)
             }
         }
         .padding(14)
         .background {
-            BeansGlass(shape: RoundedRectangle(cornerRadius: 18, style: .continuous))
+            GlassPane(shape: RoundedRectangle(cornerRadius: 18, style: .continuous))
         }
     }
 
@@ -3272,12 +3272,12 @@ struct SettingsView: View {
         VStack(spacing: 5) {
             HStack {
                 Text(LocalizedStringKey(title))
-                    .font(BeansFont.appFont(13))
-                    .foregroundStyle(Color.beansLabel)
+                    .font(GlassFont.appFont(13))
+                    .foregroundStyle(Color.glassLabel)
                 Spacer()
                 Text(valueText)
-                    .font(BeansFont.appFont(12, .semibold))
-                    .foregroundStyle(Color.beansAmber)
+                    .font(GlassFont.appFont(12, .semibold))
+                    .foregroundStyle(Color.glassAmber)
             }
             content()
                 .transaction { transaction in transaction.animation = nil }
@@ -3287,7 +3287,7 @@ struct SettingsView: View {
     /// 任意 UserDefaults 值 → JSON 可序列化（Data 转 base64、Date 转时间戳）
     private func backupJSONSafe(_ value: Any) -> Any {
         if let data = value as? Data {
-            return ["__beansData__": data.base64EncodedString()]
+            return ["__glassData__": data.base64EncodedString()]
         }
         if let date = value as? Date { return date.timeIntervalSince1970 }
         if let dict = value as? [String: Any] { return dict.mapValues { backupJSONSafe($0) } }
@@ -3300,7 +3300,7 @@ struct SettingsView: View {
     /// JSON 值 → UserDefaults 可存类型（只保留 plist 兼容类型）
     private func backupPlistSafe(_ value: Any) -> Any? {
         if let dict = value as? [String: Any], dict.count == 1,
-           let b64 = dict["__beansData__"] as? String,
+           let b64 = dict["__glassData__"] as? String,
            let data = Data(base64Encoded: b64) {
             return data
         }
@@ -3330,14 +3330,14 @@ struct SettingsView: View {
                         showLogViewer = true
                     }
                     logActionButton(icon: "trash", title: "清空日志") {
-                        BeansLogger.shared.clear()
+                        GlassLogger.shared.clear()
                         ToastCenter.shared.show("日志已清空")
                     }
                 }
             }
             .padding(14)
             .background {
-                BeansGlass(shape: RoundedRectangle(cornerRadius: 20, style: .continuous))
+                GlassPane(shape: RoundedRectangle(cornerRadius: 20, style: .continuous))
             }
         }
     }
@@ -3348,12 +3348,12 @@ struct SettingsView: View {
                 Image(systemName: icon)
                 Text(LocalizedStringKey(title))
             }
-            .font(BeansFont.appFont(13, .semibold))
-            .foregroundStyle(Color.beansLabel)
+            .font(GlassFont.appFont(13, .semibold))
+            .foregroundStyle(Color.glassLabel)
             .frame(maxWidth: .infinity)
             .padding(.vertical, 11)
             .background {
-                BeansGlass(shape: RoundedRectangle(cornerRadius: 13, style: .continuous))
+                GlassPane(shape: RoundedRectangle(cornerRadius: 13, style: .continuous))
             }
         }
         .buttonStyle(GlassPressButtonStyle(scale: 0.95))
@@ -3365,19 +3365,19 @@ struct SettingsView: View {
         #if DEBUG
         VStack(alignment: .leading, spacing: 10) {
             Text("调试")
-                .font(BeansFont.appFont(15, .semibold))
-                .foregroundStyle(Color.beansLabel)
+                .font(GlassFont.appFont(15, .semibold))
+                .foregroundStyle(Color.glassLabel)
             Toggle("显示帧率浮层（右上角）", isOn: $debugFPSOverlay)
-                .font(BeansFont.appFont(13))
+                .font(GlassFont.appFont(13))
             Text("动画进行中显示 110 以上即表示已跑到 120Hz；设备上限见浮层第二行。")
-                .font(BeansFont.appFont(11))
-                .foregroundStyle(Color.beansComment)
+                .font(GlassFont.appFont(11))
+                .foregroundStyle(Color.glassComment)
         }
         .padding(16)
         .background {
-            BeansGlass(shape: RoundedRectangle(cornerRadius: 20, style: .continuous))
+            GlassPane(shape: RoundedRectangle(cornerRadius: 20, style: .continuous))
         }
-        .beansCardShadow(radius: 8, y: 3)
+        .glassCardShadow(radius: 8, y: 3)
         #else
         EmptyView()
         #endif
@@ -3395,8 +3395,8 @@ struct SettingsView: View {
         VStack(alignment: .leading, spacing: 16) {
             VStack(alignment: .leading, spacing: 8) {
                 Text("播放来源")
-                    .font(BeansFont.appFont(14, .semibold))
-                    .foregroundStyle(Color.beansLabel)
+                    .font(GlassFont.appFont(14, .semibold))
+                    .foregroundStyle(Color.glassLabel)
                 Picker("播放来源", selection: $playbackSourceModeRaw) {
                     Text("自动").tag("auto")
                     Text("官方").tag("official")
@@ -3404,21 +3404,21 @@ struct SettingsView: View {
                 }
                 .pickerStyle(.segmented)
                 Text(playbackSourceModeHint)
-                    .font(BeansFont.appFont(11))
-                    .foregroundStyle(Color.beansComment)
+                    .font(GlassFont.appFont(11))
+                    .foregroundStyle(Color.glassComment)
             }
 
             Toggle(isOn: $playbackQualityByNetwork) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("按网络类型选择音质")
-                        .font(BeansFont.appFont(14, .medium))
-                        .foregroundStyle(Color.beansLabel)
+                        .font(GlassFont.appFont(14, .medium))
+                        .foregroundStyle(Color.glassLabel)
                     Text("Wi-Fi 使用所选音质，移动网络自动降低音质。")
-                        .font(BeansFont.appFont(11))
-                        .foregroundStyle(Color.beansComment)
+                        .font(GlassFont.appFont(11))
+                        .foregroundStyle(Color.glassComment)
                 }
             }
-            .tint(Color.beansAmber)
+            .tint(Color.glassAmber)
 
             playbackQualitySection
 
@@ -3426,15 +3426,15 @@ struct SettingsView: View {
                 HStack(spacing: 9) {
                     Image(systemName: "waveform")
                         .font(.system(size: 13, weight: .semibold))
-                        .foregroundStyle(Color.beansAmber)
+                        .foregroundStyle(Color.glassAmber)
                         .frame(width: 22)
                     VStack(alignment: .leading, spacing: 2) {
                         Text(thirdPartyAudioQualityTitle)
-                            .font(BeansFont.appFont(14, .semibold))
-                            .foregroundStyle(Color.beansLabel)
+                            .font(GlassFont.appFont(14, .semibold))
+                            .foregroundStyle(Color.glassLabel)
                         Text(thirdPartyAudioQualityHint)
-                            .font(BeansFont.appFont(10))
-                            .foregroundStyle(Color.beansComment)
+                            .font(GlassFont.appFont(10))
+                            .foregroundStyle(Color.glassComment)
                     }
                     Spacer()
                 }
@@ -3444,7 +3444,7 @@ struct SettingsView: View {
                             let selected = thirdPartyAudioQualitySelection.wrappedValue == quality
                             Button {
                                 thirdPartyAudioQualitySelection.wrappedValue = quality
-                                BeansHaptics.select()
+                                GlassHaptics.select()
                             } label: {
                                 HStack(spacing: 5) {
                                     Text(quality.displayName)
@@ -3453,17 +3453,17 @@ struct SettingsView: View {
                                             .font(.system(size: 9, weight: .bold))
                                     }
                                 }
-                                .font(BeansFont.appFont(12, selected ? .semibold : .medium))
-                                .foregroundStyle(selected ? Color.beansAmber : Color.beansLabel)
+                                .font(GlassFont.appFont(12, selected ? .semibold : .medium))
+                                .foregroundStyle(selected ? Color.glassAmber : Color.glassLabel)
                                 .padding(.horizontal, 12)
                                 .frame(height: 31)
                                 .background {
                                     Capsule()
-                                        .fill(selected ? Color.beansAmber.opacity(0.14) : Color.beansLabel.opacity(0.055))
+                                        .fill(selected ? Color.glassAmber.opacity(0.14) : Color.glassLabel.opacity(0.055))
                                 }
                                 .overlay {
                                     Capsule()
-                                        .strokeBorder(selected ? Color.beansAmber.opacity(0.42) : Color.beansLabel.opacity(0.08), lineWidth: 0.8)
+                                        .strokeBorder(selected ? Color.glassAmber.opacity(0.42) : Color.glassLabel.opacity(0.08), lineWidth: 0.8)
                                 }
                             }
                             .buttonStyle(.plain)
@@ -3479,35 +3479,35 @@ struct SettingsView: View {
             Toggle(isOn: $crossPlatformFallback) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("播放失败时切换平台")
-                        .font(BeansFont.appFont(14, .medium))
-                        .foregroundStyle(Color.beansLabel)
+                        .font(GlassFont.appFont(14, .medium))
+                        .foregroundStyle(Color.glassLabel)
                     Text("当前平台及其音源失败后，会匹配其它平台的同一歌曲并交给已启用音源解析。")
-                        .font(BeansFont.appFont(11))
-                        .foregroundStyle(Color.beansComment)
+                        .font(GlassFont.appFont(11))
+                        .foregroundStyle(Color.glassComment)
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
-            .tint(Color.beansAmber)
+            .tint(Color.glassAmber)
 
             Button {
-                BeansHaptics.tap()
+                GlassHaptics.tap()
                 showSourceManager = true
             } label: {
                 HStack(spacing: 14) {
                     Image(systemName: "shippingbox.fill")
                         .font(.system(size: 16))
-                        .foregroundStyle(Color.beansAmber)
+                        .foregroundStyle(Color.glassAmber)
                         .frame(width: 30)
                     Text("管理 / 导入音源")
-                        .font(BeansFont.appFont(15, .semibold))
-                        .foregroundStyle(Color.beansLabel)
+                        .font(GlassFont.appFont(15, .semibold))
+                        .foregroundStyle(Color.glassLabel)
                     Spacer()
                     Text("\(customSourceCount) 个")
-                        .font(BeansFont.appFont(12))
-                        .foregroundStyle(Color.beansComment)
+                        .font(GlassFont.appFont(12))
+                        .foregroundStyle(Color.glassComment)
                     Image(systemName: "chevron.right")
                         .font(.system(size: 12, weight: .semibold))
-                        .foregroundStyle(Color.beansComment.opacity(0.7))
+                        .foregroundStyle(Color.glassComment.opacity(0.7))
                 }
                 .contentShape(Rectangle())
             }
@@ -3519,76 +3519,76 @@ struct SettingsView: View {
         VStack(alignment: .leading, spacing: 14) {
             Toggle(isOn: $mixesWithOthers) {
                 Text("与其他音频同时播放")
-                    .font(BeansFont.appFont(14, .medium))
-                    .foregroundStyle(Color.beansLabel)
+                    .font(GlassFont.appFont(14, .medium))
+                    .foregroundStyle(Color.glassLabel)
             }
-            .tint(Color.beansAmber)
+            .tint(Color.glassAmber)
             .onChange(of: mixesWithOthers) { value in
                 PlayerManager.applyAudioMixPreference(value)
             }
 
-            Divider().overlay(Color.beansComment.opacity(0.15))
+            Divider().overlay(Color.glassComment.opacity(0.15))
 
             Toggle(isOn: $autoResumeLastPlayback) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("启动时自动播放上次歌曲")
-                        .font(BeansFont.appFont(14, .medium))
-                        .foregroundStyle(Color.beansLabel)
+                        .font(GlassFont.appFont(14, .medium))
+                        .foregroundStyle(Color.glassLabel)
                     Text("打开软件后自动恢复上次未播放完的歌曲")
-                        .font(BeansFont.appFont(11))
-                        .foregroundStyle(Color.beansComment)
+                        .font(GlassFont.appFont(11))
+                        .foregroundStyle(Color.glassComment)
                 }
             }
-            .tint(Color.beansAmber)
+            .tint(Color.glassAmber)
 
-            Divider().overlay(Color.beansComment.opacity(0.15))
+            Divider().overlay(Color.glassComment.opacity(0.15))
 
             Toggle(isOn: $hapticsEnabled) {
                 Text("触感反馈")
-                    .font(BeansFont.appFont(14, .medium))
-                    .foregroundStyle(Color.beansLabel)
+                    .font(GlassFont.appFont(14, .medium))
+                    .foregroundStyle(Color.glassLabel)
             }
-            .tint(Color.beansAmber)
+            .tint(Color.glassAmber)
 
-            Divider().overlay(Color.beansComment.opacity(0.15))
+            Divider().overlay(Color.glassComment.opacity(0.15))
 
             Toggle(isOn: $showThirdPartyVIPNotice) {
                 Text("第三方播放会员歌提醒")
-                    .font(BeansFont.appFont(14, .medium))
-                    .foregroundStyle(Color.beansLabel)
+                    .font(GlassFont.appFont(14, .medium))
+                    .foregroundStyle(Color.glassLabel)
             }
-            .tint(Color.beansAmber)
+            .tint(Color.glassAmber)
         }
     }
 
     private var backupSettingsPanel: some View {
         VStack(spacing: 12) {
             Toggle("备份登录信息", isOn: $backupIncludeAccounts)
-                .tint(Color.beansAmber)
-                .font(BeansFont.appFont(13))
+                .tint(Color.glassAmber)
+                .font(GlassFont.appFont(13))
             Divider().opacity(0.35)
             Toggle("备份壁纸图片", isOn: $backupIncludeWallpapers)
-                .tint(Color.beansAmber)
-                .font(BeansFont.appFont(13))
+                .tint(Color.glassAmber)
+                .font(GlassFont.appFont(13))
             Divider().opacity(0.35)
             Text("默认不带账号登录信息；关闭壁纸后只备份普通设置，不写入壁纸图片数据")
-                .font(BeansFont.appFont(11))
-                .foregroundStyle(Color.beansComment)
+                .font(GlassFont.appFont(11))
+                .foregroundStyle(Color.glassComment)
                 .frame(maxWidth: .infinity, alignment: .leading)
             HStack(spacing: 10) {
                 backupActionButton(icon: "square.and.arrow.up", title: "导出备份") {
-                    BeansHaptics.tap()
+                    GlassHaptics.tap()
                     exportBackup(includeAccounts: backupIncludeAccounts, includeWallpapers: backupIncludeWallpapers)
                 }
                 backupActionButton(icon: "square.and.arrow.down", title: "导入恢复") {
-                    BeansHaptics.tap()
+                    GlassHaptics.tap()
                     showRestorePicker = true
                 }
             }
             if let backupMessage {
                 Text(backupMessage)
-                    .font(BeansFont.appFont(11))
-                    .foregroundStyle(Color.beansComment)
+                    .font(GlassFont.appFont(11))
+                    .foregroundStyle(Color.glassComment)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
         }
@@ -3597,31 +3597,31 @@ struct SettingsView: View {
     private var footerNote: some View {
         VStack(spacing: 6) {
             Text("Glass Music · 仅供学习交流")
-                .font(BeansFont.appFont(11))
-                .foregroundStyle(Color.beansComment.opacity(0.7))
+                .font(GlassFont.appFont(11))
+                .foregroundStyle(Color.glassComment.opacity(0.7))
             Text("接入网易云音乐、QQ 音乐等公开接口")
-                .font(BeansFont.appFont(11))
-                .foregroundStyle(Color.beansComment.opacity(0.7))
+                .font(GlassFont.appFont(11))
+                .foregroundStyle(Color.glassComment.opacity(0.7))
         }
         .frame(maxWidth: .infinity)
         .padding(.top, 4)
     }
 
     /// 壁纸格子：点击应用到所选外观；使用中的壁纸显示主题色边框+勾选；右上角删除
-    private func wallpaperCell(path: String, appearance: BeansWallpaperAppearance) -> some View {
+    private func wallpaperCell(path: String, appearance: GlassWallpaperAppearance) -> some View {
         let isActive = path == theme.backgroundImagePath(for: appearance.colorScheme)
         return ZStack(alignment: .topTrailing) {
             Button {
-                BeansHaptics.tap()
+                GlassHaptics.tap()
                 theme.applyWallpaper(at: path, for: appearance.colorScheme)
             } label: {
                 Group {
-                    if let img = BeansImageFileCache.image(at: path) {
+                    if let img = GlassImageFileCache.image(at: path) {
                         Image(uiImage: img)
                             .resizable()
                             .scaledToFill()
                     } else {
-                        Color.beansGlassFill
+                        Color.glassGlassFill
                     }
                 }
                 .frame(height: 108)
@@ -3631,8 +3631,8 @@ struct SettingsView: View {
                     if isActive {
                         Image(systemName: "checkmark.circle.fill")
                             .font(.system(size: 18))
-                            .foregroundStyle(Color.beansAmber)
-                            .background { BeansSurface(shape: Circle()) }
+                            .foregroundStyle(Color.glassAmber)
+                            .background { GlassSurface(shape: Circle()) }
                             .padding(5)
                     }
                 }
@@ -3640,14 +3640,14 @@ struct SettingsView: View {
             .buttonStyle(.plain)
 
             Button {
-                BeansHaptics.medium()
+                GlassHaptics.medium()
                 theme.deleteWallpaper(at: path)
             } label: {
                 Image(systemName: "xmark.circle.fill")
                     .font(.system(size: 16, weight: .semibold))
-                    .foregroundStyle(Color.beansComment)
+                    .foregroundStyle(Color.glassComment)
                     .frame(width: 28, height: 28)
-                    .background { BeansSurface(shape: Circle()) }
+                    .background { GlassSurface(shape: Circle()) }
                     .clipShape(Circle())
                     .contentShape(Circle())
                     .padding(6)
@@ -3663,7 +3663,7 @@ struct SettingsView: View {
 struct EqualizerSettingsView: View {
     @EnvironmentObject private var theme: ThemeStore
     @Environment(\.dismiss) private var dismiss
-    @ObservedObject private var equalizer = BeansEqualizer.shared
+    @ObservedObject private var equalizer = GlassEqualizer.shared
     @State private var newPresetName = ""
     @State private var showPresetNamePrompt = false
 
@@ -3689,7 +3689,7 @@ struct EqualizerSettingsView: View {
     }
 
     var body: some View {
-        BeansNavigationStack {
+        GlassNavigationStack {
             ZStack {
                 GlassBackdrop(frosted: true)
                 ScrollView {
@@ -3708,34 +3708,34 @@ struct EqualizerSettingsView: View {
                     .frame(maxWidth: 680)
                     .frame(maxWidth: .infinity)
                 }
-                .beansScrollIndicatorsHidden()
+                .glassScrollIndicatorsHidden()
             }
-            .navigationTitle(beansLocalized("均衡器", "Equalizer"))
+            .navigationTitle(glassLocalized("均衡器", "Equalizer"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
-                    Button(beansLocalized("完成", "Done")) { dismiss() }
+                    Button(glassLocalized("完成", "Done")) { dismiss() }
                 }
             }
             .alert(
-                beansLocalized("保存自定义预设", "Save custom preset"),
+                glassLocalized("保存自定义预设", "Save custom preset"),
                 isPresented: $showPresetNamePrompt
             ) {
                 TextField(
-                    beansLocalized("预设名称", "Preset name"),
+                    glassLocalized("预设名称", "Preset name"),
                     text: $newPresetName
                 )
-                Button(beansLocalized("保存", "Save")) {
+                Button(glassLocalized("保存", "Save")) {
                     if equalizer.saveCustomPreset(name: newPresetName) {
-                        BeansHaptics.select()
+                        GlassHaptics.select()
                     }
                     newPresetName = ""
                 }
-                Button(beansLocalized("取消", "Cancel"), role: .cancel) {
+                Button(glassLocalized("取消", "Cancel"), role: .cancel) {
                     newPresetName = ""
                 }
             } message: {
-                Text(beansLocalized("保存当前频段和前级增益，之后可以一键恢复。", "Save the current bands and preamp for one-tap recall later."))
+                Text(glassLocalized("保存当前频段和前级增益，之后可以一键恢复。", "Save the current bands and preamp for one-tap recall later."))
             }
         }
     }
@@ -3746,106 +3746,106 @@ struct EqualizerSettingsView: View {
                 HStack(spacing: 11) {
                     Image(systemName: "waveform.path.ecg")
                         .font(.system(size: 16, weight: .semibold))
-                        .foregroundStyle(Color.beansAmber)
+                        .foregroundStyle(Color.glassAmber)
                         .frame(width: 24)
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(beansLocalized("启用均衡器", "Enable Equalizer"))
-                            .font(BeansFont.appFont(15, .semibold))
-                            .foregroundStyle(Color.beansLabel)
-                        Text(beansLocalized("播放时实时应用当前调节", "Apply the current tuning while playing"))
-                            .font(BeansFont.appFont(11))
-                            .foregroundStyle(Color.beansComment)
+                        Text(glassLocalized("启用均衡器", "Enable Equalizer"))
+                            .font(GlassFont.appFont(15, .semibold))
+                            .foregroundStyle(Color.glassLabel)
+                        Text(glassLocalized("播放时实时应用当前调节", "Apply the current tuning while playing"))
+                            .font(GlassFont.appFont(11))
+                            .foregroundStyle(Color.glassComment)
                     }
                 }
             }
             .toggleStyle(.switch)
-            .tint(Color.beansAmber)
+            .tint(Color.glassAmber)
 
-            Text(beansLocalized("均衡器仅处理 Glass Music 当前播放的音乐，不影响其他 App。", "The equalizer only processes music playing in Glass Music."))
-                .font(BeansFont.appFont(11))
-                .foregroundStyle(Color.beansComment)
+            Text(glassLocalized("均衡器仅处理 Glass Music 当前播放的音乐，不影响其他 App。", "The equalizer only processes music playing in Glass Music."))
+                .font(GlassFont.appFont(11))
+                .foregroundStyle(Color.glassComment)
                 .frame(maxWidth: .infinity, alignment: .leading)
 
-            Divider().overlay(Color.beansComment.opacity(0.14))
+            Divider().overlay(Color.glassComment.opacity(0.14))
 
             VStack(alignment: .leading, spacing: 7) {
                 HStack {
-                    Text(beansLocalized("前级增益", "Preamp"))
-                        .font(BeansFont.appFont(13, .medium))
-                        .foregroundStyle(Color.beansLabel)
+                    Text(glassLocalized("前级增益", "Preamp"))
+                        .font(GlassFont.appFont(13, .medium))
+                        .foregroundStyle(Color.glassLabel)
                     Spacer()
                     Text(String(format: "%+.1f dB", equalizer.preampGain))
-                        .font(BeansFont.appFont(12, .semibold))
-                        .foregroundStyle(abs(equalizer.preampGain) > 0.01 ? Color.beansAmber : Color.beansComment)
+                        .font(GlassFont.appFont(12, .semibold))
+                        .foregroundStyle(abs(equalizer.preampGain) > 0.01 ? Color.glassAmber : Color.glassComment)
                         .monospacedDigit()
                 }
-                Slider(value: preampBinding, in: -BeansEqualizer.maximumGain...BeansEqualizer.maximumGain, step: 0.5)
-                    .tint(Color.beansAmber)
+                Slider(value: preampBinding, in: -GlassEqualizer.maximumGain...GlassEqualizer.maximumGain, step: 0.5)
+                    .tint(Color.glassAmber)
                     .transaction { transaction in transaction.animation = nil }
                 HStack {
                     Text("-12")
                     Spacer()
-                    Text(beansLocalized("不增益", "Unity"))
+                    Text(glassLocalized("不增益", "Unity"))
                     Spacer()
                     Text("+12")
                 }
-                .font(BeansFont.appFont(10))
-                .foregroundStyle(Color.beansComment.opacity(0.75))
+                .font(GlassFont.appFont(10))
+                .foregroundStyle(Color.glassComment.opacity(0.75))
             }
         }
         .padding(14)
-        .background { BeansGlass(shape: RoundedRectangle(cornerRadius: 18, style: .continuous)) }
+        .background { GlassPane(shape: RoundedRectangle(cornerRadius: 18, style: .continuous)) }
     }
 
     private var presetCard: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack {
-                Text(beansLocalized("预设", "Preset"))
-                    .font(BeansFont.appFont(14, .semibold))
-                    .foregroundStyle(Color.beansLabel)
+                Text(glassLocalized("预设", "Preset"))
+                    .font(GlassFont.appFont(14, .semibold))
+                    .foregroundStyle(Color.glassLabel)
                 Spacer()
                 Menu {
-                    ForEach(BeansEqualizerPreset.allCases.filter { $0 != .custom }) { preset in
+                    ForEach(GlassEqualizerPreset.allCases.filter { $0 != .custom }) { preset in
                         Button(preset.displayName) {
                             equalizer.applyPreset(preset)
-                            BeansHaptics.select()
+                            GlassHaptics.select()
                         }
                     }
                 } label: {
                     HStack(spacing: 6) {
                         Text(equalizer.selectedCustomPresetName ?? equalizer.selectedPreset.displayName)
-                            .font(BeansFont.appFont(13, .medium))
+                            .font(GlassFont.appFont(13, .medium))
                             .lineLimit(1)
                             .minimumScaleFactor(0.75)
                         Image(systemName: "chevron.up.chevron.down")
                             .font(.system(size: 10, weight: .semibold))
                     }
-                    .foregroundStyle(Color.beansAmber)
+                    .foregroundStyle(Color.glassAmber)
                     .padding(.horizontal, 11)
                     .frame(height: 31)
-                    .background { BeansSurface(shape: Capsule()) }
+                    .background { GlassSurface(shape: Capsule()) }
                 }
             }
 
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 3), spacing: 8) {
-                ForEach(BeansEqualizerPreset.allCases.filter { $0 != .custom }) { preset in
+                ForEach(GlassEqualizerPreset.allCases.filter { $0 != .custom }) { preset in
                     let selected = equalizer.selectedPreset == preset
                     Button {
                         equalizer.applyPreset(preset)
-                        BeansHaptics.select()
+                        GlassHaptics.select()
                     } label: {
                         Text(preset.displayName)
-                            .font(BeansFont.appFont(11.5, selected ? .semibold : .regular))
-                            .foregroundStyle(selected ? Color.beansAmber : Color.beansLabel)
+                            .font(GlassFont.appFont(11.5, selected ? .semibold : .regular))
+                            .foregroundStyle(selected ? Color.glassAmber : Color.glassLabel)
                             .lineLimit(1)
                             .minimumScaleFactor(0.8)
                             .frame(maxWidth: .infinity)
                             .frame(height: 30)
                             .background {
-                                Capsule().fill(selected ? Color.beansAmber.opacity(0.14) : Color.primary.opacity(0.035))
+                                Capsule().fill(selected ? Color.glassAmber.opacity(0.14) : Color.primary.opacity(0.035))
                             }
                             .overlay {
-                                Capsule().strokeBorder(selected ? Color.beansAmber.opacity(0.42) : Color.primary.opacity(0.06), lineWidth: 0.8)
+                                Capsule().strokeBorder(selected ? Color.glassAmber.opacity(0.42) : Color.primary.opacity(0.06), lineWidth: 0.8)
                             }
                     }
                     .buttonStyle(.plain)
@@ -3854,21 +3854,21 @@ struct EqualizerSettingsView: View {
 
             if !equalizer.customPresets.isEmpty {
                 VStack(alignment: .leading, spacing: 7) {
-                    Text(beansLocalized("我的预设", "My presets"))
-                        .font(BeansFont.appFont(12, .semibold))
-                        .foregroundStyle(Color.beansComment)
+                    Text(glassLocalized("我的预设", "My presets"))
+                        .font(GlassFont.appFont(12, .semibold))
+                        .foregroundStyle(Color.glassComment)
                     ForEach(equalizer.customPresets) { preset in
                         HStack(spacing: 8) {
                             Button {
                                 equalizer.applyCustomPreset(preset)
-                                BeansHaptics.select()
+                                GlassHaptics.select()
                             } label: {
                                 HStack(spacing: 7) {
                                     Image(systemName: equalizer.selectedCustomPresetName == preset.name ? "checkmark.circle.fill" : "circle")
-                                        .foregroundStyle(equalizer.selectedCustomPresetName == preset.name ? Color.beansAmber : Color.beansComment)
+                                        .foregroundStyle(equalizer.selectedCustomPresetName == preset.name ? Color.glassAmber : Color.glassComment)
                                     Text(preset.name)
-                                        .font(BeansFont.appFont(12.5, .medium))
-                                        .foregroundStyle(Color.beansLabel)
+                                        .font(GlassFont.appFont(12.5, .medium))
+                                        .foregroundStyle(Color.glassLabel)
                                         .lineLimit(1)
                                     Spacer()
                                 }
@@ -3879,7 +3879,7 @@ struct EqualizerSettingsView: View {
                             } label: {
                                 Image(systemName: "trash")
                                     .font(.system(size: 12, weight: .semibold))
-                                    .foregroundStyle(Color.beansComment)
+                                    .foregroundStyle(Color.glassComment)
                                     .frame(width: 28, height: 28)
                             }
                             .buttonStyle(.plain)
@@ -3893,56 +3893,56 @@ struct EqualizerSettingsView: View {
                     newPresetName = equalizer.selectedCustomPresetName ?? ""
                     showPresetNamePrompt = true
                 } label: {
-                    Label(beansLocalized("保存当前预设", "Save current preset"), systemImage: "square.and.arrow.down")
-                        .font(BeansFont.appFont(12.5, .medium))
-                        .foregroundStyle(Color.beansAmber)
+                    Label(glassLocalized("保存当前预设", "Save current preset"), systemImage: "square.and.arrow.down")
+                        .font(GlassFont.appFont(12.5, .medium))
+                        .foregroundStyle(Color.glassAmber)
                         .frame(maxWidth: .infinity)
                         .frame(height: 34)
-                        .background { BeansSurface(shape: RoundedRectangle(cornerRadius: 10, style: .continuous)) }
+                        .background { GlassSurface(shape: RoundedRectangle(cornerRadius: 10, style: .continuous)) }
                 }
                 .buttonStyle(.plain)
 
                 Button {
                     equalizer.reset()
-                    BeansHaptics.select()
+                    GlassHaptics.select()
                 } label: {
                     Image(systemName: "arrow.counterclockwise")
                         .font(.system(size: 13, weight: .semibold))
-                        .foregroundStyle(Color.beansComment)
+                        .foregroundStyle(Color.glassComment)
                         .frame(width: 42, height: 34)
-                        .background { BeansSurface(shape: RoundedRectangle(cornerRadius: 10, style: .continuous)) }
+                        .background { GlassSurface(shape: RoundedRectangle(cornerRadius: 10, style: .continuous)) }
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel(beansLocalized("重置调节", "Reset adjustments"))
+                .accessibilityLabel(glassLocalized("重置调节", "Reset adjustments"))
             }
         }
         .padding(14)
-        .background { BeansGlass(shape: RoundedRectangle(cornerRadius: 18, style: .continuous)) }
+        .background { GlassPane(shape: RoundedRectangle(cornerRadius: 18, style: .continuous)) }
     }
 
     private var bandsCard: some View {
         VStack(alignment: .leading, spacing: 14) {
             HStack {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(beansLocalized("自定义调节", "Custom tuning"))
-                        .font(BeansFont.appFont(14, .semibold))
-                        .foregroundStyle(Color.beansLabel)
-                    Text(beansLocalized("范围 -12 dB 至 +12 dB", "Range: -12 dB to +12 dB"))
-                        .font(BeansFont.appFont(11))
-                        .foregroundStyle(Color.beansComment)
+                    Text(glassLocalized("自定义调节", "Custom tuning"))
+                        .font(GlassFont.appFont(14, .semibold))
+                        .foregroundStyle(Color.glassLabel)
+                    Text(glassLocalized("范围 -12 dB 至 +12 dB", "Range: -12 dB to +12 dB"))
+                        .font(GlassFont.appFont(11))
+                        .foregroundStyle(Color.glassComment)
                 }
                 Spacer()
             }
 
-            ForEach(Array(BeansEqualizer.bandFrequencies.enumerated()), id: \.offset) { index, frequency in
+            ForEach(Array(GlassEqualizer.bandFrequencies.enumerated()), id: \.offset) { index, frequency in
                 equalizerBandRow(index: index, frequency: frequency)
-                if index < BeansEqualizer.bandFrequencies.count - 1 {
-                    Divider().overlay(Color.beansComment.opacity(0.14))
+                if index < GlassEqualizer.bandFrequencies.count - 1 {
+                    Divider().overlay(Color.glassComment.opacity(0.14))
                 }
             }
         }
         .padding(14)
-        .background { BeansGlass(shape: RoundedRectangle(cornerRadius: 18, style: .continuous)) }
+        .background { GlassPane(shape: RoundedRectangle(cornerRadius: 18, style: .continuous)) }
     }
 
     private func equalizerBandRow(index: Int, frequency: Double) -> some View {
@@ -3950,16 +3950,16 @@ struct EqualizerSettingsView: View {
         return VStack(spacing: 6) {
             HStack {
                 Text(frequencyLabel(frequency))
-                    .font(BeansFont.appFont(13, .medium))
-                    .foregroundStyle(Color.beansLabel)
+                    .font(GlassFont.appFont(13, .medium))
+                    .foregroundStyle(Color.glassLabel)
                 Spacer()
                 Text(String(format: "%+.1f dB", gain))
-                    .font(BeansFont.appFont(12, .semibold))
-                    .foregroundStyle(abs(gain) > 0.01 ? Color.beansAmber : Color.beansComment)
+                    .font(GlassFont.appFont(12, .semibold))
+                    .foregroundStyle(abs(gain) > 0.01 ? Color.glassAmber : Color.glassComment)
                     .monospacedDigit()
             }
-            Slider(value: gainBinding(index), in: -BeansEqualizer.maximumGain...BeansEqualizer.maximumGain, step: 0.5)
-                .tint(Color.beansAmber)
+            Slider(value: gainBinding(index), in: -GlassEqualizer.maximumGain...GlassEqualizer.maximumGain, step: 0.5)
+                .tint(Color.glassAmber)
                 .transaction { transaction in transaction.animation = nil }
             HStack {
                 Text("-12")
@@ -3968,8 +3968,8 @@ struct EqualizerSettingsView: View {
                 Spacer()
                 Text("+12")
             }
-            .font(BeansFont.appFont(10))
-            .foregroundStyle(Color.beansComment.opacity(0.75))
+            .font(GlassFont.appFont(10))
+            .foregroundStyle(Color.glassComment.opacity(0.75))
         }
     }
 
@@ -3990,17 +3990,17 @@ private struct EqualizerResponseView: View {
         VStack(alignment: .leading, spacing: 8) {
             HStack {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(beansLocalized("频响预览", "Response preview"))
-                        .font(BeansFont.appFont(14, .semibold))
-                        .foregroundStyle(Color.beansLabel)
-                    Text(beansLocalized("拖动下方频段，实时塑造声音", "Shape the sound in real time by tuning each band below"))
-                        .font(BeansFont.appFont(11))
-                        .foregroundStyle(Color.beansComment)
+                    Text(glassLocalized("频响预览", "Response preview"))
+                        .font(GlassFont.appFont(14, .semibold))
+                        .foregroundStyle(Color.glassLabel)
+                    Text(glassLocalized("拖动下方频段，实时塑造声音", "Shape the sound in real time by tuning each band below"))
+                        .font(GlassFont.appFont(11))
+                        .foregroundStyle(Color.glassComment)
                 }
                 Spacer()
                 Image(systemName: "waveform.path")
                     .font(.system(size: 18, weight: .medium))
-                    .foregroundStyle(Color.beansAmber)
+                    .foregroundStyle(Color.glassAmber)
             }
 
             GeometryReader { geometry in
@@ -4010,7 +4010,7 @@ private struct EqualizerResponseView: View {
                 ZStack {
                     VStack(spacing: 0) {
                         ForEach(0..<5, id: \.self) { _ in
-                            Divider().overlay(Color.beansComment.opacity(0.12))
+                            Divider().overlay(Color.glassComment.opacity(0.12))
                             Spacer()
                         }
                     }
@@ -4024,7 +4024,7 @@ private struct EqualizerResponseView: View {
                     }
                     .stroke(
                         LinearGradient(
-                            colors: [Color.beansAmber.opacity(0.65), Color.beansAmber, Color.beansHighlight],
+                            colors: [Color.glassAmber.opacity(0.65), Color.glassAmber, Color.glassHighlight],
                             startPoint: .leading,
                             endPoint: .trailing
                         ),
@@ -4043,7 +4043,7 @@ private struct EqualizerResponseView: View {
                     }
                     .fill(
                         LinearGradient(
-                            colors: [Color.beansAmber.opacity(0.22), Color.beansAmber.opacity(0.02)],
+                            colors: [Color.glassAmber.opacity(0.22), Color.glassAmber.opacity(0.02)],
                             startPoint: .top,
                             endPoint: .bottom
                         )
@@ -4068,11 +4068,11 @@ private struct EqualizerResponseView: View {
                 Spacer()
                 Text("16 kHz")
             }
-            .font(BeansFont.appFont(10))
-            .foregroundStyle(Color.beansComment)
+            .font(GlassFont.appFont(10))
+            .foregroundStyle(Color.glassComment)
         }
         .padding(14)
-        .background { BeansGlass(shape: RoundedRectangle(cornerRadius: 18, style: .continuous)) }
+        .background { GlassPane(shape: RoundedRectangle(cornerRadius: 18, style: .continuous)) }
     }
 
     private var responseValues: [Double] {

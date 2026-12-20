@@ -23,8 +23,8 @@ final class ToastPresenter {
             VStack {
                 Spacer()
                 Text(text)
-                    .font(BeansFont.appFont(14, .medium))
-                    .foregroundStyle(Color.beansLabel)
+                    .font(GlassFont.appFont(14, .medium))
+                    .foregroundStyle(Color.glassLabel)
                     .lineLimit(2)
                     .multilineTextAlignment(.center)
                     .padding(.horizontal, 18)

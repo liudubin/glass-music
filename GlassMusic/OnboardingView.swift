@@ -8,7 +8,7 @@ struct OnboardingView: View {
     let onFinish: () -> Void
     @State private var page = 0
     @State private var typed = ""
-    @AppStorage("beans.language") private var languageRaw = AppLanguage.chinese.rawValue
+    @AppStorage("glass.language") private var languageRaw = AppLanguage.chinese.rawValue
 
     private let totalPages = 4
     private var confirmText: String {
@@ -22,10 +22,10 @@ struct OnboardingView: View {
 
     var body: some View {
         ZStack {
-            Color.beansBackground.ignoresSafeArea()
+            Color.glassBackground.ignoresSafeArea()
             // 主题色光晕（跟随当前配色主题）
             LinearGradient(
-                colors: [Color.clear, Color.beansHighlight.opacity(0.12), Color.clear],
+                colors: [Color.clear, Color.glassHighlight.opacity(0.12), Color.clear],
                 startPoint: .top, endPoint: .bottom
             )
             .ignoresSafeArea()
@@ -53,7 +53,7 @@ struct OnboardingView: View {
                     }
                 }
                 .pickerStyle(.menu)
-                .tint(Color.beansHighlight)
+                .tint(Color.glassHighlight)
                 .padding(.top, 14)
                 .padding(.trailing, 18)
             }
@@ -68,7 +68,7 @@ struct OnboardingView: View {
             HStack(spacing: 8) {
                 ForEach(0..<totalPages, id: \.self) { i in
                     Capsule()
-                        .fill(i == page ? Color.beansHighlight : Color.beansLabel.opacity(0.22))
+                        .fill(i == page ? Color.glassHighlight : Color.glassLabel.opacity(0.22))
                         .frame(width: i == page ? 22 : 7, height: 7)
                         .animation(.spring(response: 0.35, dampingFraction: 0.8), value: page)
                 }
@@ -80,30 +80,30 @@ struct OnboardingView: View {
                     withAnimation(.easeInOut(duration: 0.3)) { page += 1 }
                 } label: {
                     Text(nextText)
-                        .font(BeansFont.appFont(16, .bold))
+                        .font(GlassFont.appFont(16, .bold))
                         .foregroundStyle(.white)
                         .frame(maxWidth: .infinity)
                         .frame(height: 52)
                         .background(
                             RoundedRectangle(cornerRadius: 18, style: .continuous)
-                                .fill(LinearGradient.beansAccent)
+                                .fill(LinearGradient.glassAccent)
                         )
-                        .beansCardShadow(radius: 10, y: 4)
+                        .glassCardShadow(radius: 10, y: 4)
                 }
 
                 Button {
                     withAnimation(.easeInOut(duration: 0.3)) { page = totalPages - 1 }
                 } label: {
                     Text(skipText)
-                        .font(BeansFont.appFont(13))
-                        .foregroundStyle(Color.beansSecondary)
+                        .font(GlassFont.appFont(13))
+                        .foregroundStyle(Color.glassSecondary)
                 }
             } else {
                 // 免责确认输入框（上方固定提示，输入时不会消失）
                 VStack(alignment: .leading, spacing: 8) {
                     Text(LocalizedStringKey("请输入："))
-                        .font(BeansFont.appFont(13))
-                        .foregroundStyle(Color.beansHighlight)
+                        .font(GlassFont.appFont(13))
+                        .foregroundStyle(Color.glassHighlight)
                         .lineLimit(1)
                         .minimumScaleFactor(0.8)
                         .frame(maxWidth: .infinity, alignment: .leading)
@@ -111,9 +111,9 @@ struct OnboardingView: View {
                     HStack(spacing: 10) {
                         Image(systemName: "lock.shield.fill")
                             .font(.system(size: 15))
-                            .foregroundStyle(LinearGradient.beansAccent)
+                            .foregroundStyle(LinearGradient.glassAccent)
                         TextField(confirmText, text: $typed)
-                            .font(BeansFont.appFont(14))
+                            .font(GlassFont.appFont(14))
                             .textFieldStyle(.plain)
                             .autocorrectionDisabled()
                             .textInputAutocapitalization(.never)
@@ -122,12 +122,12 @@ struct OnboardingView: View {
                                 withAnimation(.easeOut(duration: 0.2)) { typed = confirmText }
                             } label: {
                                 Text(isEnglish ? "Fill" : "一键填入")
-                                    .font(BeansFont.appFont(12, .semibold))
+                                    .font(GlassFont.appFont(12, .semibold))
                                     .foregroundStyle(.white)
                                     .padding(.horizontal, 12)
                                     .frame(height: 30)
                                     .background(
-                                        Capsule().fill(LinearGradient.beansAccent)
+                                        Capsule().fill(LinearGradient.glassAccent)
                                     )
                             }
                             .buttonStyle(.plain)
@@ -137,12 +137,12 @@ struct OnboardingView: View {
                     .frame(height: 50)
                     .background(
                         RoundedRectangle(cornerRadius: 16, style: .continuous)
-                            .fill(Color.beansCard.opacity(0.85))
+                            .fill(Color.glassCard.opacity(0.85))
                     )
                     .overlay(
                         RoundedRectangle(cornerRadius: 16, style: .continuous)
                             .strokeBorder(
-                                Color.beansHighlight.opacity(typed.isEmpty ? 0.3 : 0.75),
+                                Color.glassHighlight.opacity(typed.isEmpty ? 0.3 : 0.75),
                                 lineWidth: 1.2
                             )
                     )
@@ -152,15 +152,15 @@ struct OnboardingView: View {
                     onFinish()
                 } label: {
                     Text(enterText)
-                        .font(BeansFont.appFont(16, .bold))
+                        .font(GlassFont.appFont(16, .bold))
                         .foregroundStyle(.white)
                         .frame(maxWidth: .infinity)
                         .frame(height: 52)
                         .background(
                             RoundedRectangle(cornerRadius: 18, style: .continuous)
-                                .fill(typed == confirmText ? Color.beansHighlight : Color.beansHighlight.opacity(0.35))
+                                .fill(typed == confirmText ? Color.glassHighlight : Color.glassHighlight.opacity(0.35))
                         )
-                        .beansCardShadow(radius: 10, y: 4)
+                        .glassCardShadow(radius: 10, y: 4)
                 }
                 .disabled(typed != confirmText)
                 .animation(.easeOut(duration: 0.2), value: typed == confirmText)
@@ -179,16 +179,16 @@ struct OnboardingView: View {
                 .scaledToFill()
                 .frame(width: 132, height: 132)
                 .clipShape(RoundedRectangle(cornerRadius: 30, style: .continuous))
-                .shadow(color: Color.beansHighlight.opacity(0.45), radius: 24, y: 12)
+                .shadow(color: Color.glassHighlight.opacity(0.45), radius: 24, y: 12)
                 .padding(.bottom, 6)
 
             Text(isEnglish ? "Welcome to Glass Music" : "欢迎使用 Glass Music")
-                .font(BeansFont.appFont(30, .bold))
-                .foregroundStyle(Color.beansLabel)
+                .font(GlassFont.appFont(30, .bold))
+                .foregroundStyle(Color.glassLabel)
 
             Text(isEnglish ? "Native Liquid Glass on iOS 26 · NetEase Cloud Music / QQ Music / Kugou\nPure SwiftUI · Fully open source" : "iOS 26 原生液态玻璃 · 聚合网易云 / QQ / 酷狗\n纯 SwiftUI · 完全开源")
-                .font(BeansFont.appFont(15))
-                .foregroundStyle(Color.beansSecondary)
+                .font(GlassFont.appFont(15))
+                .foregroundStyle(Color.glassSecondary)
                 .multilineTextAlignment(.center)
                 .lineSpacing(6)
             Spacer()
@@ -204,21 +204,21 @@ struct OnboardingView: View {
             Spacer()
             Image(systemName: "paintpalette.fill")
                 .font(.system(size: 40))
-                .foregroundStyle(LinearGradient.beansAccent)
+                .foregroundStyle(LinearGradient.glassAccent)
 
             Text(isEnglish ? "Your player, your rules" : "你的播放器，你做主")
-                .font(BeansFont.appFont(26, .bold))
-                .foregroundStyle(Color.beansLabel)
+                .font(GlassFont.appFont(26, .bold))
+                .foregroundStyle(Color.glassLabel)
 
             Text(isEnglish ? "Customize everything from the global theme to each player component" : "从全局主题到播放器每个组件，全部可以自定义")
-                .font(BeansFont.appFont(14))
-                .foregroundStyle(Color.beansSecondary)
+                .font(GlassFont.appFont(14))
+                .foregroundStyle(Color.glassSecondary)
 
             VStack(spacing: 12) {
-                diyRow(icon: "circle.hexagongrid.fill", tint: Color.beansHighlight,
+                diyRow(icon: "circle.hexagongrid.fill", tint: Color.glassHighlight,
                        title: isEnglish ? "Global Theme Colors" : "全局主题色盘",
                        detail: isEnglish ? "Nine themes and custom colors across the app" : "9 套主题一键换肤，色盘任选颜色，全 App 跟随")
-                diyRow(icon: "photo.on.rectangle.angled", tint: .beansSage,
+                diyRow(icon: "photo.on.rectangle.angled", tint: .glassSage,
                        title: isEnglish ? "Custom Wallpaper Library" : "自定义壁纸库",
                        detail: isEnglish ? "Switch wallpapers anytime with synchronized backgrounds" : "多张壁纸随时切换，深浅两套背景，全局同步")
                 diyRow(icon: "slider.horizontal.3", tint: Color(red: 0.39, green: 0.71, blue: 0.96),
@@ -247,11 +247,11 @@ struct OnboardingView: View {
                 )
             VStack(alignment: .leading, spacing: 3) {
                 Text(LocalizedStringKey(title))
-                    .font(BeansFont.appFont(15, .bold))
-                    .foregroundStyle(Color.beansLabel)
+                    .font(GlassFont.appFont(15, .bold))
+                    .foregroundStyle(Color.glassLabel)
                 Text(LocalizedStringKey(detail))
-                    .font(BeansFont.appFont(12))
-                    .foregroundStyle(Color.beansSecondary)
+                    .font(GlassFont.appFont(12))
+                    .foregroundStyle(Color.glassSecondary)
                     .lineLimit(3)
                     .minimumScaleFactor(0.78)
                     .fixedSize(horizontal: false, vertical: true)
@@ -261,13 +261,13 @@ struct OnboardingView: View {
         .padding(12)
         .background(
             RoundedRectangle(cornerRadius: 20, style: .continuous)
-                .fill(Color.beansCard.opacity(0.75))
+                .fill(Color.glassCard.opacity(0.75))
         )
         .overlay(
             RoundedRectangle(cornerRadius: 20, style: .continuous)
-                .strokeBorder(Color.beansLabel.opacity(0.08), lineWidth: 1)
+                .strokeBorder(Color.glassLabel.opacity(0.08), lineWidth: 1)
         )
-        .beansCardShadow(radius: 8, y: 3)
+        .glassCardShadow(radius: 8, y: 3)
     }
 
     // MARK: 第 3 页 · 三平台
@@ -277,15 +277,15 @@ struct OnboardingView: View {
             Spacer()
             Image(systemName: "arrow.left.arrow.right")
                 .font(.system(size: 40))
-                .foregroundStyle(LinearGradient.beansAccent)
+                .foregroundStyle(LinearGradient.glassAccent)
 
             Text(isEnglish ? "Three platforms, one app for all your music" : "三平台聚合，一个 App 全听遍")
-                .font(BeansFont.appFont(26, .bold))
-                .foregroundStyle(Color.beansLabel)
+                .font(GlassFont.appFont(26, .bold))
+                .foregroundStyle(Color.glassLabel)
 
             Text(isEnglish ? "Sync playlists from NetEase Cloud Music, QQ Music, and Kugou" : "网易云 + QQ 音乐 + 酷狗歌单同步")
-                .font(BeansFont.appFont(14))
-                .foregroundStyle(Color.beansSecondary)
+                .font(GlassFont.appFont(14))
+                .foregroundStyle(Color.glassSecondary)
 
             VStack(spacing: 12) {
                 platformRow(imageName: "BrandNetease", tint: Color(red: 0.87, green: 0.23, blue: 0.23),
@@ -318,24 +318,24 @@ struct OnboardingView: View {
                 )
             VStack(alignment: .leading, spacing: 3) {
                 Text(LocalizedStringKey(title))
-                    .font(BeansFont.appFont(15, .bold))
-                    .foregroundStyle(Color.beansLabel)
+                    .font(GlassFont.appFont(15, .bold))
+                    .foregroundStyle(Color.glassLabel)
                 Text(LocalizedStringKey(detail))
-                    .font(BeansFont.appFont(12))
-                    .foregroundStyle(Color.beansSecondary)
+                    .font(GlassFont.appFont(12))
+                    .foregroundStyle(Color.glassSecondary)
             }
             Spacer(minLength: 0)
         }
         .padding(12)
         .background(
             RoundedRectangle(cornerRadius: 20, style: .continuous)
-                .fill(Color.beansCard.opacity(0.75))
+                .fill(Color.glassCard.opacity(0.75))
         )
         .overlay(
             RoundedRectangle(cornerRadius: 20, style: .continuous)
-                .strokeBorder(Color.beansLabel.opacity(0.08), lineWidth: 1)
+                .strokeBorder(Color.glassLabel.opacity(0.08), lineWidth: 1)
         )
-        .beansCardShadow(radius: 8, y: 3)
+        .glassCardShadow(radius: 8, y: 3)
     }
 
     // MARK: 第 4 页 · 免责确认
@@ -345,34 +345,34 @@ struct OnboardingView: View {
             Spacer()
             Image(systemName: "shield.checkmark")
                 .font(.system(size: 40))
-                .foregroundStyle(LinearGradient.beansAccent)
+                .foregroundStyle(LinearGradient.glassAccent)
 
             Text(isEnglish ? "Disclaimer" : "免责声明")
-                .font(BeansFont.appFont(24, .bold))
-                .foregroundStyle(Color.beansLabel)
+                .font(GlassFont.appFont(24, .bold))
+                .foregroundStyle(Color.glassLabel)
 
             VStack(alignment: .leading, spacing: 10) {
                 Text(isEnglish ? "· Glass Music is for personal learning and research only. Commercial and illegal use is prohibited." : "· Glass Music 只用作个人学习研究，禁止用于商业及非法用途，如产生法律纠纷与本人无关。")
                 Text(isEnglish ? "· Music APIs come from open-source GitHub projects. This app does not store audio. Please support official music services." : "· 音乐 API 来自于 GitHub 开源项目（非官方版 API），本软件不提供任何音频存储服务，如需下载音频，请支持正版！")
                 Text(isEnglish ? "· Music copyrights belong to their respective platforms. Glass Music assumes no related legal liability." : "· 音乐版权归各网站所有，本站不承担任何法律责任和连带责任。")
             }
-            .font(BeansFont.appFont(13))
-            .foregroundStyle(Color.beansSecondary)
+            .font(GlassFont.appFont(13))
+            .foregroundStyle(Color.glassSecondary)
             .lineSpacing(5)
             .padding(18)
             .background(
                 RoundedRectangle(cornerRadius: 22, style: .continuous)
-                    .fill(Color.beansCard.opacity(0.75))
+                    .fill(Color.glassCard.opacity(0.75))
             )
             .overlay(
                 RoundedRectangle(cornerRadius: 22, style: .continuous)
-                    .strokeBorder(Color.beansHighlight.opacity(0.25), lineWidth: 1)
+                    .strokeBorder(Color.glassHighlight.opacity(0.25), lineWidth: 1)
             )
             .padding(.horizontal, 28)
 
             Text(isEnglish ? "Enter the exact text shown above to continue" : "请按输入框上方的提示，完整输入指定文字后进入软件")
-                .font(BeansFont.appFont(12))
-                .foregroundStyle(Color.beansSecondary.opacity(0.8))
+                .font(GlassFont.appFont(12))
+                .foregroundStyle(Color.glassSecondary.opacity(0.8))
 
             Spacer()
             Spacer()

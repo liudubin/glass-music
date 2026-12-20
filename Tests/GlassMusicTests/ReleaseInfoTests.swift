@@ -64,23 +64,23 @@ final class LiquidGlassPreferenceTests: XCTestCase {
 
     func testDefaultsToEnabledWhenUnset() {
         // 2.1.5 曾把 Liquid Glass 全局硬关；现在未设置时必须默认开启，否则液态样式看到的仍是磨砂
-        XCTAssertTrue(BeansLiquidGlassPreference.isEnabled(in: defaults))
+        XCTAssertTrue(GlassLiquidGlassPreference.isEnabled(in: defaults))
     }
 
     func testReadsStoredFalse() {
-        defaults.set(false, forKey: BeansLiquidGlassPreference.key)
-        XCTAssertFalse(BeansLiquidGlassPreference.isEnabled(in: defaults))
+        defaults.set(false, forKey: GlassLiquidGlassPreference.key)
+        XCTAssertFalse(GlassLiquidGlassPreference.isEnabled(in: defaults))
     }
 
     func testReadsStoredTrue() {
-        defaults.set(true, forKey: BeansLiquidGlassPreference.key)
-        XCTAssertTrue(BeansLiquidGlassPreference.isEnabled(in: defaults))
+        defaults.set(true, forKey: GlassLiquidGlassPreference.key)
+        XCTAssertTrue(GlassLiquidGlassPreference.isEnabled(in: defaults))
     }
 
     func testKeyAndDefaultAreStable() {
-        // BeansGlass / GlassCard / ProfileView 的 @AppStorage 声明用同一个键与默认值
-        XCTAssertEqual(BeansLiquidGlassPreference.key, "beans.liquidGlassEffects")
-        XCTAssertTrue(BeansLiquidGlassPreference.defaultValue)
+        // GlassPane / GlassCard / ProfileView 的 @AppStorage 声明用同一个键与默认值
+        XCTAssertEqual(GlassLiquidGlassPreference.key, "glass.liquidGlassEffects")
+        XCTAssertTrue(GlassLiquidGlassPreference.defaultValue)
     }
 }
 

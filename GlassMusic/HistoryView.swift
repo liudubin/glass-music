@@ -5,7 +5,7 @@ struct HistoryView: View {
     @EnvironmentObject private var theme: ThemeStore
 
     var body: some View {
-        BeansNavigationStack {
+        GlassNavigationStack {
             ZStack {
                 GlassBackdrop(frosted: true)
                 if player.history.isEmpty {
@@ -23,7 +23,7 @@ struct HistoryView: View {
                             player.removeHistory(at: offsets)
                         }
                     }
-                    .beansScrollContentBackgroundHidden()
+                    .glassScrollContentBackgroundHidden()
                     .listStyle(.plain)
                 }
             }

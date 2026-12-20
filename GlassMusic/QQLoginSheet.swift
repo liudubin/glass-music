@@ -20,22 +20,22 @@ struct QQLoginSheet: View {
             GlassBackdrop(frosted: true)
             VStack(spacing: 16) {
                 Capsule()
-                    .fill(Color.beansComment.opacity(0.3))
+                    .fill(Color.glassComment.opacity(0.3))
                     .frame(width: 38, height: 4)
                     .padding(.top, 12)
 
                 HStack {
                     Text("登录 QQ 音乐")
-                        .font(BeansFont.appFont(20, .bold))
-                        .foregroundStyle(Color.beansLabel)
+                        .font(GlassFont.appFont(20, .bold))
+                        .foregroundStyle(Color.glassLabel)
                     Spacer()
                     Button {
-                        BeansHaptics.tap()
+                        GlassHaptics.tap()
                         dismiss()
                     } label: {
                         Image(systemName: "xmark.circle.fill")
                             .font(.system(size: 22))
-                            .foregroundStyle(Color.beansComment)
+                            .foregroundStyle(Color.glassComment)
                     }
                     .buttonStyle(GlassPressButtonStyle(scale: 0.9))
                 }

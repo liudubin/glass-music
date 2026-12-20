@@ -24,22 +24,22 @@ struct KugouWebLoginSheet: View {
             GlassBackdrop(frosted: true)
             VStack(spacing: 14) {
                 Capsule()
-                    .fill(Color.beansComment.opacity(0.3))
+                    .fill(Color.glassComment.opacity(0.3))
                     .frame(width: 38, height: 4)
                     .padding(.top, 12)
 
                 HStack {
                     Text("登录酷狗音乐")
-                        .font(BeansFont.appFont(20, .bold))
-                        .foregroundStyle(Color.beansLabel)
+                        .font(GlassFont.appFont(20, .bold))
+                        .foregroundStyle(Color.glassLabel)
                     Spacer()
                     Button {
-                        BeansHaptics.tap()
+                        GlassHaptics.tap()
                         dismiss()
                     } label: {
                         Image(systemName: "xmark.circle.fill")
                             .font(.system(size: 22))
-                            .foregroundStyle(Color.beansComment)
+                            .foregroundStyle(Color.glassComment)
                     }
                     .buttonStyle(GlassPressButtonStyle(scale: 0.9))
                 }
@@ -79,8 +79,8 @@ struct KugouWebLoginPanel: View {
     var body: some View {
         VStack(spacing: 10) {
             Text("在下方电脑版网页中登录酷狗音乐（扫码 / 手机号 / 微信均可），登录成功后自动同步")
-                .font(BeansFont.appFont(12))
-                .foregroundStyle(Color.beansComment)
+                .font(GlassFont.appFont(12))
+                .foregroundStyle(Color.glassComment)
                 .multilineTextAlignment(.center)
                 .padding(.horizontal, 20)
 
@@ -92,15 +92,15 @@ struct KugouWebLoginPanel: View {
 
                 if !pageLoaded {
                     ProgressView("正在加载酷狗音乐…")
-                        .tint(Color.beansAmber)
+                        .tint(Color.glassAmber)
                 }
             }
             .frame(maxHeight: .infinity)
 
             if !message.isEmpty {
                 Text(message)
-                    .font(BeansFont.appFont(12))
-                    .foregroundStyle(message.hasPrefix("✓") ? Color.beansSage : Color.red.opacity(0.85))
+                    .font(GlassFont.appFont(12))
+                    .foregroundStyle(message.hasPrefix("✓") ? Color.glassSage : Color.red.opacity(0.85))
                     .multilineTextAlignment(.center)
                     .padding(.horizontal, 20)
             }
@@ -110,17 +110,17 @@ struct KugouWebLoginPanel: View {
             } label: {
                 HStack(spacing: 6) {
                     if syncing {
-                        BeansLoader(size: .compact, color: .white)
+                        GlassLoader(size: .compact, color: .white)
                     } else {
                         Image(systemName: "arrow.triangle.2.circlepath")
                     }
                     Text(syncing ? "正在读取登录状态…" : "同步登录状态")
                 }
-                .font(BeansFont.appFont(14, .semibold))
+                .font(GlassFont.appFont(14, .semibold))
                 .foregroundStyle(Color.white)
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 12)
-                .background(Color.beansAmber, in: Capsule())
+                .background(Color.glassAmber, in: Capsule())
             }
             .buttonStyle(GlassPressButtonStyle(scale: 0.96))
             .disabled(syncing)
@@ -163,7 +163,7 @@ struct KugouWebLoginPanel: View {
                         vipType: info.vipType
                     )
                     message = "✓ 酷狗登录成功：\(info.nickname)"
-                    BeansHaptics.success()
+                    GlassHaptics.success()
                     ToastCenter.shared.show("酷狗音乐已登录：\(info.nickname)")
                     try? await Task.sleep(nanoseconds: 900_000_000)
                     onSuccess()

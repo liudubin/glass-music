@@ -78,8 +78,8 @@ struct PlayerLayoutEntry: Codable, Equatable {
 
 /// 播放器底部布局调整存储（UserDefaults JSON，持久化）
 enum PlayerLayoutStore {
-    static let modeKey = "beans.playerLayoutMode"
-    static let dataKey = "beans.playerLayoutData"
+    static let modeKey = "glass.playerLayoutMode"
+    static let dataKey = "glass.playerLayoutData"
     private static var pendingSave: DispatchWorkItem?
 
     static func load() -> [String: PlayerLayoutEntry] {
@@ -176,7 +176,7 @@ enum PlayerLayoutStore {
 final class AppleMusicLayoutStore: ObservableObject {
     static let shared = AppleMusicLayoutStore()
 
-    private static let dataKey = "beans.appleMusic.layoutData"
+    private static let dataKey = "glass.appleMusic.layoutData"
     private let defaults = UserDefaults.standard
 
     @Published var entries: [String: PlayerLayoutEntry] {
@@ -254,25 +254,25 @@ final class AppleMusicLayoutStore: ObservableObject {
         }
 
         migrated[AppleMusicLayoutPart.top.rawValue] = PlayerLayoutEntry(
-            y: legacyDouble("beans.appleMusic.topY", defaultValue: -63)
+            y: legacyDouble("glass.appleMusic.topY", defaultValue: -63)
         )
         migrated[AppleMusicLayoutPart.cover.rawValue] = PlayerLayoutEntry(
-            scale: legacyDouble("beans.appleMusic.coverScale", defaultValue: 1)
+            scale: legacyDouble("glass.appleMusic.coverScale", defaultValue: 1)
         )
         migrated[AppleMusicLayoutPart.title.rawValue] = PlayerLayoutEntry(
-            y: legacyDouble("beans.appleMusic.titleY", defaultValue: 0)
+            y: legacyDouble("glass.appleMusic.titleY", defaultValue: 0)
         )
         migrated[AppleMusicLayoutPart.previewLyric.rawValue] = PlayerLayoutEntry(
-            y: legacyDouble("beans.appleMusic.lyricY", defaultValue: 0)
+            y: legacyDouble("glass.appleMusic.lyricY", defaultValue: 0)
         )
         let legacyControls = PlayerLayoutEntry(
-            y: legacyDouble("beans.appleMusic.controlsY", defaultValue: 0)
+            y: legacyDouble("glass.appleMusic.controlsY", defaultValue: 0)
         )
         migrated[AppleMusicLayoutPart.previous.rawValue] = legacyControls
         migrated[AppleMusicLayoutPart.play.rawValue] = legacyControls
         migrated[AppleMusicLayoutPart.next.rawValue] = legacyControls
         migrated[AppleMusicLayoutPart.actions.rawValue] = PlayerLayoutEntry(
-            y: legacyDouble("beans.appleMusic.actionsY", defaultValue: 0)
+            y: legacyDouble("glass.appleMusic.actionsY", defaultValue: 0)
         )
         return migrated
     }

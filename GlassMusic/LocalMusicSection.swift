@@ -16,7 +16,7 @@ struct LocalMusicSection: View {
     @EnvironmentObject private var auth: AuthStore
     @EnvironmentObject private var favorites: FavoritesStore
     @EnvironmentObject private var theme: ThemeStore
-    @AppStorage("beans.language") private var languageRaw = AppLanguage.chinese.rawValue
+    @AppStorage("glass.language") private var languageRaw = AppLanguage.chinese.rawValue
 
     @State private var showCreate = false
     @State private var showPlaylistOrder = false
@@ -38,8 +38,8 @@ struct LocalMusicSection: View {
         VStack(alignment: .leading, spacing: 12) {
             HStack {
                 Text("本地音乐库")
-                    .font(BeansFont.appFont(21, .bold))
-                    .foregroundStyle(Color.beansLabel)
+                    .font(GlassFont.appFont(21, .bold))
+                    .foregroundStyle(Color.glassLabel)
                 Spacer(minLength: 8)
                 Button {
                     newName = ""
@@ -47,7 +47,7 @@ struct LocalMusicSection: View {
                 } label: {
                     Image(systemName: "plus")
                         .font(.system(size: 14, weight: .semibold))
-                        .foregroundStyle(Color.beansAmber)
+                        .foregroundStyle(Color.glassAmber)
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("新建本地歌单")
@@ -57,7 +57,7 @@ struct LocalMusicSection: View {
                 } label: {
                     Image(systemName: "arrow.up.arrow.down")
                         .font(.system(size: 14, weight: .semibold))
-                        .foregroundStyle(Color.beansAmber)
+                        .foregroundStyle(Color.glassAmber)
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("排序本地歌单")
@@ -73,13 +73,13 @@ struct LocalMusicSection: View {
                 }
                 .disabled(syncing)
                 Text("选择两个或三个平台，合并同步到一个本地歌单")
-                    .font(BeansFont.appFont(11))
-                    .foregroundStyle(Color.beansComment)
+                    .font(GlassFont.appFont(11))
+                    .foregroundStyle(Color.glassComment)
             }
             if !syncMessage.isEmpty {
                 Text(syncMessage)
-                    .font(BeansFont.appFont(12, .medium))
-                    .foregroundStyle(Color.beansSage)
+                    .font(GlassFont.appFont(12, .medium))
+                    .foregroundStyle(Color.glassSage)
             }
             if store.playlists.isEmpty {
                 EmptyStateView(
@@ -95,7 +95,7 @@ struct LocalMusicSection: View {
                             HStack(spacing: 12) {
                                 ZStack {
                                     RoundedRectangle(cornerRadius: 12, style: .continuous)
-                                        .fill(LinearGradient(colors: [Color.beansAmber.opacity(0.75), Color.beansAmber.opacity(0.35)], startPoint: .topLeading, endPoint: .bottomTrailing))
+                                        .fill(LinearGradient(colors: [Color.glassAmber.opacity(0.75), Color.glassAmber.opacity(0.35)], startPoint: .topLeading, endPoint: .bottomTrailing))
                                         .frame(width: 56, height: 56)
                                     Image(systemName: "music.note.list")
                                         .font(.system(size: 20, weight: .semibold))
@@ -103,17 +103,17 @@ struct LocalMusicSection: View {
                                 }
                                 VStack(alignment: .leading, spacing: 3) {
                                     Text(playlist.name)
-                                        .font(BeansFont.appFont(15, .medium))
-                                        .foregroundStyle(Color.beansLabel)
+                                        .font(GlassFont.appFont(15, .medium))
+                                        .foregroundStyle(Color.glassLabel)
                                         .lineLimit(1)
-                                    Text(beansLocalSongCountText(playlist.songs.count))
-                                        .font(BeansFont.appFont(12))
-                                        .foregroundStyle(Color.beansComment)
+                                    Text(glassLocalSongCountText(playlist.songs.count))
+                                        .font(GlassFont.appFont(12))
+                                        .foregroundStyle(Color.glassComment)
                                 }
                                 Spacer(minLength: 8)
                                 Image(systemName: "chevron.right")
                                     .font(.system(size: 12, weight: .semibold))
-                                    .foregroundStyle(Color.beansComment.opacity(0.6))
+                                    .foregroundStyle(Color.glassComment.opacity(0.6))
                             }
                             .padding(.horizontal, 14)
                             .padding(.vertical, 10)
@@ -132,20 +132,20 @@ struct LocalMusicSection: View {
                                 Label("移到后面", systemImage: "arrow.down")
                             }
                             Button(role: .destructive) {
-                                BeansHaptics.tap()
+                                GlassHaptics.tap()
                                 store.deletePlaylist(id: playlist.id)
                                 ToastCenter.shared.show("已删除本地歌单")
                             } label: {
                                 Label("删除歌单", systemImage: "trash")
                             }
                         }
-                        Divider().overlay(Color.beansComment.opacity(0.12))
+                        Divider().overlay(Color.glassComment.opacity(0.12))
                     }
                 }
                 .padding(.vertical, 6)
-                .background { BeansSurface(shape: RoundedRectangle(cornerRadius: 22, style: .continuous)) }
+                .background { GlassSurface(shape: RoundedRectangle(cornerRadius: 22, style: .continuous)) }
                 .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
-                .beansCardShadow(radius: 8, y: 3)
+                .glassCardShadow(radius: 8, y: 3)
             }
         }
         .alert("新建本地歌单", isPresented: $showCreate) {
@@ -210,7 +210,7 @@ struct LocalMusicSection: View {
                     details.append(NSLocalizedString("网易云未找到喜欢歌单", comment: ""))
                 }
             } catch {
-                BeansLogger.shared.log("三平台同步：网易云失败 \(error.localizedDescription)", level: .error)
+                GlassLogger.shared.log("三平台同步：网易云失败 \(error.localizedDescription)", level: .error)
                 details.append(NSLocalizedString("网易云请求失败", comment: ""))
             }
         } else if targets.contains(.netease) {
@@ -228,7 +228,7 @@ struct LocalMusicSection: View {
                 songs.append(contentsOf: qqSongs)
                 details.append(platformSongCount("QQ音乐", qqSongs.count))
             } catch {
-                BeansLogger.shared.log("三平台同步：QQ音乐失败 \(error.localizedDescription)", level: .error)
+                GlassLogger.shared.log("三平台同步：QQ音乐失败 \(error.localizedDescription)", level: .error)
                 details.append(NSLocalizedString("QQ音乐请求失败", comment: ""))
             }
         } else if targets.contains(.qq) {
@@ -237,7 +237,7 @@ struct LocalMusicSection: View {
         if targets.contains(.kugou), KugouMusicAuth.shared.isLoggedIn {
             do {
                 let lists = try await KugouMusicAPI.shared.userPlaylists()
-                BeansLogger.shared.log("三平台同步：酷狗歌单 \(lists.map(\.name).joined(separator: "|"))", level: .info)
+                GlassLogger.shared.log("三平台同步：酷狗歌单 \(lists.map(\.name).joined(separator: "|"))", level: .info)
                 let liked = lists.first { list in
                     let name = list.name.replacingOccurrences(of: " ", with: "")
                     return name.contains("喜欢") || name.contains("收藏") || name.contains("红心")
@@ -250,7 +250,7 @@ struct LocalMusicSection: View {
                     details.append(NSLocalizedString("酷狗音乐未找到喜欢歌单", comment: ""))
                 }
             } catch {
-                BeansLogger.shared.log("三平台同步：酷狗音乐失败 \(error.localizedDescription)", level: .error)
+                GlassLogger.shared.log("三平台同步：酷狗音乐失败 \(error.localizedDescription)", level: .error)
                 details.append(NSLocalizedString("酷狗音乐请求失败", comment: ""))
             }
         } else if targets.contains(.kugou) {
@@ -281,18 +281,18 @@ private struct LocalPlaylistOrderSheet: View {
     @State private var editMode: EditMode = .active
 
     var body: some View {
-        BeansNavigationStack {
+        GlassNavigationStack {
             List {
                 ForEach(store.playlists) { playlist in
                     HStack(spacing: 12) {
                         Image(systemName: "music.note.list")
-                            .foregroundStyle(Color.beansAmber)
+                            .foregroundStyle(Color.glassAmber)
                         Text(playlist.name)
-                            .foregroundStyle(Color.beansLabel)
+                            .foregroundStyle(Color.glassLabel)
                         Spacer()
-                        Text(beansLocalSongCountText(playlist.songs.count))
-                            .font(BeansFont.appFont(12))
-                            .foregroundStyle(Color.beansComment)
+                        Text(glassLocalSongCountText(playlist.songs.count))
+                            .font(GlassFont.appFont(12))
+                            .foregroundStyle(Color.glassComment)
                     }
                 }
                 .onMove { offsets, destination in
@@ -301,7 +301,7 @@ private struct LocalPlaylistOrderSheet: View {
             }
             .environment(\.editMode, $editMode)
             .listStyle(.plain)
-            .beansScrollContentBackgroundHidden()
+            .glassScrollContentBackgroundHidden()
             .navigationTitle("歌单排序")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -323,7 +323,7 @@ fileprivate struct SyncPlatformPicker: View {
     }
 
     var body: some View {
-        BeansNavigationStack {
+        GlassNavigationStack {
             List {
                 Section {
                     ForEach(LocalMusicSection.SyncTarget.allCases) { target in
@@ -408,7 +408,7 @@ struct LocalPlaylistDetailSheet: View {
     }
 
     var body: some View {
-        BeansNavigationStack {
+        GlassNavigationStack {
             ZStack {
                 GlassBackdrop(frosted: true)
                 Group {
@@ -440,7 +440,7 @@ struct LocalPlaylistDetailSheet: View {
                                         HStack(spacing: 10) {
                                             Image(systemName: selectedSongKeys.contains(song.identityKey) ? "checkmark.circle.fill" : "circle")
                                                 .font(.system(size: 20, weight: .semibold))
-                                                .foregroundStyle(selectedSongKeys.contains(song.identityKey) ? Color.beansAmber : Color.beansComment)
+                                                .foregroundStyle(selectedSongKeys.contains(song.identityKey) ? Color.glassAmber : Color.glassComment)
                                             SongCell(song: song, glassRow: true) {
                                                 toggleSelection(song)
                                             }
@@ -459,7 +459,7 @@ struct LocalPlaylistDetailSheet: View {
                                         .listRowSeparator(.hidden)
                                         .swipeActions(edge: .trailing) {
                                             Button(role: .destructive) {
-                                                BeansHaptics.tap()
+                                                GlassHaptics.tap()
                                                 store.removeSong(playlistID: playlistID, songIdentity: song.identityKey)
                                             } label: {
                                                 Label("移除", systemImage: "trash")
@@ -470,7 +470,7 @@ struct LocalPlaylistDetailSheet: View {
                             }
                         }
                     }
-                    .beansScrollContentBackgroundHidden()
+                    .glassScrollContentBackgroundHidden()
                     .listStyle(.plain)
                     .searchable(text: $playlistSearchText, placement: .navigationBarDrawer(displayMode: .always), prompt: LocalizedStringKey("搜索本地歌单歌曲"))
                 } else {
@@ -511,7 +511,7 @@ struct LocalPlaylistDetailSheet: View {
                         Button {
                             if let song = player.currentSong {
                                 store.addSong(song, to: playlistID)
-                                BeansHaptics.success()
+                                GlassHaptics.success()
                                 ToastCenter.shared.show("已加入本地歌单")
                             } else {
                                 ToastCenter.shared.show("当前没有播放中的歌曲")
@@ -565,7 +565,7 @@ struct LocalPlaylistDetailSheet: View {
         } message: {
             Text("已选歌曲会复制到目标歌单，当前歌单中的歌曲不会被移除。")
         }
-        .modifier(BeansSheetModifier(detents: [.medium, .large], dragIndicator: true))
+        .modifier(GlassSheetModifier(detents: [.medium, .large], dragIndicator: true))
     }
 
     private var hasOtherPlaylist: Bool {
@@ -573,7 +573,7 @@ struct LocalPlaylistDetailSheet: View {
     }
 
     private func toggleSelection(_ song: Song) {
-        BeansHaptics.select()
+        GlassHaptics.select()
         if selectedSongKeys.contains(song.identityKey) {
             selectedSongKeys.remove(song.identityKey)
         } else {
@@ -589,7 +589,7 @@ struct LocalPlaylistDetailSheet: View {
         }
         selectedSongKeys.removeAll()
         multiSelectMode = false
-        BeansHaptics.success()
+        GlassHaptics.success()
         ToastCenter.shared.show("已移除 \(count) 首歌曲")
     }
 
@@ -599,7 +599,7 @@ struct LocalPlaylistDetailSheet: View {
         let added = store.addSongs(songs, to: destinationID)
         selectedSongKeys.removeAll()
         multiSelectMode = false
-        BeansHaptics.success()
+        GlassHaptics.success()
         let targetName = store.playlists.first(where: { $0.id == destinationID })?.name ?? "目标歌单"
         ToastCenter.shared.show(added == songs.count
             ? "已添加 \(added) 首到「\(targetName)」"
@@ -625,14 +625,14 @@ struct LocalSearchAddSheet: View {
     @State private var task: Task<Void, Never>?
 
     var body: some View {
-        BeansNavigationStack {
+        GlassNavigationStack {
             VStack(spacing: 0) {
                 HStack(spacing: 8) {
-                    TextField(beansLocalized("输入歌名搜索", "Search by song title"), text: $keyword)
+                    TextField(glassLocalized("输入歌名搜索", "Search by song title"), text: $keyword)
                         .textFieldStyle(.plain)
                         .padding(.horizontal, 14)
                         .padding(.vertical, 10)
-                        .background(Capsule().fill(Color.beansGlassFill))
+                        .background(Capsule().fill(Color.glassGlassFill))
                         .submitLabel(.search)
                         .onSubmit { runSearch() }
                     Button {
@@ -642,7 +642,7 @@ struct LocalSearchAddSheet: View {
                             .font(.system(size: 15, weight: .semibold))
                             .foregroundStyle(.white)
                             .frame(width: 38, height: 38)
-                            .background(Circle().fill(Color.beansAmber))
+                            .background(Circle().fill(Color.glassAmber))
                     }
                 }
                 .padding(12)
@@ -655,20 +655,20 @@ struct LocalSearchAddSheet: View {
                 .padding(.horizontal, 12)
                 if searching {
                     Spacer()
-                    BeansLoader(size: .compact)
+                    GlassLoader(size: .compact)
                     Spacer()
                 } else if results.isEmpty {
                     Spacer()
                     Text("输入歌名搜索，点击结果加入本地歌单")
-                        .font(BeansFont.appFont(13))
-                        .foregroundStyle(Color.beansComment)
+                        .font(GlassFont.appFont(13))
+                        .foregroundStyle(Color.glassComment)
                     Spacer()
                 } else {
                     List {
                         ForEach(Array(results.enumerated()), id: \.element.identityKey) { index, song in
                             SongCell(song: song, glassRow: true) {
                                 store.addSong(song, to: playlistID)
-                                BeansHaptics.success()
+                                GlassHaptics.success()
                                 ToastCenter.shared.show("已加入本地歌单")
                             }
                             .listRowBackground(Color.clear)
@@ -686,7 +686,7 @@ struct LocalSearchAddSheet: View {
                 }
             }
         }
-        .modifier(BeansSheetModifier(detents: [.medium, .large], dragIndicator: true))
+        .modifier(GlassSheetModifier(detents: [.medium, .large], dragIndicator: true))
         .onAppear {
             provider = platformPrefs.ensureVisible(provider)
         }
@@ -739,24 +739,24 @@ struct AddToLocalPlaylistSheet: View {
 
     var body: some View {
         let _ = theme.accent
-        BeansNavigationStack {
+        GlassNavigationStack {
             List {
                 if store.playlists.isEmpty {
                     Text("还没有本地歌单，先创建一个吧")
-                        .foregroundStyle(Color.beansComment)
+                        .foregroundStyle(Color.glassComment)
                 } else {
                     Section("选择本地歌单") {
                         ForEach(store.playlists) { playlist in
                             Button {
                                 store.addSong(song, to: playlist.id)
-                                BeansHaptics.success()
+                                GlassHaptics.success()
                                 ToastCenter.shared.show("已加入「\(playlist.name)」")
                                 dismiss()
                             } label: {
                                 HStack(spacing: 12) {
                                     ZStack {
                                         RoundedRectangle(cornerRadius: 10, style: .continuous)
-                                            .fill(LinearGradient(colors: [Color.beansAmber.opacity(0.75), Color.beansAmber.opacity(0.35)], startPoint: .topLeading, endPoint: .bottomTrailing))
+                                            .fill(LinearGradient(colors: [Color.glassAmber.opacity(0.75), Color.glassAmber.opacity(0.35)], startPoint: .topLeading, endPoint: .bottomTrailing))
                                             .frame(width: 40, height: 40)
                                         Image(systemName: "music.note.list")
                                             .font(.system(size: 15, weight: .semibold))
@@ -764,17 +764,17 @@ struct AddToLocalPlaylistSheet: View {
                                     }
                                     VStack(alignment: .leading, spacing: 2) {
                                         Text(playlist.name)
-                                            .font(BeansFont.appFont(15, .medium))
-                                            .foregroundStyle(Color.beansLabel)
+                                            .font(GlassFont.appFont(15, .medium))
+                                            .foregroundStyle(Color.glassLabel)
                                             .lineLimit(1)
-                                        Text(beansLocalSongCountText(playlist.songs.count))
-                                            .font(BeansFont.appFont(11))
-                                            .foregroundStyle(Color.beansComment)
+                                        Text(glassLocalSongCountText(playlist.songs.count))
+                                            .font(GlassFont.appFont(11))
+                                            .foregroundStyle(Color.glassComment)
                                     }
                                     Spacer()
                                     Image(systemName: "plus.circle.fill")
                                         .font(.system(size: 15))
-                                        .foregroundStyle(Color.beansAmber)
+                                        .foregroundStyle(Color.glassAmber)
                                 }
                             }
                         }
@@ -789,8 +789,8 @@ struct AddToLocalPlaylistSheet: View {
                             createAndAdd()
                         } label: {
                             Text("创建并加入")
-                                .font(BeansFont.appFont(15, .semibold))
-                                .foregroundStyle(Color.beansAmber)
+                                .font(GlassFont.appFont(15, .semibold))
+                                .foregroundStyle(Color.glassAmber)
                         }
                     }
                 } else {
@@ -806,8 +806,8 @@ struct AddToLocalPlaylistSheet: View {
                 if let message {
                     Section {
                         Text(message)
-                            .font(BeansFont.appFont(13))
-                            .foregroundStyle(Color.beansSage)
+                            .font(GlassFont.appFont(13))
+                            .foregroundStyle(Color.glassSage)
                     }
                 }
             }
@@ -819,11 +819,11 @@ struct AddToLocalPlaylistSheet: View {
                 }
             }
         }
-        .modifier(BeansSheetModifier(detents: [.medium, .large], dragIndicator: true))
+        .modifier(GlassSheetModifier(detents: [.medium, .large], dragIndicator: true))
         .onAppear {
             if store.playlists.isEmpty {
                 ToastCenter.shared.show(store.addToDefaultFavorites(song))
-                BeansHaptics.success()
+                GlassHaptics.success()
                 dismiss()
             }
         }
@@ -834,7 +834,7 @@ struct AddToLocalPlaylistSheet: View {
         guard !name.isEmpty else { return }
         let playlist = store.createPlaylist(name: name)
         store.addSong(song, to: playlist.id)
-        BeansHaptics.success()
+        GlassHaptics.success()
         ToastCenter.shared.show("已创建「\(name)」并加入")
         dismiss()
     }

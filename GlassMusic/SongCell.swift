@@ -4,8 +4,8 @@ struct SongCell: View {
     @EnvironmentObject private var theme: ThemeStore
     @EnvironmentObject private var player: PlayerManager
     @EnvironmentObject private var auth: AuthStore
-    @AppStorage("beans.uiStyle") private var uiStyleRaw = BeansUIStyle.liquid.rawValue
-    @AppStorage("beans.showSongVIPBadge") private var showSongVIPBadge = true
+    @AppStorage("glass.uiStyle") private var uiStyleRaw = GlassUIStyle.liquid.rawValue
+    @AppStorage("glass.showSongVIPBadge") private var showSongVIPBadge = true
     @AppStorage(ThirdPartyAudioQuality.downloadStorageKey) private var downloadQualityRaw = ThirdPartyAudioQuality.kb320.rawValue
     private let downloadFeatureUnlocked = true
 
@@ -30,7 +30,7 @@ struct SongCell: View {
     }
 
     private var isNativeClean: Bool {
-        BeansUIStyle(rawValue: uiStyleRaw) == .nativeClean
+        GlassUIStyle(rawValue: uiStyleRaw) == .nativeClean
     }
 
     private var rowContent: some View {
@@ -41,14 +41,14 @@ struct SongCell: View {
             VStack(alignment: .leading, spacing: 3) {
                 HStack(spacing: 6) {
                     Text(song.name)
-                        .font(BeansFont.appFont(15, isCurrent ? .semibold : .regular))
-                        .foregroundStyle(isCurrent ? Color.beansAmber : (forceLightText ? Color.white : Color.beansLabel))
+                        .font(GlassFont.appFont(15, isCurrent ? .semibold : .regular))
+                        .foregroundStyle(isCurrent ? Color.glassAmber : (forceLightText ? Color.white : Color.glassLabel))
                         .lineLimit(1)
                         .truncationMode(.tail)
                         .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
                     if showSongVIPBadge, song.isVIP {
                         Text("VIP")
-                            .font(BeansFont.appFont(9, .bold))
+                            .font(GlassFont.appFont(9, .bold))
                             .foregroundStyle(.white)
                             .padding(.horizontal, 5)
                             .padding(.vertical, 1.5)
@@ -57,8 +57,8 @@ struct SongCell: View {
                 }
                 .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
                 Text(song.artists.isEmpty ? song.album : song.artists)
-                    .font(BeansFont.appFont(12))
-                    .foregroundStyle(forceLightText ? Color.white.opacity(0.68) : Color.beansComment)
+                    .font(GlassFont.appFont(12))
+                    .foregroundStyle(forceLightText ? Color.white.opacity(0.68) : Color.glassComment)
                     .lineLimit(1)
                     .truncationMode(.tail)
                     .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
@@ -69,8 +69,8 @@ struct SongCell: View {
                 NowPlayingIndicator()
             } else {
                 Text(song.formattedDuration)
-                    .font(BeansFont.appFont(12, .regular, .monospaced))
-                    .foregroundStyle(forceLightText ? Color.white.opacity(0.62) : Color.beansComment)
+                    .font(GlassFont.appFont(12, .regular, .monospaced))
+                    .foregroundStyle(forceLightText ? Color.white.opacity(0.62) : Color.glassComment)
             }
         }
         .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
@@ -130,7 +130,7 @@ struct SongCell: View {
         } else {
             quality = DownloadQuality(sourceValue: downloadQualityRaw) ?? ThirdPartyAudioQuality.current
         }
-        BeansHaptics.medium()
+        GlassHaptics.medium()
         ToastCenter.shared.show("开始下载：\(song.name)（\(quality.displayName)）")
         let result = await DownloadManager.shared.download(song: song, quality: quality)
         switch result {
@@ -151,7 +151,7 @@ struct SongCell: View {
                 rowContent
                     .padding(.horizontal, 10)
                     .background {
-                                            BeansGlass(shape: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                                            GlassPane(shape: RoundedRectangle(cornerRadius: 16, style: .continuous))
                     }
             } else {
                 rowContent

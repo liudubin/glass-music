@@ -20,8 +20,8 @@ final class PlaybackStateStore {
     }
 
     private let defaults: UserDefaults
-    private let snapshotKey = "beans.player.playbackState.v1"
-    private let positionKey = "beans.player.playbackPosition.v1"
+    private let snapshotKey = "glass.player.playbackState.v1"
+    private let positionKey = "glass.player.playbackPosition.v1"
     private var snapshotID: UUID?
 
     init(defaults: UserDefaults = .standard) {

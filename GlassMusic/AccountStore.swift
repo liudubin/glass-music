@@ -62,8 +62,8 @@ struct StoredAccount: Codable, Identifiable, Hashable {
 final class AccountStore: ObservableObject {
     static let shared = AccountStore()
 
-    private let storageKey = "beans.accounts.v1"
-    private let activeKeyPrefix = "beans.accounts.active."
+    private let storageKey = "glass.accounts.v1"
+    private let activeKeyPrefix = "glass.accounts.active."
     private let defaults = UserDefaults.standard
 
     @Published private(set) var accounts: [StoredAccount] = []

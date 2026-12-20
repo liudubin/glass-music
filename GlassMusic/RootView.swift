@@ -35,25 +35,25 @@ struct RootView: View {
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.scenePhase) private var scenePhase
     @ObservedObject private var platformPrefs = PlatformPreferenceStore.shared
-    @AppStorage("beans.themeMode") private var themeModeRaw = BeansThemeMode.system.rawValue
+    @AppStorage("glass.themeMode") private var themeModeRaw = GlassThemeMode.system.rawValue
     @StateObject private var tabOrderStore = TabOrderStore.shared
 
     @State private var selection: RootTab = .discover
     @State private var showPlayer = false
     @Namespace private var nowPlayingTransition
-    @AppStorage("beans.disclaimerAccepted") private var disclaimerAccepted = false
+    @AppStorage("glass.disclaimerAccepted") private var disclaimerAccepted = false
     /// 底栏是否显示文字（关闭后只显示图标）
-    @AppStorage("beans.tabLabelsVisible") private var tabLabelsVisible = true
-    @AppStorage("beans.homeSource") private var homeSourceRaw = SearchProvider.netease.rawValue
-    @AppStorage("beans.legacyTabCornerRadius") private var legacyTabCornerRadius = 32.0
-    @AppStorage("beans.legacyTabWidth") private var legacyTabWidth = 356.0
-    @AppStorage("beans.legacyTabOffsetX") private var legacyTabOffsetX = 0.0
-    @AppStorage("beans.legacyTabOffsetY") private var legacyTabOffsetY = 0.0
-    @AppStorage("beans.uiStyle") private var uiStyleRaw = BeansUIStyle.liquid.rawValue
-    @AppStorage("beans.iconStyle") private var iconStyleRaw = AppIconStyle.ktClay.rawValue
+    @AppStorage("glass.tabLabelsVisible") private var tabLabelsVisible = true
+    @AppStorage("glass.homeSource") private var homeSourceRaw = SearchProvider.netease.rawValue
+    @AppStorage("glass.legacyTabCornerRadius") private var legacyTabCornerRadius = 32.0
+    @AppStorage("glass.legacyTabWidth") private var legacyTabWidth = 356.0
+    @AppStorage("glass.legacyTabOffsetX") private var legacyTabOffsetX = 0.0
+    @AppStorage("glass.legacyTabOffsetY") private var legacyTabOffsetY = 0.0
+    @AppStorage("glass.uiStyle") private var uiStyleRaw = GlassUIStyle.liquid.rawValue
+    @AppStorage("glass.iconStyle") private var iconStyleRaw = AppIconStyle.ktClay.rawValue
     @State private var showHomePlatformMenu = false
-    private var themeMode: BeansThemeMode {
-        BeansThemeMode(rawValue: themeModeRaw) ?? .system
+    private var themeMode: GlassThemeMode {
+        GlassThemeMode(rawValue: themeModeRaw) ?? .system
     }
 
     private var usesSystemFloatingTabBar: Bool {
@@ -66,7 +66,7 @@ struct RootView: View {
     }
 
     private var isNativeClean: Bool {
-        BeansUIStyle(rawValue: uiStyleRaw) == .nativeClean
+        GlassUIStyle(rawValue: uiStyleRaw) == .nativeClean
     }
 
     /// 用户自定义的底部标签栏顺序
@@ -112,7 +112,7 @@ struct RootView: View {
                     .tag(tab)
             }
         }
-        .tint(Color.beansAmber)
+        .tint(Color.glassAmber)
         .background {
             TabBarAppearanceConfigurator(
                 hidesSystemTabBarOnLegacy: !usesSystemFloatingTabBar,
@@ -152,7 +152,7 @@ struct RootView: View {
                 playerPresentation
                     .navigationTransition(
                         .zoom(
-                            sourceID: BeansNowPlayingTransitionID.surface,
+                            sourceID: GlassNowPlayingTransitionID.surface,
                             in: nowPlayingTransition
                         )
                     )
@@ -183,7 +183,7 @@ struct RootView: View {
                 UpdatePromptCenter.shared.handleEnterBackground()
             }
         }
-        .beansUpdatePrompt()
+        .glassUpdatePrompt()
         // 下载进度横幅（歌曲下载 / 更新包下载）挂在顶部，所有页面可见
         .overlay(alignment: .top) {
             if showPlayer {
@@ -218,7 +218,7 @@ struct RootView: View {
                 onHomeLongPress: { showHomePlatformMenu = true }
             ) { tab in
                 guard selection != tab else { return }
-                BeansHaptics.select()
+                GlassHaptics.select()
                 withAnimation(.spring(response: 0.28, dampingFraction: 0.78)) {
                     selection = tab
                 }
@@ -236,7 +236,7 @@ struct RootView: View {
         Text("主页平台")
         ForEach(platformPrefs.enabledSearchProviders) { provider in
             Button {
-                BeansHaptics.select()
+                GlassHaptics.select()
                 homeSourceRaw = provider.rawValue
             } label: {
                 Label(LocalizedStringKey(provider.rawValue), systemImage: provider == current ? "checkmark" : provider.icon)
@@ -246,7 +246,7 @@ struct RootView: View {
 
     @ViewBuilder
     private var playerPresentation: some View {
-        BeansNowPlayingPresentation(
+        GlassNowPlayingPresentation(
             isPresented: $showPlayer,
             usesSystemInteractiveDismissal: usesSystemPlayerDismissal
         ) {
@@ -258,7 +258,7 @@ struct RootView: View {
         }
     }
 }
-private enum BeansNowPlayingPresentationMetrics {
+private enum GlassNowPlayingPresentationMetrics {
     static let indicatorTopSpacing: CGFloat = 6
     static let indicatorWidth: CGFloat = 52
     static let indicatorHeight: CGFloat = 5
@@ -273,7 +273,7 @@ private enum BeansNowPlayingPresentationMetrics {
     )
 }
 
-struct BeansNowPlayingPresentation<Content: View>: View {
+struct GlassNowPlayingPresentation<Content: View>: View {
     @Binding var isPresented: Bool
     let usesSystemInteractiveDismissal: Bool
     let content: Content
@@ -315,14 +315,14 @@ struct BeansNowPlayingPresentation<Content: View>: View {
                 // handle so the player uses a clean full-screen surface.
                 .fill(.clear)
                 .frame(
-                    width: BeansNowPlayingPresentationMetrics.indicatorWidth,
-                    height: BeansNowPlayingPresentationMetrics.indicatorHeight
+                    width: GlassNowPlayingPresentationMetrics.indicatorWidth,
+                    height: GlassNowPlayingPresentationMetrics.indicatorHeight
                 )
-                .padding(.top, BeansNowPlayingPresentationMetrics.indicatorTopSpacing)
+                .padding(.top, GlassNowPlayingPresentationMetrics.indicatorTopSpacing)
         }
         .frame(
-            width: BeansNowPlayingPresentationMetrics.indicatorHitWidth,
-            height: BeansNowPlayingPresentationMetrics.indicatorHitHeight
+            width: GlassNowPlayingPresentationMetrics.indicatorHitWidth,
+            height: GlassNowPlayingPresentationMetrics.indicatorHitHeight
         )
         .modifier(AppleMusicLayoutTransform(entry: appleLayout.entry(for: .top)))
         .contentShape(Rectangle())
@@ -346,10 +346,10 @@ struct BeansNowPlayingPresentation<Content: View>: View {
             .onEnded { value in
                 let translation = max(value.translation.height, 0)
                 let prediction = max(value.predictedEndTranslation.height, 0)
-                if translation > BeansNowPlayingPresentationMetrics.dismissDistance
-                    || prediction > BeansNowPlayingPresentationMetrics.dismissPrediction {
-                    BeansHaptics.medium()
-                    withAnimation(BeansNowPlayingPresentationMetrics.dismissAnimation) {
+                if translation > GlassNowPlayingPresentationMetrics.dismissDistance
+                    || prediction > GlassNowPlayingPresentationMetrics.dismissPrediction {
+                    GlassHaptics.medium()
+                    withAnimation(GlassNowPlayingPresentationMetrics.dismissAnimation) {
                         isPresented = false
                     }
                 } else {
@@ -370,8 +370,8 @@ struct PlatformPickerSheet: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             Text("选择主页平台")
-                .font(BeansFont.appFont(19, .bold))
-                .foregroundStyle(Color.beansLabel)
+                .font(GlassFont.appFont(19, .bold))
+                .foregroundStyle(Color.glassLabel)
             ForEach(providers) { provider in
                 Button {
                     onSelect(provider)
@@ -379,15 +379,15 @@ struct PlatformPickerSheet: View {
                 } label: {
                     HStack(spacing: 10) {
                         Image(systemName: provider == current ? "checkmark.circle.fill" : provider.icon)
-                            .foregroundStyle(provider == current ? Color.beansAmber : Color.beansComment)
+                            .foregroundStyle(provider == current ? Color.glassAmber : Color.glassComment)
                         Text(LocalizedStringKey(provider.rawValue))
-                            .font(BeansFont.appFont(15, .medium))
-                            .foregroundStyle(Color.beansLabel)
+                            .font(GlassFont.appFont(15, .medium))
+                            .foregroundStyle(Color.glassLabel)
                         Spacer()
                     }
                     .padding(.horizontal, 14)
                     .padding(.vertical, 12)
-                    .background { BeansGlass(shape: RoundedRectangle(cornerRadius: 14, style: .continuous)) }
+                    .background { GlassPane(shape: RoundedRectangle(cornerRadius: 14, style: .continuous)) }
                 }
                 .buttonStyle(.plain)
             }
@@ -471,7 +471,7 @@ private struct KumoneGlassTabBar: View {
         let tab: RootTab
         let title: String
         let icon: String
-        var slot: BeansIconSlot
+        var slot: GlassIconSlot
         var id: RootTab { tab }
     }
 
@@ -531,10 +531,10 @@ private struct KumoneGlassTabBar: View {
         let isSelected = selection == item.tab
         return VStack(spacing: 3) {
             // 可切换的图标风格（系统符号 / 各套贴纸图标），选中时略放大 + 柔光
-            BeansIcon(slot: item.slot, size: isSelected ? 30 : 28)
+            GlassIcon(slot: item.slot, size: isSelected ? 30 : 28)
                 .opacity(isSelected ? 1 : 0.78)
                 .saturation(isSelected ? 1 : 0.9)
-                .shadow(color: isSelected ? Color.beansAmber.opacity(0.35) : .clear, radius: 6, y: 2)
+                .shadow(color: isSelected ? Color.glassAmber.opacity(0.35) : .clear, radius: 6, y: 2)
             if labelsVisible {
                 Text(item.title)
                     .font(.system(size: 10, weight: .semibold))
@@ -542,13 +542,13 @@ private struct KumoneGlassTabBar: View {
             }
         }
         .foregroundStyle(isSelected
-                         ? AnyShapeStyle(accentIsNativeClean ? Color.red : Color.beansAmber)
+                         ? AnyShapeStyle(accentIsNativeClean ? Color.red : Color.glassAmber)
                          : AnyShapeStyle(Color.primary.opacity(0.8)))
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .contentShape(Rectangle())
         .simultaneousGesture(LongPressGesture(minimumDuration: 0.45).onEnded { _ in
             guard item.tab == .discover else { return }
-            BeansHaptics.select()
+            GlassHaptics.select()
             onHomeLongPress?()
         })
     }
@@ -681,7 +681,7 @@ struct TabBarAppearanceConfigurator: UIViewControllerRepresentable {
         appearance.shadowColor = .clear
         tabBar.standardAppearance = appearance
         tabBar.scrollEdgeAppearance = appearance
-        tabBar.tintColor = UIColor.beansAmber
+        tabBar.tintColor = UIColor.glassAmber
         tabBar.isTranslucent = true
     }
 
@@ -719,7 +719,7 @@ struct TabBarAppearanceConfigurator: UIViewControllerRepresentable {
     }
 
     final class Coordinator: NSObject {
-        static let gestureName = "beans.homePlatformLongPress"
+        static let gestureName = "glass.homePlatformLongPress"
         var onHomeLongPress: (() -> Void)?
 
         init(onHomeLongPress: (() -> Void)?) {
@@ -728,7 +728,7 @@ struct TabBarAppearanceConfigurator: UIViewControllerRepresentable {
 
         @objc func handleHomeLongPress(_ gesture: UILongPressGestureRecognizer) {
             guard gesture.state == .began else { return }
-            BeansHaptics.select()
+            GlassHaptics.select()
             onHomeLongPress?()
         }
     }

@@ -13,11 +13,11 @@ struct AddToPlaylistSheet: View {
 
     var body: some View {
         let _ = theme.accent
-        BeansNavigationStack {
+        GlassNavigationStack {
             List {
                 if auth.playlists.isEmpty {
                     Text("暂无歌单，请先创建一个")
-                        .foregroundStyle(Color.beansComment)
+                        .foregroundStyle(Color.glassComment)
                 } else {
                     Section("选择歌单") {
                         ForEach(auth.playlists) { playlist in
@@ -28,12 +28,12 @@ struct AddToPlaylistSheet: View {
                                     CoverImage(url: playlist.coverURL, size: 38, cornerRadius: 8)
                                     VStack(alignment: .leading, spacing: 2) {
                                         Text(playlist.name)
-                                            .font(BeansFont.appFont(15))
-                                            .foregroundStyle(Color.beansLabel)
+                                            .font(GlassFont.appFont(15))
+                                            .foregroundStyle(Color.glassLabel)
                                             .lineLimit(1)
-                                        Text(beansSongCountText(playlist.trackCount))
-                                            .font(BeansFont.appFont(11))
-                                            .foregroundStyle(Color.beansComment)
+                                        Text(glassSongCountText(playlist.trackCount))
+                                            .font(GlassFont.appFont(11))
+                                            .foregroundStyle(Color.glassComment)
                                     }
                                     Spacer()
                                 }
@@ -50,8 +50,8 @@ struct AddToPlaylistSheet: View {
                             Task { await createAndAdd() }
                         } label: {
                             Text("创建并添加")
-                                .font(BeansFont.appFont(15, .semibold))
-                                .foregroundStyle(Color.beansAmber)
+                                .font(GlassFont.appFont(15, .semibold))
+                                .foregroundStyle(Color.glassAmber)
                         }
                     }
                 } else {
@@ -65,8 +65,8 @@ struct AddToPlaylistSheet: View {
                 if let message {
                     Section {
                         Text(message)
-                            .font(BeansFont.appFont(13))
-                            .foregroundStyle(Color.beansSage)
+                            .font(GlassFont.appFont(13))
+                            .foregroundStyle(Color.glassSage)
                     }
                 }
             }

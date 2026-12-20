@@ -17,8 +17,8 @@ struct QQWebLoginPanel: View {
         let _ = theme.accent
         VStack(spacing: 10) {
             Text("在下方网页右上角点「登录」，完成后手动点击下方「同步登录状态」")
-                .font(BeansFont.appFont(12))
-                .foregroundStyle(Color.beansComment)
+                .font(GlassFont.appFont(12))
+                .foregroundStyle(Color.glassComment)
                 .multilineTextAlignment(.center)
                 .padding(.horizontal, 20)
 
@@ -30,15 +30,15 @@ struct QQWebLoginPanel: View {
 
                 if !pageLoaded {
                     ProgressView("正在加载 QQ 音乐…")
-                        .tint(Color.beansAmber)
+                        .tint(Color.glassAmber)
                 }
             }
             .frame(maxHeight: .infinity)
 
             if !message.isEmpty {
                 Text(message)
-                    .font(BeansFont.appFont(12))
-                    .foregroundStyle(message.hasPrefix("✓") ? Color.beansSage : Color.red.opacity(0.85))
+                    .font(GlassFont.appFont(12))
+                    .foregroundStyle(message.hasPrefix("✓") ? Color.glassSage : Color.red.opacity(0.85))
                     .multilineTextAlignment(.center)
                     .padding(.horizontal, 20)
             }
@@ -48,17 +48,17 @@ struct QQWebLoginPanel: View {
             } label: {
                 HStack(spacing: 6) {
                     if syncing {
-                        BeansLoader(size: .compact, color: .white)
+                        GlassLoader(size: .compact, color: .white)
                     } else {
                         Image(systemName: "arrow.triangle.2.circlepath")
                     }
                     Text(syncing ? "正在读取登录状态…" : "同步登录状态")
                 }
-                .font(BeansFont.appFont(14, .semibold))
+                .font(GlassFont.appFont(14, .semibold))
                 .foregroundStyle(Color.white)
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 12)
-                .background(Color.beansAmber, in: Capsule())
+                .background(Color.glassAmber, in: Capsule())
             }
             .buttonStyle(GlassPressButtonStyle(scale: 0.96))
             .disabled(syncing)
@@ -86,7 +86,7 @@ struct QQWebLoginPanel: View {
 
     private func finishSuccess() {
         message = "✓ QQ 音乐登录成功"
-        BeansHaptics.success()
+        GlassHaptics.success()
         ToastCenter.shared.show("QQ 音乐登录成功")
         Task { await FavoritesStore.shared.syncQQFromCloud() }
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) {
@@ -127,24 +127,24 @@ struct QQCookieImportPanel: View {
         let _ = theme.accent
         VStack(spacing: 12) {
             Text("电脑浏览器打开 https://y.qq.com 登录 QQ 后，按 F12 → Network → 刷新页面，点任意请求，复制 Request Headers 里的整段 Cookie 粘贴到下方")
-                .font(BeansFont.appFont(12))
-                .foregroundStyle(Color.beansComment)
+                .font(GlassFont.appFont(12))
+                .foregroundStyle(Color.glassComment)
                 .multilineTextAlignment(.center)
                 .padding(.horizontal, 20)
 
             TextEditor(text: $cookieText)
-                .font(BeansFont.appFont(11, .regular, .monospaced))
-                .beansScrollContentBackgroundHidden()
+                .font(GlassFont.appFont(11, .regular, .monospaced))
+                .glassScrollContentBackgroundHidden()
                 .padding(10)
-                .background { BeansSurface(shape: RoundedRectangle(cornerRadius: 14, style: .continuous)) }
+                .background { GlassSurface(shape: RoundedRectangle(cornerRadius: 14, style: .continuous)) }
                 .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
                 .frame(height: 160)
                 .padding(.horizontal, 20)
 
             if !message.isEmpty {
                 Text(message)
-                    .font(BeansFont.appFont(12))
-                    .foregroundStyle(message.hasPrefix("✓") ? Color.beansSage : Color.red.opacity(0.85))
+                    .font(GlassFont.appFont(12))
+                    .foregroundStyle(message.hasPrefix("✓") ? Color.glassSage : Color.red.opacity(0.85))
                     .multilineTextAlignment(.center)
                     .padding(.horizontal, 20)
             }
@@ -153,11 +153,11 @@ struct QQCookieImportPanel: View {
                 importCookie()
             } label: {
                 Label("导入 Cookie", systemImage: "arrow.down.doc")
-                    .font(BeansFont.appFont(14, .semibold))
+                    .font(GlassFont.appFont(14, .semibold))
                     .foregroundStyle(Color.white)
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 12)
-                    .background(Color.beansAmber, in: Capsule())
+                    .background(Color.glassAmber, in: Capsule())
             }
             .buttonStyle(GlassPressButtonStyle(scale: 0.96))
             .padding(.horizontal, 20)
@@ -176,7 +176,7 @@ struct QQCookieImportPanel: View {
         }
         auth.importCookies(dict, nickname: nil)
         message = "✓ QQ 音乐登录成功"
-        BeansHaptics.success()
+        GlassHaptics.success()
         ToastCenter.shared.show("QQ 音乐登录成功")
         Task { await FavoritesStore.shared.syncQQFromCloud() }
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) {

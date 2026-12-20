@@ -16,9 +16,9 @@ final class QQMusicAuth: ObservableObject {
     private var qrsig = ""
 
     private let defaults = UserDefaults.standard
-    private let cookieKey = "beans.qqmusic.cookie.v1"
-    private let nickKey = "beans.qqmusic.nickname.v1"
-    private let vipKey = "beans.qqmusic.vip.v1"
+    private let cookieKey = "glass.qqmusic.cookie.v1"
+    private let nickKey = "glass.qqmusic.nickname.v1"
+    private let vipKey = "glass.qqmusic.vip.v1"
     private let session: URLSession
     private let redirectBlocker = NoRedirectDelegate()
 
@@ -167,7 +167,7 @@ final class QQMusicAuth: ObservableObject {
         defaults.set(cookies, forKey: cookieKey)
         defaults.set(resolvedNickname, forKey: nickKey)
         updatePublishedState {
-            NotificationCenter.default.post(name: .beansQQLoginDidUpdate, object: nil)
+            NotificationCenter.default.post(name: .glassQQLoginDidUpdate, object: nil)
         }
         AccountStore.shared.captureQQ(credentials: dict, nickname: resolvedNickname)
         // 登录成功后异步刷新会员标识与真实昵称（失败静默降级）

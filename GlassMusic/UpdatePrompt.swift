@@ -61,7 +61,7 @@ final class UpdatePromptCenter: ObservableObject {
             break
         case .failed(let reason):
             // 网络没就绪等情况：不弹任何东西，下次回前台会再试
-            BeansLogger.shared.log("自动检查更新失败：\(reason ?? "未知")", level: .warn)
+            GlassLogger.shared.log("自动检查更新失败：\(reason ?? "未知")", level: .warn)
         }
     }
 
@@ -254,7 +254,7 @@ struct UpdatePromptModifier: ViewModifier {
 
 extension View {
     /// 启动自动检查更新 + 新版本弹窗
-    func beansUpdatePrompt() -> some View {
+    func glassUpdatePrompt() -> some View {
         modifier(UpdatePromptModifier())
     }
 }

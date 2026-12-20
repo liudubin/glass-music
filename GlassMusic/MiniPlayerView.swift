@@ -15,9 +15,9 @@ struct MiniPlayerView: View {
     var presentation: Presentation = .dock
     var transitionNamespace: Namespace.ID?
     @State private var miniLyrics: [LyricLine] = []
-    @AppStorage("beans.lyricOffset") private var lyricOffset = 0.0
-    @AppStorage("beans.uiStyle") private var uiStyleRaw = BeansUIStyle.liquid.rawValue
-    @AppStorage("beans.showSongVIPBadge") private var showSongVIPBadge = true
+    @AppStorage("glass.lyricOffset") private var lyricOffset = 0.0
+    @AppStorage("glass.uiStyle") private var uiStyleRaw = GlassUIStyle.liquid.rawValue
+    @AppStorage("glass.showSongVIPBadge") private var showSongVIPBadge = true
 
     private var coverSize: CGFloat { presentation == .accessory ? 34 : 36 }
     private var controlSize: CGFloat { presentation == .accessory ? 26 : 32 }
@@ -43,13 +43,13 @@ struct MiniPlayerView: View {
             VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: 5) {
                     Text(player.currentSong?.name ?? "")
-                        .font(BeansFont.appFont(12, .semibold))
-                        .foregroundStyle(Color.beansLabel)
+                        .font(GlassFont.appFont(12, .semibold))
+                        .foregroundStyle(Color.glassLabel)
                         .lineLimit(1)
                         .minimumScaleFactor(0.82)
                     if showSongVIPBadge, player.currentSong?.isVIP == true {
                         Text("VIP")
-                            .font(BeansFont.appFont(8, .bold))
+                            .font(GlassFont.appFont(8, .bold))
                             .foregroundStyle(.white)
                             .padding(.horizontal, 4)
                             .padding(.vertical, 1.5)
@@ -59,8 +59,8 @@ struct MiniPlayerView: View {
                     }
                 }
                 Text(currentLyricLine?.text ?? player.currentSong?.artists ?? "")
-                    .font(BeansFont.appFont(10))
-                    .foregroundStyle(Color.beansComment)
+                    .font(GlassFont.appFont(10))
+                    .foregroundStyle(Color.glassComment)
                     .lineLimit(1)
                     .truncationMode(.tail)
                     .minimumScaleFactor(0.82)
@@ -70,33 +70,33 @@ struct MiniPlayerView: View {
             .layoutPriority(2)
             Spacer(minLength: 8)
             Button {
-                BeansHaptics.tap()
+                GlassHaptics.tap()
                 player.previous()
             } label: {
                 Image(systemName: "backward.fill")
                     .font(.system(size: presentation == .accessory ? 11 : 13, weight: .semibold))
-                    .foregroundStyle(Color.beansLabel)
+                    .foregroundStyle(Color.glassLabel)
                     .frame(width: controlSize, height: controlSize)
                     .contentShape(Circle())
             }
             .buttonStyle(GlassPressButtonStyle())
             Button {
-                BeansHaptics.tap()
+                GlassHaptics.tap()
                 player.togglePlayPause()
             } label: {
                 PlayPauseMorphIcon(isPlaying: player.isPlaying, size: presentation == .accessory ? 14 : 16)
-                    .foregroundStyle(Color.beansLabel)
+                    .foregroundStyle(Color.glassLabel)
                     .frame(width: controlSize, height: controlSize)
                     .contentShape(Circle())
             }
             .buttonStyle(GlassPressButtonStyle())
             Button {
-                BeansHaptics.tap()
+                GlassHaptics.tap()
                 player.next()
             } label: {
                 Image(systemName: "forward.fill")
                     .font(.system(size: presentation == .accessory ? 11 : 13, weight: .semibold))
-                    .foregroundStyle(Color.beansLabel)
+                    .foregroundStyle(Color.glassLabel)
                     .frame(width: controlSize, height: controlSize)
                     .contentShape(Circle())
             }
@@ -111,7 +111,7 @@ struct MiniPlayerView: View {
         .background {
             if presentation.showsCardSurface {
                 // 普通底部浮层：保留卡片质感与阴影。
-                BeansGlass(
+                GlassPane(
                     shape: RoundedRectangle(cornerRadius: containerRadius, style: .continuous),
                     forceLiquid: false
                 )
@@ -143,7 +143,7 @@ struct MiniPlayerView: View {
         .animation(.spring(response: 0.34, dampingFraction: 0.86), value: showPlayer)
         .contentShape(RoundedRectangle(cornerRadius: containerRadius, style: .continuous))
         .onTapGesture {
-            BeansHaptics.tap()
+            GlassHaptics.tap()
             showPlayer = true
         }
         .transitionSource(in: transitionNamespace)
@@ -185,18 +185,18 @@ struct MiniPlayerView: View {
     }
 }
 
-enum BeansNowPlayingTransitionID {
-    static let surface = "beans-now-playing-surface"
+enum GlassNowPlayingTransitionID {
+    static let surface = "glass-now-playing-surface"
 }
 
-private struct BeansTransitionSourceModifier: ViewModifier {
+private struct GlassTransitionSourceModifier: ViewModifier {
     let namespace: Namespace.ID?
 
     @ViewBuilder
     func body(content: Content) -> some View {
         if let namespace, #available(iOS 18.0, *) {
             content.matchedTransitionSource(
-                id: BeansNowPlayingTransitionID.surface,
+                id: GlassNowPlayingTransitionID.surface,
                 in: namespace
             )
         } else {
@@ -208,6 +208,6 @@ private struct BeansTransitionSourceModifier: ViewModifier {
 private extension View {
     @ViewBuilder
     func transitionSource(in namespace: Namespace.ID?) -> some View {
-        modifier(BeansTransitionSourceModifier(namespace: namespace))
+        modifier(GlassTransitionSourceModifier(namespace: namespace))
     }
 }

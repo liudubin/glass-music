@@ -39,7 +39,7 @@ final class FPSMonitor: ObservableObject {
 
 /// 帧率浮层入口：Release 构建恒为空，DEBUG 构建按「我的 → 设置 → 显示帧率浮层」显示。
 struct DebugFPSOverlay: View {
-    @AppStorage("beans.debugFPS") private var enabled = false
+    @AppStorage("glass.debugFPS") private var enabled = false
 
     var body: some View {
         #if DEBUG

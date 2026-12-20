@@ -6,7 +6,7 @@ final class AuthStore: ObservableObject {
     @Published var playlists: [Playlist] = []
 
     private let defaults = UserDefaults.standard
-    private let userKey = "beans.user"
+    private let userKey = "glass.user"
 
     init() {
         if let data = defaults.data(forKey: userKey),
@@ -48,7 +48,7 @@ final class AuthStore: ObservableObject {
             defaults.set(data, forKey: userKey)
         }
         AccountStore.shared.captureNetEase(user: account)
-        NotificationCenter.default.post(name: .beansNeteaseLoginDidUpdate, object: nil)
+        NotificationCenter.default.post(name: .glassNeteaseLoginDidUpdate, object: nil)
     }
 
     /// 刷新账号资料（VIP 状态等），登录后保持最新会员标识

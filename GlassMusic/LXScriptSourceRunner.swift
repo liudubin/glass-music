@@ -1,38 +1,38 @@
 import Foundation
 import JavaScriptCore
 
-@objc protocol BeansLXScriptBufferExports: JSExport {
+@objc protocol GlassLXScriptBufferExports: JSExport {
     func from(_ text: String, _ encoding: String) -> NSDictionary
     func bufToString(_ buffer: JSValue?, _ encoding: String) -> String
 }
 
-@objc protocol BeansLXScriptUtilsExports: JSExport {
-    var buffer: BeansLXScriptBufferBridge { get }
-    var crypto: BeansLXScriptCryptoBridge { get }
+@objc protocol GlassLXScriptUtilsExports: JSExport {
+    var buffer: GlassLXScriptBufferBridge { get }
+    var crypto: GlassLXScriptCryptoBridge { get }
 }
 
-@objc protocol BeansLXScriptCryptoExports: JSExport {
+@objc protocol GlassLXScriptCryptoExports: JSExport {
     func md5(_ value: String) -> String
     func aesEncrypt(_ data: String, _ mode: String, _ key: String, _ iv: String) -> NSDictionary
 }
 
-@objc protocol BeansLXScriptBridgeExports: JSExport {
+@objc protocol GlassLXScriptBridgeExports: JSExport {
     func request(_ url: String, _ options: JSValue?, _ callback: JSValue?)
     func on(_ event: String, _ handler: JSValue)
     func send(_ event: String, _ payload: JSValue?)
     var EVENT_NAMES: NSDictionary { get }
     var env: NSDictionary { get }
-    var utils: BeansLXScriptUtilsBridge { get }
+    var utils: GlassLXScriptUtilsBridge { get }
     var version: String { get }
     var currentScriptInfo: NSDictionary { get }
 }
 
-@objc protocol BeansLXScriptDoneExports: JSExport {
+@objc protocol GlassLXScriptDoneExports: JSExport {
     func resolve(_ value: JSValue?)
     func reject(_ value: JSValue?)
 }
 
-final class BeansLXScriptBufferBridge: NSObject, BeansLXScriptBufferExports {
+final class GlassLXScriptBufferBridge: NSObject, GlassLXScriptBufferExports {
     func from(_ text: String, _ encoding: String) -> NSDictionary {
         Self.dictionary(for: data(from: text, encoding: encoding))
     }
@@ -55,7 +55,7 @@ final class BeansLXScriptBufferBridge: NSObject, BeansLXScriptBufferExports {
 
     static func dictionary(for data: Data) -> NSDictionary {
         [
-            "__beansBuffer": true,
+            "__glassBuffer": true,
             "base64": data.base64EncodedString(),
             "hex": data.map { String(format: "%02x", $0) }.joined(),
             "text": String(data: data, encoding: .utf8) ?? ""
@@ -121,12 +121,12 @@ final class BeansLXScriptBufferBridge: NSObject, BeansLXScriptBufferExports {
     }
 }
 
-final class BeansLXScriptUtilsBridge: NSObject, BeansLXScriptUtilsExports {
-    let buffer = BeansLXScriptBufferBridge()
-    let crypto = BeansLXScriptCryptoBridge()
+final class GlassLXScriptUtilsBridge: NSObject, GlassLXScriptUtilsExports {
+    let buffer = GlassLXScriptBufferBridge()
+    let crypto = GlassLXScriptCryptoBridge()
 }
 
-final class BeansLXScriptCryptoBridge: NSObject, BeansLXScriptCryptoExports {
+final class GlassLXScriptCryptoBridge: NSObject, GlassLXScriptCryptoExports {
     func md5(_ value: String) -> String {
         Data(value.utf8).md5Hex()
     }
@@ -162,9 +162,9 @@ final class BeansLXScriptCryptoBridge: NSObject, BeansLXScriptCryptoExports {
             }
         }
         guard status == kCCSuccess else {
-            return BeansLXScriptBufferBridge.dictionary(for: Data())
+            return GlassLXScriptBufferBridge.dictionary(for: Data())
         }
-        return BeansLXScriptBufferBridge.dictionary(for: Data(output.prefix(outputLength)))
+        return GlassLXScriptBufferBridge.dictionary(for: Data(output.prefix(outputLength)))
     }
 
     private func normalize(_ data: Data) -> Data {
@@ -178,7 +178,7 @@ final class BeansLXScriptCryptoBridge: NSObject, BeansLXScriptCryptoExports {
     }
 }
 
-final class BeansLXScriptDoneBridge: NSObject, BeansLXScriptDoneExports {
+final class GlassLXScriptDoneBridge: NSObject, GlassLXScriptDoneExports {
     var onResolve: ((Any?) -> Void)?
     var onReject: ((String) -> Void)?
     private var finished = false
@@ -196,10 +196,10 @@ final class BeansLXScriptDoneBridge: NSObject, BeansLXScriptDoneExports {
     }
 }
 
-final class BeansLXScriptBridge: NSObject, BeansLXScriptBridgeExports {
+final class GlassLXScriptBridge: NSObject, GlassLXScriptBridgeExports {
     private let runtimeQueue: DispatchQueue
     private let session: URLSession
-    weak var runtime: BeansLXScriptRuntime?
+    weak var runtime: GlassLXScriptRuntime?
 
     let EVENT_NAMES: NSDictionary = [
         "request": "request",
@@ -214,7 +214,7 @@ final class BeansLXScriptBridge: NSObject, BeansLXScriptBridgeExports {
         "isMobile": true
     ]
 
-    let utils = BeansLXScriptUtilsBridge()
+    let utils = GlassLXScriptUtilsBridge()
     let version: String
     let currentScriptInfo: NSDictionary
 
@@ -267,7 +267,7 @@ final class BeansLXScriptBridge: NSObject, BeansLXScriptBridgeExports {
                 request.httpBody = string.data(using: .utf8)
             } else {
                 let dict = dictionary(from: body)
-                if dict["__beansBuffer"] as? Bool == true,
+                if dict["__glassBuffer"] as? Bool == true,
                    let base64 = dict["base64"] as? String {
                     request.httpBody = Data(base64Encoded: base64, options: [.ignoreUnknownCharacters])
                 } else if JSONSerialization.isValidJSONObject(dict),
@@ -347,23 +347,23 @@ final class BeansLXScriptBridge: NSObject, BeansLXScriptBridgeExports {
     }
 }
 
-final class BeansLXScriptRuntime {
+final class GlassLXScriptRuntime {
     private let sourceID: String
-    private let queue = DispatchQueue(label: "Beans.LXScriptRuntime")
+    private let queue = DispatchQueue(label: "Glass.LXScriptRuntime")
     private let context: JSContext
-    private let bridge: BeansLXScriptBridge
+    private let bridge: GlassLXScriptBridge
     private var handlers: [String: JSValue] = [:]
 
     init?(source: ThirdPartySource, script: String) {
         sourceID = source.id
         guard let context = JSContext() else { return nil }
         self.context = context
-        self.bridge = BeansLXScriptBridge(runtimeQueue: queue, source: source, script: script)
+        self.bridge = GlassLXScriptBridge(runtimeQueue: queue, source: source, script: script)
         self.bridge.runtime = self
 
         context.exceptionHandler = { _, exception in
             if let exception {
-                BeansLogger.shared.log("第三方脚本执行异常：\(exception)", level: .debug)
+                GlassLogger.shared.log("第三方脚本执行异常：\(exception)", level: .debug)
             }
         }
 
@@ -380,8 +380,8 @@ final class BeansLXScriptRuntime {
             context.evaluateScript("globalThis.cerumusic = { request: function(url, options, callback) { return globalThis.lx.request(url, options, callback); }, utils: globalThis.lx.utils, env: globalThis.lx.env, version: globalThis.lx.version, currentScriptInfo: globalThis.lx.currentScriptInfo, NoticeCenter: function() {}, stopRequests: function() {} }; ")
             _ = context.evaluateScript(script)
             if context.exception == nil {
-                _ = context.evaluateScript("globalThis.__beansPlugin = module.exports;")
-                _ = context.evaluateScript("globalThis.__beansMusicPlugin = globalThis.MusicPlugin || {};")
+                _ = context.evaluateScript("globalThis.__glassPlugin = module.exports;")
+                _ = context.evaluateScript("globalThis.__glassMusicPlugin = globalThis.MusicPlugin || {};")
                 initialized = context.exception == nil
             }
         }
@@ -395,11 +395,11 @@ final class BeansLXScriptRuntime {
     func receive(event: String, payload: Any?) {
         guard event == "inited" else { return }
         if let dict = payload as? [String: Any], let sources = dict["sources"] as? [String: Any] {
-            BeansLogger.shared.log("第三方脚本初始化：\(sourceID) sources=\(sources.keys.sorted().joined(separator: ","))", level: .debug)
+            GlassLogger.shared.log("第三方脚本初始化：\(sourceID) sources=\(sources.keys.sorted().joined(separator: ","))", level: .debug)
         } else if let dict = payload as? NSDictionary,
                   let sources = dict["sources"] as? NSDictionary {
             let names = sources.allKeys.compactMap { $0 as? String }.sorted().joined(separator: ",")
-            BeansLogger.shared.log("第三方脚本初始化：\(sourceID) sources=\(names)", level: .debug)
+            GlassLogger.shared.log("第三方脚本初始化：\(sourceID) sources=\(names)", level: .debug)
         }
     }
 
@@ -407,7 +407,7 @@ final class BeansLXScriptRuntime {
         let semaphore = DispatchSemaphore(value: 0)
         var result: Any?
         let resultLock = NSLock()
-        let done = BeansLXScriptDoneBridge()
+        let done = GlassLXScriptDoneBridge()
         done.onResolve = { value in
             resultLock.lock()
             result = value
@@ -422,39 +422,39 @@ final class BeansLXScriptRuntime {
             let handler = self.handlers["request"]
             let resolverKind = self.context.evaluateScript("""
             (function() {
-                if (typeof __beansPlugin !== 'undefined' && typeof __beansPlugin.musicUrl === 'function') {
+                if (typeof __glassPlugin !== 'undefined' && typeof __glassPlugin.musicUrl === 'function') {
                     return 'musicUrl';
                 }
-                if (typeof __beansMusicPlugin !== 'undefined' && typeof __beansMusicPlugin.getMusicUrl === 'function') {
+                if (typeof __glassMusicPlugin !== 'undefined' && typeof __glassMusicPlugin.getMusicUrl === 'function') {
                     return 'musicPluginGetMusicUrl';
                 }
-                if (typeof __beansPlugin !== 'undefined' && typeof __beansPlugin.getMusicUrl === 'function') {
+                if (typeof __glassPlugin !== 'undefined' && typeof __glassPlugin.getMusicUrl === 'function') {
                     return 'pluginGetMusicUrl';
                 }
                 return '';
             })()
             """)?.toString() ?? ""
             guard handler != nil || !resolverKind.isEmpty else {
-                BeansLogger.shared.log("第三方脚本没有可用的音乐地址解析入口：\(self.sourceID)", level: .debug)
+                GlassLogger.shared.log("第三方脚本没有可用的音乐地址解析入口：\(self.sourceID)", level: .debug)
                 semaphore.signal()
                 return
             }
             if let handler {
-                self.context.setObject(handler, forKeyedSubscript: "__beansHandler" as NSString)
+                self.context.setObject(handler, forKeyedSubscript: "__glassHandler" as NSString)
             }
-            self.context.setObject(payload as NSDictionary, forKeyedSubscript: "__beansPayload" as NSString)
-            self.context.setObject(done, forKeyedSubscript: "__beansDone" as NSString)
+            self.context.setObject(payload as NSDictionary, forKeyedSubscript: "__glassPayload" as NSString)
+            self.context.setObject(done, forKeyedSubscript: "__glassDone" as NSString)
             let invocation: String
             if handler != nil {
-                invocation = "__beansHandler(__beansPayload)"
+                invocation = "__glassHandler(__glassPayload)"
             } else {
                 switch resolverKind {
                 case "musicPluginGetMusicUrl":
-                    invocation = "__beansMusicPlugin.getMusicUrl(__beansPayload.source, __beansPayload.info.musicInfo.musicId || __beansPayload.info.musicInfo.songmid || __beansPayload.info.musicInfo.id, __beansPayload.info.type)"
+                    invocation = "__glassMusicPlugin.getMusicUrl(__glassPayload.source, __glassPayload.info.musicInfo.musicId || __glassPayload.info.musicInfo.songmid || __glassPayload.info.musicInfo.id, __glassPayload.info.type)"
                 case "pluginGetMusicUrl":
-                    invocation = "__beansPlugin.getMusicUrl(__beansPayload.source, __beansPayload.info.musicInfo.musicId || __beansPayload.info.musicInfo.songmid || __beansPayload.info.musicInfo.id, __beansPayload.info.type)"
+                    invocation = "__glassPlugin.getMusicUrl(__glassPayload.source, __glassPayload.info.musicInfo.musicId || __glassPayload.info.musicInfo.songmid || __glassPayload.info.musicInfo.id, __glassPayload.info.type)"
                 default:
-                    invocation = "__beansPlugin.musicUrl(__beansPayload.source, __beansPayload.info.musicInfo, __beansPayload.info.type)"
+                    invocation = "__glassPlugin.musicUrl(__glassPayload.source, __glassPayload.info.musicInfo, __glassPayload.info.type)"
                 }
             }
             _ = self.context.evaluateScript("""
@@ -463,23 +463,23 @@ final class BeansLXScriptRuntime {
                     Promise.resolve(
                         \(invocation)
                     ).then(
-                        function(value) { __beansDone.resolve(value); },
-                        function(error) { __beansDone.reject(error && error.message ? error.message : String(error)); }
+                        function(value) { __glassDone.resolve(value); },
+                        function(error) { __glassDone.reject(error && error.message ? error.message : String(error)); }
                     );
                 } catch (error) {
-                    __beansDone.reject(error && error.message ? error.message : String(error));
+                    __glassDone.reject(error && error.message ? error.message : String(error));
                 }
             })();
             """)
             if self.context.exception != nil {
-                BeansLogger.shared.log("第三方脚本调用异常：\(self.sourceID)", level: .debug)
+                GlassLogger.shared.log("第三方脚本调用异常：\(self.sourceID)", level: .debug)
                 semaphore.signal()
             }
         }
 
         let deadline = DispatchTime.now() + timeout
         if semaphore.wait(timeout: deadline) == .timedOut {
-            BeansLogger.shared.log("第三方脚本调用超时：\(sourceID) \(Int(timeout))s", level: .debug)
+            GlassLogger.shared.log("第三方脚本调用超时：\(sourceID) \(Int(timeout))s", level: .debug)
         }
         resultLock.lock()
         let finalResult = result
@@ -491,8 +491,8 @@ final class BeansLXScriptRuntime {
 final class LXScriptSourceRunner {
     static let shared = LXScriptSourceRunner()
 
-    private let runtimeQueue = DispatchQueue(label: "Beans.LXScriptSourceRunner")
-    private var cache: [String: BeansLXScriptRuntime] = [:]
+    private let runtimeQueue = DispatchQueue(label: "Glass.LXScriptSourceRunner")
+    private var cache: [String: GlassLXScriptRuntime] = [:]
 
     func resolve(
         source: ThirdPartySource,
@@ -569,10 +569,10 @@ final class LXScriptSourceRunner {
         )
     }
 
-    private func runtime(for source: ThirdPartySource, script: String) -> BeansLXScriptRuntime? {
+    private func runtime(for source: ThirdPartySource, script: String) -> GlassLXScriptRuntime? {
         let key = "\(source.id)|\(script.hashValue)"
         if let cached = cache[key] { return cached }
-        guard let runtime = BeansLXScriptRuntime(source: source, script: script) else { return nil }
+        guard let runtime = GlassLXScriptRuntime(source: source, script: script) else { return nil }
         cache[key] = runtime
         return runtime
     }

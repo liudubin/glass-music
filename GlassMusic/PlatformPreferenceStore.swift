@@ -5,14 +5,14 @@ import Combine
 final class PlatformPreferenceStore: ObservableObject {
     static let shared = PlatformPreferenceStore()
 
-    private static let key = "beans.enabledPlatforms.v1"
-    private static let orderKey = "beans.platformOrder.v1"
+    private static let key = "glass.enabledPlatforms.v1"
+    private static let orderKey = "glass.platformOrder.v1"
 
     @Published private(set) var selectedRaw: Set<String>
     @Published var orderedRaw: [String]
 
     /// 仅隐藏页面顶部的平台切换控件，不影响平台启用状态或后台加载能力。
-    static let hidePickerKey = "beans.hidePlatformPicker"
+    static let hidePickerKey = "glass.hidePlatformPicker"
 
     var changes: AnyPublisher<Set<String>, Never> { $selectedRaw.eraseToAnyPublisher() }
 
@@ -140,7 +140,7 @@ struct PlatformPreferencePicker: View {
         VStack(spacing: 10) {
             ForEach(store.orderedSearchProviders) { provider in
                 Button {
-                    BeansHaptics.select()
+                    GlassHaptics.select()
                     store.set(provider, enabled: !store.isEnabled(provider))
                 } label: {
                     HStack(spacing: 12) {
@@ -156,25 +156,25 @@ struct PlatformPreferencePicker: View {
                         }
                         VStack(alignment: .leading, spacing: 2) {
                             Text(LocalizedStringKey(provider.rawValue))
-                                .font(BeansFont.appFont(14, .semibold))
-                                .foregroundStyle(Color.beansLabel)
+                                .font(GlassFont.appFont(14, .semibold))
+                                .foregroundStyle(Color.glassLabel)
                                 Text(LocalizedStringKey(store.isEnabled(provider) ? "已显示" : "已隐藏"))
-                                .font(BeansFont.appFont(11))
-                                .foregroundStyle(Color.beansComment)
+                                .font(GlassFont.appFont(11))
+                                .foregroundStyle(Color.glassComment)
                         }
                         Spacer()
                         Image(systemName: store.isEnabled(provider) ? "checkmark.circle.fill" : "circle")
                             .font(.system(size: 20, weight: .semibold))
-                            .foregroundStyle(store.isEnabled(provider) ? Color.beansAmber : Color.beansComment)
+                            .foregroundStyle(store.isEnabled(provider) ? Color.glassAmber : Color.glassComment)
                     }
                     .padding(12)
                     .background {
                         RoundedRectangle(cornerRadius: 16, style: .continuous)
-                            .fill(store.isEnabled(provider) ? Color.beansAmber.opacity(0.12) : Color.primary.opacity(0.04))
+                            .fill(store.isEnabled(provider) ? Color.glassAmber.opacity(0.12) : Color.primary.opacity(0.04))
                     }
                     .overlay {
                         RoundedRectangle(cornerRadius: 16, style: .continuous)
-                            .strokeBorder(store.isEnabled(provider) ? Color.beansAmber.opacity(0.35) : Color.beansComment.opacity(0.12), lineWidth: 0.8)
+                            .strokeBorder(store.isEnabled(provider) ? Color.glassAmber.opacity(0.35) : Color.glassComment.opacity(0.12), lineWidth: 0.8)
                     }
                 }
                 .buttonStyle(.plain)

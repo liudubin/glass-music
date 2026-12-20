@@ -5,80 +5,80 @@ import CoreImage
 // MARK: - 动态主题色（跟随系统外观或手动切换）
 
 extension UIColor {
-    static func beansDynamic(light: UIColor, dark: UIColor) -> UIColor {
+    static func glassDynamic(light: UIColor, dark: UIColor) -> UIColor {
         UIColor { traits in
             traits.userInterfaceStyle == .dark ? dark : light
         }
     }
 
-    static let beansBackground = beansDynamic(
+    static let glassBackground = glassDynamic(
         light: UIColor(red: 0.949, green: 0.949, blue: 0.961, alpha: 1),  // #F2F2F7
         dark: UIColor(red: 0.039, green: 0.039, blue: 0.047, alpha: 1)    // #0A0A0C
     )
-    static let beansCard = beansDynamic(
+    static let glassCard = glassDynamic(
         light: UIColor(red: 1.0, green: 1.0, blue: 1.0, alpha: 1),
         dark: UIColor(red: 0.110, green: 0.110, blue: 0.118, alpha: 1)    // #1C1C1E
     )
-    private static let beansDefaultLabel = beansDynamic(
+    private static let glassDefaultLabel = glassDynamic(
         light: UIColor(red: 0.0, green: 0.0, blue: 0.0, alpha: 1),
         dark: UIColor(red: 1.0, green: 1.0, blue: 1.0, alpha: 1)
     )
-    static var beansLabel: UIColor {
-        if let raw = UserDefaults.standard.string(forKey: "beans.labelColorHex"),
+    static var glassLabel: UIColor {
+        if let raw = UserDefaults.standard.string(forKey: "glass.labelColorHex"),
            let custom = UIColor(hex: raw) {
             return custom
         }
-        return beansDefaultLabel
+        return glassDefaultLabel
     }
-    static let beansSecondary = beansDynamic(
+    static let glassSecondary = glassDynamic(
         light: UIColor(red: 0.424, green: 0.424, blue: 0.439, alpha: 1),  // #6C6C70
         dark: UIColor(red: 0.596, green: 0.596, blue: 0.624, alpha: 1)    // #98989F
     )
     /// 全局着色（跟随配色主题：浅色用深色调保证对比度，深色用亮色调保证可读性）
-    static var beansAmber: UIColor {
+    static var glassAmber: UIColor {
         if let custom = ThemeStore.shared.customAccentHex, let c = UIColor(hex: custom) {
-            return beansDynamic(light: c.shaded(0.25), dark: c)
+            return glassDynamic(light: c.shaded(0.25), dark: c)
         }
         let accent = ThemeStore.shared.accent
-        return beansDynamic(light: accent.tintLight, dark: accent.tintDark)
+        return glassDynamic(light: accent.tintLight, dark: accent.tintDark)
     }
-    static let beansSage = beansDynamic(
+    static let glassSage = glassDynamic(
         light: UIColor(red: 0.384, green: 0.482, blue: 0.310, alpha: 1),
         dark: UIColor(red: 0.560, green: 0.650, blue: 0.480, alpha: 1)
     )
     /// 液态玻璃基底填充：修复 `.glassEffect` 配 `Color.clear` 时玻璃无内容可采样、
     /// 渲染成灰糊块/模糊失效的问题（玻璃效果需要一个非透明基底色）。
-    static let beansGlassFill = beansDynamic(
+    static let glassGlassFill = glassDynamic(
         light: UIColor(white: 0.96, alpha: 0.55),
         dark: UIColor(white: 0.07, alpha: 0.55)
     )
 }
 
 extension Color {
-    static let beansBackground = Color(uiColor: .beansBackground)
-    static let beansCard = Color(uiColor: .beansCard)
-    static var beansLabel: Color { Color(uiColor: .beansLabel) }
-    static let beansSecondary = Color(uiColor: .beansSecondary)
+    static let glassBackground = Color(uiColor: .glassBackground)
+    static let glassCard = Color(uiColor: .glassCard)
+    static var glassLabel: Color { Color(uiColor: .glassLabel) }
+    static let glassSecondary = Color(uiColor: .glassSecondary)
 
     /// 全局说明文字（注释）颜色：可在「我的 → 外观」中自定义；默认跟随次要文字色
-    static var beansComment: Color {
-        if let raw = UserDefaults.standard.string(forKey: "beans.commentColorHex"),
+    static var glassComment: Color {
+        if let raw = UserDefaults.standard.string(forKey: "glass.commentColorHex"),
            let c = Color(hex: raw) { return c }
-        return .beansSecondary
+        return .glassSecondary
     }
     /// 全局着色：跟随当前配色主题即时变化（所有页面统一生效）
-    static var beansAmber: Color { Color(uiColor: .beansAmber) }
-    static let beansSage = Color(uiColor: .beansSage)
-    static let beansGlassFill = Color(uiColor: .beansGlassFill)
+    static var glassAmber: Color { Color(uiColor: .glassAmber) }
+    static let glassSage = Color(uiColor: .glassSage)
+    static let glassGlassFill = Color(uiColor: .glassGlassFill)
     /// 当前配色主题的高亮色（播放器进度点 / 光斑 / 歌词高亮等）
-    static var beansHighlight: Color {
+    static var glassHighlight: Color {
         ThemeStore.shared.customAccent ?? AccentTheme.current.highlight
     }
 }
 
 // MARK: - 主题偏好
 
-enum BeansThemeMode: String, CaseIterable, Identifiable {
+enum GlassThemeMode: String, CaseIterable, Identifiable {
     case system
     case light
     case dark
@@ -104,7 +104,7 @@ enum BeansThemeMode: String, CaseIterable, Identifiable {
 
 // MARK: - 壁纸外观目标
 
-enum BeansWallpaperAppearance: String, CaseIterable, Identifiable {
+enum GlassWallpaperAppearance: String, CaseIterable, Identifiable {
     case light
     case dark
 
@@ -112,8 +112,8 @@ enum BeansWallpaperAppearance: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .light: return beansLocalized("浅色模式", "Light Mode")
-        case .dark: return beansLocalized("深色模式", "Dark Mode")
+        case .light: return glassLocalized("浅色模式", "Light Mode")
+        case .dark: return glassLocalized("深色模式", "Dark Mode")
         }
     }
 
@@ -127,7 +127,7 @@ enum BeansWallpaperAppearance: String, CaseIterable, Identifiable {
 
 // MARK: - 配色主题（多套配色，可在「我的 → 外观」中切换；全局统一生效）
 
-enum BeansAccent: String, CaseIterable, Identifiable {
+enum GlassAccent: String, CaseIterable, Identifiable {
     case amber = "琥珀暖金"
     case mint = "青碧湖绿"
     case pink = "樱粉"
@@ -202,7 +202,7 @@ enum BeansAccent: String, CaseIterable, Identifiable {
 
 // MARK: - 全局 UI 风格
 
-enum BeansUIStyle: String, CaseIterable {
+enum GlassUIStyle: String, CaseIterable {
     case liquid = "liquid"
     case clear = "clear"
     case compact = "compact"
@@ -220,7 +220,7 @@ enum BeansUIStyle: String, CaseIterable {
 
 // MARK: - 播放器按钮样式
 
-enum BeansPlayerButtonStyle: String, CaseIterable, Identifiable {
+enum GlassPlayerButtonStyle: String, CaseIterable, Identifiable {
     case glass
     case appleMusic
 
@@ -250,7 +250,7 @@ enum BeansPlayerButtonStyle: String, CaseIterable, Identifiable {
 
 // MARK: - 播放器浮尘样式
 
-enum BeansPlayerDustMode: String, CaseIterable, Identifiable {
+enum GlassPlayerDustMode: String, CaseIterable, Identifiable {
     case off
     case snow
 
@@ -273,7 +273,7 @@ enum BeansPlayerDustMode: String, CaseIterable, Identifiable {
 
 // MARK: - 播放器封面页样式
 
-enum BeansCoverPlayerStyle: String, CaseIterable, Identifiable {
+enum GlassCoverPlayerStyle: String, CaseIterable, Identifiable {
     case classic
     case appleMusic
     case vinyl
@@ -284,7 +284,7 @@ enum BeansCoverPlayerStyle: String, CaseIterable, Identifiable {
         switch self {
         case .classic: return "经典封面"
         case .appleMusic: return "Apple Music"
-        case .vinyl: return beansLocalized("黑胶唱盘", "Vinyl Turntable")
+        case .vinyl: return glassLocalized("黑胶唱盘", "Vinyl Turntable")
         }
     }
 
@@ -292,7 +292,7 @@ enum BeansCoverPlayerStyle: String, CaseIterable, Identifiable {
         switch self {
         case .classic: return "封面、歌名和预览歌词分层显示"
         case .appleMusic: return "大封面、细进度条和简洁播放控制"
-        case .vinyl: return beansLocalized("黑胶唱片、唱臂和旋转唱盘", "Vinyl record, tonearm, and spinning turntable")
+        case .vinyl: return glassLocalized("黑胶唱片、唱臂和旋转唱盘", "Vinyl record, tonearm, and spinning turntable")
         }
     }
 
@@ -311,7 +311,7 @@ final class ThemeStore: ObservableObject {
     static let shared = ThemeStore()
 
     /// 当前配色主题（@Published：切换后所有观察视图立即重绘）
-    @Published var accent: BeansAccent
+    @Published var accent: GlassAccent
     /// 自定义全局强调色（色盘任选，nil 表示使用预设主题）
     @Published var customAccentHex: String?
     /// 自定义背景色（浅色/深色分别保存，未设置的一侧回退到另一侧）
@@ -329,24 +329,24 @@ final class ThemeStore: ObservableObject {
     /// 壁纸库：所有已上传壁纸的文件路径
     @Published var wallpaperPaths: [String] = []
     /// 全局 UI 风格：影响玻璃容器、卡片透明度与边框质感
-    @Published var uiStyle: BeansUIStyle = .liquid
+    @Published var uiStyle: GlassUIStyle = .liquid
 
-    private let customAccentKey = "beans.accent.custom"
-    private let backgroundKey = "beans.background.custom"
-    private let backgroundLightKey = "beans.background.custom.light"
-    private let backgroundDarkKey = "beans.background.custom.dark"
-    private let syncAllKey = "beans.background.syncAll"
-    private let backgroundImageKey = "beans.background.image"
-    private let backgroundImageLightKey = "beans.background.image.light"
-    private let backgroundImageDarkKey = "beans.background.image.dark"
-    private let wallpaperListKey = "beans.wallpapers.list"
-    private let wallpaperDataKey = "beans.wallpapers.data"
-    private let deletedKey = "beans.wallpapers.deleted"
-    private let uiStyleKey = "beans.uiStyle"
+    private let customAccentKey = "glass.accent.custom"
+    private let backgroundKey = "glass.background.custom"
+    private let backgroundLightKey = "glass.background.custom.light"
+    private let backgroundDarkKey = "glass.background.custom.dark"
+    private let syncAllKey = "glass.background.syncAll"
+    private let backgroundImageKey = "glass.background.image"
+    private let backgroundImageLightKey = "glass.background.image.light"
+    private let backgroundImageDarkKey = "glass.background.image.dark"
+    private let wallpaperListKey = "glass.wallpapers.list"
+    private let wallpaperDataKey = "glass.wallpapers.data"
+    private let deletedKey = "glass.wallpapers.deleted"
+    private let uiStyleKey = "glass.uiStyle"
     private var wallpapersRestored = false
 
     private init() {
-        accent = BeansAccent(rawValue: UserDefaults.standard.string(forKey: AccentTheme.key) ?? "") ?? .amber
+        accent = GlassAccent(rawValue: UserDefaults.standard.string(forKey: AccentTheme.key) ?? "") ?? .amber
         let savedAccent = UserDefaults.standard.string(forKey: customAccentKey)
         customAccentHex = (savedAccent?.isEmpty ?? true) ? nil : savedAccent
         let legacyBackground = UserDefaults.standard.string(forKey: backgroundKey) ?? ""
@@ -379,10 +379,10 @@ final class ThemeStore: ObservableObject {
         wallpaperPaths = UserDefaults.standard.stringArray(forKey: wallpaperListKey) ?? []
         let savedUIStyle = UserDefaults.standard.string(forKey: uiStyleKey) ?? ""
         if savedUIStyle.isEmpty {
-            UserDefaults.standard.set(BeansUIStyle.nativeClean.rawValue, forKey: uiStyleKey)
+            UserDefaults.standard.set(GlassUIStyle.nativeClean.rawValue, forKey: uiStyleKey)
             uiStyle = .nativeClean
         } else {
-            uiStyle = savedUIStyle == "outline" ? .clear : (BeansUIStyle(rawValue: savedUIStyle) ?? .liquid)
+            uiStyle = savedUIStyle == "outline" ? .clear : (GlassUIStyle(rawValue: savedUIStyle) ?? .liquid)
         }
     }
 
@@ -459,13 +459,13 @@ final class ThemeStore: ObservableObject {
         UserDefaults.standard.set(backup, forKey: wallpaperDataKey)
     }
 
-    func setUIStyle(_ style: BeansUIStyle) {
+    func setUIStyle(_ style: GlassUIStyle) {
         guard uiStyle != style else { return }
         uiStyle = style
         UserDefaults.standard.set(style.rawValue, forKey: uiStyleKey)
     }
 
-    func set(_ newAccent: BeansAccent) {
+    func set(_ newAccent: GlassAccent) {
         guard accent != newAccent else { return }
         accent = newAccent
         UserDefaults.standard.set(newAccent.rawValue, forKey: AccentTheme.key)
@@ -561,7 +561,7 @@ final class ThemeStore: ObservableObject {
         let path = backgroundImagePath(for: colorScheme)
         guard !path.isEmpty else { return nil }
         if let cached = cachedBackgroundImage, cachedBackgroundImagePath == path { return cached }
-        let image = BeansImageFileCache.image(at: path)
+        let image = GlassImageFileCache.image(at: path)
         cachedBackgroundImage = image
         cachedBackgroundImagePath = path
         return image
@@ -598,7 +598,7 @@ final class ThemeStore: ObservableObject {
             setBackgroundImagePath(url.path, for: colorScheme)
             saveWallpaperBackup(url.path, data: imageData)
             invalidateBackgroundCache()
-            BeansImageFileCache.remove(url.path)
+            GlassImageFileCache.remove(url.path)
         } catch {
             // 保存失败：静默保留当前壁纸
         }
@@ -619,7 +619,7 @@ final class ThemeStore: ObservableObject {
     /// 删除壁纸库中的某张壁纸；若正在使用则自动切换到上一张/清空
     func deleteWallpaper(at path: String) {
         try? FileManager.default.removeItem(atPath: path)
-        BeansImageFileCache.remove(path)
+        GlassImageFileCache.remove(path)
         wallpaperPaths.removeAll { $0 == path }
         removeWallpaperBackup(path)
         saveDeletedWallpaper(path)
@@ -644,11 +644,11 @@ final class ThemeStore: ObservableObject {
     func clearAllWallpapers() {
         for path in wallpaperPaths {
             try? FileManager.default.removeItem(atPath: path)
-            BeansImageFileCache.remove(path)
+            GlassImageFileCache.remove(path)
         }
         for path in Set([backgroundImagePathLight, backgroundImagePathDark].filter { !$0.isEmpty }) {
             try? FileManager.default.removeItem(atPath: path)
-            BeansImageFileCache.remove(path)
+            GlassImageFileCache.remove(path)
         }
         wallpaperPaths = []
         backgroundImagePathLight = ""
@@ -665,7 +665,7 @@ final class ThemeStore: ObservableObject {
         UserDefaults.standard.set("", forKey: backgroundLightKey)
         UserDefaults.standard.set("", forKey: backgroundDarkKey)
         invalidateBackgroundCache()
-        BeansImageFileCache.removeAll()
+        GlassImageFileCache.removeAll()
     }
 
     private func effectiveBackgroundHex(for colorScheme: ColorScheme) -> String {
@@ -721,15 +721,15 @@ final class ThemeStore: ObservableObject {
     }
 
     private static var currentColorScheme: ColorScheme {
-        let mode = UserDefaults.standard.string(forKey: "beans.themeMode") ?? BeansThemeMode.system.rawValue
-        if mode == BeansThemeMode.dark.rawValue { return .dark }
-        if mode == BeansThemeMode.light.rawValue { return .light }
+        let mode = UserDefaults.standard.string(forKey: "glass.themeMode") ?? GlassThemeMode.system.rawValue
+        if mode == GlassThemeMode.dark.rawValue { return .dark }
+        if mode == GlassThemeMode.light.rawValue { return .light }
         return UITraitCollection.current.userInterfaceStyle == .dark ? .dark : .light
     }
 
     private static func wallpaperDirectory() -> URL {
         let dir = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
-            .appendingPathComponent("BeansWallpapers", isDirectory: true)
+            .appendingPathComponent("GlassWallpapers", isDirectory: true)
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         return dir
     }
@@ -801,13 +801,13 @@ final class ThemeStore: ObservableObject {
 
 /// 当前配色读取 / 写入（持久化到 UserDefaults，统一走 ThemeStore）
 enum AccentTheme {
-    static let key = "beans.accent"
+    static let key = "glass.accent"
 
-    static var current: BeansAccent {
+    static var current: GlassAccent {
         ThemeStore.shared.accent
     }
 
-    static func set(_ accent: BeansAccent) {
+    static func set(_ accent: GlassAccent) {
         ThemeStore.shared.set(accent)
     }
 }
@@ -816,17 +816,17 @@ enum AccentTheme {
 
 extension LinearGradient {
     /// 暖调咖啡色系背景
-    static let beansBackdrop = LinearGradient(
+    static let glassBackdrop = LinearGradient(
         colors: [
-            Color(uiColor: .beansBackground),
-            Color(uiColor: .beansBackground).opacity(0.72),
+            Color(uiColor: .glassBackground),
+            Color(uiColor: .glassBackground).opacity(0.72),
         ],
         startPoint: .top,
         endPoint: .bottom
     )
 
     /// 强调色渐变（跟随配色主题）
-    static var beansAccent: LinearGradient {
+    static var glassAccent: LinearGradient {
         LinearGradient(
             colors: AccentTheme.current.gradientColors,
             startPoint: .topLeading,
@@ -837,7 +837,7 @@ extension LinearGradient {
 
 // MARK: - 浅色立体阴影（卡片分层质感）
 
-struct BeansCardShadowModifier: ViewModifier {
+struct GlassCardShadowModifier: ViewModifier {
     @Environment(\.colorScheme) private var colorScheme
     var radius: CGFloat
     var y: CGFloat
@@ -854,14 +854,14 @@ struct BeansCardShadowModifier: ViewModifier {
 
 extension View {
     /// 卡片阴影：浅色模式柔和阴影提升层次，深色模式轻微阴影保持立体
-    func beansCardShadow(radius: CGFloat = 9, y: CGFloat = 3) -> some View {
-        modifier(BeansCardShadowModifier(radius: radius, y: y))
+    func glassCardShadow(radius: CGFloat = 9, y: CGFloat = 3) -> some View {
+        modifier(GlassCardShadowModifier(radius: radius, y: y))
     }
 }
 
 // MARK: - 主题模式 ↔ 系统外观
 
-extension BeansThemeMode {
+extension GlassThemeMode {
     var colorScheme: ColorScheme? {
         switch self {
         case .system: return nil

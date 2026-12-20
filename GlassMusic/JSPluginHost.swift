@@ -36,7 +36,7 @@ final class JSPluginHost {
         context.exceptionHandler = { [weak self] _, exception in
             self?.lastError = exception?.toString()
             if let exception {
-                BeansLogger.shared.log("JS 宿主异常 [\(self?.id ?? "?")]：\(exception)", level: .debug)
+                GlassLogger.shared.log("JS 宿主异常 [\(self?.id ?? "?")]：\(exception)", level: .debug)
             }
         }
         prepare?(context)
@@ -106,7 +106,7 @@ final class JSPluginHost {
 
     func markStuck() {
         isStuck = true
-        BeansLogger.shared.log("JS 宿主超时，已标记丢弃 [\(id)]", level: .debug)
+        GlassLogger.shared.log("JS 宿主超时，已标记丢弃 [\(id)]", level: .debug)
     }
 }
 

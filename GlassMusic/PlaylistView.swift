@@ -20,11 +20,11 @@ struct PlaylistView: View {
     @State private var errorMessage: String?
     @State private var searchText = ""
     @State private var sortMode: PlaylistSortMode = .original
-    @AppStorage("beans.homeHeaderHideSort") private var hideSortButton = false
-    @AppStorage("beans.uiStyle") private var uiStyleRaw = BeansUIStyle.liquid.rawValue
+    @AppStorage("glass.homeHeaderHideSort") private var hideSortButton = false
+    @AppStorage("glass.uiStyle") private var uiStyleRaw = GlassUIStyle.liquid.rawValue
 
     private var isNativeClean: Bool {
-        BeansUIStyle(rawValue: uiStyleRaw) == .nativeClean
+        GlassUIStyle(rawValue: uiStyleRaw) == .nativeClean
     }
 
     private var cacheAccountID: String {
@@ -70,7 +70,7 @@ struct PlaylistView: View {
                             }
                         }
                     }
-                    .beansScrollContentBackgroundHidden()
+                    .glassScrollContentBackgroundHidden()
                     .listStyle(.plain)
                 }
             }
@@ -86,17 +86,17 @@ struct PlaylistView: View {
                 CoverImage(url: playlist.coverURL, size: 96, cornerRadius: 18)
                 VStack(alignment: .leading, spacing: 6) {
                     Text(playlist.name)
-                        .font(BeansFont.appFont(18, .bold))
-                        .foregroundStyle(Color.beansLabel)
+                        .font(GlassFont.appFont(18, .bold))
+                        .foregroundStyle(Color.glassLabel)
                         .lineLimit(2)
                     if !playlist.creatorName.isEmpty {
                         Text(playlist.creatorName)
-                            .font(BeansFont.appFont(12))
-                            .foregroundStyle(Color.beansComment)
+                            .font(GlassFont.appFont(12))
+                            .foregroundStyle(Color.glassComment)
                     }
-                    Text(beansSongCountText(tracks.count))
-                        .font(BeansFont.appFont(12))
-                        .foregroundStyle(Color.beansComment)
+                    Text(glassSongCountText(tracks.count))
+                        .font(GlassFont.appFont(12))
+                        .foregroundStyle(Color.glassComment)
                 }
                 Spacer(minLength: 0)
             }
@@ -114,9 +114,9 @@ struct PlaylistView: View {
                 HStack(spacing: 8) {
                     Image(systemName: "magnifyingglass")
                         .font(.system(size: 13))
-                        .foregroundStyle(Color.beansComment)
-                    TextField(beansLocalized("搜索歌单内歌曲", "Search songs in playlist"), text: $searchText)
-                        .font(BeansFont.appFont(14))
+                        .foregroundStyle(Color.glassComment)
+                    TextField(glassLocalized("搜索歌单内歌曲", "Search songs in playlist"), text: $searchText)
+                        .font(GlassFont.appFont(14))
                         .autocorrectionDisabled()
                     if !searchText.isEmpty {
                         Button {
@@ -124,14 +124,14 @@ struct PlaylistView: View {
                         } label: {
                             Image(systemName: "xmark.circle.fill")
                                 .font(.system(size: 13))
-                                .foregroundStyle(Color.beansComment)
+                                .foregroundStyle(Color.glassComment)
                         }
                         .buttonStyle(.plain)
                     }
                 }
                 .padding(.horizontal, 12)
                 .padding(.vertical, 9)
-                .background { BeansSurface(shape: RoundedRectangle(cornerRadius: 14, style: .continuous)) }
+                .background { GlassSurface(shape: RoundedRectangle(cornerRadius: 14, style: .continuous)) }
 
                 if !hideSortButton {
                     Menu {
@@ -143,16 +143,16 @@ struct PlaylistView: View {
                     } label: {
                         Image(systemName: "arrow.up.arrow.down")
                             .font(.system(size: 14, weight: .semibold))
-                            .foregroundStyle(Color.beansAmber)
+                            .foregroundStyle(Color.glassAmber)
                             .frame(width: 38, height: 38)
-                            .background { BeansSurface(shape: Circle()) }
+                            .background { GlassSurface(shape: Circle()) }
                     }
                     .buttonStyle(GlassPressButtonStyle())
                 }
             }
         }
         .padding(14)
-        .background { BeansSurface(shape: RoundedRectangle(cornerRadius: 24, style: .continuous)) }
+        .background { GlassSurface(shape: RoundedRectangle(cornerRadius: 24, style: .continuous)) }
     }
 
     /// 歌单内搜索 + 排序后的列表
@@ -188,7 +188,7 @@ struct PlaylistView: View {
             loading = true
         }
         errorMessage = nil
-        BeansLogger.shared.log("歌单页面打开 source=\(playlist.source.rawValue) id=\(playlist.id) name=\(playlist.name) advertisedCount=\(playlist.trackCount)", level: .info)
+        GlassLogger.shared.log("歌单页面打开 source=\(playlist.source.rawValue) id=\(playlist.id) name=\(playlist.name) advertisedCount=\(playlist.trackCount)", level: .info)
         do {
             if playlist.source == .kugou {
                 tracks = try await KugouMusicAPI.shared.playlistSongs(listID: playlist.id)
@@ -198,7 +198,7 @@ struct PlaylistView: View {
                 // 避免“我的喜欢”进入后变成空白页面。
                 if tracks.isEmpty, playlist.id == QQMusicAPI.qqLikedPlaylistID {
                     tracks = favorites.qqFavoriteSongs
-                    BeansLogger.shared.log("QQ 我的喜欢页面网络结果为空，使用本地收藏回退 count=\(tracks.count)", level: tracks.isEmpty ? .warn : .info)
+                    GlassLogger.shared.log("QQ 我的喜欢页面网络结果为空，使用本地收藏回退 count=\(tracks.count)", level: tracks.isEmpty ? .warn : .info)
                 }
             } else {
                 tracks = try await NetEaseAPI.shared.playlistTracks(id: playlist.id)
@@ -206,15 +206,15 @@ struct PlaylistView: View {
             if !tracks.isEmpty {
                 cache.saveSongs(tracks, playlist: playlist, accountID: cacheAccountID)
             }
-            BeansLogger.shared.log("歌单页面加载完成 source=\(playlist.source.rawValue) id=\(playlist.id) name=\(playlist.name) count=\(tracks.count) error=无", level: tracks.isEmpty ? .warn : .info)
+            GlassLogger.shared.log("歌单页面加载完成 source=\(playlist.source.rawValue) id=\(playlist.id) name=\(playlist.name) count=\(tracks.count) error=无", level: tracks.isEmpty ? .warn : .info)
             loading = false
         } catch {
             if tracks.isEmpty {
                 errorMessage = error.localizedDescription
             } else {
-                BeansLogger.shared.log("歌单页面刷新失败，继续使用缓存 source=\(playlist.source.rawValue) id=\(playlist.id) error=\(error.localizedDescription)", level: .warn)
+                GlassLogger.shared.log("歌单页面刷新失败，继续使用缓存 source=\(playlist.source.rawValue) id=\(playlist.id) error=\(error.localizedDescription)", level: .warn)
             }
-            BeansLogger.shared.log("歌单页面加载失败 source=\(playlist.source.rawValue) id=\(playlist.id) name=\(playlist.name) error=\(error.localizedDescription)", level: .error)
+            GlassLogger.shared.log("歌单页面加载失败 source=\(playlist.source.rawValue) id=\(playlist.id) name=\(playlist.name) error=\(error.localizedDescription)", level: .error)
             loading = false
         }
     }

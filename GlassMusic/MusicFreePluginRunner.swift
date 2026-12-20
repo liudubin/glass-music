@@ -15,7 +15,7 @@ final class MusicFreePluginRuntime {
     private(set) var supportedMethods: Set<String>
 
     private let host: JSPluginHost
-    private let bridge: BeansLXScriptBridge
+    private let bridge: GlassLXScriptBridge
 
     static let methodNames = [
         "search", "getMediaSource", "getMusicInfo", "getLyric", "getAlbumInfo", "getArtistWorks",
@@ -35,7 +35,7 @@ final class MusicFreePluginRuntime {
         let source = ThirdPartySource(name: name, kind: "musicfree", template: "", script: source)
         guard let host = JSPluginHost(id: "musicfree.\(pluginID)") else { return nil }
         self.host = host
-        self.bridge = BeansLXScriptBridge(runtimeQueue: host.queue, source: source, script: source.script ?? "")
+        self.bridge = GlassLXScriptBridge(runtimeQueue: host.queue, source: source, script: source.script ?? "")
         platform = ""
         version = ""
         srcUrl = ""
@@ -52,7 +52,7 @@ final class MusicFreePluginRuntime {
         let encodedSource = JSONSerializationHelper.string(from: source.script ?? "")
         guard let meta = host.evaluate(MusicFreeRuntimeBootstrap.compileExpression(encodedSource: encodedSource))?.toObject() as? [String: Any],
               let platform = meta["platform"] as? String, !platform.isEmpty else {
-            BeansLogger.shared.log("MusicFree 插件无有效 platform：\(pluginID) \(host.lastError ?? "")", level: .debug)
+            GlassLogger.shared.log("MusicFree 插件无有效 platform：\(pluginID) \(host.lastError ?? "")", level: .debug)
             return nil
         }
         self.platform = platform

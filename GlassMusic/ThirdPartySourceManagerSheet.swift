@@ -29,11 +29,11 @@ struct ThirdPartySourceManagerSheet: View {
                 .frame(maxWidth: .infinity)
             }
             .background(GlassBackdrop(frosted: true))
-            .navigationTitle(beansLocalized("自定义音源", "Custom Sources"))
+            .navigationTitle(glassLocalized("自定义音源", "Custom Sources"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
-                    Button(beansLocalized("完成", "Done")) { dismiss() }
+                    Button(glassLocalized("完成", "Done")) { dismiss() }
                 }
                 ToolbarItem(placement: .topBarLeading) {
                     Button {
@@ -62,8 +62,8 @@ struct ThirdPartySourceManagerSheet: View {
             )
             .ignoresSafeArea()
         }
-        .alert(beansLocalized("导入失败", "Import Failed"), isPresented: $showImportErrorAlert) {
-            Button(beansLocalized("知道了", "OK"), role: .cancel) {}
+        .alert(glassLocalized("导入失败", "Import Failed"), isPresented: $showImportErrorAlert) {
+            Button(glassLocalized("知道了", "OK"), role: .cancel) {}
         } message: {
             Text(importErrorMessage)
         }
@@ -73,15 +73,15 @@ struct ThirdPartySourceManagerSheet: View {
         VStack(alignment: .leading, spacing: 12) {
             HStack {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(beansLocalized("导入与管理", "Import & Manage"))
-                        .font(BeansFont.appFont(18, .bold))
-                        .foregroundStyle(Color.beansLabel)
-                    Text(beansLocalized("支持本地文件、远程 URL 和粘贴文本；自动识别 MusicFree 插件、LX 脚本与 HTTP 订阅。", "Supports local files, remote URLs, and pasted text; auto-detects MusicFree plugins, LX scripts and HTTP subscriptions."))
-                        .font(BeansFont.appFont(12))
-                        .foregroundStyle(Color.beansComment)
-                    Text(beansLocalized("也支持 LX Music / BakaMusic 风格的 JS 音源脚本。", "Also supports LX Music / BakaMusic style JS source scripts."))
-                        .font(BeansFont.appFont(12))
-                        .foregroundStyle(Color.beansComment)
+                    Text(glassLocalized("导入与管理", "Import & Manage"))
+                        .font(GlassFont.appFont(18, .bold))
+                        .foregroundStyle(Color.glassLabel)
+                    Text(glassLocalized("支持本地文件、远程 URL 和粘贴文本；自动识别 MusicFree 插件、LX 脚本与 HTTP 订阅。", "Supports local files, remote URLs, and pasted text; auto-detects MusicFree plugins, LX scripts and HTTP subscriptions."))
+                        .font(GlassFont.appFont(12))
+                        .foregroundStyle(Color.glassComment)
+                    Text(glassLocalized("也支持 LX Music / BakaMusic 风格的 JS 音源脚本。", "Also supports LX Music / BakaMusic style JS source scripts."))
+                        .font(GlassFont.appFont(12))
+                        .foregroundStyle(Color.glassComment)
                 }
                 Spacer()
                 Button {
@@ -98,24 +98,24 @@ struct ThirdPartySourceManagerSheet: View {
 
             if let importStatus {
                 Text(importStatus)
-                    .font(BeansFont.appFont(12))
-                    .foregroundStyle(Color.beansAmber)
+                    .font(GlassFont.appFont(12))
+                    .foregroundStyle(Color.glassAmber)
                     .lineLimit(2)
             }
         }
         .padding(16)
         .background {
-            BeansGlass(shape: RoundedRectangle(cornerRadius: 22, style: .continuous))
+            GlassPane(shape: RoundedRectangle(cornerRadius: 22, style: .continuous))
         }
-        .beansCardShadow(radius: 8, y: 3)
+        .glassCardShadow(radius: 8, y: 3)
     }
 
     private var importCard: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack {
-                Text(beansLocalized("导入音源", "Import Sources"))
-                    .font(BeansFont.appFont(15, .semibold))
-                    .foregroundStyle(Color.beansLabel)
+                Text(glassLocalized("导入音源", "Import Sources"))
+                    .font(GlassFont.appFont(15, .semibold))
+                    .foregroundStyle(Color.glassLabel)
                 Spacer()
                 Picker("", selection: $importMode) {
                     ForEach(ThirdPartySourceImportMode.allCases) { mode in
@@ -136,20 +136,20 @@ struct ThirdPartySourceManagerSheet: View {
                             .background(Color.clear)
                             .modifier(ScrollContentBackgroundHidden())
                         if importText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-                            Text(beansLocalized("粘贴 JSON / 配置 / 脚本内容", "Paste JSON / config / script text"))
-                                .font(BeansFont.appFont(13))
-                                .foregroundStyle(Color.beansComment.opacity(0.8))
+                            Text(glassLocalized("粘贴 JSON / 配置 / 脚本内容", "Paste JSON / config / script text"))
+                                .font(GlassFont.appFont(13))
+                                .foregroundStyle(Color.glassComment.opacity(0.8))
                                 .padding(.horizontal, 14)
                                 .padding(.vertical, 16)
                         }
                     }
                 case .url:
                     VStack(alignment: .leading, spacing: 10) {
-                        TextField(beansLocalized("输入远程音源地址", "Enter remote source URL"), text: $importURL)
+                        TextField(glassLocalized("输入远程音源地址", "Enter remote source URL"), text: $importURL)
                             .textInputAutocapitalization(.never)
                             .autocorrectionDisabled()
                             .keyboardType(.URL)
-                            .font(BeansFont.appFont(14))
+                            .font(GlassFont.appFont(14))
                             .padding(.horizontal, 12)
                             .padding(.vertical, 10)
                             .background { RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Color.primary.opacity(0.045)) }
@@ -158,9 +158,9 @@ struct ThirdPartySourceManagerSheet: View {
                         } label: {
                             HStack(spacing: 8) {
                                 Image(systemName: "arrow.down.circle.fill")
-                                Text(beansLocalized("识别并导入", "Recognize & Import"))
+                                Text(glassLocalized("识别并导入", "Recognize & Import"))
                             }
-                            .font(BeansFont.appFont(13, .semibold))
+                            .font(GlassFont.appFont(13, .semibold))
                             .foregroundStyle(Color.white)
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 10)
@@ -175,18 +175,18 @@ struct ThirdPartySourceManagerSheet: View {
                         } label: {
                             HStack(spacing: 8) {
                                 Image(systemName: "doc.badge.plus")
-                                Text(beansLocalized("选择本地文件", "Choose Local File"))
+                                Text(glassLocalized("选择本地文件", "Choose Local File"))
                             }
-                            .font(BeansFont.appFont(13, .semibold))
+                            .font(GlassFont.appFont(13, .semibold))
                             .foregroundStyle(Color.white)
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 10)
                             .background(Color.black, in: Capsule())
                         }
                         .buttonStyle(GlassPressButtonStyle(scale: 0.97))
-                        Text(beansLocalized("支持 JSON、JS、TXT 等文本文件。", "Supports JSON, JS, TXT and other text files."))
-                            .font(BeansFont.appFont(12))
-                            .foregroundStyle(Color.beansComment)
+                        Text(glassLocalized("支持 JSON、JS、TXT 等文本文件。", "Supports JSON, JS, TXT and other text files."))
+                            .font(GlassFont.appFont(12))
+                            .foregroundStyle(Color.glassComment)
                     }
                 }
             }
@@ -197,9 +197,9 @@ struct ThirdPartySourceManagerSheet: View {
                 } label: {
                     HStack(spacing: 8) {
                         Image(systemName: "sparkles")
-                        Text(beansLocalized("识别并导入", "Recognize & Import"))
+                        Text(glassLocalized("识别并导入", "Recognize & Import"))
                     }
-                    .font(BeansFont.appFont(13, .semibold))
+                    .font(GlassFont.appFont(13, .semibold))
                     .foregroundStyle(Color.white)
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 10)
@@ -208,33 +208,33 @@ struct ThirdPartySourceManagerSheet: View {
                 .buttonStyle(GlassPressButtonStyle(scale: 0.97))
             }
 
-            Text(beansLocalized("支持 JSON 数组、单个配置、`SERVER_SCRIPT_CONFIG` 片段，以及 `@name` / `@template` 头部格式。", "Supports JSON arrays, single configs, `SERVER_SCRIPT_CONFIG` fragments, and `@name` / `@template` header-style blocks."))
-                .font(BeansFont.appFont(11))
-                .foregroundStyle(Color.beansComment)
+            Text(glassLocalized("支持 JSON 数组、单个配置、`SERVER_SCRIPT_CONFIG` 片段，以及 `@name` / `@template` 头部格式。", "Supports JSON arrays, single configs, `SERVER_SCRIPT_CONFIG` fragments, and `@name` / `@template` header-style blocks."))
+                .font(GlassFont.appFont(11))
+                .foregroundStyle(Color.glassComment)
                 .fixedSize(horizontal: false, vertical: true)
         }
         .padding(16)
         .background {
-            BeansGlass(shape: RoundedRectangle(cornerRadius: 22, style: .continuous))
+            GlassPane(shape: RoundedRectangle(cornerRadius: 22, style: .continuous))
         }
-        .beansCardShadow(radius: 8, y: 3)
+        .glassCardShadow(radius: 8, y: 3)
     }
 
     private var sourceListCard: some View {
         let visibleSources = store.managementVisibleSources
         return VStack(alignment: .leading, spacing: 12) {
             HStack {
-                Text(beansLocalized("音源列表", "Source List"))
-                    .font(BeansFont.appFont(15, .semibold))
-                    .foregroundStyle(Color.beansLabel)
+                Text(glassLocalized("音源列表", "Source List"))
+                    .font(GlassFont.appFont(15, .semibold))
+                    .foregroundStyle(Color.glassLabel)
                 Spacer()
                 Text("\(visibleSources.count)")
-                    .font(BeansFont.appFont(12))
-                    .foregroundStyle(Color.beansComment)
+                    .font(GlassFont.appFont(12))
+                    .foregroundStyle(Color.glassComment)
             }
 
             if visibleSources.isEmpty {
-                EmptyStateView(icon: "shippingbox.fill", text: beansLocalized("还没有音源，先导入一个吧。", "No sources yet. Import one first."))
+                EmptyStateView(icon: "shippingbox.fill", text: glassLocalized("还没有音源，先导入一个吧。", "No sources yet. Import one first."))
             } else {
                 VStack(spacing: 10) {
                     ForEach(Array(visibleSources.enumerated()), id: \.element.id) { index, source in
@@ -247,7 +247,7 @@ struct ThirdPartySourceManagerSheet: View {
                             },
                             onRemove: {
                                 if store.removeSource(id: source.id) {
-                                    importStatus = beansLocalized("已删除音源：\(source.name)", "Deleted source: \(source.name)")
+                                    importStatus = glassLocalized("已删除音源：\(source.name)", "Deleted source: \(source.name)")
                                 }
                             },
                             onMoveUp: {
@@ -266,16 +266,16 @@ struct ThirdPartySourceManagerSheet: View {
         }
         .padding(16)
         .background {
-            BeansGlass(shape: RoundedRectangle(cornerRadius: 22, style: .continuous))
+            GlassPane(shape: RoundedRectangle(cornerRadius: 22, style: .continuous))
         }
-        .beansCardShadow(radius: 8, y: 3)
+        .glassCardShadow(radius: 8, y: 3)
     }
 
     private func importCurrentInput() async {
         do {
             let sources = try ThirdPartySourceImportParser.parse(
                 text: importText,
-                fallbackName: beansLocalized("粘贴导入", "Pasted Import")
+                fallbackName: glassLocalized("粘贴导入", "Pasted Import")
             )
             try await finishImport(sources)
         } catch {
@@ -317,10 +317,10 @@ struct ThirdPartySourceManagerSheet: View {
         }
         await MainActor.run {
             store.addSources(normalized)
-            importStatus = beansLocalized("已导入 \(normalized.count) 个音源", "Imported \(normalized.count) sources")
+            importStatus = glassLocalized("已导入 \(normalized.count) 个音源", "Imported \(normalized.count) sources")
             importText = ""
             if importMode == .url { importURL = "" }
-            BeansHaptics.success()
+            GlassHaptics.success()
         }
     }
 
@@ -340,9 +340,9 @@ private enum ThirdPartySourceImportMode: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .paste: return beansLocalized("文本", "Text")
-        case .url: return beansLocalized("链接", "URL")
-        case .file: return beansLocalized("文件", "File")
+        case .paste: return glassLocalized("文本", "Text")
+        case .url: return glassLocalized("链接", "URL")
+        case .file: return glassLocalized("文件", "File")
         }
     }
 }
@@ -371,7 +371,7 @@ private struct SourceRow: View {
             let version = source.headers["version"] ?? ""
             kind = version.isEmpty ? "MusicFree" : "MusicFree \(version)"
         } else if source.script?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false {
-            kind = beansLocalized("脚本", "Script")
+            kind = glassLocalized("脚本", "Script")
         } else {
             kind = source.kind.uppercased()
         }
@@ -391,18 +391,18 @@ private struct SourceRow: View {
                 VStack(alignment: .leading, spacing: 4) {
                     HStack(spacing: 8) {
                         Text(source.name)
-                            .font(BeansFont.appFont(14, .semibold))
-                            .foregroundStyle(Color.beansLabel)
+                            .font(GlassFont.appFont(14, .semibold))
+                            .foregroundStyle(Color.glassLabel)
                             .lineLimit(1)
                     }
                     Text(subtitle)
-                        .font(BeansFont.appFont(11))
-                        .foregroundStyle(Color.beansComment)
+                        .font(GlassFont.appFont(11))
+                        .foregroundStyle(Color.glassComment)
                         .lineLimit(2)
                         .minimumScaleFactor(0.8)
                     if isMusicFree, let error = pluginManager.lastErrors[source.id] {
                         Text("最近错误：\(error)")
-                            .font(BeansFont.appFont(10))
+                            .font(GlassFont.appFont(10))
                             .foregroundStyle(Color.red.opacity(0.85))
                             .lineLimit(2)
                     }
@@ -410,15 +410,15 @@ private struct SourceRow: View {
                 Spacer()
                 Toggle("", isOn: Binding(get: { source.enabled }, set: onToggle))
                     .labelsHidden()
-                    .tint(Color.beansAmber)
+                    .tint(Color.glassAmber)
             }
 
             HStack(spacing: 8) {
                 Button {
                     onEdit()
                 } label: {
-                    Label(beansLocalized("编辑", "Edit"), systemImage: "slider.horizontal.3")
-                        .foregroundStyle(Color.beansAmber)
+                    Label(glassLocalized("编辑", "Edit"), systemImage: "slider.horizontal.3")
+                        .foregroundStyle(Color.glassAmber)
                 }
                 .buttonStyle(GlassPressButtonStyle(scale: 0.96))
 
@@ -430,7 +430,7 @@ private struct SourceRow: View {
                             let error = await MusicFreePluginManager.shared.test(plugin: plugin)
                             await MainActor.run {
                                 testing = false
-                                BeansHaptics.success()
+                                GlassHaptics.success()
                                 let failureMessage = error.map { "测试失败：\($0)" }
                                 ToastCenter.shared.show(failureMessage ?? "「\(plugin.name)」 可用")
                             }
@@ -438,13 +438,13 @@ private struct SourceRow: View {
                     } label: {
                         HStack(spacing: 4) {
                             if testing {
-                                BeansLoader(size: .mini)
+                                GlassLoader(size: .mini)
                             } else {
                                 Image(systemName: "bolt.horizontal")
                             }
                             Text("测试")
                         }
-                        .foregroundStyle(Color.beansAmber)
+                        .foregroundStyle(Color.glassAmber)
                     }
                     .buttonStyle(GlassPressButtonStyle(scale: 0.96))
                     .disabled(testing)
@@ -457,7 +457,7 @@ private struct SourceRow: View {
                 }
                 .buttonStyle(.plain)
                 .disabled(!canMoveUp)
-                .foregroundStyle(canMoveUp ? Color.beansAmber : Color.beansComment.opacity(0.35))
+                .foregroundStyle(canMoveUp ? Color.glassAmber : Color.glassComment.opacity(0.35))
 
                 Button {
                     onMoveDown()
@@ -466,7 +466,7 @@ private struct SourceRow: View {
                 }
                 .buttonStyle(.plain)
                 .disabled(!canMoveDown)
-                .foregroundStyle(canMoveDown ? Color.beansAmber : Color.beansComment.opacity(0.35))
+                .foregroundStyle(canMoveDown ? Color.glassAmber : Color.glassComment.opacity(0.35))
 
                 Spacer()
 
@@ -528,7 +528,7 @@ private struct ThirdPartySourceDraft: Identifiable {
         headers["quality"] = quality.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? "320k" : quality
         return ThirdPartySource(
             id: id,
-            name: name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? beansLocalized("未命名音源", "Untitled source") : name,
+            name: name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? glassLocalized("未命名音源", "Untitled source") : name,
             kind: kind.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? "keyword" : kind,
             template: template.trimmingCharacters(in: .whitespacesAndNewlines),
             urlPath: urlPath.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? "url" : urlPath,
@@ -570,10 +570,10 @@ private enum ThirdPartySourcePlatform: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .all: return beansLocalized("全部平台", "All Platforms")
-        case .netease: return beansLocalized("网易云音乐", "NetEase Cloud Music")
-        case .qq: return beansLocalized("QQ音乐", "QQ Music")
-        case .kugou: return beansLocalized("酷狗音乐", "Kugou Music")
+        case .all: return glassLocalized("全部平台", "All Platforms")
+        case .netease: return glassLocalized("网易云音乐", "NetEase Cloud Music")
+        case .qq: return glassLocalized("QQ音乐", "QQ Music")
+        case .kugou: return glassLocalized("酷狗音乐", "Kugou Music")
         }
     }
 
@@ -621,17 +621,17 @@ private struct SourceEditorSheet: View {
                 .frame(maxWidth: .infinity)
             }
             .background(GlassBackdrop(frosted: true))
-            .navigationTitle(beansLocalized("编辑音源", "Edit Source"))
+            .navigationTitle(glassLocalized("编辑音源", "Edit Source"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
-                    Button(beansLocalized("保存", "Save")) {
+                    Button(glassLocalized("保存", "Save")) {
                         onSave(draft)
                         dismiss()
                     }
                 }
                 ToolbarItem(placement: .cancellationAction) {
-                    Button(beansLocalized("取消", "Cancel")) { dismiss() }
+                    Button(glassLocalized("取消", "Cancel")) { dismiss() }
                 }
             }
         }
@@ -640,26 +640,26 @@ private struct SourceEditorSheet: View {
 
     private var editorCard: some View {
         VStack(alignment: .leading, spacing: 12) {
-            TextField(beansLocalized("音源名称", "Source Name"), text: $draft.name)
-                .font(BeansFont.appFont(14))
+            TextField(glassLocalized("音源名称", "Source Name"), text: $draft.name)
+                .font(GlassFont.appFont(14))
                 .padding(.horizontal, 12)
                 .padding(.vertical, 10)
                 .background { RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Color.primary.opacity(0.045)) }
 
-            TextField(beansLocalized("类型", "Type"), text: $draft.kind)
-                .font(BeansFont.appFont(14))
+            TextField(glassLocalized("类型", "Type"), text: $draft.kind)
+                .font(GlassFont.appFont(14))
                 .padding(.horizontal, 12)
                 .padding(.vertical, 10)
                 .background { RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Color.primary.opacity(0.045)) }
 
-            Picker(beansLocalized("适用平台", "Platform"), selection: $draft.platform) {
+            Picker(glassLocalized("适用平台", "Platform"), selection: $draft.platform) {
                 ForEach(ThirdPartySourcePlatform.allCases) { platform in
                     Text(platform.title).tag(platform)
                 }
             }
             .pickerStyle(.segmented)
 
-            Picker(beansLocalized("音质", "Quality"), selection: $draft.quality) {
+            Picker(glassLocalized("音质", "Quality"), selection: $draft.quality) {
                 Text("128k").tag("128k")
                 Text("192k").tag("192k")
                 Text("320k").tag("320k")
@@ -669,11 +669,11 @@ private struct SourceEditorSheet: View {
                 Text("Master").tag("master")
             }
             .pickerStyle(.menu)
-            .tint(Color.beansAmber)
+            .tint(Color.glassAmber)
 
             if !draft.kind.lowercased().contains("script") {
-                TextField(beansLocalized("URL 模板", "URL Template"), text: $draft.template)
-                    .font(BeansFont.appFont(14))
+                TextField(glassLocalized("URL 模板", "URL Template"), text: $draft.template)
+                    .font(GlassFont.appFont(14))
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
                     .padding(.horizontal, 12)
@@ -683,9 +683,9 @@ private struct SourceEditorSheet: View {
 
             if draft.kind.lowercased().contains("script") || !draft.scriptText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                 VStack(alignment: .leading, spacing: 8) {
-                    Text(beansLocalized("脚本内容", "Script Content"))
-                        .font(BeansFont.appFont(13, .semibold))
-                        .foregroundStyle(Color.beansLabel)
+                    Text(glassLocalized("脚本内容", "Script Content"))
+                        .font(GlassFont.appFont(13, .semibold))
+                        .foregroundStyle(Color.glassLabel)
                     ZStack(alignment: .topLeading) {
                         TextEditor(text: $draft.scriptText)
                             .frame(minHeight: 180)
@@ -693,9 +693,9 @@ private struct SourceEditorSheet: View {
                             .background(Color.clear)
                             .modifier(ScrollContentBackgroundHidden())
                         if draft.scriptText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-                            Text(beansLocalized("粘贴 LX / Baka 风格 JS 音源脚本", "Paste LX / Baka style JS source script"))
-                                .font(BeansFont.appFont(12))
-                                .foregroundStyle(Color.beansComment.opacity(0.85))
+                            Text(glassLocalized("粘贴 LX / Baka 风格 JS 音源脚本", "Paste LX / Baka style JS source script"))
+                                .font(GlassFont.appFont(12))
+                                .foregroundStyle(Color.glassComment.opacity(0.85))
                                 .padding(.horizontal, 14)
                                 .padding(.vertical, 16)
                         }
@@ -705,8 +705,8 @@ private struct SourceEditorSheet: View {
             }
 
             if !draft.kind.lowercased().contains("script") {
-                TextField(beansLocalized("字段路径", "Value Path"), text: $draft.urlPath)
-                    .font(BeansFont.appFont(14))
+                TextField(glassLocalized("字段路径", "Value Path"), text: $draft.urlPath)
+                    .font(GlassFont.appFont(14))
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
                     .padding(.horizontal, 12)
@@ -715,9 +715,9 @@ private struct SourceEditorSheet: View {
             }
 
             VStack(alignment: .leading, spacing: 8) {
-                Text(beansLocalized("请求头", "Headers"))
-                    .font(BeansFont.appFont(13, .semibold))
-                    .foregroundStyle(Color.beansLabel)
+                Text(glassLocalized("请求头", "Headers"))
+                    .font(GlassFont.appFont(13, .semibold))
+                    .foregroundStyle(Color.glassLabel)
                 ZStack(alignment: .topLeading) {
                     TextEditor(text: $draft.headersText)
                         .frame(minHeight: 140)
@@ -725,9 +725,9 @@ private struct SourceEditorSheet: View {
                         .background(Color.clear)
                         .modifier(ScrollContentBackgroundHidden())
                     if draft.headersText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-                        Text(beansLocalized("每行一个 key: value", "One key: value per line"))
-                            .font(BeansFont.appFont(12))
-                            .foregroundStyle(Color.beansComment.opacity(0.85))
+                        Text(glassLocalized("每行一个 key: value", "One key: value per line"))
+                            .font(GlassFont.appFont(12))
+                            .foregroundStyle(Color.glassComment.opacity(0.85))
                             .padding(.horizontal, 14)
                             .padding(.vertical, 16)
                     }
@@ -736,11 +736,11 @@ private struct SourceEditorSheet: View {
             }
 
             Toggle(isOn: $draft.enabled) {
-                Text(beansLocalized("启用", "Enabled"))
-                    .font(BeansFont.appFont(14))
-                    .foregroundStyle(Color.beansLabel)
+                Text(glassLocalized("启用", "Enabled"))
+                    .font(GlassFont.appFont(14))
+                    .foregroundStyle(Color.glassLabel)
             }
-            .tint(Color.beansAmber)
+            .tint(Color.glassAmber)
 
         }
         .padding(16)

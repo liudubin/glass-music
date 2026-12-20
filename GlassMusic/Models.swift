@@ -1,7 +1,7 @@
 import Foundation
 
 /// 音质等级。
-enum BeansAudioQuality: String, CaseIterable, Identifiable {
+enum GlassAudioQuality: String, CaseIterable, Identifiable {
     case standard
     case higher
     case exhigh
@@ -12,10 +12,10 @@ enum BeansAudioQuality: String, CaseIterable, Identifiable {
 
     var displayName: String {
         switch self {
-        case .standard: return beansLocalized("标准", "Standard")
-        case .higher: return beansLocalized("较高", "Higher")
-        case .exhigh: return beansLocalized("极高", "Very High")
-        case .lossless: return beansLocalized("无损", "Lossless")
+        case .standard: return glassLocalized("标准", "Standard")
+        case .higher: return glassLocalized("较高", "Higher")
+        case .exhigh: return glassLocalized("极高", "Very High")
+        case .lossless: return glassLocalized("无损", "Lossless")
         case .hires: return "Hi-Res"
         }
     }
@@ -24,9 +24,9 @@ enum BeansAudioQuality: String, CaseIterable, Identifiable {
     var level: String { rawValue }
 
     /// 当前官方播放音质（默认 Hi-Res；不可用时由各平台接口自行降级）。
-    static var current: BeansAudioQuality {
-        let raw = UserDefaults.standard.string(forKey: "beans.audioQuality") ?? Self.hires.rawValue
-        return BeansAudioQuality(rawValue: raw) ?? .hires
+    static var current: GlassAudioQuality {
+        let raw = UserDefaults.standard.string(forKey: "glass.audioQuality") ?? Self.hires.rawValue
+        return GlassAudioQuality(rawValue: raw) ?? .hires
     }
 }
 
@@ -41,8 +41,8 @@ enum ThirdPartyAudioQuality: String, CaseIterable, Identifiable, Sendable {
     case atmosPlus = "atmos_plus"
     case master = "master"
 
-    static let storageKey = "beans.thirdPartyAudioQuality"
-    static let downloadStorageKey = "beans.downloadAudioQuality"
+    static let storageKey = "glass.thirdPartyAudioQuality"
+    static let downloadStorageKey = "glass.downloadAudioQuality"
 
     var id: String { rawValue }
 
@@ -66,14 +66,14 @@ enum ThirdPartyAudioQuality: String, CaseIterable, Identifiable, Sendable {
 
     var displayName: String {
         switch self {
-        case .kb128: return beansLocalized("128k", "128k")
-        case .kb320: return beansLocalized("320k", "320k")
-        case .flac: return beansLocalized("无损 FLAC", "FLAC")
-        case .flac24bit: return beansLocalized("FLAC 24 位", "FLAC 24-bit")
-        case .hires: return beansLocalized("Hi-Res", "Hi-Res")
-        case .atmos: return beansLocalized("Atmos", "Atmos")
-        case .atmosPlus: return beansLocalized("Atmos+", "Atmos+")
-        case .master: return beansLocalized("Master", "Master")
+        case .kb128: return glassLocalized("128k", "128k")
+        case .kb320: return glassLocalized("320k", "320k")
+        case .flac: return glassLocalized("无损 FLAC", "FLAC")
+        case .flac24bit: return glassLocalized("FLAC 24 位", "FLAC 24-bit")
+        case .hires: return glassLocalized("Hi-Res", "Hi-Res")
+        case .atmos: return glassLocalized("Atmos", "Atmos")
+        case .atmosPlus: return glassLocalized("Atmos+", "Atmos+")
+        case .master: return glassLocalized("Master", "Master")
         }
     }
 
@@ -539,7 +539,7 @@ enum LyricParser {
 }
 
 enum LyricTiming {
-    static let userOffsetKey = "beans.lyricOffset"
+    static let userOffsetKey = "glass.lyricOffset"
 
     static func effectiveProgress(_ progress: Double, userOffset: Double? = nil) -> Double {
         let offset = userOffset ?? UserDefaults.standard.double(forKey: userOffsetKey)

@@ -22,8 +22,8 @@ struct NetEaseWebLoginPanel: View {
         let _ = theme.accent
         VStack(spacing: 10) {
             Text("在下方电脑版网页中登录网易云音乐（扫码 / 手机号 / 邮箱均可），登录成功后自动同步；也可手动点击「同步登录状态」")
-                .font(BeansFont.appFont(12))
-                .foregroundStyle(Color.beansComment)
+                .font(GlassFont.appFont(12))
+                .foregroundStyle(Color.glassComment)
                 .multilineTextAlignment(.center)
                 .padding(.horizontal, 20)
 
@@ -35,15 +35,15 @@ struct NetEaseWebLoginPanel: View {
 
                 if !pageLoaded {
                     ProgressView("正在加载网易云音乐…")
-                        .tint(Color.beansAmber)
+                        .tint(Color.glassAmber)
                 }
             }
             .frame(maxHeight: .infinity)
 
             if !message.isEmpty {
                 Text(message)
-                    .font(BeansFont.appFont(12))
-                    .foregroundStyle(message.hasPrefix("✓") ? Color.beansSage : Color.red.opacity(0.85))
+                    .font(GlassFont.appFont(12))
+                    .foregroundStyle(message.hasPrefix("✓") ? Color.glassSage : Color.red.opacity(0.85))
                     .multilineTextAlignment(.center)
                     .padding(.horizontal, 20)
             }
@@ -53,17 +53,17 @@ struct NetEaseWebLoginPanel: View {
             } label: {
                 HStack(spacing: 6) {
                     if syncing {
-                        BeansLoader(size: .compact, color: .white)
+                        GlassLoader(size: .compact, color: .white)
                     } else {
                         Image(systemName: "arrow.triangle.2.circlepath")
                     }
                     Text(syncing ? "正在读取登录状态…" : "同步登录状态")
                 }
-                .font(BeansFont.appFont(14, .semibold))
+                .font(GlassFont.appFont(14, .semibold))
                 .foregroundStyle(Color.white)
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 12)
-                .background(Color.beansAmber, in: Capsule())
+                .background(Color.glassAmber, in: Capsule())
             }
             .buttonStyle(GlassPressButtonStyle(scale: 0.96))
             .disabled(syncing)
@@ -98,7 +98,7 @@ struct NetEaseWebLoginPanel: View {
 
     private func finishSuccess() {
         message = "✓ 网易云登录成功，正在同步…"
-        BeansHaptics.success()
+        GlassHaptics.success()
         ToastCenter.shared.show("网易云登录成功")
         Task {
             do {

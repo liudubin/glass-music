@@ -7,7 +7,7 @@ struct QueueView: View {
 
     var body: some View {
         let _ = theme.accent
-        BeansNavigationStack {
+        GlassNavigationStack {
             ZStack {
                 GlassBackdrop(frosted: true)
                 if player.queue.isEmpty {
@@ -29,7 +29,7 @@ struct QueueView: View {
                             }
                         }
                     }
-                    .beansScrollContentBackgroundHidden()
+                    .glassScrollContentBackgroundHidden()
                     .listStyle(.plain)
                     .environment(\.defaultMinListRowHeight, 1)
                 }
@@ -59,14 +59,14 @@ struct QueueView: View {
             CoverImage(url: song.coverURL, size: 42, cornerRadius: 9)
             VStack(alignment: .leading, spacing: 3) {
                 Text(song.name)
-                    .font(BeansFont.appFont(15, isCurrent ? .semibold : .regular))
-                    .foregroundStyle(isCurrent ? Color.beansAmber : Color.beansLabel)
+                    .font(GlassFont.appFont(15, isCurrent ? .semibold : .regular))
+                    .foregroundStyle(isCurrent ? Color.glassAmber : Color.glassLabel)
                     .lineLimit(1)
                     .truncationMode(.tail)
                     .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
                 Text(song.artists)
-                    .font(BeansFont.appFont(12))
-                    .foregroundStyle(Color.beansComment)
+                    .font(GlassFont.appFont(12))
+                    .foregroundStyle(Color.glassComment)
                     .lineLimit(1)
                     .truncationMode(.tail)
                     .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
@@ -79,12 +79,12 @@ struct QueueView: View {
                 } else {
                     Image(systemName: "pause.fill")
                         .font(.system(size: 12))
-                        .foregroundStyle(Color.beansAmber)
+                        .foregroundStyle(Color.glassAmber)
                 }
             } else {
                 Text(song.formattedDuration)
-                    .font(BeansFont.appFont(12, .regular, .monospaced))
-                    .foregroundStyle(Color.beansComment)
+                    .font(GlassFont.appFont(12, .regular, .monospaced))
+                    .foregroundStyle(Color.glassComment)
             }
         }
         .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
@@ -92,7 +92,7 @@ struct QueueView: View {
         .padding(.vertical, 8)
         .contentShape(Rectangle())
         .background {
-                        BeansGlass(shape: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                        GlassPane(shape: RoundedRectangle(cornerRadius: 16, style: .continuous))
         }
         .onTapGesture {
             if player.queue.indices.contains(index) {

@@ -26,7 +26,7 @@ struct ProfileFavoritesSheet: View {
     }
 
     var body: some View {
-        BeansNavigationStack {
+        GlassNavigationStack {
             ZStack {
                 GlassBackdrop(frosted: true)
                 if allSongs.isEmpty {
@@ -36,7 +36,7 @@ struct ProfileFavoritesSheet: View {
                         LazyVStack(spacing: 0) {
                             ForEach(Array(allSongs.enumerated()), id: \.element.identityKey) { index, song in
                                 SongCell(song: song, glassRow: true) {
-                                    BeansHaptics.tap()
+                                    GlassHaptics.tap()
                                     player.play(songs: allSongs, startAt: index)
                                 }
                                 .padding(.horizontal, 16)
@@ -46,7 +46,7 @@ struct ProfileFavoritesSheet: View {
                         .padding(.top, 8)
                         .padding(.bottom, 40)
                     }
-                    .beansScrollIndicatorsHidden()
+                    .glassScrollIndicatorsHidden()
                 }
             }
             .navigationTitle("音乐收藏")

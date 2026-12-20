@@ -13,10 +13,20 @@ struct VersionLog: Identifiable {
 
 enum ChangelogStore {
     static var currentVersion: String {
-        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0.1.5"
+        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0.1.6"
     }
 
     static let logs: [VersionLog] = [
+        VersionLog(
+            id: "0.1.6",
+            version: "0.1.6",
+            title: "命名统一为 Glass",
+            features: [
+                "代码与资源标识统一改名：Beans* / beans.* → Glass* / glass.*（类型名、函数名、UserDefaults 键、通知名、日志目录 GlassLogs、Documents 下的 GlassShare / GlassLyricBackground / GlassWallpapers；文件改名 GlassApp.swift / GlassEqualizer.swift / GlassLogger.swift）",
+                "新增 LegacyMigration：首次启动时把旧版 beans.* 的 UserDefaults 数据一次性迁到 glass.*，并把旧目录改名，老用户的设置、账号、收藏、歌单、播放状态等都保留"
+            ],
+            fixes: []
+        ),
         VersionLog(
             id: "0.1.5",
             version: "0.1.5",
@@ -506,25 +516,25 @@ struct ChangelogSheet: View {
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
-        BeansNavigationStack {
+        GlassNavigationStack {
             ZStack {
                 GlassBackdrop(frosted: true)
                 ScrollView {
                     VStack(alignment: .leading, spacing: 16) {
                         Text("当前版本 v\(ChangelogStore.currentVersion)")
-                            .font(BeansFont.appFont(12, .medium))
-                            .foregroundStyle(Color.beansComment)
+                            .font(GlassFont.appFont(12, .medium))
+                            .foregroundStyle(Color.glassComment)
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .padding(.horizontal, 4)
                         ForEach(ChangelogStore.logs) { log in
                             VStack(alignment: .leading, spacing: 10) {
                                 HStack(spacing: 8) {
                                     Text("v\(log.version)")
-                                        .font(BeansFont.appFont(18, .bold))
-                                        .foregroundStyle(Color.beansAmber)
+                                        .font(GlassFont.appFont(18, .bold))
+                                        .foregroundStyle(Color.glassAmber)
                                     Text(LocalizedStringKey(log.title))
-                                        .font(BeansFont.appFont(14, .semibold))
-                                        .foregroundStyle(Color.beansLabel)
+                                        .font(GlassFont.appFont(14, .semibold))
+                                        .foregroundStyle(Color.glassLabel)
                                     Spacer(minLength: 0)
                                 }
                                 if !log.features.isEmpty {
@@ -533,8 +543,8 @@ struct ChangelogSheet: View {
                                             Text("·")
                                             Text(LocalizedStringKey(item))
                                         }
-                                        .font(BeansFont.appFont(13))
-                                        .foregroundStyle(Color.beansSecondary)
+                                        .font(GlassFont.appFont(13))
+                                        .foregroundStyle(Color.glassSecondary)
                                         .fixedSize(horizontal: false, vertical: true)
                                     }
                                 }
@@ -543,25 +553,25 @@ struct ChangelogSheet: View {
                                         HStack(alignment: .top, spacing: 6) {
                                             Image(systemName: "checkmark.circle.fill")
                                                 .font(.system(size: 10))
-                                                .foregroundStyle(Color.beansAmber.opacity(0.8))
+                                                .foregroundStyle(Color.glassAmber.opacity(0.8))
                                                 .padding(.top, 3)
                                             Text(LocalizedStringKey(item))
                                                 .fixedSize(horizontal: false, vertical: true)
                                         }
-                                        .font(BeansFont.appFont(12.5))
-                                        .foregroundStyle(Color.beansComment)
+                                        .font(GlassFont.appFont(12.5))
+                                        .foregroundStyle(Color.glassComment)
                                     }
                                 }
                             }
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .padding(16)
-                            .background { BeansGlass(shape: RoundedRectangle(cornerRadius: 22, style: .continuous)) }
+                            .background { GlassPane(shape: RoundedRectangle(cornerRadius: 22, style: .continuous)) }
                         }
                     }
                     .padding(.horizontal, 16)
                     .padding(.vertical, 12)
                 }
-                .beansScrollIndicatorsHidden()
+                .glassScrollIndicatorsHidden()
             }
             .navigationTitle("更新日志")
             .navigationBarTitleDisplayMode(.inline)
@@ -583,7 +593,7 @@ struct UpdateChecker {
 
     /// 内置默认更新服务器（阿里云 ECS 广州）。2.1.9 起不再提供「更新服务器」设置项：
     /// 检查更新与本地下载 IPA 固定走这台服务器，失败时自动回退 GitHub 官方 Releases。
-    /// 旧版本写入的 beans.update.serverURL 一律忽略。
+    /// 旧版本写入的 glass.update.serverURL 一律忽略。
     static let builtInServerURLString = "http://8.163.69.242/glassmusic/update.json"
 
     static var defaultServerURL: URL? { URL(string: builtInServerURLString) }
@@ -612,7 +622,7 @@ struct UpdateChecker {
     }
 
     static var currentVersion: String {
-        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0.1.5"
+        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0.1.6"
     }
 
     static var currentBuild: Int {
@@ -626,7 +636,7 @@ struct UpdateChecker {
                 let release = try await fetchCustomServerRelease(from: server)
                 return evaluate(release)
             } catch {
-                BeansLogger.shared.log("默认更新服务器失败：\(error.localizedDescription)，尝试回退 GitHub", level: .error)
+                GlassLogger.shared.log("默认更新服务器失败：\(error.localizedDescription)，尝试回退 GitHub", level: .error)
                 do {
                     let release = try await fetchLatestVersionedRelease()
                     return evaluate(release)
@@ -638,7 +648,7 @@ struct UpdateChecker {
         do {
             return evaluate(try await fetchLatestVersionedRelease())
         } catch {
-            BeansLogger.shared.log("检查更新失败：\(error.localizedDescription)", level: .error)
+            GlassLogger.shared.log("检查更新失败：\(error.localizedDescription)", level: .error)
             return .failed(error.localizedDescription)
         }
     }
@@ -837,7 +847,7 @@ enum AppCacheManager {
         }
         total += directorySize(fm.temporaryDirectory)
         // 详情缓存保存在 UserDefaults
-        if let data = UserDefaults.standard.data(forKey: "beans.detailSongsCache.v1") {
+        if let data = UserDefaults.standard.data(forKey: "glass.detailSongsCache.v1") {
             total += Int64(data.count)
         }
         return total
@@ -846,7 +856,7 @@ enum AppCacheManager {
     @discardableResult
     static func clear() -> Int64 {
         URLCache.shared.removeAllCachedResponses()
-        BeansImageFileCache.removeAll()
+        GlassImageFileCache.removeAll()
         PlayerManager.clearNowPlayingArtworkCache()
         DetailSongsCache.shared.clear()
         DiscoverCache.shared.clear()
@@ -913,7 +923,7 @@ enum AppCacheManager {
         let urlCache = URLCache.shared
         result[.network] = CategorySize(memory: Int64(urlCache.currentMemoryUsage), disk: Int64(urlCache.currentDiskUsage))
         result[.detail] = CategorySize(disk: DetailSongsCache.shared.storageSize())
-        result[.logs] = CategorySize(disk: directorySize(BeansLogger.shared.logDirectoryURL))
+        result[.logs] = CategorySize(disk: directorySize(GlassLogger.shared.logDirectoryURL))
         result[.temporary] = CategorySize(disk: directorySize(FileManager.default.temporaryDirectory))
         return result
     }
@@ -924,13 +934,13 @@ enum AppCacheManager {
         switch category {
         case .network:
             URLCache.shared.removeAllCachedResponses()
-            BeansImageFileCache.removeAll()
+            GlassImageFileCache.removeAll()
             PlayerManager.clearNowPlayingArtworkCache()
         case .detail:
             DetailSongsCache.shared.clear()
             DiscoverCache.shared.clear()
         case .logs:
-            BeansLogger.shared.clear()
+            GlassLogger.shared.clear()
         case .temporary:
             removeContents(of: FileManager.default.temporaryDirectory)
         }
@@ -966,7 +976,7 @@ enum AppCacheManager {
 // MARK: - 免责声明 & 运行环境
 
 struct DisclaimerText: View {
-    @AppStorage("beans.language") private var languageRaw = AppLanguage.chinese.rawValue
+    @AppStorage("glass.language") private var languageRaw = AppLanguage.chinese.rawValue
     private var isEnglish: Bool { languageRaw == AppLanguage.english.rawValue }
 
     var body: some View {
@@ -975,16 +985,16 @@ struct DisclaimerText: View {
             Text(isEnglish ? "· Music APIs come from open-source GitHub projects. This app does not store audio. Please support official music services." : "· 音乐 API 来自于 GitHub 开源项目（非官方版 API），本软件不提供任何音频存储服务，如需下载音频，请支持正版！")
             Text(isEnglish ? "· Music copyrights belong to their respective platforms. Glass Music assumes no related legal liability." : "· 音乐版权归各网站所有，本站不承担任何法律责任和连带责任。")
         }
-        .font(BeansFont.appFont(12.5))
-        .foregroundStyle(Color.beansSecondary)
+        .font(GlassFont.appFont(12.5))
+        .foregroundStyle(Color.glassSecondary)
         .fixedSize(horizontal: false, vertical: true)
     }
 }
 
 struct RuntimeEnvironmentRows: View {
-    @AppStorage("beans.language") private var languageRaw = AppLanguage.chinese.rawValue
-    @AppStorage("beans.uiStyle") private var uiStyleRaw = BeansUIStyle.liquid.rawValue
-    @AppStorage("beans.themeMode") private var themeModeRaw = BeansThemeMode.system.rawValue
+    @AppStorage("glass.language") private var languageRaw = AppLanguage.chinese.rawValue
+    @AppStorage("glass.uiStyle") private var uiStyleRaw = GlassUIStyle.liquid.rawValue
+    @AppStorage("glass.themeMode") private var themeModeRaw = GlassThemeMode.system.rawValue
 
     private var isEnglish: Bool { languageRaw == AppLanguage.english.rawValue }
 
@@ -999,7 +1009,7 @@ struct RuntimeEnvironmentRows: View {
     }
 
     private var appVersion: String {
-        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0.1.5"
+        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0.1.6"
     }
 
     private var buildNumber: String {
@@ -1007,11 +1017,11 @@ struct RuntimeEnvironmentRows: View {
     }
 
     private var uiStyleTitle: String {
-        (BeansUIStyle(rawValue: uiStyleRaw) ?? .liquid).title
+        (GlassUIStyle(rawValue: uiStyleRaw) ?? .liquid).title
     }
 
     private var themeModeTitle: String {
-        (BeansThemeMode(rawValue: themeModeRaw) ?? .system).title
+        (GlassThemeMode(rawValue: themeModeRaw) ?? .system).title
     }
 
     var body: some View {
@@ -1032,12 +1042,12 @@ struct RuntimeEnvironmentRows: View {
     private func row(_ title: String, _ value: String) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 12) {
             Text(title)
-                .font(BeansFont.appFont(12.5))
-                .foregroundStyle(Color.beansComment)
+                .font(GlassFont.appFont(12.5))
+                .foregroundStyle(Color.glassComment)
             Spacer(minLength: 8)
             Text(value)
-                .font(BeansFont.appFont(12.5, .medium))
-                .foregroundStyle(Color.beansLabel)
+                .font(GlassFont.appFont(12.5, .medium))
+                .foregroundStyle(Color.glassLabel)
                 .multilineTextAlignment(.trailing)
         }
     }
@@ -1049,7 +1059,7 @@ struct RuntimeEnvironmentRows: View {
 struct DonationSheet: View {
     @EnvironmentObject private var theme: ThemeStore
     @Environment(\.dismiss) private var dismiss
-    @AppStorage("beans.language") private var languageRaw = AppLanguage.chinese.rawValue
+    @AppStorage("glass.language") private var languageRaw = AppLanguage.chinese.rawValue
 
     private var isEnglish: Bool { languageRaw == AppLanguage.english.rawValue }
 
@@ -1062,7 +1072,7 @@ struct DonationSheet: View {
     private let donors: [Donor] = []
 
     var body: some View {
-        BeansNavigationStack {
+        GlassNavigationStack {
             ZStack {
                 GlassBackdrop(frosted: true)
                 ScrollView {
@@ -1074,23 +1084,23 @@ struct DonationSheet: View {
                             .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
                             .overlay {
                                 RoundedRectangle(cornerRadius: 18, style: .continuous)
-                                    .strokeBorder(Color.beansComment.opacity(0.14), lineWidth: 0.8)
+                                    .strokeBorder(Color.glassComment.opacity(0.14), lineWidth: 0.8)
                             }
                             .padding(.horizontal, 24)
 
                         Text(isEnglish ? "Thank you for supporting Glass Music" : "感谢投喂 Glass Music")
-                            .font(BeansFont.appFont(17, .bold))
-                            .foregroundStyle(Color.beansLabel)
+                            .font(GlassFont.appFont(17, .bold))
+                            .foregroundStyle(Color.glassLabel)
 
                         Text(isEnglish ? "Scan the QR code with WeChat to buy the author a coffee. Voluntary only — all features stay free." : "使用微信扫一扫即可请作者喝杯咖啡；完全自愿，不影响任何功能使用。")
-                            .font(BeansFont.appFont(12.5))
-                            .foregroundStyle(Color.beansComment)
+                            .font(GlassFont.appFont(12.5))
+                            .foregroundStyle(Color.glassComment)
                             .multilineTextAlignment(.center)
                             .fixedSize(horizontal: false, vertical: true)
                             .padding(.horizontal, 28)
 
                         Button {
-                            BeansHaptics.tap()
+                            GlassHaptics.tap()
                             if let url = URL(string: "weixin://") {
                                 UIApplication.shared.open(url) { ok in
                                     if !ok { ToastCenter.shared.show("未检测到微信，请直接扫码") }
@@ -1098,11 +1108,11 @@ struct DonationSheet: View {
                             }
                         } label: {
                             Label(isEnglish ? "Open WeChat" : "打开微信", systemImage: "arrow.up.forward.app")
-                                .font(BeansFont.appFont(14, .semibold))
-                                .foregroundStyle(Color.beansAmber)
+                                .font(GlassFont.appFont(14, .semibold))
+                                .foregroundStyle(Color.glassAmber)
                                 .frame(maxWidth: .infinity)
                                 .padding(.vertical, 12)
-                                .background(Color.beansAmber.opacity(0.12), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                                .background(Color.glassAmber.opacity(0.12), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                                 .padding(.horizontal, 24)
                         }
                         .buttonStyle(GlassPressButtonStyle(scale: 0.98))
@@ -1111,37 +1121,37 @@ struct DonationSheet: View {
                             HStack {
                                 Image(systemName: "list.number")
                                     .font(.system(size: 14, weight: .semibold))
-                                    .foregroundStyle(Color.beansAmber)
+                                    .foregroundStyle(Color.glassAmber)
                                 Text(isEnglish ? "Supporters" : "投喂榜")
-                                    .font(BeansFont.appFont(15, .semibold))
-                                    .foregroundStyle(Color.beansLabel)
+                                    .font(GlassFont.appFont(15, .semibold))
+                                    .foregroundStyle(Color.glassLabel)
                                 Spacer()
                                 Text(isEnglish ? "Sorted by amount" : "按金额排序")
-                                    .font(BeansFont.appFont(11))
-                                    .foregroundStyle(Color.beansComment)
+                                    .font(GlassFont.appFont(11))
+                                    .foregroundStyle(Color.glassComment)
                             }
                             if donors.isEmpty {
                                 Text(isEnglish ? "No supporters yet — be the first!" : "还没有人投喂，快来成为第一个吧。")
-                                    .font(BeansFont.appFont(12))
-                                    .foregroundStyle(Color.beansComment)
+                                    .font(GlassFont.appFont(12))
+                                    .foregroundStyle(Color.glassComment)
                             } else {
                                 ForEach(Array(donors.enumerated()), id: \.offset) { index, donor in
                                     HStack(spacing: 10) {
                                         Text("\(index + 1)")
-                                            .font(BeansFont.appFont(13, .bold))
-                                            .foregroundStyle(index == 0 ? Color.beansAmber : Color.beansComment)
+                                            .font(GlassFont.appFont(13, .bold))
+                                            .foregroundStyle(index == 0 ? Color.glassAmber : Color.glassComment)
                                             .frame(width: 24, height: 24)
-                                            .background((index == 0 ? Color.beansAmber : Color.beansComment).opacity(index == 0 ? 0.16 : 0.08), in: Circle())
+                                            .background((index == 0 ? Color.glassAmber : Color.glassComment).opacity(index == 0 ? 0.16 : 0.08), in: Circle())
                                         Text(donor.name)
-                                            .font(BeansFont.appFont(13, .medium))
-                                            .foregroundStyle(Color.beansLabel)
+                                            .font(GlassFont.appFont(13, .medium))
+                                            .foregroundStyle(Color.glassLabel)
                                         Spacer()
                                         Text(String(format: "¥ %.2f", donor.amount))
-                                            .font(BeansFont.appFont(13, .semibold))
-                                            .foregroundStyle(index == 0 ? Color.beansAmber : Color.beansLabel)
+                                            .font(GlassFont.appFont(13, .semibold))
+                                            .foregroundStyle(index == 0 ? Color.glassAmber : Color.glassLabel)
                                     }
                                     if index < donors.count - 1 {
-                                        Divider().overlay(Color.beansComment.opacity(0.12))
+                                        Divider().overlay(Color.glassComment.opacity(0.12))
                                     }
                                 }
                             }
@@ -1149,14 +1159,14 @@ struct DonationSheet: View {
                         .padding(16)
                         .frame(maxWidth: 420, alignment: .leading)
                         .frame(maxWidth: .infinity)
-                        .background { BeansGlass(shape: RoundedRectangle(cornerRadius: 20, style: .continuous)) }
-                        .beansCardShadow(radius: 8, y: 3)
+                        .background { GlassPane(shape: RoundedRectangle(cornerRadius: 20, style: .continuous)) }
+                        .glassCardShadow(radius: 8, y: 3)
                     }
                     .padding(.vertical, 18)
                     .frame(maxWidth: 560)
                     .frame(maxWidth: .infinity)
                 }
-                .beansScrollIndicatorsHidden()
+                .glassScrollIndicatorsHidden()
             }
             .navigationTitle(isEnglish ? "Support" : "投喂")
             .navigationBarTitleDisplayMode(.inline)

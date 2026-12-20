@@ -90,7 +90,7 @@ final class MusicFreePluginManager: ObservableObject {
                         return SearchResult(plugin: plugin, songs: songs, isEnd: isEnd, error: nil)
                     } catch {
                         self.recordError(plugin.id, message: error.localizedDescription)
-                        BeansLogger.shared.log(
+                        GlassLogger.shared.log(
                             "第三方音源搜索失败：\(plugin.name) [\(plugin.id)] \(error.localizedDescription)",
                             level: .warn
                         )
@@ -107,7 +107,7 @@ final class MusicFreePluginManager: ObservableObject {
 
     // MARK: - 播放地址 / 歌词
 
-    func mediaSource(for song: Song, quality: BeansAudioQuality) async -> [String: Any]? {
+    func mediaSource(for song: Song, quality: GlassAudioQuality) async -> [String: Any]? {
         guard song.source == .plugin, let pluginID = song.pluginID,
               let plugin = plugins.first(where: { $0.id == pluginID }), plugin.enabled,
               let runtime = runtime(for: plugin),

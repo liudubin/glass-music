@@ -88,8 +88,8 @@ enum DemoMode {
     static func install() {
         guard isEnabled else { return }
         let defaults = UserDefaults.standard
-        defaults.set(true, forKey: "beans.disclaimerAccepted")
-        defaults.set(false, forKey: "beans.playback.autoResumeLast")
+        defaults.set(true, forKey: "glass.disclaimerAccepted")
+        defaults.set(false, forKey: "glass.playback.autoResumeLast")
         let store = LocalLibraryStore.shared
         if let existing = store.playlists.first(where: { $0.name == playlistName }) {
             if existing.songs.count != songs.count {

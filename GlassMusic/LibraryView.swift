@@ -72,7 +72,7 @@ struct LibraryView: View {
     @State private var source: LibraryProvider = .netease
     @State private var showLibrarySwitcher = false
     @StateObject private var libraryRefreshState = WaveRefreshState()
-    @AppStorage("beans.homeHeaderHideSort") private var hideSortButton = false
+    @AppStorage("glass.homeHeaderHideSort") private var hideSortButton = false
     @AppStorage(PlatformPreferenceStore.hidePickerKey) private var hidePlatformPicker = false
     @State private var qqPlaylists: [Playlist] = []
     @State private var qqLoading = false
@@ -80,7 +80,7 @@ struct LibraryView: View {
     @State private var kugouPlaylists: [Playlist] = []
     @State private var kugouLoading = false
     @State private var kugouSavedAt = Date.distantPast
-    @AppStorage("beans.uiStyle") private var uiStyleRaw = BeansUIStyle.liquid.rawValue
+    @AppStorage("glass.uiStyle") private var uiStyleRaw = GlassUIStyle.liquid.rawValue
     private var libraryProviders: [LibraryProvider] { platformPrefs.enabledLibraryProviders }
 
     private var orderedNeteasePlaylists: [Playlist] {
@@ -125,12 +125,12 @@ struct LibraryView: View {
     }
 
     private var isNativeClean: Bool {
-        BeansUIStyle(rawValue: uiStyleRaw) == .nativeClean
+        GlassUIStyle(rawValue: uiStyleRaw) == .nativeClean
     }
 
     var body: some View {
         let _ = theme.accent
-        BeansNavigationStackWithPath(path: $navigationPath) {
+        GlassNavigationStackWithPath(path: $navigationPath) {
         ZStack {
             // 页面背景：同步开启时显示壁纸/背景色，否则默认氛围渐变
             GlassBackdrop(customColor: theme.backgroundSyncAll ? theme.customBackground : nil)
@@ -186,7 +186,7 @@ struct LibraryView: View {
                 .offset(y: libraryRefreshState.contentOffset())
                 }
             }
-            .beansScrollIndicatorsHidden()
+            .glassScrollIndicatorsHidden()
             .simultaneousGesture(
                 DragGesture(minimumDistance: 6)
                     .onChanged { _ in
@@ -214,17 +214,17 @@ struct LibraryView: View {
             let next = platformPrefs.ensureVisible(source)
             if next != source { source = next }
         }
-        .onReceive(NotificationCenter.default.publisher(for: .beansNeteaseLoginDidUpdate)) { _ in
+        .onReceive(NotificationCenter.default.publisher(for: .glassNeteaseLoginDidUpdate)) { _ in
             guard platformPrefs.isEnabled(SearchProvider.netease) else { return }
             source = .netease
             Task { await auth.loadLibrary(force: true) }
         }
-        .onReceive(NotificationCenter.default.publisher(for: .beansQQLoginDidUpdate)) { _ in
+        .onReceive(NotificationCenter.default.publisher(for: .glassQQLoginDidUpdate)) { _ in
             guard platformPrefs.isEnabled(SearchProvider.qq) else { return }
             source = .qq
             Task { await loadQQPlaylists(force: true) }
         }
-        .onReceive(NotificationCenter.default.publisher(for: .beansKugouLoginDidUpdate)) { _ in
+        .onReceive(NotificationCenter.default.publisher(for: .glassKugouLoginDidUpdate)) { _ in
             guard platformPrefs.isEnabled(SearchProvider.kugou) else { return }
             source = .kugou
             Task { await loadKugouPlaylists(force: true) }
@@ -266,7 +266,7 @@ struct LibraryView: View {
             Button("删除", role: .destructive) { confirmDeletePlaylist() }
             Button("取消", role: .cancel) {}
         }
-        .beansNavigationDestination(for: LibraryRoute.self) { route in
+        .glassNavigationDestination(for: LibraryRoute.self) { route in
             libraryDestination(route)
         }
     }
@@ -297,18 +297,18 @@ struct LibraryView: View {
                     VStack(alignment: .leading, spacing: 4) {
                     libraryTitleButton
                     Text(librarySubtitle)
-                        .font(BeansFont.appFont(13))
-                        .foregroundStyle(Color.beansComment)
+                        .font(GlassFont.appFont(13))
+                        .foregroundStyle(Color.glassComment)
                 }
                 Spacer()
                 HStack(spacing: 10) {
                 if !hideSortButton {
                     GlassIconButton(systemName: "arrow.up.arrow.down", forceLiquid: isNativeClean) {
-                        BeansHaptics.tap()
+                        GlassHaptics.tap()
                         showSectionSort = true
                     }
                     GlassIconButton(systemName: "list.number", forceLiquid: isNativeClean) {
-                        BeansHaptics.tap()
+                        GlassHaptics.tap()
                         showSyncedPlaylistSort = true
                     }
                 }
@@ -326,21 +326,21 @@ struct LibraryView: View {
                 Spacer(minLength: 12)
                 if !hideSortButton {
                     GlassIconButton(systemName: "arrow.up.arrow.down", forceLiquid: isNativeClean) {
-                        BeansHaptics.tap()
+                        GlassHaptics.tap()
                         showSectionSort = true
                     }
                     GlassIconButton(systemName: "list.number", forceLiquid: isNativeClean) {
-                        BeansHaptics.tap()
+                        GlassHaptics.tap()
                         showSyncedPlaylistSort = true
                     }
                 }
             }
             Text(librarySubtitle)
-                .font(BeansFont.appFont(12, .medium))
-                .foregroundStyle(Color.beansComment)
+                .font(GlassFont.appFont(12, .medium))
+                .foregroundStyle(Color.glassComment)
                 .lineLimit(1)
             Rectangle()
-                .fill(Color.beansLabel.opacity(0.10))
+                .fill(Color.glassLabel.opacity(0.10))
                 .frame(height: 1)
         }
         .padding(.top, 4)
@@ -348,7 +348,7 @@ struct LibraryView: View {
 
     private var librarySubtitle: String {
         switch source {
-        case .netease: return beansLocalized("网易云音乐歌单", "NetEase Cloud Music Playlists")
+        case .netease: return glassLocalized("网易云音乐歌单", "NetEase Cloud Music Playlists")
         case .qq: return "QQ 音乐收藏与歌单"
         case .kugou: return "酷狗云端歌单"
         }
@@ -356,18 +356,18 @@ struct LibraryView: View {
 
     private var libraryTitleButton: some View {
         Button {
-            BeansHaptics.tap()
+            GlassHaptics.tap()
             withAnimation(.spring(response: 0.32, dampingFraction: 0.88)) {
                 showLibrarySwitcher.toggle()
             }
         } label: {
             HStack(spacing: 8) {
                 Text("音乐库")
-                    .font(BeansFont.appFont(isNativeClean ? 34 : 30, .bold))
-                    .foregroundStyle(Color.beansAmber)
+                    .font(GlassFont.appFont(isNativeClean ? 34 : 30, .bold))
+                    .foregroundStyle(Color.glassAmber)
                 Image(systemName: "chevron.down")
                     .font(.system(size: 11, weight: .bold))
-                    .foregroundStyle(Color.beansComment.opacity(0.7))
+                    .foregroundStyle(Color.glassComment.opacity(0.7))
                     .rotationEffect(.degrees(showLibrarySwitcher ? 180 : 0))
             }
             .contentShape(Rectangle())
@@ -388,7 +388,7 @@ struct LibraryView: View {
         VStack(spacing: 0) {
             ForEach(libraryProviders) { provider in
                 Button {
-                    BeansHaptics.select()
+                    GlassHaptics.select()
                     source = provider
                     withAnimation(.spring(response: 0.28, dampingFraction: 0.9)) {
                         showLibrarySwitcher = false
@@ -399,13 +399,13 @@ struct LibraryView: View {
                             .frame(width: 26, height: 26)
                             .clipShape(Circle())
                         Text(LocalizedStringKey(provider.rawValue))
-                            .font(BeansFont.appFont(14, .semibold))
-                            .foregroundStyle(Color.beansLabel)
+                            .font(GlassFont.appFont(14, .semibold))
+                            .foregroundStyle(Color.glassLabel)
                         Spacer(minLength: 6)
                         if provider == source {
                             Image(systemName: "checkmark")
                                 .font(.system(size: 12, weight: .bold))
-                                .foregroundStyle(Color.beansAmber)
+                                .foregroundStyle(Color.glassAmber)
                         }
                     }
                     .padding(.horizontal, 12)
@@ -418,13 +418,13 @@ struct LibraryView: View {
         .padding(.vertical, 4)
         .frame(width: 168)
         .background {
-            BeansGlass(shape: RoundedRectangle(cornerRadius: 18, style: .continuous))
+            GlassPane(shape: RoundedRectangle(cornerRadius: 18, style: .continuous))
         }
         .overlay {
             RoundedRectangle(cornerRadius: 18, style: .continuous)
                 .strokeBorder(Color.white.opacity(0.14), lineWidth: 0.8)
         }
-        .beansCardShadow(radius: 14, y: 6)
+        .glassCardShadow(radius: 14, y: 6)
     }
 
     @ViewBuilder
@@ -434,10 +434,10 @@ struct LibraryView: View {
                 .resizable()
                 .scaledToFill()
         } else {
-            Circle().fill(Color.beansGlassFill)
+            Circle().fill(Color.glassGlassFill)
             Image(systemName: provider.icon)
                 .font(.system(size: 13, weight: .semibold))
-                .foregroundStyle(Color.beansLabel)
+                .foregroundStyle(Color.glassLabel)
         }
     }
 
@@ -446,7 +446,7 @@ struct LibraryView: View {
         VStack(alignment: .leading, spacing: 12) {
             SectionHeader(title: "我的歌单", trailing: auth.isLoggedIn ? "新建" : nil) {
                 if auth.isLoggedIn {
-                    BeansHaptics.tap()
+                    GlassHaptics.tap()
                     newPlaylistName = ""
                     showCreatePlaylist = true
                 }
@@ -465,17 +465,17 @@ struct LibraryView: View {
                                 CoverImage(url: playlist.coverURL, size: 56, cornerRadius: 12)
                                 VStack(alignment: .leading, spacing: 3) {
                                     Text(playlist.name)
-                                        .font(BeansFont.appFont(15, .medium))
-                                        .foregroundStyle(Color.beansLabel)
+                                        .font(GlassFont.appFont(15, .medium))
+                                        .foregroundStyle(Color.glassLabel)
                                         .lineLimit(1)
-                                    Text(beansSongCountText(playlist.trackCount))
-                                        .font(BeansFont.appFont(12))
-                                        .foregroundStyle(Color.beansComment)
+                                    Text(glassSongCountText(playlist.trackCount))
+                                        .font(GlassFont.appFont(12))
+                                        .foregroundStyle(Color.glassComment)
                                 }
                                 Spacer(minLength: 8)
                                 Image(systemName: "chevron.right")
                                     .font(.system(size: 12, weight: .semibold))
-                                    .foregroundStyle(Color.beansComment.opacity(0.6))
+                                    .foregroundStyle(Color.glassComment.opacity(0.6))
                             }
                             .padding(.horizontal, 14)
                             .padding(.vertical, 10)
@@ -484,17 +484,17 @@ struct LibraryView: View {
                         .buttonStyle(.plain)
                         .contextMenu {
                             Button {
-                                BeansHaptics.tap()
+                                GlassHaptics.tap()
                                 requestDelete(playlist)
                             } label: {
                                 Label("删除歌单", systemImage: "trash")
                             }
                         }
-                        Divider().overlay(Color.beansComment.opacity(0.12))
+                        Divider().overlay(Color.glassComment.opacity(0.12))
                     }
                     // 新建歌单行
                     Button {
-                        BeansHaptics.tap()
+                        GlassHaptics.tap()
                         newPlaylistName = ""
                         showCreatePlaylist = true
                     } label: {
@@ -502,15 +502,15 @@ struct LibraryView: View {
                             ZStack {
                                 RoundedRectangle(cornerRadius: 12, style: .continuous)
                                     .strokeBorder(style: StrokeStyle(lineWidth: 1.2, dash: [5, 3]))
-                                    .foregroundStyle(Color.beansComment.opacity(0.45))
+                                    .foregroundStyle(Color.glassComment.opacity(0.45))
                                     .frame(width: 56, height: 56)
                                 Image(systemName: "plus")
                                     .font(.system(size: 18, weight: .medium))
-                                    .foregroundStyle(Color.beansComment)
+                                    .foregroundStyle(Color.glassComment)
                             }
                             Text("新建歌单")
-                                .font(BeansFont.appFont(15, .medium))
-                                .foregroundStyle(Color.beansComment)
+                                .font(GlassFont.appFont(15, .medium))
+                                .foregroundStyle(Color.glassComment)
                             Spacer()
                         }
                         .padding(.horizontal, 14)
@@ -521,17 +521,17 @@ struct LibraryView: View {
                 }
                 .padding(.vertical, 6)
                 .background {
-                                        BeansGlass(shape: RoundedRectangle(cornerRadius: 24, style: .continuous))
+                                        GlassPane(shape: RoundedRectangle(cornerRadius: 24, style: .continuous))
                 }
                 .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
-                .beansCardShadow(radius: 9, y: 3)
+                .glassCardShadow(radius: 9, y: 3)
             }
         }
     }
 
     private var createPlaylistCard: some View {
         Button {
-            BeansHaptics.tap()
+            GlassHaptics.tap()
             newPlaylistName = ""
             showCreatePlaylist = true
         } label: {
@@ -539,20 +539,20 @@ struct LibraryView: View {
                 ZStack {
                     RoundedRectangle(cornerRadius: 16, style: .continuous)
                         .strokeBorder(style: StrokeStyle(lineWidth: 1.5, dash: [6, 4]))
-                        .foregroundStyle(Color.beansComment.opacity(0.45))
+                        .foregroundStyle(Color.glassComment.opacity(0.45))
                         .frame(width: 160, height: 160)
                     Image(systemName: "plus")
                         .font(.system(size: 26, weight: .medium))
-                        .foregroundStyle(Color.beansComment)
+                        .foregroundStyle(Color.glassComment)
                 }
                 Text("新建歌单")
-                    .font(BeansFont.appFont(12, .medium))
-                    .foregroundStyle(Color.beansComment)
+                    .font(GlassFont.appFont(12, .medium))
+                    .foregroundStyle(Color.glassComment)
             }
             .padding(8)
             .frame(maxWidth: .infinity)
             .background {
-                                BeansGlass(shape: RoundedRectangle(cornerRadius: 20, style: .continuous))
+                                GlassPane(shape: RoundedRectangle(cornerRadius: 20, style: .continuous))
             }
         }
         .buttonStyle(.plain)
@@ -571,15 +571,15 @@ struct LibraryView: View {
                         SongCell(song: song, suppressNativeCleanRowGlass: isNativeClean) {
                             playFromHistory(song)
                         }
-                        Divider().overlay(Color.beansComment.opacity(0.15))
+                        Divider().overlay(Color.glassComment.opacity(0.15))
                     }
                 }
                 .padding(.horizontal, 14)
                 .padding(.vertical, 6)
                 .background {
-                                        BeansGlass(shape: RoundedRectangle(cornerRadius: 22, style: .continuous))
+                                        GlassPane(shape: RoundedRectangle(cornerRadius: 22, style: .continuous))
                 }
-                .beansCardShadow(radius: 8, y: 3)
+                .glassCardShadow(radius: 8, y: 3)
             }
         }
     }
@@ -589,7 +589,7 @@ struct LibraryView: View {
         HStack(spacing: 4) {
             ForEach(libraryProviders) { p in
                 Button {
-                    BeansHaptics.tap()
+                    GlassHaptics.tap()
                     if source != p { source = p }
                 } label: {
                     HStack(spacing: 6) {
@@ -603,9 +603,9 @@ struct LibraryView: View {
                                 .font(.system(size: 11, weight: .semibold))
                         }
                         Text(LocalizedStringKey(p.rawValue))
-                            .font(BeansFont.appFont(13, .semibold))
+                            .font(GlassFont.appFont(13, .semibold))
                     }
-                    .foregroundStyle(source == p ? Color.white : Color.beansComment)
+                    .foregroundStyle(source == p ? Color.white : Color.glassComment)
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 9)
                     .background {
@@ -620,9 +620,9 @@ struct LibraryView: View {
             }
         }
         .padding(4)
-                .background { BeansSurface(shape: Capsule()) }
+                .background { GlassSurface(shape: Capsule()) }
                 .clipShape(Capsule())
-        .beansCardShadow(radius: isNativeClean ? 1 : 6, y: isNativeClean ? 0.5 : 2)
+        .glassCardShadow(radius: isNativeClean ? 1 : 6, y: isNativeClean ? 0.5 : 2)
     }
 
     private func refreshCurrentSource(force: Bool) async {
@@ -655,7 +655,7 @@ struct LibraryView: View {
         VStack(alignment: .leading, spacing: 12) {
             SectionHeader(title: "我的 QQ 歌单", trailing: qqAuth.isLoggedIn ? (qqPlaylists.isEmpty ? "新建" : "新建 · \(qqPlaylists.count) 个") : nil) {
                 if qqAuth.isLoggedIn {
-                    BeansHaptics.tap()
+                    GlassHaptics.tap()
                     newPlaylistName = ""
                     showCreatePlaylist = true
                 }
@@ -676,17 +676,17 @@ struct LibraryView: View {
                                 CoverImage(url: playlist.coverURL, size: 56, cornerRadius: 12)
                                 VStack(alignment: .leading, spacing: 3) {
                                     Text(playlist.name)
-                                        .font(BeansFont.appFont(15, .medium))
-                                        .foregroundStyle(Color.beansLabel)
+                                        .font(GlassFont.appFont(15, .medium))
+                                        .foregroundStyle(Color.glassLabel)
                                         .lineLimit(1)
-                                    Text(beansSongCountText(playlist.trackCount))
-                                        .font(BeansFont.appFont(12))
-                                        .foregroundStyle(Color.beansComment)
+                                    Text(glassSongCountText(playlist.trackCount))
+                                        .font(GlassFont.appFont(12))
+                                        .foregroundStyle(Color.glassComment)
                                 }
                                 Spacer(minLength: 8)
                                 Image(systemName: "chevron.right")
                                     .font(.system(size: 12, weight: .semibold))
-                                    .foregroundStyle(Color.beansComment.opacity(0.6))
+                                    .foregroundStyle(Color.glassComment.opacity(0.6))
                             }
                             .padding(.horizontal, 14)
                             .padding(.vertical, 10)
@@ -695,21 +695,21 @@ struct LibraryView: View {
                         .buttonStyle(.plain)
                         .contextMenu {
                             Button {
-                                BeansHaptics.tap()
+                                GlassHaptics.tap()
                                 requestDelete(playlist)
                             } label: {
                                 Label("删除歌单", systemImage: "trash")
                             }
                         }
-                        Divider().overlay(Color.beansComment.opacity(0.12))
+                        Divider().overlay(Color.glassComment.opacity(0.12))
                     }
                 }
                 .padding(.vertical, 6)
                 .background {
-                                        BeansGlass(shape: RoundedRectangle(cornerRadius: 22, style: .continuous))
+                                        GlassPane(shape: RoundedRectangle(cornerRadius: 22, style: .continuous))
                 }
                 .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
-                .beansCardShadow(radius: 8, y: 3)
+                .glassCardShadow(radius: 8, y: 3)
             }
         }
     }
@@ -733,32 +733,32 @@ struct LibraryView: View {
                                 CoverImage(url: playlist.coverURL, size: 56, cornerRadius: 12)
                                 VStack(alignment: .leading, spacing: 3) {
                                     Text(playlist.name)
-                                        .font(BeansFont.appFont(15, .medium))
-                                        .foregroundStyle(Color.beansLabel)
+                                        .font(GlassFont.appFont(15, .medium))
+                                        .foregroundStyle(Color.glassLabel)
                                         .lineLimit(1)
-                                    Text(beansSongCountText(playlist.trackCount))
-                                        .font(BeansFont.appFont(12))
-                                        .foregroundStyle(Color.beansComment)
+                                    Text(glassSongCountText(playlist.trackCount))
+                                        .font(GlassFont.appFont(12))
+                                        .foregroundStyle(Color.glassComment)
                                 }
                                 Spacer(minLength: 8)
                                 Image(systemName: "chevron.right")
                                     .font(.system(size: 12, weight: .semibold))
-                                    .foregroundStyle(Color.beansComment.opacity(0.6))
+                                    .foregroundStyle(Color.glassComment.opacity(0.6))
                             }
                             .padding(.horizontal, 14)
                             .padding(.vertical, 10)
                             .contentShape(Rectangle())
                         }
                         .buttonStyle(.plain)
-                        Divider().overlay(Color.beansComment.opacity(0.12))
+                        Divider().overlay(Color.glassComment.opacity(0.12))
                     }
                 }
                 .padding(.vertical, 6)
                 .background {
-                    BeansGlass(shape: RoundedRectangle(cornerRadius: 22, style: .continuous))
+                    GlassPane(shape: RoundedRectangle(cornerRadius: 22, style: .continuous))
                 }
                 .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
-                .beansCardShadow(radius: 8, y: 3)
+                .glassCardShadow(radius: 8, y: 3)
             }
         }
     }
@@ -817,7 +817,7 @@ struct LibraryView: View {
                 cache.savePlaylists(list, source: .kugou, accountID: kugouCacheAccountID)
             }
         } catch {
-            BeansLogger.shared.log("酷狗歌单同步失败：\(error.localizedDescription)", level: .error)
+            GlassLogger.shared.log("酷狗歌单同步失败：\(error.localizedDescription)", level: .error)
             if kugouPlaylists.isEmpty { kugouPlaylists = [] }
         }
         kugouLoading = false

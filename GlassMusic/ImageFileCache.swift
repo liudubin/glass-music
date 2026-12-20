@@ -1,7 +1,7 @@
 import UIKit
 
 /// 复用本地图片解码结果，避免设置页/歌词页滚动时反复从磁盘解码大图。
-enum BeansImageFileCache {
+enum GlassImageFileCache {
     private static let cache = NSCache<NSString, UIImage>()
 
     static func image(at path: String) -> UIImage? {
