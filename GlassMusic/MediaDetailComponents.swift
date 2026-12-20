@@ -3,11 +3,26 @@ import UIKit
 
 // MARK: - 榜单 / 今日推荐详情页（深色大图版式：全宽方图 + 渐隐 + 深色整页）
 
-/// 深色整页背景
+/// 深色整页背景；传了 accent（封面主色）时从顶部向下做同色渐变，越往下越暗
 struct MediaDetailBackground: View {
+    var accent: Color? = nil
+
     var body: some View {
-        Color(red: 0.07, green: 0.07, blue: 0.08)
-            .ignoresSafeArea()
+        ZStack {
+            Color(red: 0.07, green: 0.07, blue: 0.08)
+            if let accent {
+                LinearGradient(
+                    stops: [
+                        .init(color: accent.opacity(0.62), location: 0.0),
+                        .init(color: accent.opacity(0.34), location: 0.32),
+                        .init(color: accent.opacity(0.14), location: 0.58),
+                        .init(color: Color(red: 0.07, green: 0.07, blue: 0.08), location: 0.86),
+                    ],
+                    startPoint: .top, endPoint: .bottom
+                )
+            }
+        }
+        .ignoresSafeArea()
     }
 }
 

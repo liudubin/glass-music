@@ -62,13 +62,12 @@ final class CoverColorCache {
     }
 }
 
-/// 榜单详情页的歌曲行：名次 + 歌曲，背景是「封面主色渐变 + 液态玻璃」
+/// 榜单详情页的歌曲行：名次 + 歌曲，液态玻璃背景（透出整页的封面主色渐变）
 struct RankSongRow: View {
     let index: Int
     let song: Song
     let onTap: () -> Void
 
-    @State private var tint = Color(red: 0.32, green: 0.28, blue: 0.26)
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
 
     private var corner: CGFloat { 18 }
@@ -84,18 +83,11 @@ struct RankSongRow: View {
         .padding(.horizontal, 8)
         .padding(.vertical, 2)
         .background {
-            ZStack {
+            if !reduceTransparency {
+                BeansGlass(shape: RoundedRectangle(cornerRadius: corner, style: .continuous))
+            } else {
                 RoundedRectangle(cornerRadius: corner, style: .continuous)
-                    .fill(
-                        LinearGradient(
-                            colors: [tint.opacity(0.66), tint.opacity(0.24)],
-                            startPoint: .topLeading,
-                            endPoint: .bottomTrailing
-                        )
-                    )
-                if !reduceTransparency {
-                    BeansGlass(shape: RoundedRectangle(cornerRadius: corner, style: .continuous))
-                }
+                    .fill(Color.white.opacity(0.06))
             }
         }
         .overlay {
@@ -104,12 +96,5 @@ struct RankSongRow: View {
         }
         .clipShape(RoundedRectangle(cornerRadius: corner, style: .continuous))
         .padding(.vertical, 3)
-        .task(id: song.coverURL) {
-            if let ui = await CoverColorCache.shared.color(for: song.coverURL) {
-                withAnimation(.easeInOut(duration: 0.35)) {
-                    tint = Color(uiColor: ui)
-                }
-            }
-        }
     }
 }
