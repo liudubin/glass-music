@@ -1629,19 +1629,12 @@ struct QQTopListDetailView: View {
                             MediaSearchField(text: $searchText)
                             Color.clear.frame(height: 12)
                             ForEach(Array(filteredTracks.enumerated()), id: \.element.identityKey) { index, song in
-                                // 榜单带名次：前三名强调色，其余弱化
-                                HStack(spacing: 10) {
-                                    Text("\(index + 1)")
-                                        .font(BeansFont.appFont(13, .bold, .rounded))
-                                        .foregroundStyle(index < 3 ? Color(red: 1.0, green: 0.78, blue: 0.35) : Color.white.opacity(0.52))
-                                        .frame(width: 22, alignment: .trailing)
-                                    SongCell(song: song, forceLightText: true) {
-                                        BeansHaptics.tap()
-                                        player.play(songs: filteredTracks, startAt: index)
-                                    }
+                                // 榜单带名次：封面颜色渐变 + 液态玻璃背景
+                                RankSongRow(index: index, song: song) {
+                                    BeansHaptics.tap()
+                                    player.play(songs: filteredTracks, startAt: index)
                                 }
-                                .padding(.horizontal, 16)
-                                .padding(.vertical, 2)
+                                .padding(.horizontal, 12)
                             }
                         }
                         .padding(.bottom, 120)
@@ -1923,19 +1916,12 @@ struct TopListDetailView: View {
                             MediaSearchField(text: $searchText)
                             Color.clear.frame(height: 12)
                             ForEach(Array(filteredTracks.enumerated()), id: \.element.identityKey) { index, song in
-                                // 榜单带名次：前三名强调色，其余弱化
-                                HStack(spacing: 10) {
-                                    Text("\(index + 1)")
-                                        .font(BeansFont.appFont(13, .bold, .rounded))
-                                        .foregroundStyle(index < 3 ? Color(red: 1.0, green: 0.78, blue: 0.35) : Color.white.opacity(0.52))
-                                        .frame(width: 22, alignment: .trailing)
-                                    SongCell(song: song, forceLightText: true) {
-                                        BeansHaptics.tap()
-                                        player.play(songs: filteredTracks, startAt: index)
-                                    }
+                                // 榜单带名次：封面颜色渐变 + 液态玻璃背景
+                                RankSongRow(index: index, song: song) {
+                                    BeansHaptics.tap()
+                                    player.play(songs: filteredTracks, startAt: index)
                                 }
-                                .padding(.horizontal, 16)
-                                .padding(.vertical, 2)
+                                .padding(.horizontal, 12)
                             }
                         }
                         .padding(.bottom, 120)
@@ -2078,19 +2064,12 @@ struct KugouTopListDetailView: View {
                             MediaSearchField(text: $searchText)
                             Color.clear.frame(height: 12)
                             ForEach(Array(filteredTracks.enumerated()), id: \.element.identityKey) { index, song in
-                                // 榜单带名次：前三名强调色，其余弱化
-                                HStack(spacing: 10) {
-                                    Text("\(index + 1)")
-                                        .font(BeansFont.appFont(13, .bold, .rounded))
-                                        .foregroundStyle(index < 3 ? Color(red: 1.0, green: 0.78, blue: 0.35) : Color.white.opacity(0.52))
-                                        .frame(width: 22, alignment: .trailing)
-                                    SongCell(song: song, forceLightText: true) {
-                                        BeansHaptics.tap()
-                                        player.play(songs: filteredTracks, startAt: index)
-                                    }
+                                // 榜单带名次：封面颜色渐变 + 液态玻璃背景
+                                RankSongRow(index: index, song: song) {
+                                    BeansHaptics.tap()
+                                    player.play(songs: filteredTracks, startAt: index)
                                 }
-                                .padding(.horizontal, 16)
-                                .padding(.vertical, 2)
+                                .padding(.horizontal, 12)
                             }
                         }
                         .padding(.bottom, 120)
