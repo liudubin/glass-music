@@ -3,35 +3,11 @@ import UIKit
 
 // MARK: - 榜单 / 今日推荐详情页（深色大图版式：全宽方图 + 渐隐 + 深色整页）
 
-/// 深色整页背景；传了 accent（封面主色）时在头图下沿之后铺同色渐变，再向下淡回深色
+/// 深色整页背景（头图底部的渐隐本身就停在同一个深色上，自然过渡到页面）
 struct MediaDetailBackground: View {
-    var accent: Color? = nil
-    private let base = Color(red: 0.07, green: 0.07, blue: 0.08)
-
     var body: some View {
-        GeometryReader { geo in
-            let h = max(geo.size.height, 1)
-            // 头图是顶部全宽正方形（边长 = 屏宽），按它底边的真实比例位置对齐渐变起点，
-            // 这样不同机型上都是「头图底 = 纯深色 → 下沿开始出现封面主色 → 向下淡回深色」，无硬边
-            let heroBottom = min(0.70, max(0.20, UIScreen.main.bounds.width / h))
-            ZStack {
-                base
-                if let accent {
-                    LinearGradient(
-                        stops: [
-                            .init(color: base, location: 0),
-                            .init(color: base, location: heroBottom),
-                            .init(color: accent.opacity(0.38), location: min(1, heroBottom + 0.10)),
-                            .init(color: accent.opacity(0.22), location: min(1, heroBottom + 0.26)),
-                            .init(color: accent.opacity(0.10), location: min(1, heroBottom + 0.44)),
-                            .init(color: base, location: 1.0),
-                        ],
-                        startPoint: .top, endPoint: .bottom
-                    )
-                }
-            }
-        }
-        .ignoresSafeArea()
+        Color(red: 0.07, green: 0.07, blue: 0.08)
+            .ignoresSafeArea()
     }
 }
 

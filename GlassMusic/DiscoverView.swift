@@ -1603,8 +1603,6 @@ struct QQTopListDetailView: View {
     @State private var errorMessage: String?
     @State private var searchText = ""
     @State private var showAccountHub = false
-    /// 整页背景渐变的主色（取榜单 / 首曲封面）
-    @State private var coverTint: Color?
 
     init(topID: Int, name: String) {
         self.topID = topID
@@ -1614,12 +1612,7 @@ struct QQTopListDetailView: View {
     var body: some View {
         let _ = theme.accent
         ZStack {
-                MediaDetailBackground(accent: coverTint)
-                    .task(id: tracks.first?.coverURL) {
-                        if let c = await CoverColorCache.shared.color(for: tracks.first?.coverURL) {
-                            withAnimation(.easeInOut(duration: 0.35)) { coverTint = Color(uiColor: c) }
-                        }
-                    }
+                MediaDetailBackground()
                 Group {
                 if loading {
                     LoadingStateView()
@@ -1898,8 +1891,6 @@ struct TopListDetailView: View {
     @State private var errorMessage: String?
     @State private var searchText = ""
     @State private var showAccountHub = false
-    /// 整页背景渐变的主色（取榜单 / 首曲封面）
-    @State private var coverTint: Color?
 
     init(topList: TopList) {
         self.topList = topList
@@ -1908,12 +1899,7 @@ struct TopListDetailView: View {
     var body: some View {
         let _ = theme.accent
         ZStack {
-                MediaDetailBackground(accent: coverTint)
-                    .task(id: topList.coverURL) {
-                        if let c = await CoverColorCache.shared.color(for: topList.coverURL) {
-                            withAnimation(.easeInOut(duration: 0.35)) { coverTint = Color(uiColor: c) }
-                        }
-                    }
+                MediaDetailBackground()
                 Group {
                 if loading {
                     LoadingStateView()
@@ -2051,8 +2037,6 @@ struct KugouTopListDetailView: View {
     @State private var errorMessage: String?
     @State private var searchText = ""
     @State private var showAccountHub = false
-    /// 整页背景渐变的主色（取榜单 / 首曲封面）
-    @State private var coverTint: Color?
 
     init(topList: KugouTopInfo) {
         self.topList = topList
@@ -2061,12 +2045,7 @@ struct KugouTopListDetailView: View {
     var body: some View {
         let _ = theme.accent
         ZStack {
-                MediaDetailBackground(accent: coverTint)
-                    .task(id: topList.coverURL) {
-                        if let c = await CoverColorCache.shared.color(for: topList.coverURL) {
-                            withAnimation(.easeInOut(duration: 0.35)) { coverTint = Color(uiColor: c) }
-                        }
-                    }
+                MediaDetailBackground()
                 Group {
                 if loading {
                     LoadingStateView()

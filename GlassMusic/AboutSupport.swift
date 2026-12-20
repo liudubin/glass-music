@@ -13,10 +13,19 @@ struct VersionLog: Identifiable {
 
 enum ChangelogStore {
     static var currentVersion: String {
-        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0.1.7"
+        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0.1.8"
     }
 
     static let logs: [VersionLog] = [
+        VersionLog(
+            id: "0.1.8",
+            version: "0.1.8",
+            title: "排行榜背景回到深色",
+            features: [],
+            fixes: [
+                "排行榜详情页取消整页的封面主色渐变背景，背景回到纯深色；只保留封面大图底部渐隐到深色的自然过渡（液态玻璃歌曲行、名次、开关新样式等其它 0.1.7 的改动保留）"
+            ]
+        ),
         VersionLog(
             id: "0.1.7",
             version: "0.1.7",
@@ -635,7 +644,7 @@ struct UpdateChecker {
     }
 
     static var currentVersion: String {
-        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0.1.7"
+        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0.1.8"
     }
 
     static var currentBuild: Int {
@@ -1022,7 +1031,7 @@ struct RuntimeEnvironmentRows: View {
     }
 
     private var appVersion: String {
-        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0.1.7"
+        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0.1.8"
     }
 
     private var buildNumber: String {
