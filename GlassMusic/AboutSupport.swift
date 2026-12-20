@@ -22,7 +22,8 @@ enum ChangelogStore {
             version: "0.1.9",
             title: "内置长青SVIP音源",
             features: [
-                "内置「长青SVIP音源 v1.2.0」音源脚本（BuiltInSources/changqing-svip.js），首次启动自动加入自定义音源列表并启用；可在音源管理里查看 / 开关 / 删除（删除后不再自动出现）"
+                "内置「长青SVIP音源 v1.2.0」音源脚本（BuiltInSources/changqing-svip.js），首次启动自动加入自定义音源列表并启用；可在音源管理里查看 / 开关 / 删除（删除后不再自动出现）",
+                "「自定义音源 → 导入」支持 MusicFree 插件订阅清单（{\"plugins\":[{\"name\",\"url\",\"version\"}]}，如元力音源订阅链接）：自动逐个下载插件脚本并加入为 MusicFree 插件；粘贴文本 / 本地文件 / 远程链接三种方式都支持"
             ],
             fixes: []
         ),

@@ -273,7 +273,7 @@ struct ThirdPartySourceManagerSheet: View {
 
     private func importCurrentInput() async {
         do {
-            let sources = try ThirdPartySourceImportParser.parse(
+            let sources = try await ThirdPartySourceImportParser.parseOrFetchSubscription(
                 text: importText,
                 fallbackName: glassLocalized("粘贴导入", "Pasted Import")
             )
@@ -299,7 +299,7 @@ struct ThirdPartySourceManagerSheet: View {
 
     private func importFile(_ url: URL) async {
         do {
-            let sources = try ThirdPartySourceImportParser.parse(fileURL: url)
+            let sources = try await ThirdPartySourceImportParser.parseOrFetch(fileURL: url)
             try await finishImport(sources)
         } catch {
             await showImportError(message: error.localizedDescription)

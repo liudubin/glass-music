@@ -72,7 +72,96 @@ enum ThirdPartySourceImportParser {
             ?? String(data: data, encoding: .unicode)
         guard let text else { throw ThirdPartySourceImportError.unsupported }
         let fallbackName = url.deletingPathExtension().lastPathComponent
+        // MusicFree 插件订阅清单（{"plugins":[{name,url,version}]}，例如元力音源订阅）：逐条下载插件脚本再解析
+        if let entries = parsePluginSubscription(text) {
+            return try await fetchPluginSubscription(entries, baseURL: url)
+        }
         return try parse(text: text, fallbackName: fallbackName)
+    }
+
+    // MARK: - MusicFree 插件订阅（{"plugins":[{name,url,version}]}）
+
+    struct PluginSubscriptionEntry {
+        let name: String?
+        let url: String
+        let version: String?
+    }
+
+    /// 识别 MusicFree 插件订阅清单
+    static func parsePluginSubscription(_ text: String) -> [PluginSubscriptionEntry]? {
+        guard let data = text.data(using: .utf8),
+              let dict = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+              let plugins = dict["plugins"] as? [Any], !plugins.isEmpty else { return nil }
+        let entries: [PluginSubscriptionEntry] = plugins.compactMap { item in
+            guard let item = item as? [String: Any],
+                  let url = string(in: item, keys: ["url", "script", "src"]) else { return nil }
+            return PluginSubscriptionEntry(
+                name: string(in: item, keys: ["name", "title"]),
+                url: url,
+                version: string(in: item, keys: ["version"])
+            )
+        }
+        return entries.isEmpty ? nil : entries
+    }
+
+    /// 逐个下载订阅清单里的插件脚本并解析为音源（MusicFree 插件 kind=musicfree，按条目 name 命名）
+    static func fetchPluginSubscription(_ entries: [PluginSubscriptionEntry], baseURL: URL? = nil) async throws -> [ThirdPartySource] {
+        var collected: [ThirdPartySource] = []
+        for entry in entries {
+            let url: URL?
+            if let direct = URL(string: entry.url), let scheme = direct.scheme?.lowercased(),
+               scheme == "http" || scheme == "https" {
+                url = direct
+            } else if let baseURL {
+                url = URL(string: entry.url, relativeTo: baseURL)?.absoluteURL
+            } else {
+                url = nil
+            }
+            guard let url else { continue }
+            do {
+                let (data, response) = try await URLSession.shared.data(from: url)
+                if let http = response as? HTTPURLResponse, !(200...299).contains(http.statusCode) {
+                    GlassLogger.shared.log("订阅插件 HTTP \(http.statusCode)：\(url.absoluteString)", level: .warn)
+                    continue
+                }
+                guard let text = String(data: data, encoding: .utf8)
+                    ?? String(data: data, encoding: .utf16) else { continue }
+                guard let parsed = try? parse(text: text, fallbackName: entry.name), !parsed.isEmpty else {
+                    GlassLogger.shared.log("订阅插件无法识别：\(url.absoluteString)", level: .warn)
+                    continue
+                }
+                for var source in parsed {
+                    if source.kind.lowercased() == MusicFreePluginManager.kind {
+                        if let name = entry.name, !name.isEmpty { source.name = name }
+                        if let version = entry.version, !version.isEmpty { source.headers["version"] = version }
+                        source.headers["pluginUrl"] = url.absoluteString
+                    }
+                    collected.append(source)
+                }
+            } catch {
+                GlassLogger.shared.log("订阅插件下载失败：\(entry.url) \(error.localizedDescription)", level: .warn)
+            }
+        }
+        guard !collected.isEmpty else { throw ThirdPartySourceImportError.noValidSource }
+        return unique(collected)
+    }
+
+    /// 文本导入（粘贴 / 本地文件）统一入口：订阅清单联网拉插件，其它走本地解析
+    static func parseOrFetchSubscription(text: String, fallbackName: String? = nil, baseURL: URL? = nil) async throws -> [ThirdPartySource] {
+        if let entries = parsePluginSubscription(text) {
+            return try await fetchPluginSubscription(entries, baseURL: baseURL)
+        }
+        return try parse(text: text, fallbackName: fallbackName)
+    }
+
+    /// 本地文件导入统一入口（支持本地保存的订阅清单 JSON）
+    static func parseOrFetch(fileURL: URL) async throws -> [ThirdPartySource] {
+        let data = try Data(contentsOf: fileURL)
+        guard let text = String(data: data, encoding: .utf8)
+            ?? String(data: data, encoding: .utf16)
+            ?? String(data: data, encoding: .unicode) else { throw ThirdPartySourceImportError.unsupported }
+        let fallbackName = fileURL.deletingPathExtension().lastPathComponent
+        return try await parseOrFetchSubscription(text: text, fallbackName: fallbackName, baseURL: fileURL.deletingLastPathComponent())
     }
 
     // MARK: - JSON
