@@ -1,17 +1,7 @@
 Glass Music
 Copyright (c) 2026 liudubin
 
-This product is based on Beans Music (https://github.com/XIaodou0416/Beans-Music),
-Copyright (c) 2026 XIaodou0416, licensed under the MIT License (see LICENSE).
-
-Modifications and additions in this repository:
-- Renamed product to Glass Music; new bundle identifier, icon and launch assets.
-- Added GitHub Actions CI (build + unit/UI tests + unsigned IPA) pinned to Xcode 26.6.
-- Added unit and UI test targets, UI-test/demo mode.
-- Added multi-account support, Kugou desktop web login, MusicFree plugin runner,
-  JS host isolation, PhotosPicker wallpapers, FPS overlay and Liquid Glass tab bar
-  minimization behavior.
-- Removed bundled third-party source presets, update checker, donation/community assets.
+Licensed under the MIT License (see LICENSE).
 
 Music, trademarks and platform services belong to their respective owners.
 For personal use only; follow each platform's terms of service.

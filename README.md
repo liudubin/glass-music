@@ -79,5 +79,5 @@ tools/                   图标 / 演示素材等资源生成脚本
 
 ## 致谢与许可
 
-- 基于 [Beans Music](https://github.com/XIaodou0416/Beans-Music)（MIT License）修改，修改说明见 [NOTICE](NOTICE)，许可见 [LICENSE](LICENSE)。
+- 本项目采用 [MIT License](LICENSE)，版权归 liudubin 所有。
 - 仅供个人学习与自用；音乐、商标及平台服务归各平台所有，请遵守各平台服务条款。
