@@ -2070,7 +2070,7 @@ struct SettingsView: View {
                         }
                     }
                 }
-                .toggleStyle(.switch)
+                .toggleStyle(.glassSwitch)
                 .tint(Color.glassAmber)
 
                 Toggle(isOn: $showSongVIPBadge) {
@@ -2086,7 +2086,7 @@ struct SettingsView: View {
                         }
                     }
                 }
-                .toggleStyle(.switch)
+                .toggleStyle(.glassSwitch)
                 .tint(Color.glassAmber)
 
                 // 图标风格：系统符号 / 各套贴纸图标，点一下立即生效
@@ -2330,7 +2330,7 @@ struct SettingsView: View {
                             .foregroundStyle(Color.glassLabel)
                     }
                 }
-                .toggleStyle(.switch)
+                .toggleStyle(.glassSwitch)
                 .tint(Color.glassAmber)
 
                 Divider().overlay(Color.glassComment.opacity(0.15))
@@ -2796,7 +2796,7 @@ struct SettingsView: View {
                         }
                     }
                 }
-                .toggleStyle(.switch)
+                .toggleStyle(.glassSwitch)
                 .tint(Color.glassAmber)
                 .onChange(of: mixesWithOthers) { value in
                     PlayerManager.applyAudioMixPreference(value)
@@ -2824,7 +2824,7 @@ struct SettingsView: View {
                         }
                     }
                 }
-                .toggleStyle(.switch)
+                .toggleStyle(.glassSwitch)
                 .tint(Color.glassAmber)
 
                 Divider().overlay(Color.glassComment.opacity(0.15))
@@ -2844,7 +2844,7 @@ struct SettingsView: View {
                             .foregroundStyle(Color.glassLabel)
                     }
                 }
-                .toggleStyle(.switch)
+                .toggleStyle(.glassSwitch)
                 .tint(Color.glassAmber)
 
                 Divider().overlay(Color.glassComment.opacity(0.15))
@@ -2862,7 +2862,7 @@ struct SettingsView: View {
                         }
                     }
                 }
-                .toggleStyle(.switch)
+                .toggleStyle(.glassSwitch)
                 .tint(Color.glassAmber)
 
                 HStack(spacing: 10) {
@@ -3758,7 +3758,7 @@ struct EqualizerSettingsView: View {
                     }
                 }
             }
-            .toggleStyle(.switch)
+            .toggleStyle(.glassSwitch)
             .tint(Color.glassAmber)
 
             Text(glassLocalized("均衡器仅处理 Glass Music 当前播放的音乐，不影响其他 App。", "The equalizer only processes music playing in Glass Music."))

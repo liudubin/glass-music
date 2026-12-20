@@ -4084,7 +4084,7 @@ struct PlayerSettingsSheet: View {
     private func settingToggle(_ title: String, isOn: Binding<Bool>, caption: String? = nil) -> some View {
         VStack(alignment: .leading, spacing: 2) {
             Toggle(LocalizedStringKey(title), isOn: isOn)
-                .tint(Color.glassAmber)
+                .toggleStyle(.glassSwitch)
                 .font(GlassFont.appFont(14))
             if let caption {
                 Text(LocalizedStringKey(caption))

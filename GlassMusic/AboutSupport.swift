@@ -13,10 +13,20 @@ struct VersionLog: Identifiable {
 
 enum ChangelogStore {
     static var currentVersion: String {
-        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0.1.6"
+        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0.1.7"
     }
 
     static let logs: [VersionLog] = [
+        VersionLog(
+            id: "0.1.7",
+            version: "0.1.7",
+            title: "开关重新设计",
+            features: [
+                "设置里的开关换成自定义液态玻璃样式：开启时是琥珀渐变轨道 + 白色圆钮（带琥珀对勾、柔光），关闭时是半透明灰轨道 + 灰叉，切换带回弹和轻微触感",
+                "应用到设置页的开关行（如「封面高刷新率」「底栏显示文字」等）、「我的」页外观面板与播放器设置里的开关"
+            ],
+            fixes: []
+        ),
         VersionLog(
             id: "0.1.6",
             version: "0.1.6",
@@ -622,7 +632,7 @@ struct UpdateChecker {
     }
 
     static var currentVersion: String {
-        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0.1.6"
+        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0.1.7"
     }
 
     static var currentBuild: Int {
@@ -1009,7 +1019,7 @@ struct RuntimeEnvironmentRows: View {
     }
 
     private var appVersion: String {
-        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0.1.6"
+        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0.1.7"
     }
 
     private var buildNumber: String {

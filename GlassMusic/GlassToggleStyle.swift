@@ -1,0 +1,79 @@
+import SwiftUI
+
+/// 液态玻璃风格的设置开关：开 = 琥珀渐变轨道 + 白色圆钮（带对勾）；关 = 半透明灰轨道 + 灰叉
+struct GlassSwitchToggleStyle: ToggleStyle {
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+
+    func makeBody(configuration: Configuration) -> some View {
+        HStack(spacing: 12) {
+            configuration.label
+            Spacer(minLength: 0)
+            Button {
+                withAnimation(.spring(response: 0.3, dampingFraction: 0.78)) {
+                    configuration.isOn.toggle()
+                }
+                GlassHaptics.select()
+            } label: {
+                switchBody(isOn: configuration.isOn)
+            }
+            .buttonStyle(.plain)
+            .accessibilityAddTraits(configuration.isOn ? [.isSelected] : [])
+        }
+    }
+
+    private func switchBody(isOn: Bool) -> some View {
+        let trackWidth: CGFloat = 54
+        let trackHeight: CGFloat = 32
+        let knob: CGFloat = 28
+        return ZStack(alignment: isOn ? .trailing : .leading) {
+            Capsule(style: .continuous)
+                .fill(
+                    isOn
+                    ? AnyShapeStyle(
+                        LinearGradient(
+                            colors: [Color.glassAmber, Color.glassAmber.opacity(0.72)],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        )
+                    )
+                    : AnyShapeStyle(Color.glassComment.opacity(reduceTransparency ? 0.35 : 0.24))
+                )
+                .overlay {
+                    Capsule(style: .continuous)
+                        .strokeBorder(.white.opacity(isOn ? 0.30 : 0.14), lineWidth: 0.6)
+                }
+                .overlay {
+                    // 开启时轨道上的柔光
+                    if isOn && !reduceTransparency {
+                        Capsule(style: .continuous)
+                            .fill(
+                                LinearGradient(
+                                    colors: [.white.opacity(0.28), .clear],
+                                    startPoint: .top,
+                                    endPoint: .center
+                                )
+                            )
+                            .padding(2)
+                    }
+                }
+            Circle()
+                .fill(.white)
+                .frame(width: knob, height: knob)
+                .overlay {
+                    Image(systemName: isOn ? "checkmark" : "xmark")
+                        .font(.system(size: 10.5, weight: .heavy))
+                        .foregroundStyle(isOn ? Color.glassAmber : Color.glassComment.opacity(0.5))
+                }
+                .shadow(color: .black.opacity(0.20), radius: 2.5, y: 1.5)
+                .padding(2)
+        }
+        .frame(width: trackWidth, height: trackHeight)
+        .contentShape(Capsule())
+        .shadow(color: isOn ? Color.glassAmber.opacity(0.35) : .clear, radius: 6, y: 2)
+        .animation(.spring(response: 0.3, dampingFraction: 0.78), value: isOn)
+    }
+}
+
+extension ToggleStyle where Self == GlassSwitchToggleStyle {
+    static var glassSwitch: GlassSwitchToggleStyle { GlassSwitchToggleStyle() }
+}

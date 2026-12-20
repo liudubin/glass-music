@@ -195,7 +195,7 @@ struct SettingsToggleRow: View {
             Spacer(minLength: 8)
             Toggle("", isOn: $isOn)
                 .labelsHidden()
-                .tint(Color.glassAmber)
+                .toggleStyle(.glassSwitch)
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 12)
