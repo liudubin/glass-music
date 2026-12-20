@@ -3,27 +3,32 @@ import UIKit
 
 // MARK: - 榜单 / 今日推荐详情页（深色大图版式：全宽方图 + 渐隐 + 深色整页）
 
-/// 深色整页背景；传了 accent（封面主色）时从顶部向下做同色渐变，越往下越暗
+/// 深色整页背景；传了 accent（封面主色）时在头图下沿之后铺同色渐变，再向下淡回深色
 struct MediaDetailBackground: View {
     var accent: Color? = nil
+    private let base = Color(red: 0.07, green: 0.07, blue: 0.08)
 
     var body: some View {
-        ZStack {
-            Color(red: 0.07, green: 0.07, blue: 0.08)
-            if let accent {
-                // 头图区域（顶部方形封面，约 46% 屏高）保持纯深色，与头图底部渐隐的底色无缝衔接；
-                // 从封面下沿开始才是封面主色的渐变，再往下淡回深色 —— 避免头图与页面背景交界处出现硬边
-                LinearGradient(
-                    stops: [
-                        .init(color: Color(red: 0.07, green: 0.07, blue: 0.08), location: 0.0),
-                        .init(color: Color(red: 0.07, green: 0.07, blue: 0.08), location: 0.44),
-                        .init(color: accent.opacity(0.36), location: 0.58),
-                        .init(color: accent.opacity(0.18), location: 0.78),
-                        .init(color: accent.opacity(0.06), location: 0.92),
-                        .init(color: Color(red: 0.07, green: 0.07, blue: 0.08), location: 1.0),
-                    ],
-                    startPoint: .top, endPoint: .bottom
-                )
+        GeometryReader { geo in
+            let h = max(geo.size.height, 1)
+            // 头图是顶部全宽正方形（边长 = 屏宽），按它底边的真实比例位置对齐渐变起点，
+            // 这样不同机型上都是「头图底 = 纯深色 → 下沿开始出现封面主色 → 向下淡回深色」，无硬边
+            let heroBottom = min(0.70, max(0.20, UIScreen.main.bounds.width / h))
+            ZStack {
+                base
+                if let accent {
+                    LinearGradient(
+                        stops: [
+                            .init(color: base, location: 0),
+                            .init(color: base, location: heroBottom),
+                            .init(color: accent.opacity(0.38), location: min(1, heroBottom + 0.10)),
+                            .init(color: accent.opacity(0.22), location: min(1, heroBottom + 0.26)),
+                            .init(color: accent.opacity(0.10), location: min(1, heroBottom + 0.44)),
+                            .init(color: base, location: 1.0),
+                        ],
+                        startPoint: .top, endPoint: .bottom
+                    )
+                }
             }
         }
         .ignoresSafeArea()
