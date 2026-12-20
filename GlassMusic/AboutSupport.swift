@@ -13,10 +13,19 @@ struct VersionLog: Identifiable {
 
 enum ChangelogStore {
     static var currentVersion: String {
-        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0.1.4"
+        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0.1.5"
     }
 
     static let logs: [VersionLog] = [
+        VersionLog(
+            id: "0.1.5",
+            version: "0.1.5",
+            title: "排行榜详情渐变更顺",
+            features: [],
+            fixes: [
+                "排行榜详情页封面大图与页面背景的交界处做了渐变过渡：头图底部渐隐的底色与页面深色底完全衔接，封面主色渐变改从封面下沿开始再淡回深色，不再出现一条横向硬边"
+            ]
+        ),
         VersionLog(
             id: "0.1.4",
             version: "0.1.4",
@@ -603,7 +612,7 @@ struct UpdateChecker {
     }
 
     static var currentVersion: String {
-        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0.1.4"
+        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0.1.5"
     }
 
     static var currentBuild: Int {
@@ -990,7 +999,7 @@ struct RuntimeEnvironmentRows: View {
     }
 
     private var appVersion: String {
-        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0.1.4"
+        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0.1.5"
     }
 
     private var buildNumber: String {

@@ -11,12 +11,16 @@ struct MediaDetailBackground: View {
         ZStack {
             Color(red: 0.07, green: 0.07, blue: 0.08)
             if let accent {
+                // 头图区域（顶部方形封面，约 46% 屏高）保持纯深色，与头图底部渐隐的底色无缝衔接；
+                // 从封面下沿开始才是封面主色的渐变，再往下淡回深色 —— 避免头图与页面背景交界处出现硬边
                 LinearGradient(
                     stops: [
-                        .init(color: accent.opacity(0.62), location: 0.0),
-                        .init(color: accent.opacity(0.34), location: 0.32),
-                        .init(color: accent.opacity(0.14), location: 0.58),
-                        .init(color: Color(red: 0.07, green: 0.07, blue: 0.08), location: 0.86),
+                        .init(color: Color(red: 0.07, green: 0.07, blue: 0.08), location: 0.0),
+                        .init(color: Color(red: 0.07, green: 0.07, blue: 0.08), location: 0.44),
+                        .init(color: accent.opacity(0.36), location: 0.58),
+                        .init(color: accent.opacity(0.18), location: 0.78),
+                        .init(color: accent.opacity(0.06), location: 0.92),
+                        .init(color: Color(red: 0.07, green: 0.07, blue: 0.08), location: 1.0),
                     ],
                     startPoint: .top, endPoint: .bottom
                 )
