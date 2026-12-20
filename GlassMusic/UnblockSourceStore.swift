@@ -84,6 +84,8 @@ final class UnblockSourceStore: ObservableObject {
     private let legacyLXKey = "glass.unblock.lxScripts"
     private static let builtInLXSourceID = "glass.builtin.linglan.lx.v9"
     private static let builtInLXInstalledKey = "glass.builtin.linglan.lx.installed"
+    private static let builtInChangqingSourceID = "glass.builtin.changqing.svip.v1"
+    private static let builtInChangqingInstalledKey = "glass.builtin.changqing.svip.installed"
 
     private init() {
         let savedSources: [ThirdPartySource]
@@ -112,6 +114,7 @@ final class UnblockSourceStore: ObservableObject {
         defaults.removeObject(forKey: "glass.useFreeAudioSource")
         defaults.removeObject(forKey: "glass.showThirdPartyKeys")
         installBuiltInSourcesIfNeeded()
+        installBuiltInChangqingSourcesIfNeeded()
         save()
     }
 
@@ -152,6 +155,44 @@ final class UnblockSourceStore: ObservableObject {
             sources.append(source)
         }
         defaults.set(true, forKey: Self.builtInLXInstalledKey)
+    }
+
+    /// 把随 App 内置的「长青SVIP音源 v1.2.0」LX 音源脚本装入音源列表（仅首次安装，用户删除后不会反复出现）
+    private func installBuiltInChangqingSourcesIfNeeded() {
+        guard !defaults.bool(forKey: Self.builtInChangqingInstalledKey) else { return }
+        guard let url = Bundle.main.url(forResource: "changqing-svip", withExtension: "js")
+            ?? Bundle.main.url(forResource: "changqing-svip", withExtension: "js", subdirectory: "BuiltInSources"),
+            let text = try? String(contentsOf: url, encoding: .utf8),
+            !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return }
+        let trimmedScript = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        if sources.contains(where: { $0.id == Self.builtInChangqingSourceID })
+            || sources.contains(where: { ($0.script ?? "").trimmingCharacters(in: .whitespacesAndNewlines) == trimmedScript }) {
+            defaults.set(true, forKey: Self.builtInChangqingInstalledKey)
+            return
+        }
+        var source: ThirdPartySource
+        if let parsed = try? ThirdPartySourceImportParser.parse(text: text, fallbackName: "长青SVIP音源"),
+           let first = parsed.first {
+            source = first
+            source.id = Self.builtInChangqingSourceID
+            source.enabled = true
+        } else {
+            source = ThirdPartySource(
+                id: Self.builtInChangqingSourceID,
+                name: "长青SVIP音源",
+                kind: "script",
+                template: "",
+                urlPath: "url",
+                headers: ["version": "1.2.0"],
+                quality: "320k",
+                script: text,
+                enabled: true
+            )
+        }
+        if !sources.contains(where: { $0.id == Self.builtInChangqingSourceID }) {
+            sources.append(source)
+        }
+        defaults.set(true, forKey: Self.builtInChangqingInstalledKey)
     }
 
     private func save() {

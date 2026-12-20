@@ -13,10 +13,19 @@ struct VersionLog: Identifiable {
 
 enum ChangelogStore {
     static var currentVersion: String {
-        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0.1.8"
+        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0.1.9"
     }
 
     static let logs: [VersionLog] = [
+        VersionLog(
+            id: "0.1.9",
+            version: "0.1.9",
+            title: "内置长青SVIP音源",
+            features: [
+                "内置「长青SVIP音源 v1.2.0」音源脚本（BuiltInSources/changqing-svip.js），首次启动自动加入自定义音源列表并启用；可在音源管理里查看 / 开关 / 删除（删除后不再自动出现）"
+            ],
+            fixes: []
+        ),
         VersionLog(
             id: "0.1.8",
             version: "0.1.8",
@@ -644,7 +653,7 @@ struct UpdateChecker {
     }
 
     static var currentVersion: String {
-        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0.1.8"
+        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0.1.9"
     }
 
     static var currentBuild: Int {
@@ -1031,7 +1040,7 @@ struct RuntimeEnvironmentRows: View {
     }
 
     private var appVersion: String {
-        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0.1.8"
+        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0.1.9"
     }
 
     private var buildNumber: String {
