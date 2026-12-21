@@ -9,13 +9,22 @@ enum UpdatePackageStore {
             .appendingPathComponent("Updates", isDirectory: true)
     }
 
-    /// 删除目录里的全部安装包，目录空了也一并删掉
+    /// 删除目录里的全部安装包（目录空了也一并删掉），顺带清掉旧版本可能落在 Documents 根目录的更新包
     static func removeAll() {
         let fm = FileManager.default
-        guard let items = try? fm.contentsOfDirectory(at: directory, includingPropertiesForKeys: nil) else { return }
-        for item in items { try? fm.removeItem(at: item) }
+        if let items = try? fm.contentsOfDirectory(at: directory, includingPropertiesForKeys: nil) {
+            for item in items { try? fm.removeItem(at: item) }
+        }
         if (try? fm.contentsOfDirectory(atPath: directory.path))?.isEmpty == true {
             try? fm.removeItem(at: directory)
+        }
+        let docs = fm.urls(for: .documentDirectory, in: .userDomainMask)[0]
+        if let docsItems = try? fm.contentsOfDirectory(at: docs, includingPropertiesForKeys: nil) {
+            for item in docsItems where item.pathExtension.lowercased() == "ipa" {
+                let name = item.lastPathComponent
+                guard name.hasPrefix("GlassMusic") else { continue }
+                try? fm.removeItem(at: item)
+            }
         }
     }
 }
