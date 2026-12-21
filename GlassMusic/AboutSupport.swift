@@ -22,6 +22,7 @@ enum ChangelogStore {
             version: "0.1.10",
             title: "性能优化 + 设置页重设计",
             features: [
+                "更新安装包自动清理：下载的 IPA 在系统分享面板关闭后自动删除；每次启动、开始新下载前也会清掉 Documents/Updates 里残留的安装包；「缓存清理 → 临时文件」的统计与清理也包含它",
                 "设置页重新设计：返回键、标题和搜索框固定在顶部磨砂头部（内容从下方滚过，不再滚到状态栏里）；分组小标题前加小图标（中性灰）；行尾状态文字（版本号 / 已开启等）改成小胶囊；卡片圆角与间距统一调整；设置页默认不使用琥珀色：选中态、滑块、开关统一为中性色（开关：primary 轨道 + 系统背景色圆钮）；若在「主题模式 → 自定义强调色」里设置了自定义色，设置页的选中态、滑块与开关轨道会跟随自定义强调色",
                 "封面图改用自建加载器 CoverImageLoader：内存缓存（NSCache，按目标像素档位）、后台按显示尺寸下采样（不再把 1000px+ 原图整张解码给 46pt 的小封面）、同一 URL 的并发请求合并；列表滚动、切换页面时同一张封面不再反复下载/解码",
                 "日志写盘改为后台队列批量追加（每 0.6 秒或攒满 64 条写一次，一次打开文件批量写入），并把日志目录缓存起来；日志调用不再在调用线程（往往是主线程）做 open/stat/write",
@@ -891,6 +892,7 @@ enum AppCacheManager {
             total += directorySize(caches)
         }
         total += directorySize(fm.temporaryDirectory)
+        total += directorySize(UpdatePackageStore.directory)
         // 详情缓存保存在 UserDefaults
         if let data = UserDefaults.standard.data(forKey: "glass.detailSongsCache.v1") {
             total += Int64(data.count)
@@ -910,6 +912,7 @@ enum AppCacheManager {
             removeContents(of: caches)
         }
         removeContents(of: fm.temporaryDirectory)
+        removeContents(of: UpdatePackageStore.directory)
         return totalSize()
     }
 
@@ -969,7 +972,7 @@ enum AppCacheManager {
         result[.network] = CategorySize(memory: Int64(urlCache.currentMemoryUsage), disk: Int64(urlCache.currentDiskUsage))
         result[.detail] = CategorySize(disk: DetailSongsCache.shared.storageSize())
         result[.logs] = CategorySize(disk: directorySize(GlassLogger.shared.logDirectoryURL))
-        result[.temporary] = CategorySize(disk: directorySize(FileManager.default.temporaryDirectory))
+        result[.temporary] = CategorySize(disk: directorySize(FileManager.default.temporaryDirectory) + directorySize(UpdatePackageStore.directory))
         return result
     }
 
@@ -988,6 +991,7 @@ enum AppCacheManager {
             GlassLogger.shared.clear()
         case .temporary:
             removeContents(of: FileManager.default.temporaryDirectory)
+            removeContents(of: UpdatePackageStore.directory)
         }
         return totalSize()
     }

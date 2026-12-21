@@ -1931,7 +1931,10 @@ struct SettingsView: View {
             Text(updateAlertMessage)
         }
         // 下载完成后在设置页内直接弹分享面板（与启动更新弹窗共用下载状态）
-        .sheet(item: $updateCenter.downloadedFile) { item in
+        .sheet(item: $updateCenter.downloadedFile, onDismiss: {
+            // 分享 / 保存到文件结束后，安装包已无用，自动清掉
+            updateCenter.cleanDownloadedFiles()
+        }) { item in
             ShareSheet(items: [item.url])
         }
         .fullScreenCover(isPresented: $showRestorePicker) {

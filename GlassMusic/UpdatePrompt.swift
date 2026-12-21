@@ -1,6 +1,25 @@
 import SwiftUI
 import UIKit
 
+/// 更新安装包存放目录（Documents/Updates）与清理。
+/// 不挂在 @MainActor 上，缓存统计（后台线程）也能直接读目录。
+enum UpdatePackageStore {
+    static var directory: URL {
+        FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+            .appendingPathComponent("Updates", isDirectory: true)
+    }
+
+    /// 删除目录里的全部安装包，目录空了也一并删掉
+    static func removeAll() {
+        let fm = FileManager.default
+        guard let items = try? fm.contentsOfDirectory(at: directory, includingPropertiesForKeys: nil) else { return }
+        for item in items { try? fm.removeItem(at: item) }
+        if (try? fm.contentsOfDirectory(atPath: directory.path))?.isEmpty == true {
+            try? fm.removeItem(at: directory)
+        }
+    }
+}
+
 // MARK: - 启动后自动检查更新（发现新版本弹窗提示）
 
 /// 启动 2.5 秒后自动检查一次更新；发现新版本时弹窗提示，可直接在 App 内下载 IPA。
@@ -33,8 +52,14 @@ final class UpdatePromptCenter: ObservableObject {
 
     private init() {}
 
+    /// 清掉已下载的更新安装包，避免长期占用空间（启动时、分享面板关闭后、开始新下载前都会调用）
+    func cleanDownloadedFiles() {
+        UpdatePackageStore.removeAll()
+    }
+
     /// 启动 2.5 秒后检查一次更新（只安排一次）
     func scheduleLaunchCheck() {
+        cleanDownloadedFiles()
         guard !launchCheckScheduled, !DemoMode.isEnabled else { return }
         launchCheckScheduled = true
         launchCheckTask?.cancel()
@@ -207,6 +232,8 @@ final class UpdatePromptCenter: ObservableObject {
             return
         }
         isDownloading = true
+        // 只保留最新这一个安装包：先清掉上次残留的
+        cleanDownloadedFiles()
         ToastCenter.shared.show("开始下载 v\(info.version)…")
         Task {
             do {
@@ -218,8 +245,7 @@ final class UpdatePromptCenter: ObservableObject {
                     throw URLError(.badServerResponse)
                 }
                 let fm = FileManager.default
-                let docs = fm.urls(for: .documentDirectory, in: .userDomainMask)[0]
-                let dir = docs.appendingPathComponent("Updates", isDirectory: true)
+                let dir = UpdatePackageStore.directory
                 try fm.createDirectory(at: dir, withIntermediateDirectories: true)
                 let name = info.assetName ?? "GlassMusic-\(info.version)-unsigned.ipa"
                 let dest = dir.appendingPathComponent(name)
@@ -246,7 +272,10 @@ struct UpdatePromptModifier: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .sheet(item: $center.downloadedFile) { item in
+            .sheet(item: $center.downloadedFile, onDismiss: {
+                // 分享 / 保存到文件结束后，安装包已无用，自动清掉
+                center.cleanDownloadedFiles()
+            }) { item in
                 ShareSheet(items: [item.url])
             }
     }
