@@ -55,7 +55,7 @@ struct SettingsPinnedHeader: View {
     }
 }
 
-/// 搜索设置输入框（固定在顶栏里：略矮、放大镜用琥珀色点缀）
+/// 搜索设置输入框（固定在顶栏里：略矮、放大镜用中性灰）
 struct SettingsSearchField: View {
     @AppStorage(GlassFont.scaleKey) private var rowFontScale = 1.0
     @Binding var text: String
@@ -65,7 +65,7 @@ struct SettingsSearchField: View {
         HStack(spacing: 9) {
             Image(systemName: "magnifyingglass")
                 .font(.system(size: 14, weight: .semibold))
-                .foregroundStyle(Color.glassAmber)
+                .foregroundStyle(Color.glassComment)
             TextField(LocalizedStringKey("搜索设置"), text: $text)
                 .font(GlassFont.appFont(14.5))
                 .foregroundStyle(Color.glassLabel)
@@ -92,7 +92,7 @@ struct SettingsSearchField: View {
 struct SettingsGroupCard<Content: View>: View {
     @AppStorage(GlassFont.scaleKey) private var rowFontScale = 1.0
     let title: String
-    /// 分组小标题前的图标（SF Symbol，琥珀色小点缀）
+    /// 分组小标题前的图标（SF Symbol，中性灰小点缀）
     var icon: String = ""
     let content: Content
 
@@ -109,7 +109,7 @@ struct SettingsGroupCard<Content: View>: View {
                 if !icon.isEmpty {
                     Image(systemName: icon)
                         .font(.system(size: 11, weight: .bold))
-                        .foregroundStyle(Color.glassAmber)
+                        .foregroundStyle(Color.glassComment)
                 }
                 Text(LocalizedStringKey(title))
                     .font(GlassFont.appFont(12.5, .semibold))
