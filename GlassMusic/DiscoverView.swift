@@ -2254,11 +2254,11 @@ private struct HomeUnifiedSearchSheet: View {
             .frame(maxWidth: .infinity)
 
             ZStack {
-                GlassLoader(size: .compact)
-                    .opacity(searching ? 1 : 0)
+                if searching {
+                    GlassLoader(size: .compact)
+                }
             }
             .frame(width: 20, height: 22)
-            .animation(nil, value: searching)
 
             ZStack {
                 Button {

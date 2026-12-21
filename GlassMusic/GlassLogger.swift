@@ -42,6 +42,15 @@ final class GlassLogger: ObservableObject {
     private let lock = NSLock()
     private var recentEntries: [GlassLogEntry] = []
 
+    // MARK: 异步批量写盘（避免在调用线程——往往是主线程——同步做文件 IO）
+    private let ioQueue = DispatchQueue(label: "Glass.Logger.io", qos: .utility)
+    private var pendingLines: [String] = []
+    private var pendingFlush: DispatchWorkItem?
+    private var publishScheduled = false
+    private var writesSinceSizeCheck = 0
+    private let flushDelay: TimeInterval = 0.6
+    private let flushBatchSize = 64
+
     private static let lineFormatter: DateFormatter = {
         let f = DateFormatter()
         f.dateFormat = "yyyy-MM-dd HH:mm:ss.SSS"
@@ -65,7 +74,7 @@ final class GlassLogger: ObservableObject {
         lineFormatter.string(from: date)
     }
 
-    /// 记录一条日志（任意线程可调用）
+    /// 记录一条日志（任意线程可调用；只做内存追加，写盘在后台队列批量完成）
     func log(_ message: String, level: GlassLogLevel = .debug) {
         let entry = GlassLogEntry(date: Date(), level: level, message: message)
         lock.lock()
@@ -73,12 +82,38 @@ final class GlassLogger: ObservableObject {
         if recentEntries.count > maxEntries {
             recentEntries.removeFirst(recentEntries.count - maxEntries)
         }
-        let snapshot = recentEntries
-        lock.unlock()
-        DispatchQueue.main.async { [weak self] in
-            self?.entries = snapshot
+        // 界面日志列表合并刷新：高频日志不会每条都发布一次 @Published 快照
+        let needsPublish = !publishScheduled
+        if needsPublish { publishScheduled = true }
+        pendingLines.append(entry.line + "\n")
+        // 写盘合并：攒够一批立即写，否则 0.6 秒后延迟写（同一时间只有一个排队中的 flush）
+        let flushImmediately = pendingLines.count >= flushBatchSize
+        var delayedWork: DispatchWorkItem?
+        if flushImmediately {
+            pendingFlush?.cancel()
+            pendingFlush = nil
+        } else if pendingFlush == nil {
+            let item = DispatchWorkItem { [weak self] in self?.flushOnIOQueue() }
+            pendingFlush = item
+            delayedWork = item
         }
-        write(entry.line)
+        lock.unlock()
+
+        if needsPublish {
+            DispatchQueue.main.async { [weak self] in
+                guard let self else { return }
+                self.lock.lock()
+                let snapshot = self.recentEntries
+                self.publishScheduled = false
+                self.lock.unlock()
+                self.entries = snapshot
+            }
+        }
+        if flushImmediately {
+            ioQueue.async { [weak self] in self?.flushOnIOQueue() }
+        } else if let delayedWork {
+            ioQueue.asyncAfter(deadline: .now() + flushDelay, execute: delayedWork)
+        }
     }
 
     /// 全部日志文本（按时间正序）
@@ -93,6 +128,9 @@ final class GlassLogger: ObservableObject {
     func clear() {
         lock.lock()
         recentEntries = [GlassLogEntry(date: Date(), level: .info, message: "日志已清空")]
+        pendingLines.removeAll()
+        pendingFlush?.cancel()
+        pendingFlush = nil
         let snapshot = recentEntries
         lock.unlock()
         DispatchQueue.main.async { [weak self] in
@@ -101,19 +139,21 @@ final class GlassLogger: ObservableObject {
         // 先拿到目录再删（getter 会顺带创建目录）；删除后不再写文件，
         // 否则刚清完又生成一个日志文件，「诊断日志」缓存会一直显示几 KB
         let dir = logDirectoryURL
-        try? FileManager.default.removeItem(at: dir)
+        ioQueue.sync {
+            try? FileManager.default.removeItem(at: dir)
+            self.cachedDirectoryExists = false
+        }
     }
 
     // MARK: - 文件持久化
 
     var logDirectoryURL: URL { logDirectory }
 
-    private var logDirectory: URL {
-        let dir = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+    private var cachedDirectoryExists = false
+    private let logDirectory: URL = {
+        FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
             .appendingPathComponent("GlassLogs", isDirectory: true)
-        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-        return dir
-    }
+    }()
 
     private var currentFileURL: URL {
         logDirectory.appendingPathComponent("glass-\(Self.fileStampFormatter.string(from: Date())).log")
@@ -121,6 +161,7 @@ final class GlassLogger: ObservableObject {
 
     /// 导出日志文件（不存在则先生成一份完整日志）
     func exportLogURL() -> URL {
+        flushNow()
         let url = currentFileURL
         if !FileManager.default.fileExists(atPath: url.path) {
             try? fullText.write(to: url, atomically: true, encoding: .utf8)
@@ -128,20 +169,46 @@ final class GlassLogger: ObservableObject {
         return url
     }
 
-    private func write(_ line: String) {
-        let url = currentFileURL
-        // 单日日志过大时轮转到 .1，避免无限膨胀
-        let fileSize = (try? FileManager.default.attributesOfItem(atPath: url.path)[.size] as? NSNumber)?.intValue ?? 0
-        if fileSize > maxLogFileBytes {
-            let rotated = url.deletingPathExtension().appendingPathExtension("1.log")
-            try? FileManager.default.removeItem(at: rotated)
-            try? FileManager.default.moveItem(at: url, to: rotated)
+    /// 立即把内存缓冲的日志刷到磁盘（导出用）
+    func flushNow() {
+        ioQueue.sync { self.flushOnIOQueue() }
+    }
+
+    /// 只能在 ioQueue 上执行
+    private func flushOnIOQueue() {
+        lock.lock()
+        let lines = pendingLines
+        pendingLines.removeAll(keepingCapacity: true)
+        pendingFlush = nil
+        lock.unlock()
+        guard !lines.isEmpty else { return }
+        write(lines)
+    }
+
+    /// 只能在 ioQueue 上执行：一次打开文件批量追加（原来每条日志都 open/seek/write/close + stat）
+    private func write(_ lines: [String]) {
+        let fm = FileManager.default
+        if !cachedDirectoryExists {
+            try? fm.createDirectory(at: logDirectory, withIntermediateDirectories: true)
+            cachedDirectoryExists = fm.fileExists(atPath: logDirectory.path)
         }
-        let payload = (line + "\n").data(using: .utf8) ?? Data()
+        let url = currentFileURL
+        // 单日日志过大时轮转到 .1，避免无限膨胀；大小检查每 64 批做一次
+        writesSinceSizeCheck += 1
+        if writesSinceSizeCheck >= 64 {
+            writesSinceSizeCheck = 0
+            let fileSize = (try? fm.attributesOfItem(atPath: url.path)[.size] as? NSNumber)?.intValue ?? 0
+            if fileSize > maxLogFileBytes {
+                let rotated = url.deletingPathExtension().appendingPathExtension("1.log")
+                try? fm.removeItem(at: rotated)
+                try? fm.moveItem(at: url, to: rotated)
+            }
+        }
+        let payload = lines.joined().data(using: .utf8) ?? Data()
         if let handle = try? FileHandle(forWritingTo: url) {
             defer { try? handle.close() }
-            handle.seekToEndOfFile()
-            handle.write(payload)
+            _ = try? handle.seekToEnd()
+            try? handle.write(contentsOf: payload)
         } else {
             try? payload.write(to: url, options: .atomic)
         }

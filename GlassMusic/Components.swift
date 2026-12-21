@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 import ObjectiveC
 import CoreImage.CIFilterBuiltins
 
@@ -130,15 +131,24 @@ struct GlassBackdrop: View {
                 LinearGradient.glassBackdrop
             }
             if uiStyle != .nativeClean {
+                // 原来是对 340pt 圆做 blur(100)，每帧都要离屏高斯模糊；改用径向渐变得到同样的柔光，渲染开销小很多
                 Circle()
-                    .fill(Color.glassAmber.opacity(0.14))
+                    .fill(RadialGradient(
+                        colors: [Color.glassAmber.opacity(0.14), Color.glassAmber.opacity(0.06), .clear],
+                        center: .center,
+                        startRadius: 0,
+                        endRadius: 170
+                    ))
                     .frame(width: 340, height: 340)
-                    .blur(radius: 100)
                     .offset(x: 150, y: -300)
                 Circle()
-                    .fill(Color.glassSage.opacity(0.12))
+                    .fill(RadialGradient(
+                        colors: [Color.glassSage.opacity(0.12), Color.glassSage.opacity(0.05), .clear],
+                        center: .center,
+                        startRadius: 0,
+                        endRadius: 150
+                    ))
                     .frame(width: 300, height: 300)
-                    .blur(radius: 110)
                     .offset(x: -160, y: 340)
             }
             if frosted {
@@ -530,40 +540,62 @@ struct CoverImage: View {
     /// 封面未加载时的提示文字（播放器大封面用：等待开始播放）；nil 显示中性图标
     var emptyHint: String? = nil
 
-    // 布局尺寸完全由外层固定容器决定；AsyncImage 只放在 overlay 中渲染，
-    // 图片加载完成与否都不会改变任何布局尺寸（根治"封面加载后错乱"）。
+    @Environment(\.displayScale) private var displayScale
+    @State private var loadedImage: UIImage?
+    @State private var loadFailed = false
+
+    private var pixelSize: Int { CoverImageLoader.pixelBucket(for: size, scale: displayScale) }
+    private var requestKey: String { "\(url?.absoluteString ?? "")#\(pixelSize)" }
+
+    // 布局尺寸完全由外层固定容器决定；图片只放在 overlay 中渲染，
+    // 加载完成与否都不会改变任何布局尺寸。封面走 CoverImageLoader（内存缓存 + 下采样 + 并发合并），
+    // 不再用 AsyncImage，避免列表滚动时反复下载、整图解码。
     var body: some View {
+        let image = loadedImage ?? CoverImageLoader.shared.cached(url: url, pixelSize: pixelSize)
         RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
             .fill(Color.glassGlassFill)
             .frame(width: size, height: size)
             .overlay {
-                AsyncImage(url: url) { phase in
-                    switch phase {
-                    case .success(let image):
-                        image.resizable().scaledToFill()
-                            .frame(width: size, height: size)
-                            .clipped()
-                    case .failure:
+                if let image {
+                    Image(uiImage: image)
+                        .resizable()
+                        .scaledToFill()
+                        .frame(width: size, height: size)
+                        .clipped()
+                } else if url == nil || loadFailed {
+                    placeholderIcon
+                } else {
+                    // 封面加载中：动态声波（大小随封面尺寸），不用系统转圈
+                    ZStack {
                         placeholderIcon
-                    case .empty:
-                        if url == nil {
-                            // 封面地址为空时：直接显示占位图标，避免一直转圈
-                            placeholderIcon
-                        } else {
-                            // 封面加载中：动态声波（大小随封面尺寸），不用系统转圈
-                            ZStack {
-                                placeholderIcon
-                                GlassLoader(size: .compact, color: Color.glassAmber)
-                            }
-                        }
-                    @unknown default:
-                        placeholderIcon
+                        GlassLoader(size: .compact, color: Color.glassAmber)
                     }
                 }
-                .frame(width: size, height: size)
-                .clipShape(RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
             }
+            .frame(width: size, height: size)
             .clipShape(RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
+            .task(id: requestKey) {
+                guard let url else {
+                    loadedImage = nil
+                    loadFailed = false
+                    return
+                }
+                if let hit = CoverImageLoader.shared.cached(url: url, pixelSize: pixelSize) {
+                    loadedImage = hit
+                    loadFailed = false
+                    return
+                }
+                loadedImage = nil
+                loadFailed = false
+                let image: UIImage? = await withCheckedContinuation { (continuation: CheckedContinuation<UIImage?, Never>) in
+                    CoverImageLoader.shared.image(url: url, pixelSize: pixelSize) { image in
+                        continuation.resume(returning: image)
+                    }
+                }
+                guard !Task.isCancelled else { return }
+                loadedImage = image
+                loadFailed = (image == nil)
+            }
     }
 
     private var placeholderIcon: some View {
@@ -812,7 +844,8 @@ struct GlassLoader: View {
         }
         .frame(height: maxHeight)
         .onAppear { if shouldAnimate { phase = true } }
-        .onChange(of: animating) { _ in phase = shouldAnimate }
+        .onDisappear { phase = false }   // 移出视图树即停止 repeatForever 动画，避免后台常驻渲染
+        .onChange(of: animating) { _ in phase = shouldAnimate && animating }
         .onChange(of: reduceMotion) { _ in phase = shouldAnimate }
         .accessibilityLabel(Text(glassLocalized("加载中", "Loading")))
     }

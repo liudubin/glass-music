@@ -13,10 +13,22 @@ struct VersionLog: Identifiable {
 
 enum ChangelogStore {
     static var currentVersion: String {
-        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0.1.9"
+        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0.1.10"
     }
 
     static let logs: [VersionLog] = [
+        VersionLog(
+            id: "0.1.10",
+            version: "0.1.10",
+            title: "性能优化：减少卡顿",
+            features: [
+                "封面图改用自建加载器 CoverImageLoader：内存缓存（NSCache，按目标像素档位）、后台按显示尺寸下采样（不再把 1000px+ 原图整张解码给 46pt 的小封面）、同一 URL 的并发请求合并；列表滚动、切换页面时同一张封面不再反复下载/解码",
+                "日志写盘改为后台队列批量追加（每 0.6 秒或攒满 64 条写一次，一次打开文件批量写入），并把日志目录缓存起来；日志调用不再在调用线程（往往是主线程）做 open/stat/write",
+                "玻璃加载动画（GlassLoader）隐藏时不再常驻：搜索框、搜索页顶部、发现页搜索框里的加载指示改成按需出现（原来用 opacity(0) 藏在视图树里，repeatForever 动画会一直跑）",
+                "背景氛围的柔光从 blur(100)/blur(110) 的大半径高斯模糊改成径向渐变，肉眼效果一致，省掉每帧的离屏模糊计算"
+            ],
+            fixes: []
+        ),
         VersionLog(
             id: "0.1.9",
             version: "0.1.9",
@@ -654,7 +666,7 @@ struct UpdateChecker {
     }
 
     static var currentVersion: String {
-        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0.1.9"
+        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0.1.10"
     }
 
     static var currentBuild: Int {
@@ -1041,7 +1053,7 @@ struct RuntimeEnvironmentRows: View {
     }
 
     private var appVersion: String {
-        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0.1.9"
+        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0.1.10"
     }
 
     private var buildNumber: String {

@@ -365,11 +365,11 @@ struct SearchView: View {
             .frame(height: 32)
             .frame(maxWidth: .infinity)
             ZStack {
-                GlassLoader(size: .compact)
-                    .opacity(searching ? 1 : 0)
+                if searching {
+                    GlassLoader(size: .compact)
+                }
             }
             .frame(width: 20, height: 22)
-            .animation(nil, value: searching)
             ZStack {
                 Button {
                     keyword = ""
@@ -758,9 +758,10 @@ struct SearchView: View {
                 .glassScrollDismissesKeyboard()
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .overlay(alignment: .top) {
-                    GlassLoader(size: .compact)
-                        .padding(.top, 10)
-                        .opacity(searching || pluginSearching ? 1 : 0)
+                    if searching || pluginSearching {
+                        GlassLoader(size: .compact)
+                            .padding(.top, 10)
+                    }
                 }
             }
         }
@@ -894,9 +895,10 @@ struct SearchView: View {
                 .glassScrollDismissesKeyboard()
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .overlay(alignment: .top) {
-                    GlassLoader(size: .compact)
-                        .padding(.top, 10)
-                        .opacity(searching ? 1 : 0)
+                    if searching {
+                        GlassLoader(size: .compact)
+                            .padding(.top, 10)
+                    }
                 }
             }
         }
@@ -976,9 +978,10 @@ struct SearchView: View {
                 .glassScrollDismissesKeyboard()
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .overlay(alignment: .top) {
-                    GlassLoader(size: .compact)
-                        .padding(.top, 10)
-                        .opacity(searching ? 1 : 0)
+                    if searching {
+                        GlassLoader(size: .compact)
+                            .padding(.top, 10)
+                    }
                 }
             }
         }
