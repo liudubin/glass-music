@@ -84,7 +84,7 @@ struct RankSongRow: View {
         .padding(.vertical, 2)
         .background {
             if !reduceTransparency {
-                GlassPane(shape: RoundedRectangle(cornerRadius: corner, style: .continuous))
+                GlassPane(shape: RoundedRectangle(cornerRadius: corner, style: .continuous), inContainer: false)
             } else {
                 RoundedRectangle(cornerRadius: corner, style: .continuous)
                     .fill(Color.white.opacity(0.06))

@@ -4,53 +4,70 @@ enum SettingsChevron {
     case right, down, up, none
 }
 
-/// 设置页顶栏：左侧玻璃圆形返回键 + 居中标题
-struct SettingsTopBar: View {
+/// 设置页固定顶栏（放在 safeAreaInset(edge: .top)）：返回键 + 标题 + 搜索框。
+/// 磨砂底 + 底部细线，内容从它下面滚过；不再跟着列表滚到状态栏里。
+struct SettingsPinnedHeader: View {
     @AppStorage(GlassFont.scaleKey) private var rowFontScale = 1.0
     let title: String
+    @Binding var query: String
     let onBack: () -> Void
 
     var body: some View {
         let _ = rowFontScale
-        ZStack {
-            Text(LocalizedStringKey(title))
-                .font(GlassFont.appFont(20, .bold))
-                .foregroundStyle(Color.glassLabel)
-            HStack {
-                Button {
-                    GlassSlideBackTransition.perform { onBack() }
-                } label: {
-                    Image(systemName: "chevron.left")
-                        .font(.system(size: 16, weight: .semibold))
-                        .foregroundStyle(Color.glassLabel)
-                        .frame(width: 44, height: 44)
-                        .background {
-                            GlassPane(shape: Circle())
-                        }
+        VStack(spacing: 10) {
+            ZStack {
+                Text(LocalizedStringKey(title))
+                    .font(GlassFont.appFont(19, .bold))
+                    .foregroundStyle(Color.glassLabel)
+                HStack {
+                    Button {
+                        GlassSlideBackTransition.perform { onBack() }
+                    } label: {
+                        Image(systemName: "chevron.left")
+                            .font(.system(size: 15, weight: .bold))
+                            .foregroundStyle(Color.glassLabel)
+                            .frame(width: 38, height: 38)
+                            .background { GlassPane(shape: Circle()) }
+                    }
+                    .buttonStyle(GlassPressButtonStyle(scale: 0.92))
+                    .accessibilityIdentifier("settings-back")
+                    Spacer()
                 }
-                .buttonStyle(GlassPressButtonStyle(scale: 0.92))
-                .accessibilityIdentifier("settings-back")
-                Spacer()
             }
+            .frame(height: 40)
+            SettingsSearchField(text: $query)
         }
-        .frame(height: 48)
-        .padding(.top, 4)
+        .padding(.horizontal, 16)
+        .padding(.top, 2)
+        .padding(.bottom, 10)
+        .frame(maxWidth: 860)
+        .frame(maxWidth: .infinity)
+        .background {
+            Rectangle()
+                .fill(.ultraThinMaterial)
+                .ignoresSafeArea(edges: .top)
+                .overlay(alignment: .bottom) {
+                    Rectangle()
+                        .fill(Color.glassComment.opacity(0.14))
+                        .frame(height: 0.5)
+                }
+        }
     }
 }
 
-/// 搜索设置输入框
+/// 搜索设置输入框（固定在顶栏里：略矮、放大镜用琥珀色点缀）
 struct SettingsSearchField: View {
     @AppStorage(GlassFont.scaleKey) private var rowFontScale = 1.0
     @Binding var text: String
 
     var body: some View {
         let _ = rowFontScale
-        HStack(spacing: 10) {
+        HStack(spacing: 9) {
             Image(systemName: "magnifyingglass")
-                .font(.system(size: 17, weight: .semibold))
-                .foregroundStyle(Color.glassLabel.opacity(0.75))
+                .font(.system(size: 14, weight: .semibold))
+                .foregroundStyle(Color.glassAmber)
             TextField(LocalizedStringKey("搜索设置"), text: $text)
-                .font(GlassFont.appFont(15))
+                .font(GlassFont.appFont(14.5))
                 .foregroundStyle(Color.glassLabel)
                 .autocorrectionDisabled()
                 .textInputAutocapitalization(.never)
@@ -65,8 +82,8 @@ struct SettingsSearchField: View {
                 .buttonStyle(.plain)
             }
         }
-        .padding(.horizontal, 16)
-        .frame(height: 48)
+        .padding(.horizontal, 14)
+        .frame(height: 42)
         .background { GlassPane(shape: Capsule()) }
     }
 }
@@ -75,28 +92,38 @@ struct SettingsSearchField: View {
 struct SettingsGroupCard<Content: View>: View {
     @AppStorage(GlassFont.scaleKey) private var rowFontScale = 1.0
     let title: String
+    /// 分组小标题前的图标（SF Symbol，琥珀色小点缀）
+    var icon: String = ""
     let content: Content
 
-    init(title: String, @ViewBuilder content: () -> Content) {
+    init(title: String, icon: String = "", @ViewBuilder content: () -> Content) {
         self.title = title
+        self.icon = icon
         self.content = content()
     }
 
     var body: some View {
         let _ = rowFontScale
         VStack(alignment: .leading, spacing: 8) {
-            Text(LocalizedStringKey(title))
-                .font(GlassFont.appFont(13, .semibold))
-                .foregroundStyle(Color.glassComment)
-                .padding(.leading, 14)
+            HStack(spacing: 6) {
+                if !icon.isEmpty {
+                    Image(systemName: icon)
+                        .font(.system(size: 11, weight: .bold))
+                        .foregroundStyle(Color.glassAmber)
+                }
+                Text(LocalizedStringKey(title))
+                    .font(GlassFont.appFont(12.5, .semibold))
+                    .foregroundStyle(Color.glassComment)
+            }
+            .padding(.leading, 14)
             VStack(spacing: 0) {
                 content
             }
             .frame(maxWidth: .infinity)
             .background {
-                GlassPane(shape: RoundedRectangle(cornerRadius: 26, style: .continuous))
+                GlassPane(shape: RoundedRectangle(cornerRadius: 24, style: .continuous))
             }
-            .clipShape(RoundedRectangle(cornerRadius: 26, style: .continuous))
+            .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
             .glassCardShadow(radius: 9, y: 3)
         }
     }
@@ -141,8 +168,11 @@ struct SettingsActionRow: View {
                 Spacer(minLength: 8)
                 if let trailingText, !trailingText.isEmpty {
                     Text(LocalizedStringKey(trailingText))
-                        .font(GlassFont.appFont(12))
+                        .font(GlassFont.appFont(11.5, .medium))
                         .foregroundStyle(Color.glassComment)
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 3)
+                        .background(Capsule().fill(Color.glassLabel.opacity(0.06)))
                 }
                 switch chevron {
                 case .right:

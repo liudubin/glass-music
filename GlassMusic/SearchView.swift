@@ -726,15 +726,17 @@ struct SearchView: View {
                             }
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .padding(.vertical, 8)
-                            ForEach(Array(songResults.enumerated()), id: \.element.identityKey) { index, song in
-                                SongCell(song: song, suppressNativeCleanRowGlass: isNativeClean) {
-                                    GlassHaptics.tap()
-                                    player.play(songs: songResults, startAt: index)
-                                }
-                                .padding(.horizontal, 6)
-                                .padding(.vertical, 2)
-                                .background {
-                                    GlassSurface(shape: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                            GlassGroup {
+                                ForEach(Array(songResults.enumerated()), id: \.element.identityKey) { index, song in
+                                    SongCell(song: song, suppressNativeCleanRowGlass: isNativeClean) {
+                                        GlassHaptics.tap()
+                                        player.play(songs: songResults, startAt: index)
+                                    }
+                                    .padding(.horizontal, 6)
+                                    .padding(.vertical, 2)
+                                    .background {
+                                        GlassSurface(shape: RoundedRectangle(cornerRadius: 14, style: .continuous), inContainer: false)
+                                    }
                                 }
                             }
                         }
@@ -801,15 +803,17 @@ struct SearchView: View {
                 .padding(.vertical, 8)
                 .accessibilityIdentifier("plugin-results-\(result.plugin.id)")
 
-                ForEach(Array(songs.enumerated()), id: \.element.identityKey) { index, song in
-                    SongCell(song: song, suppressNativeCleanRowGlass: isNativeClean) {
-                        GlassHaptics.tap()
-                        player.play(songs: songs, startAt: index)
-                    }
-                    .padding(.horizontal, 6)
-                    .padding(.vertical, 2)
-                    .background {
-                        GlassSurface(shape: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                GlassGroup {
+                    ForEach(Array(songs.enumerated()), id: \.element.identityKey) { index, song in
+                        SongCell(song: song, suppressNativeCleanRowGlass: isNativeClean) {
+                            GlassHaptics.tap()
+                            player.play(songs: songs, startAt: index)
+                        }
+                        .padding(.horizontal, 6)
+                        .padding(.vertical, 2)
+                        .background {
+                            GlassSurface(shape: RoundedRectangle(cornerRadius: 14, style: .continuous), inContainer: false)
+                        }
                     }
                 }
             } else if let error = result.error {
@@ -845,6 +849,7 @@ struct SearchView: View {
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .padding(.vertical, 8)
+                        GlassGroup {
                         ForEach(artistResults) { artist in
                             Button {
                                 GlassHaptics.tap()
@@ -871,12 +876,13 @@ struct SearchView: View {
                                 .padding(.vertical, 8)
                                 .contentShape(Rectangle())
                                 .background {
-                                GlassSurface(shape: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                                GlassSurface(shape: RoundedRectangle(cornerRadius: 14, style: .continuous), inContainer: false)
                                 }
                             }
                             .buttonStyle(GlassPressButtonStyle(scale: 0.97))
                         }
                     }
+                        }
                     .padding(.horizontal, 20)
                     .padding(.top, 4)
                     .padding(.bottom, 180)
@@ -928,6 +934,7 @@ struct SearchView: View {
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .padding(.vertical, 8)
+                        GlassGroup {
                         ForEach(albumResults) { album in
                             Button {
                                 GlassHaptics.tap()
@@ -954,12 +961,13 @@ struct SearchView: View {
                                 .padding(.vertical, 8)
                                 .contentShape(Rectangle())
                                 .background {
-                                GlassSurface(shape: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                                GlassSurface(shape: RoundedRectangle(cornerRadius: 14, style: .continuous), inContainer: false)
                                 }
                             }
                             .buttonStyle(GlassPressButtonStyle(scale: 0.97))
                         }
                     }
+                        }
                     .padding(.horizontal, 20)
                     .padding(.top, 4)
                     .padding(.bottom, 180)

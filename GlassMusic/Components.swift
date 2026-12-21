@@ -209,6 +209,10 @@ struct GlassPane<S: Shape>: View {
 
     let shape: S
     var forceLiquid = false
+    /// 是否自己包一层 GlassEffectContainer。
+    /// 列表 / 成组出现的一批玻璃元素应在外层用 `GlassGroup { ... }` 统一包一个容器并传 `false`，
+    /// 让系统把整组玻璃一次性合成（每行各建一个容器 = 每行各自做一遍背景采样，行数多时很吃 GPU）。
+    var inContainer = true
 
     private var uiStyle: GlassUIStyle {
         uiStyleRaw == "outline" ? .clear : (GlassUIStyle(rawValue: uiStyleRaw) ?? .liquid)
@@ -225,7 +229,13 @@ struct GlassPane<S: Shape>: View {
                 shape
                     .fill(Color.glassGlassFill.opacity(0.96))
             } else if #available(iOS 26, *), liquidEffects {
-                GlassEffectContainer {
+                if inContainer {
+                    GlassEffectContainer {
+                        shape
+                            .fill(.clear)
+                            .glassEffect(.clear, in: shape)
+                    }
+                } else {
                     shape
                         .fill(.clear)
                         .glassEffect(.clear, in: shape)
@@ -257,13 +267,32 @@ struct GlassSurface<S: Shape>: View {
     @AppStorage("glass.uiStyle") private var uiStyleRaw = GlassUIStyle.liquid.rawValue
 
     let shape: S
+    /// 同 GlassPane.inContainer：列表里的行传 false 并由外层 GlassGroup 统一建容器
+    var inContainer = true
 
     private var uiStyle: GlassUIStyle {
         uiStyleRaw == "outline" ? .clear : (GlassUIStyle(rawValue: uiStyleRaw) ?? .liquid)
     }
 
     var body: some View {
-        GlassPane(shape: shape)
+        GlassPane(shape: shape, inContainer: inContainer)
+    }
+}
+
+/// 把一组玻璃元素（例如列表的 ForEach）放进同一个 GlassEffectContainer：
+/// iOS 26 下整组玻璃一次合成，而不是每个元素各建一个容器各自采样。
+/// 低于 iOS 26 直接透传内容。配合 `GlassPane(inContainer: false)` / `GlassSurface(inContainer: false)` 使用。
+struct GlassGroup<Content: View>: View {
+    @ViewBuilder var content: () -> Content
+
+    var body: some View {
+        if #available(iOS 26, *) {
+            GlassEffectContainer {
+                content()
+            }
+        } else {
+            content()
+        }
     }
 }
 

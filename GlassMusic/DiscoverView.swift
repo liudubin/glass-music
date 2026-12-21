@@ -1628,13 +1628,16 @@ struct QQTopListDetailView: View {
                             MediaDetailDivider()
                             MediaSearchField(text: $searchText)
                             Color.clear.frame(height: 12)
-                            ForEach(Array(filteredTracks.enumerated()), id: \.element.identityKey) { index, song in
-                                // 榜单带名次：封面颜色渐变 + 液态玻璃背景
-                                RankSongRow(index: index, song: song) {
-                                    GlassHaptics.tap()
-                                    player.play(songs: filteredTracks, startAt: index)
+                            // 整列榜单行共用一个 GlassEffectContainer：一次合成整组玻璃，避免每行各自采样
+                            GlassGroup {
+                                ForEach(Array(filteredTracks.enumerated()), id: \.element.identityKey) { index, song in
+                                    // 榜单带名次：液态玻璃行
+                                    RankSongRow(index: index, song: song) {
+                                        GlassHaptics.tap()
+                                        player.play(songs: filteredTracks, startAt: index)
+                                    }
+                                    .padding(.horizontal, 12)
                                 }
-                                .padding(.horizontal, 12)
                             }
                         }
                         .padding(.bottom, 120)
@@ -1915,13 +1918,16 @@ struct TopListDetailView: View {
                             MediaDetailDivider()
                             MediaSearchField(text: $searchText)
                             Color.clear.frame(height: 12)
-                            ForEach(Array(filteredTracks.enumerated()), id: \.element.identityKey) { index, song in
-                                // 榜单带名次：封面颜色渐变 + 液态玻璃背景
-                                RankSongRow(index: index, song: song) {
-                                    GlassHaptics.tap()
-                                    player.play(songs: filteredTracks, startAt: index)
+                            // 整列榜单行共用一个 GlassEffectContainer：一次合成整组玻璃，避免每行各自采样
+                            GlassGroup {
+                                ForEach(Array(filteredTracks.enumerated()), id: \.element.identityKey) { index, song in
+                                    // 榜单带名次：液态玻璃行
+                                    RankSongRow(index: index, song: song) {
+                                        GlassHaptics.tap()
+                                        player.play(songs: filteredTracks, startAt: index)
+                                    }
+                                    .padding(.horizontal, 12)
                                 }
-                                .padding(.horizontal, 12)
                             }
                         }
                         .padding(.bottom, 120)
@@ -2063,13 +2069,16 @@ struct KugouTopListDetailView: View {
                             MediaDetailDivider()
                             MediaSearchField(text: $searchText)
                             Color.clear.frame(height: 12)
-                            ForEach(Array(filteredTracks.enumerated()), id: \.element.identityKey) { index, song in
-                                // 榜单带名次：封面颜色渐变 + 液态玻璃背景
-                                RankSongRow(index: index, song: song) {
-                                    GlassHaptics.tap()
-                                    player.play(songs: filteredTracks, startAt: index)
+                            // 整列榜单行共用一个 GlassEffectContainer：一次合成整组玻璃，避免每行各自采样
+                            GlassGroup {
+                                ForEach(Array(filteredTracks.enumerated()), id: \.element.identityKey) { index, song in
+                                    // 榜单带名次：液态玻璃行
+                                    RankSongRow(index: index, song: song) {
+                                        GlassHaptics.tap()
+                                        player.play(songs: filteredTracks, startAt: index)
+                                    }
+                                    .padding(.horizontal, 12)
                                 }
-                                .padding(.horizontal, 12)
                             }
                         }
                         .padding(.bottom, 120)

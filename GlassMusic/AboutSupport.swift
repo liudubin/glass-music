@@ -13,10 +13,20 @@ struct VersionLog: Identifiable {
 
 enum ChangelogStore {
     static var currentVersion: String {
-        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0.1.10"
+        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0.1.11"
     }
 
     static let logs: [VersionLog] = [
+        VersionLog(
+            id: "0.1.11",
+            version: "0.1.11",
+            title: "玻璃容器合并 + 设置页重设计",
+            features: [
+                "榜单详情、搜索结果等列表的液态玻璃行改为整列共用一个 GlassEffectContainer（新增 GlassGroup，GlassPane / GlassSurface 增加 inContainer 参数）：系统一次合成整组玻璃，不再每行各自做一遍背景采样",
+                "设置页重新设计：返回键、标题和搜索框固定在顶部磨砂头部（内容从下方滚过，不再滚到状态栏里）；分组小标题前加琥珀色小图标；行尾状态文字（版本号 / 已开启等）改成小胶囊；卡片圆角与间距统一调整"
+            ],
+            fixes: []
+        ),
         VersionLog(
             id: "0.1.10",
             version: "0.1.10",
@@ -666,7 +676,7 @@ struct UpdateChecker {
     }
 
     static var currentVersion: String {
-        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0.1.10"
+        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0.1.11"
     }
 
     static var currentBuild: Int {
@@ -1053,7 +1063,7 @@ struct RuntimeEnvironmentRows: View {
     }
 
     private var appVersion: String {
-        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0.1.10"
+        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0.1.11"
     }
 
     private var buildNumber: String {

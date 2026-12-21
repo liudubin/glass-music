@@ -1475,13 +1475,9 @@ struct SettingsView: View {
             GlassBackdrop(frosted: true)
             ScrollView {
                 VStack(alignment: .leading, spacing: 18) {
-                    SettingsTopBar(title: "设置") {
-                        dismiss()
-                    }
-                    SettingsSearchField(text: $settingsQuery)
 
                     if showAccountRow || showPlatformRow {
-                        SettingsGroupCard(title: "账号与平台") {
+                        SettingsGroupCard(title: "账号与平台", icon: "person.2.fill") {
                             if showAccountRow {
                                 SettingsActionRow(icon: "person.crop.circle.badge.checkmark", title: "账号登录") {
                                     showAccountHubSheet = true
@@ -1509,7 +1505,7 @@ struct SettingsView: View {
                     }
 
                     if showThemeRow || showWallpaperRow || showRefreshRow || showTabOrderRow {
-                        SettingsGroupCard(title: "外观与界面") {
+                        SettingsGroupCard(title: "外观与界面", icon: "paintbrush.fill") {
                             if showThemeRow {
                                 SettingsActionRow(icon: "paintpalette.fill", title: "主题模式", chevron: (appearanceExpanded || isSearchingSettings) ? .up : .down) {
                                     GlassHaptics.select()
@@ -1562,7 +1558,7 @@ struct SettingsView: View {
                     }
 
                     if showSourceRow || showPlaybackRow || showEqualizerRow {
-                        SettingsGroupCard(title: "播放与音效") {
+                        SettingsGroupCard(title: "播放与音效", icon: "waveform") {
                             if showSourceRow {
                                 SettingsActionRow(icon: "waveform", title: "音源与音质", subtitle: "统一音质", chevron: (sourceQualityExpanded || isSearchingSettings) ? .up : .down) {
                                     GlassHaptics.select()
@@ -1608,7 +1604,7 @@ struct SettingsView: View {
                     }
 
                     if showBackupRow {
-                        SettingsGroupCard(title: "数据管理") {
+                        SettingsGroupCard(title: "数据管理", icon: "externaldrive.fill") {
                             SettingsActionRow(icon: "externaldrive.fill", title: "备份与恢复", chevron: (backupExpanded || isSearchingSettings) ? .up : .down) {
                                 GlassHaptics.select()
                                 withAnimation(.spring(response: 0.42, dampingFraction: 0.86)) {
@@ -1626,7 +1622,7 @@ struct SettingsView: View {
                     }
 
                     if showChangelogRow || showUpdateRow || showFeedbackRow || showDonateRow || showDiagnosticsRow || showCacheRow || showDisclaimerRow || showRuntimeRow || showFPSRow || showVersionRow {
-                        SettingsGroupCard(title: "关于与支持") {
+                        SettingsGroupCard(title: "关于与支持", icon: "info.circle.fill") {
                             if showChangelogRow {
                                 SettingsActionRow(icon: "clock.arrow.circlepath", title: "更新日志", trailingText: "v\(appVersionString)") {
                                     showChangelog = true
@@ -1844,6 +1840,11 @@ struct SettingsView: View {
                 .frame(maxWidth: .infinity)
             }
             .glassScrollIndicatorsHidden()
+            .safeAreaInset(edge: .top, spacing: 0) {
+                SettingsPinnedHeader(title: "设置", query: $settingsQuery) {
+                    dismiss()
+                }
+            }
         }
         .glassEdgeSwipeDismiss()
         .preferredColorScheme(themeMode.colorScheme)
