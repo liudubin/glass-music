@@ -31,7 +31,7 @@ struct GlassSwitchToggleStyle: ToggleStyle {
                     isOn
                     ? AnyShapeStyle(
                         LinearGradient(
-                            colors: [Color.glassAmber, Color.glassAmber.opacity(0.72)],
+                            colors: [Color.primary.opacity(0.86), Color.primary.opacity(0.72)],
                             startPoint: .topLeading,
                             endPoint: .bottomTrailing
                         )
@@ -57,19 +57,20 @@ struct GlassSwitchToggleStyle: ToggleStyle {
                     }
                 }
             Circle()
-                .fill(.white)
+                // 中性配色：圆钮用系统背景色（浅色模式白钮 / 深色模式黑钮），与 primary 轨道形成对比
+                .fill(Color(uiColor: .systemBackground))
                 .frame(width: knob, height: knob)
                 .overlay {
                     Image(systemName: isOn ? "checkmark" : "xmark")
                         .font(.system(size: 10.5, weight: .heavy))
-                        .foregroundStyle(isOn ? Color.glassAmber : Color.glassComment.opacity(0.5))
+                        .foregroundStyle(isOn ? Color.primary : Color.glassComment.opacity(0.5))
                 }
                 .shadow(color: .black.opacity(0.20), radius: 2.5, y: 1.5)
                 .padding(2)
         }
         .frame(width: trackWidth, height: trackHeight)
         .contentShape(Capsule())
-        .shadow(color: isOn ? Color.glassAmber.opacity(0.35) : .clear, radius: 6, y: 2)
+        .shadow(color: isOn ? Color.black.opacity(0.18) : .clear, radius: 6, y: 2)
         .animation(.spring(response: 0.3, dampingFraction: 0.78), value: isOn)
     }
 }
