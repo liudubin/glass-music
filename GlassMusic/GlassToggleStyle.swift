@@ -1,10 +1,27 @@
 import SwiftUI
 
-/// 液态玻璃风格的设置开关：开 = 琥珀渐变轨道 + 白色圆钮（带对勾）；关 = 半透明灰轨道 + 灰叉
+/// 液态玻璃风格的设置开关：开 = 强调色轨道 + 圆钮（带对勾）；关 = 半透明灰轨道 + 灰叉。
+/// 默认中性色（primary）——不用琥珀；用户设置了自定义强调色时跟随自定义色。
 struct GlassSwitchToggleStyle: ToggleStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        GlassSwitchBody(configuration: configuration)
+    }
+}
+
+private struct GlassSwitchBody: View {
+    let configuration: ToggleStyleConfiguration
+    @ObservedObject private var theme = ThemeStore.shared
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
 
-    func makeBody(configuration: Configuration) -> some View {
+    /// 开启态的轨道颜色：有自定义强调色用自定义色，否则中性 primary
+    private var onTrackColors: [Color] {
+        if let custom = theme.customAccent {
+            return [custom, custom.opacity(0.72)]
+        }
+        return [Color.primary.opacity(0.86), Color.primary.opacity(0.72)]
+    }
+
+    var body: some View {
         HStack(spacing: 12) {
             configuration.label
             Spacer(minLength: 0)
@@ -31,7 +48,7 @@ struct GlassSwitchToggleStyle: ToggleStyle {
                     isOn
                     ? AnyShapeStyle(
                         LinearGradient(
-                            colors: [Color.primary.opacity(0.86), Color.primary.opacity(0.72)],
+                            colors: onTrackColors,
                             startPoint: .topLeading,
                             endPoint: .bottomTrailing
                         )

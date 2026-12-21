@@ -1191,7 +1191,7 @@ struct SettingsView: View {
             HStack(spacing: 9) {
                 Image(systemName: "waveform")
                     .font(.system(size: 13, weight: .semibold))
-                    .foregroundStyle(Color.glassLabel)
+                    .foregroundStyle(settingsAccent)
                     .frame(width: 22)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(glassLocalized("播放音质", "Playback quality"))
@@ -1221,16 +1221,16 @@ struct SettingsView: View {
                                 }
                             }
                             .font(GlassFont.appFont(12, selected ? .semibold : .medium))
-                            .foregroundStyle(selected ? Color.glassLabel : Color.glassLabel)
+                            .foregroundStyle(selected ? settingsAccent : Color.glassLabel)
                             .padding(.horizontal, 12)
                             .frame(height: 31)
                             .background {
                                 Capsule()
-                                    .fill(selected ? Color.glassLabel.opacity(0.14) : Color.glassLabel.opacity(0.055))
+                                    .fill(selected ? settingsAccent.opacity(0.14) : Color.glassLabel.opacity(0.055))
                             }
                             .overlay {
                                 Capsule()
-                                    .strokeBorder(selected ? Color.glassLabel.opacity(0.42) : Color.glassLabel.opacity(0.08), lineWidth: 0.8)
+                                    .strokeBorder(selected ? settingsAccent.opacity(0.42) : Color.glassLabel.opacity(0.08), lineWidth: 0.8)
                             }
                         }
                         .buttonStyle(.plain)
@@ -1434,6 +1434,11 @@ struct SettingsView: View {
 
     private var settingsQueryTrimmed: String {
         settingsQuery.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+    }
+
+    /// 设置页的强调色：默认用中性主文字色（不用琥珀）；设置了自定义强调色时跟随自定义色
+    private var settingsAccent: Color {
+        theme.customAccent ?? Color.glassLabel
     }
 
     private var isSearchingSettings: Bool { !settingsQueryTrimmed.isEmpty }
@@ -1684,7 +1689,7 @@ struct SettingsView: View {
                                             HStack(spacing: 12) {
                                                 Image(systemName: category.icon)
                                                     .font(.system(size: 14))
-                                                    .foregroundStyle(Color.glassLabel)
+                                                    .foregroundStyle(settingsAccent)
                                                     .frame(width: 24)
                                                 VStack(alignment: .leading, spacing: 2) {
                                                     Text(category.rawValue)
@@ -1707,7 +1712,7 @@ struct SettingsView: View {
                                                 } label: {
                                                     Image(systemName: "trash")
                                                         .font(.system(size: 14, weight: .semibold))
-                                                        .foregroundStyle((cacheCategorySizes[category]?.total ?? 0) > 0 ? Color.glassLabel : Color.glassComment.opacity(0.4))
+                                                        .foregroundStyle((cacheCategorySizes[category]?.total ?? 0) > 0 ? settingsAccent : Color.glassComment.opacity(0.4))
                                                         .frame(width: 34, height: 34)
                                                         .contentShape(Rectangle())
                                                 }
@@ -1753,7 +1758,7 @@ struct SettingsView: View {
                                             } label: {
                                                 Image(systemName: "arrow.clockwise")
                                                     .font(.system(size: 15, weight: .semibold))
-                                                    .foregroundStyle(Color.glassLabel)
+                                                    .foregroundStyle(settingsAccent)
                                                     .frame(width: 44, height: 44)
                                                     .background { GlassPane(shape: RoundedRectangle(cornerRadius: 14, style: .continuous)) }
                                                     .contentShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
@@ -1771,7 +1776,7 @@ struct SettingsView: View {
                                         if let cacheClearMessage {
                                             Text(cacheClearMessage)
                                                 .font(GlassFont.appFont(11.5, .medium))
-                                                .foregroundStyle(Color.glassLabel)
+                                                .foregroundStyle(settingsAccent)
                                         }
                                     }
                                     .padding(.horizontal, 14)
@@ -2007,7 +2012,7 @@ struct SettingsView: View {
                 HStack(spacing: 12) {
                     Image(systemName: "checklist")
                         .font(.system(size: 14))
-                        .foregroundStyle(Color.glassLabel)
+                        .foregroundStyle(settingsAccent)
                         .frame(width: 28)
                     VStack(alignment: .leading, spacing: 2) {
                         Text("平台显示")
@@ -2056,13 +2061,13 @@ struct SettingsView: View {
                     }
                 }
                 .pickerStyle(.menu)
-                .tint(Color.glassLabel)
+                .tint(settingsAccent)
 
                 Toggle(isOn: $tabLabelsVisible) {
                     HStack(spacing: 12) {
                         Image(systemName: "rectangle.3.group")
                             .font(.system(size: 14))
-                            .foregroundStyle(Color.glassLabel)
+                            .foregroundStyle(settingsAccent)
                             .frame(width: 28)
                         VStack(alignment: .leading, spacing: 2) {
                             Text("底栏显示文字")
@@ -2072,13 +2077,13 @@ struct SettingsView: View {
                     }
                 }
                 .toggleStyle(.glassSwitch)
-                .tint(Color.glassLabel)
+                .tint(settingsAccent)
 
                 Toggle(isOn: $showSongVIPBadge) {
                     HStack(spacing: 12) {
                         Image(systemName: "crown.fill")
                             .font(.system(size: 14))
-                            .foregroundStyle(Color.glassLabel)
+                            .foregroundStyle(settingsAccent)
                             .frame(width: 28)
                         VStack(alignment: .leading, spacing: 2) {
                             Text("显示歌曲 VIP 图标")
@@ -2088,14 +2093,14 @@ struct SettingsView: View {
                     }
                 }
                 .toggleStyle(.glassSwitch)
-                .tint(Color.glassLabel)
+                .tint(settingsAccent)
 
                 // 图标风格：系统符号 / 各套贴纸图标，点一下立即生效
                 VStack(alignment: .leading, spacing: 8) {
                     HStack(spacing: 12) {
                         Image(systemName: "square.grid.2x2.fill")
                             .font(.system(size: 14))
-                            .foregroundStyle(Color.glassLabel)
+                            .foregroundStyle(settingsAccent)
                             .frame(width: 28)
                         Text("图标风格")
                             .font(GlassFont.appFont(15))
@@ -2117,13 +2122,13 @@ struct SettingsView: View {
                                             .overlay {
                                                 RoundedRectangle(cornerRadius: 15, style: .continuous)
                                                     .strokeBorder(
-                                                        iconStyleRaw == style.rawValue ? Color.glassLabel : Color.clear,
+                                                        iconStyleRaw == style.rawValue ? settingsAccent : Color.clear,
                                                         lineWidth: 2
                                                     )
                                             }
                                         Text(style.title)
                                             .font(GlassFont.appFont(10.5, iconStyleRaw == style.rawValue ? .semibold : .regular))
-                                            .foregroundStyle(iconStyleRaw == style.rawValue ? Color.glassLabel : Color.glassComment)
+                                            .foregroundStyle(iconStyleRaw == style.rawValue ? settingsAccent : Color.glassComment)
                                             .lineLimit(1)
                                     }
                                 }
@@ -2150,7 +2155,7 @@ struct SettingsView: View {
                     HStack {
                         Image(systemName: "square.stack.3d.up.fill")
                             .font(.system(size: 14))
-                            .foregroundStyle(Color.glassLabel)
+                            .foregroundStyle(settingsAccent)
                             .frame(width: 28)
                         Text("全局 UI 样式")
                             .font(GlassFont.appFont(15))
@@ -2182,7 +2187,7 @@ struct SettingsView: View {
                                 .fixedSize(horizontal: false, vertical: true)
                         }
                     }
-                    .tint(Color.glassLabel)
+                    .tint(settingsAccent)
                 }
 
                 Divider().overlay(Color.glassComment.opacity(0.15))
@@ -2190,14 +2195,14 @@ struct SettingsView: View {
                 HStack {
                     Image(systemName: "eyedropper.halffull")
                         .font(.system(size: 14))
-                        .foregroundStyle(Color.glassLabel)
+                        .foregroundStyle(settingsAccent)
                         .frame(width: 28)
                     Text("自定义强调色")
                         .font(GlassFont.appFont(15))
                         .foregroundStyle(Color.glassLabel)
                     Spacer()
                     ColorPicker("", selection: Binding(
-                        get: { theme.customAccent ?? Color.glassLabel },
+                        get: { theme.customAccent ?? settingsAccent },
                         set: { theme.setCustomAccent($0.hexString) }
                     ))
                     .labelsHidden()
@@ -2209,7 +2214,7 @@ struct SettingsView: View {
                     } label: {
                         Text("恢复预设")
                             .font(GlassFont.appFont(13, .medium))
-                            .foregroundStyle(Color.glassLabel)
+                            .foregroundStyle(settingsAccent)
                             .padding(.horizontal, 12)
                             .padding(.vertical, 6)
                             .background { GlassSurface(shape: Capsule()) }
@@ -2230,7 +2235,7 @@ struct SettingsView: View {
                     HStack {
                         Image(systemName: "photo.fill")
                             .font(.system(size: 14))
-                            .foregroundStyle(Color.glassLabel)
+                            .foregroundStyle(settingsAccent)
                             .frame(width: 28)
                         Text(glassLocalized("主页背景色", "Home Background Color"))
                             .font(GlassFont.appFont(15))
@@ -2243,11 +2248,11 @@ struct SettingsView: View {
                         }
                     }
                     .pickerStyle(.segmented)
-                    .tint(Color.glassLabel)
+                    .tint(settingsAccent)
                     HStack {
                         Image(systemName: "circle.lefthalf.filled")
                             .font(.system(size: 14))
-                            .foregroundStyle(Color.glassLabel)
+                            .foregroundStyle(settingsAccent)
                             .frame(width: 28)
                         Text(glassLocalized("背景颜色", "Background Color"))
                             .font(GlassFont.appFont(15))
@@ -2263,7 +2268,7 @@ struct SettingsView: View {
                     HStack(spacing: 10) {
                         Image(systemName: "photo.on.rectangle.angled")
                             .font(.system(size: 14))
-                            .foregroundStyle(Color.glassLabel)
+                            .foregroundStyle(settingsAccent)
                             .frame(width: 28)
                         Button {
                             showWallpaperPicker = true
@@ -2275,7 +2280,7 @@ struct SettingsView: View {
                                 Spacer()
                                 Image(systemName: "plus.circle.fill")
                                     .font(.system(size: 22))
-                                    .foregroundStyle(Color.glassLabel)
+                                    .foregroundStyle(settingsAccent)
                             }
                         }
                         .buttonStyle(.plain)
@@ -2325,14 +2330,14 @@ struct SettingsView: View {
                     HStack(spacing: 8) {
                         Image(systemName: "square.grid.2x2.fill")
                             .font(.system(size: 12))
-                            .foregroundStyle(Color.glassLabel)
+                            .foregroundStyle(settingsAccent)
                         Text(LocalizedStringKey("同步到搜索 / 音乐库 / 我的"))
                             .font(GlassFont.appFont(13))
                             .foregroundStyle(Color.glassLabel)
                     }
                 }
                 .toggleStyle(.glassSwitch)
-                .tint(Color.glassLabel)
+                .tint(settingsAccent)
 
                 Divider().overlay(Color.glassComment.opacity(0.15))
 
@@ -2343,7 +2348,7 @@ struct SettingsView: View {
                     } label: {
                         Text("恢复默认背景")
                             .font(GlassFont.appFont(13, .medium))
-                            .foregroundStyle(Color.glassLabel)
+                            .foregroundStyle(settingsAccent)
                             .padding(.horizontal, 12)
                             .padding(.vertical, 6)
                         .background { GlassSurface(shape: Capsule()) }
@@ -2357,7 +2362,7 @@ struct SettingsView: View {
                 HStack {
                     Image(systemName: "text.quote")
                         .font(.system(size: 14))
-                        .foregroundStyle(Color.glassLabel)
+                        .foregroundStyle(settingsAccent)
                         .frame(width: 28)
                     Text("注释文字颜色")
                         .font(GlassFont.appFont(15))
@@ -2380,7 +2385,7 @@ struct SettingsView: View {
                     } label: {
                         Text("恢复默认")
                             .font(GlassFont.appFont(13, .medium))
-                            .foregroundStyle(Color.glassLabel)
+                            .foregroundStyle(settingsAccent)
                             .padding(.horizontal, 12)
                             .padding(.vertical, 6)
                         .background { GlassSurface(shape: Capsule()) }
@@ -2397,7 +2402,7 @@ struct SettingsView: View {
                 HStack {
                     Image(systemName: "house.fill")
                         .font(.system(size: 14))
-                        .foregroundStyle(Color.glassLabel)
+                        .foregroundStyle(settingsAccent)
                         .frame(width: 28)
                     Text("主文字颜色")
                         .font(GlassFont.appFont(15))
@@ -2423,7 +2428,7 @@ struct SettingsView: View {
                     } label: {
                         Text("恢复默认")
                             .font(GlassFont.appFont(13, .medium))
-                            .foregroundStyle(Color.glassLabel)
+                            .foregroundStyle(settingsAccent)
                             .padding(.horizontal, 12)
                             .padding(.vertical, 6)
                         .background { GlassSurface(shape: Capsule()) }
@@ -2443,7 +2448,7 @@ struct SettingsView: View {
                     HStack {
                         Image(systemName: "text.badge.star")
                             .font(.system(size: 14))
-                            .foregroundStyle(Color.glassLabel)
+                            .foregroundStyle(settingsAccent)
                             .frame(width: 28)
                         Text("主页问候文字")
                             .font(GlassFont.appFont(15))
@@ -2459,7 +2464,7 @@ struct SettingsView: View {
                     HStack {
                         Image(systemName: "drop.fill")
                             .font(.system(size: 14))
-                            .foregroundStyle(Color.glassLabel)
+                            .foregroundStyle(settingsAccent)
                             .frame(width: 28)
                         Text("主页壁纸模糊度")
                             .font(GlassFont.appFont(15))
@@ -2470,7 +2475,7 @@ struct SettingsView: View {
                             .foregroundStyle(Color.glassComment)
                     }
                     Slider(value: $homeWallpaperBlur, in: 0...30, step: 1)
-                        .tint(Color.glassLabel)
+                        .tint(settingsAccent)
                     TextEditor(text: $homeGreetingText)
                         .font(GlassFont.appFont(15))
                         .frame(minHeight: 88, maxHeight: 180)
@@ -2514,7 +2519,7 @@ struct SettingsView: View {
                                 .foregroundStyle(Color.glassComment)
                         }
                         Slider(value: $homeGreetingGlowIntensity, in: 0...2, step: 0.01)
-                            .tint(Color.glassLabel)
+                            .tint(settingsAccent)
                             .disabled(!homeGreetingGlowEnabled)
                     }
                     .font(GlassFont.appFont(12))
@@ -2522,7 +2527,7 @@ struct SettingsView: View {
                     VStack(alignment: .leading, spacing: 10) {
                         HStack {
                             Image(systemName: "textformat")
-                                .foregroundStyle(Color.glassLabel)
+                                .foregroundStyle(settingsAccent)
                             Text("问候语专属字体")
                             Spacer()
                             Text(LocalizedStringKey(homeGreetingFontName.isEmpty ? "跟随全局" : "已设置"))
@@ -2535,7 +2540,7 @@ struct SettingsView: View {
                                 Label("选择字体", systemImage: "text.badge.plus")
                             }
                             .buttonStyle(.bordered)
-                            .tint(Color.glassLabel)
+                            .tint(settingsAccent)
                             if !homeGreetingFontName.isEmpty {
                                 Button("清除专属字体") {
                                     FontManager.clearGreeting()
@@ -2586,7 +2591,7 @@ struct SettingsView: View {
                                         resetGreetingLineStyle(index)
                                     }
                                     .font(GlassFont.appFont(11, .medium))
-                                    .foregroundStyle(Color.glassLabel)
+                                    .foregroundStyle(settingsAccent)
                                     .buttonStyle(.plain)
                                 }
                                 HStack {
@@ -2596,7 +2601,7 @@ struct SettingsView: View {
                                         .foregroundStyle(Color.glassComment)
                                 }
                                 Slider(value: greetingLineSizeBinding(index), in: 12...80, step: 1)
-                                    .tint(Color.glassLabel)
+                                    .tint(settingsAccent)
                                 HStack(spacing: 12) {
                                     ColorPicker("颜色", selection: greetingLineColorBinding(index), supportsOpacity: false)
                                     Spacer()
@@ -2604,7 +2609,7 @@ struct SettingsView: View {
                                         .foregroundStyle(Color.glassComment)
                                 }
                                 Slider(value: greetingLineOffsetBinding(index), in: -80...80, step: 1)
-                                    .tint(Color.glassLabel)
+                                    .tint(settingsAccent)
                                 if homeGreetingGradient {
                                     HStack(spacing: 12) {
                                         ColorPicker("渐变起始", selection: greetingLineGradientStartBinding(index), supportsOpacity: false)
@@ -2632,7 +2637,7 @@ struct SettingsView: View {
                     }
                     .font(GlassFont.appFont(12))
                     Slider(value: $homeWallpaperBlur, in: 0...30, step: 1)
-                        .tint(Color.glassLabel)
+                        .tint(settingsAccent)
                 }
 
                 Divider().overlay(Color.glassComment.opacity(0.15))
@@ -2649,7 +2654,7 @@ struct SettingsView: View {
                 HStack {
                     Image(systemName: "textformat")
                         .font(.system(size: 14))
-                        .foregroundStyle(Color.glassLabel)
+                        .foregroundStyle(settingsAccent)
                         .frame(width: 28)
                     Text("全局字体")
                         .font(GlassFont.appFont(15))
@@ -2665,7 +2670,7 @@ struct SettingsView: View {
                     } label: {
                         Text("上传字体")
                             .font(GlassFont.appFont(13, .medium))
-                            .foregroundStyle(Color.glassLabel)
+                            .foregroundStyle(settingsAccent)
                             .padding(.horizontal, 12)
                             .padding(.vertical, 6)
                     .background { GlassSurface(shape: Capsule()) }
@@ -2678,7 +2683,7 @@ struct SettingsView: View {
                     } label: {
                         Text("恢复默认字体")
                             .font(GlassFont.appFont(13, .medium))
-                            .foregroundStyle(Color.glassLabel)
+                            .foregroundStyle(settingsAccent)
                             .padding(.horizontal, 12)
                             .padding(.vertical, 6)
                     .background { GlassSurface(shape: Capsule()) }
@@ -2692,7 +2697,7 @@ struct SettingsView: View {
                     HStack {
                         Image(systemName: "textformat.size")
                             .font(.system(size: 14))
-                            .foregroundStyle(Color.glassLabel)
+                            .foregroundStyle(settingsAccent)
                             .frame(width: 28)
                         Text("字号")
                             .font(GlassFont.appFont(15))
@@ -2704,7 +2709,7 @@ struct SettingsView: View {
                             .foregroundStyle(Color.glassComment)
                     }
                     Slider(value: $fontScale, in: 0.85...1.3, step: 0.05)
-                        .tint(Color.glassLabel)
+                        .tint(settingsAccent)
                         .accessibilityIdentifier("font-scale-slider")
                     Text("示例：液态玻璃里的音乐 Glass Music 123")
                         .font(GlassFont.appFont(13))
@@ -2722,7 +2727,7 @@ struct SettingsView: View {
             HStack(spacing: 12) {
                 Image(systemName: "slider.horizontal.3")
                     .font(.system(size: 14, weight: .semibold))
-                    .foregroundStyle(Color.glassLabel)
+                    .foregroundStyle(settingsAccent)
                     .frame(width: 28)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(glassLocalized("均衡器", "Equalizer"))
@@ -2735,7 +2740,7 @@ struct SettingsView: View {
                 Spacer()
                 Text(equalizer.isEnabled ? glassLocalized("已开启", "On") : glassLocalized("已关闭", "Off"))
                     .font(GlassFont.appFont(12, .medium))
-                    .foregroundStyle(equalizer.isEnabled ? Color.glassLabel : Color.glassComment)
+                    .foregroundStyle(equalizer.isEnabled ? settingsAccent : Color.glassComment)
                 Image(systemName: "chevron.right")
                     .font(.system(size: 11, weight: .semibold))
                     .foregroundStyle(Color.glassComment.opacity(0.6))
@@ -2761,7 +2766,7 @@ struct SettingsView: View {
                 HStack(spacing: 12) {
                     Image(systemName: "play.circle.fill")
                         .font(.system(size: 14))
-                        .foregroundStyle(Color.glassLabel)
+                        .foregroundStyle(settingsAccent)
                         .frame(width: 28)
                     VStack(alignment: .leading, spacing: 2) {
                         Text("播放设置")
@@ -2788,7 +2793,7 @@ struct SettingsView: View {
                     HStack(spacing: 12) {
                         Image(systemName: "speaker.wave.2.fill")
                             .font(.system(size: 14))
-                            .foregroundStyle(Color.glassLabel)
+                            .foregroundStyle(settingsAccent)
                             .frame(width: 28)
                         VStack(alignment: .leading, spacing: 2) {
                             Text("与其他音频同时播放")
@@ -2798,7 +2803,7 @@ struct SettingsView: View {
                     }
                 }
                 .toggleStyle(.glassSwitch)
-                .tint(Color.glassLabel)
+                .tint(settingsAccent)
                 .onChange(of: mixesWithOthers) { value in
                     PlayerManager.applyAudioMixPreference(value)
                 }
@@ -2813,7 +2818,7 @@ struct SettingsView: View {
                     HStack(spacing: 12) {
                         Image(systemName: "play.square.stack.fill")
                             .font(.system(size: 14))
-                            .foregroundStyle(Color.glassLabel)
+                            .foregroundStyle(settingsAccent)
                             .frame(width: 28)
                         VStack(alignment: .leading, spacing: 2) {
                             Text(glassLocalized("启动时自动播放上次歌曲", "Auto-play the last song on launch"))
@@ -2826,7 +2831,7 @@ struct SettingsView: View {
                     }
                 }
                 .toggleStyle(.glassSwitch)
-                .tint(Color.glassLabel)
+                .tint(settingsAccent)
 
                 Divider().overlay(Color.glassComment.opacity(0.15))
 
@@ -2838,7 +2843,7 @@ struct SettingsView: View {
                     HStack(spacing: 12) {
                         Image(systemName: "iphone.radiowaves.left.and.right")
                             .font(.system(size: 14))
-                            .foregroundStyle(Color.glassLabel)
+                            .foregroundStyle(settingsAccent)
                             .frame(width: 28)
                         Text(glassLocalized("触感反馈", "Haptic Feedback"))
                             .font(GlassFont.appFont(15))
@@ -2846,7 +2851,7 @@ struct SettingsView: View {
                     }
                 }
                 .toggleStyle(.glassSwitch)
-                .tint(Color.glassLabel)
+                .tint(settingsAccent)
 
                 Divider().overlay(Color.glassComment.opacity(0.15))
 
@@ -2854,7 +2859,7 @@ struct SettingsView: View {
                     HStack(spacing: 12) {
                         Image(systemName: "bell.badge.fill")
                             .font(.system(size: 14))
-                            .foregroundStyle(Color.glassLabel)
+                            .foregroundStyle(settingsAccent)
                             .frame(width: 28)
                         VStack(alignment: .leading, spacing: 2) {
                             Text(glassLocalized("第三方播放会员歌提醒", "VIP song notice for third-party playback"))
@@ -2864,12 +2869,12 @@ struct SettingsView: View {
                     }
                 }
                 .toggleStyle(.glassSwitch)
-                .tint(Color.glassLabel)
+                .tint(settingsAccent)
 
                 HStack(spacing: 10) {
                     Image(systemName: "shippingbox.fill")
                         .font(.system(size: 14))
-                        .foregroundStyle(Color.glassLabel)
+                        .foregroundStyle(settingsAccent)
                     Text(glassLocalized("第三方音源", "Third-party Sources"))
                         .font(GlassFont.appFont(13, .semibold))
                         .foregroundStyle(Color.glassLabel)
@@ -2899,7 +2904,7 @@ struct SettingsView: View {
                     HStack(spacing: 8) {
                         Image(systemName: "speaker.wave.2.fill")
                             .font(.system(size: 14))
-                            .foregroundStyle(Color.glassLabel)
+                            .foregroundStyle(settingsAccent)
                             .frame(width: 28)
                         Text(thirdPartyAudioQualityTitle)
                             .font(GlassFont.appFont(13, .semibold))
@@ -2925,16 +2930,16 @@ struct SettingsView: View {
                                         }
                                     }
                                     .font(GlassFont.appFont(12, selected ? .semibold : .medium))
-                                    .foregroundStyle(selected ? Color.glassLabel : Color.glassLabel)
+                                    .foregroundStyle(selected ? settingsAccent : Color.glassLabel)
                                     .padding(.horizontal, 12)
                                     .frame(height: 31)
                                     .background {
                                         Capsule()
-                                            .fill(selected ? Color.glassLabel.opacity(0.14) : Color.glassLabel.opacity(0.055))
+                                            .fill(selected ? settingsAccent.opacity(0.14) : Color.glassLabel.opacity(0.055))
                                     }
                                     .overlay {
                                         Capsule()
-                                            .strokeBorder(selected ? Color.glassLabel.opacity(0.42) : Color.glassLabel.opacity(0.08), lineWidth: 0.8)
+                                            .strokeBorder(selected ? settingsAccent.opacity(0.42) : Color.glassLabel.opacity(0.08), lineWidth: 0.8)
                                     }
                                 }
                                 .buttonStyle(.plain)
@@ -2971,7 +2976,7 @@ struct SettingsView: View {
             } label: {
                 HStack(spacing: 12) {
                     Image(systemName: "externaldrive.fill")
-                        .foregroundStyle(Color.glassLabel)
+                        .foregroundStyle(settingsAccent)
                     VStack(alignment: .leading, spacing: 2) {
                         Text("备份与恢复")
                             .font(GlassFont.appFont(15))
@@ -2991,11 +2996,11 @@ struct SettingsView: View {
             if backupExpanded {
             VStack(spacing: 10) {
                 Toggle("备份登录信息", isOn: $backupIncludeAccounts)
-                    .tint(Color.glassLabel)
+                    .tint(settingsAccent)
                     .font(GlassFont.appFont(13))
                 Divider().opacity(0.35)
                 Toggle("备份壁纸图片", isOn: $backupIncludeWallpapers)
-                    .tint(Color.glassLabel)
+                    .tint(settingsAccent)
                     .font(GlassFont.appFont(13))
                 Divider().opacity(0.35)
                 Text("默认不带账号登录信息；关闭壁纸后只备份普通设置，不写入壁纸图片数据")
@@ -3214,7 +3219,7 @@ struct SettingsView: View {
             HStack(spacing: 12) {
                 Image(systemName: "iphone.gen3")
                     .font(.system(size: 14))
-                    .foregroundStyle(Color.glassLabel)
+                    .foregroundStyle(settingsAccent)
                     .frame(width: 28)
                 VStack(alignment: .leading, spacing: 2) {
                     Text("低系统悬浮底栏")
@@ -3230,24 +3235,24 @@ struct SettingsView: View {
                     GlassHaptics.select()
                 }
                 .font(GlassFont.appFont(12, .semibold))
-                .foregroundStyle(Color.glassLabel)
+                .foregroundStyle(settingsAccent)
                 .buttonStyle(.plain)
             }
             settingsSlider("圆润度", valueText: "\(Int(legacyTabCornerRadius))") {
                 Slider(value: $legacyTabCornerRadius, in: 18...42, step: 1)
-                    .tint(Color.glassLabel)
+                    .tint(settingsAccent)
             }
             settingsSlider("长度", valueText: "\(Int(legacyTabWidth))") {
                 Slider(value: $legacyTabWidth, in: 300...420, step: 1)
-                    .tint(Color.glassLabel)
+                    .tint(settingsAccent)
             }
             settingsSlider("X 位置", valueText: signedIntText(legacyTabOffsetX)) {
                 Slider(value: $legacyTabOffsetX, in: -40...40, step: 1)
-                    .tint(Color.glassLabel)
+                    .tint(settingsAccent)
             }
             settingsSlider("Y 位置", valueText: signedIntText(legacyTabOffsetY)) {
                 Slider(value: $legacyTabOffsetY, in: -36...36, step: 1)
-                    .tint(Color.glassLabel)
+                    .tint(settingsAccent)
             }
         }
         .padding(14)
@@ -3278,7 +3283,7 @@ struct SettingsView: View {
                 Spacer()
                 Text(valueText)
                     .font(GlassFont.appFont(12, .semibold))
-                    .foregroundStyle(Color.glassLabel)
+                    .foregroundStyle(settingsAccent)
             }
             content()
                 .transaction { transaction in transaction.animation = nil }
@@ -3419,7 +3424,7 @@ struct SettingsView: View {
                         .foregroundStyle(Color.glassComment)
                 }
             }
-            .tint(Color.glassLabel)
+            .tint(settingsAccent)
 
             playbackQualitySection
 
@@ -3427,7 +3432,7 @@ struct SettingsView: View {
                 HStack(spacing: 9) {
                     Image(systemName: "waveform")
                         .font(.system(size: 13, weight: .semibold))
-                        .foregroundStyle(Color.glassLabel)
+                        .foregroundStyle(settingsAccent)
                         .frame(width: 22)
                     VStack(alignment: .leading, spacing: 2) {
                         Text(thirdPartyAudioQualityTitle)
@@ -3455,16 +3460,16 @@ struct SettingsView: View {
                                     }
                                 }
                                 .font(GlassFont.appFont(12, selected ? .semibold : .medium))
-                                .foregroundStyle(selected ? Color.glassLabel : Color.glassLabel)
+                                .foregroundStyle(selected ? settingsAccent : Color.glassLabel)
                                 .padding(.horizontal, 12)
                                 .frame(height: 31)
                                 .background {
                                     Capsule()
-                                        .fill(selected ? Color.glassLabel.opacity(0.14) : Color.glassLabel.opacity(0.055))
+                                        .fill(selected ? settingsAccent.opacity(0.14) : Color.glassLabel.opacity(0.055))
                                 }
                                 .overlay {
                                     Capsule()
-                                        .strokeBorder(selected ? Color.glassLabel.opacity(0.42) : Color.glassLabel.opacity(0.08), lineWidth: 0.8)
+                                        .strokeBorder(selected ? settingsAccent.opacity(0.42) : Color.glassLabel.opacity(0.08), lineWidth: 0.8)
                                 }
                             }
                             .buttonStyle(.plain)
@@ -3488,7 +3493,7 @@ struct SettingsView: View {
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
-            .tint(Color.glassLabel)
+            .tint(settingsAccent)
 
             Button {
                 GlassHaptics.tap()
@@ -3497,7 +3502,7 @@ struct SettingsView: View {
                 HStack(spacing: 14) {
                     Image(systemName: "shippingbox.fill")
                         .font(.system(size: 16))
-                        .foregroundStyle(Color.glassLabel)
+                        .foregroundStyle(settingsAccent)
                         .frame(width: 30)
                     Text("管理 / 导入音源")
                         .font(GlassFont.appFont(15, .semibold))
@@ -3523,7 +3528,7 @@ struct SettingsView: View {
                     .font(GlassFont.appFont(14, .medium))
                     .foregroundStyle(Color.glassLabel)
             }
-            .tint(Color.glassLabel)
+            .tint(settingsAccent)
             .onChange(of: mixesWithOthers) { value in
                 PlayerManager.applyAudioMixPreference(value)
             }
@@ -3540,7 +3545,7 @@ struct SettingsView: View {
                         .foregroundStyle(Color.glassComment)
                 }
             }
-            .tint(Color.glassLabel)
+            .tint(settingsAccent)
 
             Divider().overlay(Color.glassComment.opacity(0.15))
 
@@ -3549,7 +3554,7 @@ struct SettingsView: View {
                     .font(GlassFont.appFont(14, .medium))
                     .foregroundStyle(Color.glassLabel)
             }
-            .tint(Color.glassLabel)
+            .tint(settingsAccent)
 
             Divider().overlay(Color.glassComment.opacity(0.15))
 
@@ -3558,18 +3563,18 @@ struct SettingsView: View {
                     .font(GlassFont.appFont(14, .medium))
                     .foregroundStyle(Color.glassLabel)
             }
-            .tint(Color.glassLabel)
+            .tint(settingsAccent)
         }
     }
 
     private var backupSettingsPanel: some View {
         VStack(spacing: 12) {
             Toggle("备份登录信息", isOn: $backupIncludeAccounts)
-                .tint(Color.glassLabel)
+                .tint(settingsAccent)
                 .font(GlassFont.appFont(13))
             Divider().opacity(0.35)
             Toggle("备份壁纸图片", isOn: $backupIncludeWallpapers)
-                .tint(Color.glassLabel)
+                .tint(settingsAccent)
                 .font(GlassFont.appFont(13))
             Divider().opacity(0.35)
             Text("默认不带账号登录信息；关闭壁纸后只备份普通设置，不写入壁纸图片数据")
@@ -3632,7 +3637,7 @@ struct SettingsView: View {
                     if isActive {
                         Image(systemName: "checkmark.circle.fill")
                             .font(.system(size: 18))
-                            .foregroundStyle(Color.glassLabel)
+                            .foregroundStyle(settingsAccent)
                             .background { GlassSurface(shape: Circle()) }
                             .padding(5)
                     }
