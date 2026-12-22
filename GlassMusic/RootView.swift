@@ -193,6 +193,11 @@ struct RootView: View {
                     .padding(.top, 58)
             }
         }
+        // 应用内「悬浮歌词」窗：浮在各页面之上，可拖动
+        .overlay(alignment: .topLeading) {
+            FloatingLyricsWindow(showPlayer: $showPlayer)
+                .environmentObject(player.clock)
+        }
     }
 
     private var legacyFloatingTabBar: some View {

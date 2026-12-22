@@ -53,7 +53,7 @@ final class DesktopLyricsCenter {
         // 先用歌名 / 歌手起活动，歌词拿到后再更新
         refresh(force: true)
         lyricTask = Task { [weak self] in
-            let parsed = await Self.fetchLyrics(for: newSong)
+            let parsed = await LyricsCenter.shared.lyrics(for: newSong)
             guard !Task.isCancelled, let self, self.song?.identityKey == newSong.identityKey else { return }
             self.lines = parsed
             self.lastLineIndex = -2
@@ -132,32 +132,5 @@ final class DesktopLyricsCenter {
         } catch {
             GlassLogger.shared.log("桌面歌词实时活动创建失败：\(error.localizedDescription)", level: .debug)
         }
-    }
-
-    // MARK: - 歌词来源（与播放页 loadLyrics 一致）
-
-    private static func fetchLyrics(for song: Song) async -> [LyricLine] {
-        if DemoMode.isEnabled, DemoMode.isDemoSong(song) {
-            return DemoMode.lyrics(for: song)
-        }
-        if song.source == .plugin {
-            if let raw = await MusicFreePluginManager.shared.lyric(for: song) {
-                return LyricParser.parse((raw["rawLrc"] as? String) ?? "", translationRaw: raw["translation"] as? String)
-            }
-            return []
-        }
-        if song.source == .kugou, let hash = song.kugouHash {
-            let raw = await KugouMusicAPI.shared.lyric(hash: hash, duration: song.duration)
-            return LyricParser.parse(raw)
-        } else if song.source == .qq, let mid = song.qqMid {
-            if let raw = try? await QQMusicAPI.shared.lyric(songmid: mid) {
-                return LyricParser.parse(raw)
-            }
-        } else {
-            if let (lrc, tlyric) = try? await NetEaseAPI.shared.lyricWithTranslation(id: song.id) {
-                return LyricParser.parse(lrc ?? "", translationRaw: tlyric)
-            }
-        }
-        return []
     }
 }
