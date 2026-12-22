@@ -172,6 +172,12 @@ final class PiPLyricsController: NSObject, ObservableObject {
     private func makeSampleBuffer() -> CMSampleBuffer? {
         let state = currentState()
         let size = CGSize(width: 480, height: 200)
+        // 跟随「自定义字体」与歌词字号设置：全局字体（FontManager.appUIFont 已带字号缩放）优先，否则系统字体
+        let lyricFontSize = UserDefaults.standard.double(forKey: "glass.lyricFontSize")
+        let factor = min(1.5, max(0.8, (lyricFontSize <= 0 ? 17 : lyricFontSize) / 17))
+        let currentFont = FontManager.appUIFont(30 * factor, .semibold)
+        let nextFont = FontManager.appUIFont(17 * factor, .regular)
+        let topFont = FontManager.appUIFont(13, .medium)
         let format = UIGraphicsImageRendererFormat()
         format.scale = 1
         format.opaque = true
@@ -188,30 +194,30 @@ final class PiPLyricsController: NSObject, ObservableObject {
             // 顶部：歌名 · 歌手
             let top = "♪ \(state.title)\(state.artist.isEmpty ? "" : " — \(state.artist)")" as NSString
             let topAttrs: [NSAttributedString.Key: Any] = [
-                .font: UIFont.systemFont(ofSize: 15, weight: .medium),
+                .font: topFont,
                 .foregroundColor: UIColor.white.withAlphaComponent(0.55)
             ]
-            top.draw(in: CGRect(x: 22, y: 16, width: size.width - 44, height: 20), withAttributes: topAttrs)
+            top.draw(in: CGRect(x: 22, y: 14, width: size.width - 44, height: 20), withAttributes: topAttrs)
             // 当前歌词行
-            let current = state.current as NSString
             let paragraph = NSMutableParagraphStyle()
             paragraph.lineBreakMode = .byTruncatingTail
             paragraph.alignment = .center
+            let current = state.current as NSString
             let currentAttrs: [NSAttributedString.Key: Any] = [
-                .font: UIFont.systemFont(ofSize: 34, weight: .semibold),
+                .font: currentFont,
                 .foregroundColor: UIColor.white,
                 .paragraphStyle: paragraph
             ]
-            current.draw(in: CGRect(x: 22, y: 62, width: size.width - 44, height: 44), withAttributes: currentAttrs)
+            current.draw(in: CGRect(x: 22, y: 54, width: size.width - 44, height: 62), withAttributes: currentAttrs)
             // 下一行
             if !state.next.isEmpty {
                 let next = state.next as NSString
                 let nextAttrs: [NSAttributedString.Key: Any] = [
-                    .font: UIFont.systemFont(ofSize: 19, weight: .regular),
+                    .font: nextFont,
                     .foregroundColor: UIColor.white.withAlphaComponent(0.5),
                     .paragraphStyle: paragraph
                 ]
-                next.draw(in: CGRect(x: 22, y: 112, width: size.width - 44, height: 26), withAttributes: nextAttrs)
+                next.draw(in: CGRect(x: 22, y: 118, width: size.width - 44, height: 36), withAttributes: nextAttrs)
             }
             // 底部进度条
             let barRect = CGRect(x: 22, y: size.height - 22, width: size.width - 44, height: 3)
