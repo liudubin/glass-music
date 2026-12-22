@@ -1005,8 +1005,10 @@ struct SettingsView: View {
     @AppStorage("glass.playback.autoResumeLast") private var autoResumeLastPlayback = false
     /// 锁屏 / 灵动岛「桌面歌词」（ActivityKit 实时活动）开关
     @AppStorage("glass.liveLyrics.enabled") private var liveLyricsEnabled = true
-    /// 应用内「桌面歌词」悬浮窗开关
-    @AppStorage("glass.floatingLyrics.enabled") private var floatingLyricsEnabled = true
+    /// 应用内「桌面歌词」悬浮窗开关（默认关；系统画中画悬浮窗才是主用方案）
+    @AppStorage("glass.floatingLyrics.enabled") private var floatingLyricsEnabled = false
+    /// 画中画「悬浮歌词」开关（浮在桌面 / 其他 App 上）
+    @AppStorage("glass.pipLyrics.enabled") private var pipLyricsEnabled = true
     @AppStorage("glass.labelColorHex") private var labelColorHex = ""
     @AppStorage("glass.homeGreetingText") private var homeGreetingText = ""
     @AppStorage("glass.homeGreetingSize") private var homeGreetingSize = 30.0
@@ -1461,7 +1463,7 @@ struct SettingsView: View {
         let showRefreshRow = settingsMatches("封面高刷新率", "旋转", "刷新率", "自适应", "120", "60", "30", "Hz", "帧率")
         let showTabOrderRow = settingsMatches("标签栏", "tab", "底部", "导航", "排序", "顺序")
         let showSourceRow = settingsMatches("音源与音质", "音源", "音质", "播放来源", "网络", "第三方", "导入音源", "统一音质", "播放失败", "切换平台", "官方", "播放音质", "管理")
-        let showPlaybackRow = settingsMatches("播放设置", "触感", "同时播放", "自动播放", "会员歌", "提醒", "恢复上次", "桌面歌词", "锁屏歌词", "灵动岛", "歌词", "悬浮窗", "悬浮歌词")
+        let showPlaybackRow = settingsMatches("播放设置", "触感", "同时播放", "自动播放", "会员歌", "提醒", "恢复上次", "桌面歌词", "锁屏歌词", "灵动岛", "歌词", "悬浮窗", "悬浮歌词", "画中画", "PiP")
         let showEqualizerRow = settingsMatches("均衡器", "EQ", "音效")
         let showBackupRow = settingsMatches("备份与恢复", "备份", "恢复", "导出", "导入")
         let showChangelogRow = settingsMatches("更新日志", "更新", "日志", "版本")
@@ -3561,12 +3563,29 @@ struct SettingsView: View {
 
             Divider().overlay(Color.glassComment.opacity(0.15))
 
-            Toggle(isOn: $floatingLyricsEnabled) {
+            Toggle(isOn: $pipLyricsEnabled) {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("桌面歌词悬浮窗")
+                    Text("桌面歌词悬浮窗（画中画）")
                         .font(GlassFont.appFont(14, .medium))
                         .foregroundStyle(Color.glassLabel)
-                    Text("在 App 内悬浮显示当前歌词，可拖动，点歌词打开播放页")
+                    Text("用系统画中画悬浮显示歌词，可浮在桌面和其他 App 上（和 QQ 音乐同款做法）")
+                        .font(GlassFont.appFont(11))
+                        .foregroundStyle(Color.glassComment)
+                }
+            }
+            .tint(settingsAccent)
+            .onChange(of: pipLyricsEnabled) { _ in
+                PiPLyricsController.shared.refreshAutoStart()
+            }
+
+            Divider().overlay(Color.glassComment.opacity(0.15))
+
+            Toggle(isOn: $floatingLyricsEnabled) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("应用内悬浮歌词窗")
+                        .font(GlassFont.appFont(14, .medium))
+                        .foregroundStyle(Color.glassLabel)
+                    Text("只在 Glass Music 内部悬浮显示当前歌词，可拖动，点歌词打开播放页")
                         .font(GlassFont.appFont(11))
                         .foregroundStyle(Color.glassComment)
                 }
