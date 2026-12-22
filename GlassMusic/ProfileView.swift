@@ -1003,8 +1003,6 @@ struct SettingsView: View {
     @AppStorage("glass.audioQuality") private var playbackAudioQualityRaw = GlassAudioQuality.hires.rawValue
     @AppStorage(GlassHaptics.enabledKey) private var hapticsEnabled = true
     @AppStorage("glass.playback.autoResumeLast") private var autoResumeLastPlayback = false
-    /// 锁屏 / 灵动岛「桌面歌词」（ActivityKit 实时活动）开关
-    @AppStorage("glass.liveLyrics.enabled") private var liveLyricsEnabled = true
     @AppStorage("glass.labelColorHex") private var labelColorHex = ""
     @AppStorage("glass.homeGreetingText") private var homeGreetingText = ""
     @AppStorage("glass.homeGreetingSize") private var homeGreetingSize = 30.0
@@ -1459,7 +1457,7 @@ struct SettingsView: View {
         let showRefreshRow = settingsMatches("封面高刷新率", "旋转", "刷新率", "自适应", "120", "60", "30", "Hz", "帧率")
         let showTabOrderRow = settingsMatches("标签栏", "tab", "底部", "导航", "排序", "顺序")
         let showSourceRow = settingsMatches("音源与音质", "音源", "音质", "播放来源", "网络", "第三方", "导入音源", "统一音质", "播放失败", "切换平台", "官方", "播放音质", "管理")
-        let showPlaybackRow = settingsMatches("播放设置", "触感", "同时播放", "自动播放", "会员歌", "提醒", "恢复上次", "桌面歌词", "锁屏歌词", "灵动岛", "歌词")
+        let showPlaybackRow = settingsMatches("播放设置", "触感", "同时播放", "自动播放", "会员歌", "提醒", "恢复上次")
         let showEqualizerRow = settingsMatches("均衡器", "EQ", "音效")
         let showBackupRow = settingsMatches("备份与恢复", "备份", "恢复", "导出", "导入")
         let showChangelogRow = settingsMatches("更新日志", "更新", "日志", "版本")
@@ -3536,25 +3534,6 @@ struct SettingsView: View {
             .tint(settingsAccent)
             .onChange(of: mixesWithOthers) { value in
                 PlayerManager.applyAudioMixPreference(value)
-            }
-
-            Divider().overlay(Color.glassComment.opacity(0.15))
-
-            Toggle(isOn: $liveLyricsEnabled) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("桌面歌词（锁屏 / 灵动岛）")
-                        .font(GlassFont.appFont(14, .medium))
-                        .foregroundStyle(Color.glassLabel)
-                    Text("用系统实时活动在锁屏与灵动岛显示当前歌词行")
-                        .font(GlassFont.appFont(11))
-                        .foregroundStyle(Color.glassComment)
-                }
-            }
-            .tint(settingsAccent)
-            .onChange(of: liveLyricsEnabled) { value in
-                if #available(iOS 16.2, *) {
-                    Task { @MainActor in DesktopLyricsCenter.shared.enabledChanged(value) }
-                }
             }
 
             Divider().overlay(Color.glassComment.opacity(0.15))

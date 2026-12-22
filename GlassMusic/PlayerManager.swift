@@ -51,26 +51,10 @@ final class PlaybackClock: ObservableObject {
 
 final class PlayerManager: NSObject, ObservableObject {
     @Published var queue: [Song] = [] {
-        didSet {
-            playbackStore.invalidateQueue()
-            notifyDesktopLyricsSong()
-        }
+        didSet { playbackStore.invalidateQueue() }
     }
-    @Published var currentIndex = 0 {
-        didSet {
-            guard oldValue != currentIndex else { return }
-            notifyDesktopLyricsSong()
-        }
-    }
-    @Published var isPlaying = false {
-        didSet {
-            guard oldValue != isPlaying else { return }
-            let playing = isPlaying
-            if #available(iOS 16.2, *) {
-                Task { @MainActor in DesktopLyricsCenter.shared.playingChanged(playing) }
-            }
-        }
-    }
+    @Published var currentIndex = 0
+    @Published var isPlaying = false
     @Published var isBuffering = false
     @Published var loadFailed = false
     /// 切歌代次：防止旧歌的 URL 解析任务覆盖新歌（快速切歌时）
@@ -224,14 +208,6 @@ final class PlayerManager: NSObject, ObservableObject {
     }
 
     // MARK: - 播放控制
-
-    /// 锁屏 / 灵动岛「桌面歌词」：歌曲变化时通知实时活动
-    private func notifyDesktopLyricsSong() {
-        let song = currentSong
-        if #available(iOS 16.2, *) {
-            Task { @MainActor in DesktopLyricsCenter.shared.songChanged(song) }
-        }
-    }
 
     func play(songs: [Song], startAt index: Int = 0) {
         guard !songs.isEmpty else { return }
@@ -559,7 +535,6 @@ final class PlayerManager: NSObject, ObservableObject {
         player = nil
         duration = song.duration
         progress = initialProgress
-        notifyDesktopLyricsSong()
         isPlaying = false
         persistListeningSeconds()
         isBuffering = true
@@ -1312,10 +1287,6 @@ final class PlayerManager: NSObject, ObservableObject {
                     self.lastPublishedProgress = time.seconds
                     if !self.suppressProgressPublishing {
                         self.progress = time.seconds
-                    }
-                    if #available(iOS 16.2, *) {
-                        let seconds = time.seconds
-                        Task { @MainActor in DesktopLyricsCenter.shared.progressChanged(seconds) }
                     }
                     if abs(time.seconds - self.lastPersistedProgress) >= 2.0 {
                         self.lastPersistedProgress = time.seconds

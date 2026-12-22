@@ -2943,9 +2943,32 @@ struct PlayerView: View {
         lyrics = []
         guard let song else { return }
         let identity = song.identityKey
-        let parsed = await LyricsCenter.shared.lyrics(for: song)
-        guard self.song?.identityKey == identity else { return }
-        self.lyrics = parsed
+        func apply(_ parsed: [LyricLine]) {
+            guard self.song?.identityKey == identity else { return }
+            self.lyrics = parsed
+        }
+        if DemoMode.isEnabled, DemoMode.isDemoSong(song) {
+            apply(DemoMode.lyrics(for: song))
+            return
+        }
+        if song.source == .plugin {
+            if let raw = await MusicFreePluginManager.shared.lyric(for: song) {
+                apply(LyricParser.parse((raw["rawLrc"] as? String) ?? "", translationRaw: raw["translation"] as? String))
+            }
+            return
+        }
+        if song.source == .kugou, let hash = song.kugouHash {
+            let raw = await KugouMusicAPI.shared.lyric(hash: hash, duration: song.duration)
+            apply(LyricParser.parse(raw))
+        } else if song.source == .qq, let mid = song.qqMid {
+            if let raw = try? await QQMusicAPI.shared.lyric(songmid: mid) {
+                apply(LyricParser.parse(raw))
+            }
+        } else {
+            if let (lrc, tlyric) = try? await NetEaseAPI.shared.lyricWithTranslation(id: song.id) {
+                apply(LyricParser.parse(lrc ?? "", translationRaw: tlyric))
+            }
+        }
     }
 
     /// 一次性提取当前封面主色，带动整个播放器配色动态变化（失败时保持主题回退色，不影响任何功能）
