@@ -65,8 +65,9 @@ final class PlayerManager: NSObject, ObservableObject {
     @Published var isPlaying = false {
         didSet {
             guard oldValue != isPlaying else { return }
+            let playing = isPlaying
             if #available(iOS 16.2, *) {
-                DesktopLyricsCenter.shared.playingChanged(isPlaying)
+                Task { @MainActor in DesktopLyricsCenter.shared.playingChanged(playing) }
             }
         }
     }
@@ -226,8 +227,9 @@ final class PlayerManager: NSObject, ObservableObject {
 
     /// 锁屏 / 灵动岛「桌面歌词」：歌曲变化时通知实时活动
     private func notifyDesktopLyricsSong() {
+        let song = currentSong
         if #available(iOS 16.2, *) {
-            DesktopLyricsCenter.shared.songChanged(currentSong)
+            Task { @MainActor in DesktopLyricsCenter.shared.songChanged(song) }
         }
     }
 
@@ -1312,7 +1314,8 @@ final class PlayerManager: NSObject, ObservableObject {
                         self.progress = time.seconds
                     }
                     if #available(iOS 16.2, *) {
-                        DesktopLyricsCenter.shared.progressChanged(time.seconds)
+                        let seconds = time.seconds
+                        Task { @MainActor in DesktopLyricsCenter.shared.progressChanged(seconds) }
                     }
                     if abs(time.seconds - self.lastPersistedProgress) >= 2.0 {
                         self.lastPersistedProgress = time.seconds

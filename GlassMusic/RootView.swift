@@ -175,20 +175,23 @@ struct RootView: View {
             // 启动后自动检查更新，发现新版本弹窗提示（演示 / UI 测试模式不弹）
             UpdatePromptCenter.shared.scheduleLaunchCheck()
             // 画中画悬浮歌词（和 QQ 音乐同款的做法）
-            PiPLyricsController.shared.configure(player: player, clock: player.clock)
-            PiPLyricsController.shared.refreshAutoStart()
+            let targetPlayer = player
+            Task { @MainActor in
+                PiPLyricsController.shared.configure(player: targetPlayer, clock: targetPlayer.clock)
+                PiPLyricsController.shared.refreshAutoStart()
+            }
         }
         .onChange(of: player.isPlaying) { _ in
-            PiPLyricsController.shared.refreshAutoStart()
+            Task { @MainActor in PiPLyricsController.shared.refreshAutoStart() }
         }
         .onChange(of: player.currentSong?.identityKey) { _ in
-            PiPLyricsController.shared.refreshAutoStart()
+            Task { @MainActor in PiPLyricsController.shared.refreshAutoStart() }
         }
         .onChange(of: scenePhase) { phase in
             // 回到前台：有挂起的更新弹窗就补弹，否则静默查一次；进后台停掉前台轮询
             if phase == .active {
                 UpdatePromptCenter.shared.handleBecomeActive()
-                PiPLyricsController.shared.refreshAutoStart()
+                Task { @MainActor in PiPLyricsController.shared.refreshAutoStart() }
             } else if phase == .background {
                 UpdatePromptCenter.shared.handleEnterBackground()
             }

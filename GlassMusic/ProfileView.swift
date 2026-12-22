@@ -3557,7 +3557,7 @@ struct SettingsView: View {
             .tint(settingsAccent)
             .onChange(of: liveLyricsEnabled) { value in
                 if #available(iOS 16.2, *) {
-                    DesktopLyricsCenter.shared.enabledChanged(value)
+                    Task { @MainActor in DesktopLyricsCenter.shared.enabledChanged(value) }
                 }
             }
 
@@ -3575,7 +3575,7 @@ struct SettingsView: View {
             }
             .tint(settingsAccent)
             .onChange(of: pipLyricsEnabled) { _ in
-                PiPLyricsController.shared.refreshAutoStart()
+                Task { @MainActor in PiPLyricsController.shared.refreshAutoStart() }
             }
 
             Divider().overlay(Color.glassComment.opacity(0.15))
