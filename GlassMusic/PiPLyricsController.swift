@@ -173,12 +173,12 @@ final class PiPLyricsController: NSObject, ObservableObject {
     private func makeSampleBuffer() -> CMSampleBuffer? {
         let state = currentState()
         let size = CGSize(width: 480, height: 200)
-        // 跟随「自定义字体」与歌词字号设置：全局字体（FontManager.appUIFont 已带字号缩放）优先，否则系统字体
+        // 跟随「自定义字体」与歌词字号设置：全局字体（GlassFont.appUIFont 已带字号缩放）优先，否则系统字体
         let lyricFontSize = UserDefaults.standard.double(forKey: "glass.lyricFontSize")
         let factor = min(1.5, max(0.8, (lyricFontSize <= 0 ? 17 : lyricFontSize) / 17))
-        let currentFont = FontManager.appUIFont(30 * factor, .semibold)
-        let nextFont = FontManager.appUIFont(17 * factor, .regular)
-        let topFont = FontManager.appUIFont(13, .medium)
+        let currentFont = GlassFont.appUIFont(30 * factor, .semibold)
+        let nextFont = GlassFont.appUIFont(17 * factor, .regular)
+        let topFont = GlassFont.appUIFont(13, .medium)
         let format = UIGraphicsImageRendererFormat()
         format.scale = 1
         format.opaque = true
