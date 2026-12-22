@@ -9,16 +9,19 @@ settings:
   base:
     SWIFT_VERSION: "5.0"
     MARKETING_VERSION: "0.1.10"
-    CURRENT_PROJECT_VERSION: "257"
+    CURRENT_PROJECT_VERSION: "258"
 
 targets:
   GlassMusic:
     type: application
     platform: iOS
-    sources: [GlassMusic]
+    sources: [GlassMusic, Shared]
     resources:
       - GlassMusic/en.lproj
       - GlassMusic/zh-Hans.lproj
+    dependencies:
+      - target: GlassMusicWidgets
+        embed: true
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.liudubin.glassmusic
@@ -32,6 +35,8 @@ targets:
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         UIBackgroundModes: [audio]
+        NSSupportsLiveActivities: true
+        NSSupportsLiveActivitiesFrequentUpdates: true
         UILaunchScreen:
           UIColorName: LaunchBackgroundColor
         UISupportedInterfaceOrientations:
@@ -42,6 +47,32 @@ targets:
         ITSAppUsesNonExemptEncryption: false
         NSAppTransportSecurity:
           NSAllowsArbitraryLoads: true
+
+  GlassMusicWidgets:
+    type: app-extension
+    platform: iOS
+    sources:
+      - GlassMusicWidgets
+      - Shared
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.liudubin.glassmusic.widgets
+        IPHONEOS_DEPLOYMENT_TARGET: "16.2"
+        TARGETED_DEVICE_FAMILY: "1"
+        SKIP_INSTALL: YES
+        APPLICATION_EXTENSION_API_ONLY: YES
+    info:
+      path: GlassMusicWidgets/Info.plist
+      properties:
+        CFBundleDisplayName: Glass Music 歌词
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    dependencies:
+      - sdk: WidgetKit.framework
+      - sdk: SwiftUI.framework
+      - sdk: ActivityKit.framework
 
   GlassMusicTests:
     type: bundle.unit-test
