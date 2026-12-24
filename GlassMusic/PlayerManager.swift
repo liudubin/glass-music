@@ -51,7 +51,11 @@ final class PlaybackClock: ObservableObject {
 
 final class PlayerManager: NSObject, ObservableObject {
     @Published var queue: [Song] = [] {
-        didSet { playbackStore.invalidateQueue() }
+        didSet {
+            playbackStore.invalidateQueue()
+            // 队列变了：之前算出来的「下一首」可能已经不是下一首，作废预解析结果
+            invalidatePrefetchedPlayback()
+        }
     }
     @Published var currentIndex = 0
     @Published var isPlaying = false
@@ -59,6 +63,24 @@ final class PlayerManager: NSObject, ObservableObject {
     @Published var loadFailed = false
     /// 切歌代次：防止旧歌的 URL 解析任务覆盖新歌（快速切歌时）
     private var loadGeneration = 0
+
+    /// 下一首播放地址的预解析结果：歌曲真正轮到播放时直接建播放器，省掉「播完 → 联网解析 → 起播」这段空白
+    struct PrefetchedPlayback {
+        let urlString: String?
+        let resolvedThirdParty: UnblockService.Resolved?
+        let qqOfficialBR: String?
+        let attemptedQQOfficialBRs: [String]
+        let pluginHeaders: [String: String]
+        let thirdPartyVIPNotice: ThirdPartyVIPNotice?
+        /// 解析时的音质设置；用户中途改了音质就作废
+        let quality: GlassAudioQuality
+        let thirdPartyQuality: ThirdPartyAudioQuality
+        let createdAt: Date
+    }
+    private var prefetchedPlayback: [String: PrefetchedPlayback] = [:]
+    private var prefetchTask: Task<Void, Never>?
+    /// 预解析结果有效期：平台返回的播放地址通常几十分钟过期，这里保守取 10 分钟
+    private static let prefetchTTL: TimeInterval = 10 * 60
     /// 第三方插件歌曲播放地址所需的请求头（每次解析时重置）
     private var pluginPlaybackHeaders: [String: String] = [:]
     let clock = PlaybackClock()
@@ -516,6 +538,15 @@ final class PlayerManager: NSObject, ObservableObject {
         guard let song = currentSong else { return }
         loadGeneration += 1
         let generation = loadGeneration
+
+        // 这首歌之前已经预解析过（上一首播放时顺手做的）：直接用缓存结果建播放器，不再联网等待。
+        // 只在「自然切到它」时用；手动重切 / 带进度恢复 / 强制酷狗标准音质 都走完整的重新解析。
+        let prefetched: PrefetchedPlayback? = (forceKugouStandard || resumeAt != nil)
+            ? nil
+            : takePrefetchedPlayback(for: song)
+        prefetchedPlayback.removeValue(forKey: song.identityKey)
+
+        // —— 以下重置对「命中预解析」和「完整解析」两条路一视同仁 ——
         thirdPartyRetryExcludedHostsBySong.removeValue(forKey: song.identityKey)
         attemptedThirdPartyQualitiesBySong.removeValue(forKey: song.identityKey)
         attemptedQQOfficialBRsBySong.removeValue(forKey: song.identityKey)
@@ -542,6 +573,23 @@ final class PlayerManager: NSObject, ObservableObject {
         pushHistory(song)
         savePersistedPlaybackState()
         prefetchNowPlayingArtwork(for: song)
+
+        if let prefetched {
+            GlassLogger.shared.log("⚡ 使用预解析地址起播：\(song.name)（省去联网解析）", level: .info)
+            startPlaybackOnMain(
+                song: song,
+                urlString: prefetched.urlString,
+                resolvedThirdParty: prefetched.resolvedThirdParty,
+                qqOfficialBR: prefetched.qqOfficialBR,
+                attemptedQQOfficialBRs: prefetched.attemptedQQOfficialBRs,
+                pluginHeaders: prefetched.pluginHeaders,
+                initialProgress: 0,
+                generation: generation,
+                quality: prefetched.quality
+            )
+            return
+        }
+
         let sourceMode = PlaybackPreferences.sourceMode
         let sourcesEnabled = externalSourcesEnabled
         Task {
@@ -636,65 +684,285 @@ final class PlayerManager: NSObject, ObservableObject {
                     preferThirdParty: preferThirdParty
                 )
             }
-            // 在开始播放前尽量把真实封面准备好，保证灵动岛 / 锁屏首次展示就是歌曲封面
-            await self.ensureNowPlayingArtwork(song: song)
-            if song.source == .plugin {
-                let headers = pluginHeaders
-                await MainActor.run {
-                    guard generation == self.loadGeneration else { return }
-                    self.pluginPlaybackHeaders = headers
-                }
-            }
-            if let resolved = resolvedThirdParty {
-                let notice = self.thirdPartyVIPNotice(for: song, sourceTitle: resolved.sourceTitle)
-                await MainActor.run {
-                    guard generation == self.loadGeneration else { return }
-                    self.setupPlayer(
-                        url: resolved.url,
-                        thirdPartyVIPNotice: notice,
-                        resumeAt: initialProgress,
-                        isThirdParty: true,
-                        thirdPartyQuality: resolved.quality
-                    )
-                }
-                return
-            }
-            guard let urlString, let url = URL(string: urlString) else {
-                await MainActor.run {
-                    guard generation == self.loadGeneration else { return }
-                    self.isBuffering = false
-                    self.loadFailed = true
-                    let failureMessage: String
-                    if song.isVIP {
-                        failureMessage = glassLocalized(
-                            "播放失败：这是 VIP / 版权歌曲。请到「我的 → 设置 → 第三方音源」导入一个音源，或使用会员账号",
-                            "Playback failed: this is a VIP/copyright track. Import a third-party source (Settings → Sources) or use a premium account."
-                        )
-                    } else {
-                        failureMessage = glassLocalized(
-                            "播放失败，当前音源暂时无法响应，请稍后重试或切换其他歌曲",
-                            "Playback failed. The current source did not respond. Please try again or switch songs."
-                        )
-                    }
-                    GlassLogger.shared.log("播放失败：\(song.name) - \(failureMessage)｜音质=\(quality.level)", level: .error)
-                    self.finishUnrecoverablePlaybackFailure(
-                        song: song,
-                        reason: "解析播放地址失败",
-                        message: failureMessage
-                    )
-                }
-                return
+            // 记下解析结果（含失败）：这首歌下次轮到时不用再等一遍网络
+            let resolvedNotice = resolvedThirdParty.map {
+                self.thirdPartyVIPNotice(for: song, sourceTitle: $0.sourceTitle)
             }
             await MainActor.run {
                 guard generation == self.loadGeneration else { return }
-                self.setupPlayer(
-                    url: url,
-                    resumeAt: initialProgress,
+                if urlString != nil || resolvedThirdParty != nil {
+                    self.storePrefetchedPlayback(
+                        for: song,
+                        urlString: urlString,
+                        resolvedThirdParty: resolvedThirdParty,
+                        qqOfficialBR: qqOfficialBR,
+                        attemptedQQOfficialBRs: attemptedQQOfficialBRs,
+                        pluginHeaders: pluginHeaders,
+                        notice: resolvedNotice,
+                        quality: quality,
+                        thirdPartyQuality: thirdPartyQuality
+                    )
+                }
+            }
+            await MainActor.run {
+                guard generation == self.loadGeneration else { return }
+                self.startPlaybackWithResolved(
+                    song: song,
+                    urlString: urlString,
+                    resolvedThirdParty: resolvedThirdParty,
                     qqOfficialBR: qqOfficialBR,
-                    attemptedQQOfficialBRs: attemptedQQOfficialBRs
+                    attemptedQQOfficialBRs: attemptedQQOfficialBRs,
+                    pluginHeaders: pluginHeaders,
+                    initialProgress: initialProgress,
+                    generation: generation,
+                    quality: quality
                 )
             }
         }
+    }
+
+    /// 解析完成后的公共起播路径：loadCurrent 自己和「命中预解析」两条路都走这里。
+    /// 封面预取不再阻塞起播——它和播放没有依赖，放到后台等。
+    /// 必须在主线程调用（里面直接建 AVPlayer / 改 @Published 状态）；从 Task 里调要先 hop 回 MainActor。
+    @MainActor
+    private func startPlaybackWithResolved(
+        song: Song,
+        urlString: String?,
+        resolvedThirdParty: UnblockService.Resolved?,
+        qqOfficialBR: String?,
+        attemptedQQOfficialBRs: [String],
+        pluginHeaders: [String: String],
+        initialProgress: Double,
+        generation: Int,
+        quality: GlassAudioQuality
+    ) {
+        guard generation == loadGeneration else { return }
+        // 灵动岛 / 锁屏封面：后台等预取完成再刷新，不挡播放
+        Task { [weak self] in
+            await self?.ensureNowPlayingArtwork(song: song)
+            await MainActor.run { self?.refreshNowPlayingInfoIfCurrent(song) }
+        }
+        if song.source == .plugin, !pluginHeaders.isEmpty {
+            pluginPlaybackHeaders = pluginHeaders
+        }
+        if let resolved = resolvedThirdParty {
+            let notice = thirdPartyVIPNotice(for: song, sourceTitle: resolved.sourceTitle)
+            setupPlayer(
+                url: resolved.url,
+                thirdPartyVIPNotice: notice,
+                resumeAt: initialProgress,
+                isThirdParty: true,
+                thirdPartyQuality: resolved.quality
+            )
+            return
+        }
+        guard let urlString, let url = URL(string: urlString) else {
+            isBuffering = false
+            loadFailed = true
+            let failureMessage: String
+            if song.isVIP {
+                failureMessage = glassLocalized(
+                    "播放失败：这是 VIP / 版权歌曲。请到「我的 → 设置 → 第三方音源」导入一个音源，或使用会员账号",
+                    "Playback failed: this is a VIP/copyright track. Import a third-party source (Settings → Sources) or use a premium account."
+                )
+            } else {
+                failureMessage = glassLocalized(
+                    "播放失败，当前音源暂时无法响应，请稍后重试或切换其他歌曲",
+                    "Playback failed. The current source did not respond. Please try again or switch songs."
+                )
+            }
+            GlassLogger.shared.log("播放失败：\(song.name) - \(failureMessage)｜音质=\(quality.level)", level: .error)
+            finishUnrecoverablePlaybackFailure(
+                song: song,
+                reason: "解析播放地址失败",
+                message: failureMessage
+            )
+            return
+        }
+        setupPlayer(
+            url: url,
+            resumeAt: initialProgress,
+            qqOfficialBR: qqOfficialBR,
+            attemptedQQOfficialBRs: attemptedQQOfficialBRs
+        )
+    }
+
+    /// 从非隔离上下文调起播路径：在主线程就直接走，否则派发到主线程
+    private func startPlaybackOnMain(
+        song: Song,
+        urlString: String?,
+        resolvedThirdParty: UnblockService.Resolved?,
+        qqOfficialBR: String?,
+        attemptedQQOfficialBRs: [String],
+        pluginHeaders: [String: String],
+        initialProgress: Double,
+        generation: Int,
+        quality: GlassAudioQuality
+    ) {
+        performOnMain { [weak self] in
+            guard let self, generation == self.loadGeneration else { return }
+            self.startPlaybackWithResolved(
+                song: song,
+                urlString: urlString,
+                resolvedThirdParty: resolvedThirdParty,
+                qqOfficialBR: qqOfficialBR,
+                attemptedQQOfficialBRs: attemptedQQOfficialBRs,
+                pluginHeaders: pluginHeaders,
+                initialProgress: initialProgress,
+                generation: generation,
+                quality: quality
+            )
+        }
+    }
+
+    // MARK: - 下一首地址预解析
+
+    private func storePrefetchedPlayback(
+        for song: Song,
+        urlString: String?,
+        resolvedThirdParty: UnblockService.Resolved?,
+        qqOfficialBR: String?,
+        attemptedQQOfficialBRs: [String],
+        pluginHeaders: [String: String],
+        notice: ThirdPartyVIPNotice?,
+        quality: GlassAudioQuality,
+        thirdPartyQuality: ThirdPartyAudioQuality
+    ) {
+        prefetchedPlayback[song.identityKey] = PrefetchedPlayback(
+            urlString: urlString,
+            resolvedThirdParty: resolvedThirdParty,
+            qqOfficialBR: qqOfficialBR,
+            attemptedQQOfficialBRs: attemptedQQOfficialBRs,
+            pluginHeaders: pluginHeaders,
+            thirdPartyVIPNotice: notice,
+            quality: quality,
+            thirdPartyQuality: thirdPartyQuality,
+            createdAt: Date()
+        )
+        // 只保留当前这首 + 下一首，避免队列很长时无限增长
+        if prefetchedPlayback.count > 3 { prefetchedPlayback.removeAll(keepingCapacity: true) }
+    }
+
+    /// 作废全部预解析结果并取消进行中的预解析请求
+    private func invalidatePrefetchedPlayback() {
+        prefetchTask?.cancel()
+        prefetchTask = nil
+        prefetchedPlayback.removeAll()
+    }
+
+    /// 取出某首歌的预解析结果；过期或音质设置已变则作废
+    private func takePrefetchedPlayback(for song: Song) -> PrefetchedPlayback? {
+        guard let prefetched = prefetchedPlayback.removeValue(forKey: song.identityKey) else { return nil }
+        guard Date().timeIntervalSince(prefetched.createdAt) < Self.prefetchTTL else { return nil }
+        guard prefetched.quality == GlassAudioQuality.current,
+              prefetched.thirdPartyQuality == ThirdPartyAudioQuality.current else { return nil }
+        guard !DemoMode.isEnabled else { return nil }
+        return prefetched
+    }
+
+    /// 队列里的下一首是哪首（按当前播放模式算）
+    private var upcomingSong: Song? {
+        guard !queue.isEmpty else { return nil }
+        switch playMode {
+        case .shuffle:
+            guard !playOrder.isEmpty else { return nil }
+            let nextPos = (orderPosition + 1) % playOrder.count
+            let idx = playOrder[nextPos]
+            return queue.indices.contains(idx) ? queue[idx] : nil
+        default:
+            let idx = (currentIndex + 1) % queue.count
+            return queue.indices.contains(idx) ? queue[idx] : nil
+        }
+    }
+
+    /// 当前歌已经稳定起播后调用：静默解析下一首的地址，结果留给下一次切歌直接用
+    private func schedulePrefetchUpcoming() {
+        guard !DemoMode.isEnabled else { return }
+        guard let next = upcomingSong, prefetchedPlayback[next.identityKey] == nil else { return }
+        let sourceMode = PlaybackPreferences.sourceMode
+        let sourcesEnabled = externalSourcesEnabled
+        let quality = GlassAudioQuality.current
+        let thirdPartyQuality = ThirdPartyAudioQuality.current
+        prefetchTask?.cancel()
+        prefetchTask = Task { [weak self] in
+            guard let self else { return }
+            let resolved = await self.resolvePlaybackOnly(
+                song: next,
+                quality: quality,
+                thirdPartyQuality: thirdPartyQuality,
+                enableUnblock: sourcesEnabled && sourceMode != .official,
+                preferThirdParty: sourceMode == .thirdParty && sourcesEnabled
+            )
+            guard !Task.isCancelled else { return }
+            guard resolved.urlString != nil || resolved.resolvedThirdParty != nil else { return }
+            let notice = resolved.resolvedThirdParty.map { self.thirdPartyVIPNotice(for: next, sourceTitle: $0.sourceTitle) }
+            self.storePrefetchedPlayback(
+                for: next,
+                urlString: resolved.urlString,
+                resolvedThirdParty: resolved.resolvedThirdParty,
+                qqOfficialBR: resolved.qqOfficialBR,
+                attemptedQQOfficialBRs: resolved.attemptedQQOfficialBRs,
+                pluginHeaders: resolved.pluginHeaders,
+                notice: notice,
+                quality: quality,
+                thirdPartyQuality: thirdPartyQuality
+            )
+            GlassLogger.shared.log("⏭ 已预解析下一首：\(next.name)", level: .debug)
+        }
+    }
+
+    /// 只解析地址、不建播放器（预解析用）。和 loadCurrent 里的分支逻辑一致。
+    private func resolvePlaybackOnly(
+        song: Song,
+        quality: GlassAudioQuality,
+        thirdPartyQuality: ThirdPartyAudioQuality,
+        enableUnblock: Bool,
+        preferThirdParty: Bool
+    ) async -> (urlString: String?, resolvedThirdParty: UnblockService.Resolved?, qqOfficialBR: String?, attemptedQQOfficialBRs: [String], pluginHeaders: [String: String]) {
+        let strictUnlock = shouldLockOfficialOnly(song)
+        var urlString: String?
+        var resolvedThirdParty: UnblockService.Resolved?
+        var qqOfficialBR: String?
+        var attemptedQQOfficialBRs: [String] = []
+        var pluginHeaders: [String: String] = [:]
+        if song.source == .plugin {
+            if let source = await MusicFreePluginManager.shared.mediaSource(for: song, quality: quality) {
+                urlString = source["url"] as? String
+                pluginHeaders = source["headers"] as? [String: String] ?? [:]
+                if let ua = source["userAgent"] as? String, !ua.isEmpty {
+                    pluginHeaders["User-Agent"] = ua
+                }
+            }
+        } else if song.source == .kugou {
+            if preferThirdParty {
+                resolvedThirdParty = await kugouFallback(song: song, thirdPartyQuality: thirdPartyQuality, enableUnblock: enableUnblock)
+            }
+            if resolvedThirdParty == nil {
+                urlString = try? await KugouMusicAPI.shared.songURL(song: song, quality: quality)
+                if urlString == nil {
+                    resolvedThirdParty = await kugouFallback(song: song, thirdPartyQuality: thirdPartyQuality, enableUnblock: enableUnblock)
+                }
+            }
+        } else if song.source == .qq, let mid = song.qqMid {
+            if preferThirdParty {
+                (urlString, resolvedThirdParty) = await qqFallback(song: song, quality: quality, thirdPartyQuality: thirdPartyQuality, enableUnblock: enableUnblock, strict: strictUnlock)
+            }
+            if urlString == nil && resolvedThirdParty == nil {
+                let officialResult = try? await QQMusicAPI.shared.songURLResult(songmid: mid, mediaMid: song.qqMediaMid, quality: quality)
+                urlString = officialResult?.url
+                qqOfficialBR = officialResult?.br
+                attemptedQQOfficialBRs = officialResult?.attemptedBRs ?? []
+                if urlString == nil {
+                    (urlString, resolvedThirdParty) = await qqFallback(song: song, quality: quality, thirdPartyQuality: thirdPartyQuality, enableUnblock: enableUnblock, strict: strictUnlock)
+                }
+            }
+        } else {
+            (urlString, resolvedThirdParty) = await neteaseResolve(
+                song: song, quality: quality, thirdPartyQuality: thirdPartyQuality,
+                enableUnblock: enableUnblock, strict: strictUnlock, preferThirdParty: preferThirdParty
+            )
+        }
+        return (urlString, resolvedThirdParty, qqOfficialBR, attemptedQQOfficialBRs, pluginHeaders)
     }
 
     /// 网易云播放地址解析：按设置音质取 URL，VIP/灰色歌曲交给第三方解锁。
@@ -1247,6 +1515,8 @@ final class PlayerManager: NSObject, ObservableObject {
                         )
                     }
                     self.showPendingThirdPartyVIPNoticeIfNeeded()
+                    // 当前歌已稳定出声：顺手把下一首的地址解析好，切歌时直接起播
+                    self.schedulePrefetchUpcoming()
                 }
                 self.playbackConfirmationWorkItem = confirmation
                 DispatchQueue.main.asyncAfter(deadline: .now() + 1.2, execute: confirmation)
@@ -2063,6 +2333,12 @@ final class PlayerManager: NSObject, ObservableObject {
 
     /// 供 App 生命周期调用：回到前台/进入后台时刷新系统正在播放信息
     func refreshNowPlaying() {
+        updateNowPlaying()
+    }
+
+    /// 封面预取完成后补刷锁屏 / 灵动岛；歌已经换了就不刷
+    private func refreshNowPlayingInfoIfCurrent(_ song: Song) {
+        guard currentSong?.identityKey == song.identityKey, player != nil else { return }
         updateNowPlaying()
     }
 
