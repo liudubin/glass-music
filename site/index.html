@@ -25,11 +25,16 @@
   --tertiary: #6C6C70;
   --hairline: rgba(255,255,255,.10);
 
-  /* 琥珀暖金：渐变首色 #F2A33C，暗色文字色 #F5B259 */
+  /* 琥珀暖金：渐变首色 #F2A33C，暗色文字色 #F5B259，深色 #C07A0A */
   --accent: #F5B259;
   --accent-strong: #F2A33C;
   --accent-deep: #C07A0A;
   --accent-ink: #1A0F00;
+
+  /* 三平台真实品牌色（取自 App 内置品牌图标） */
+  --netease: #FF2501;
+  --qq: #FFDC04;
+  --kugou: #1C82FE;
 
   --radius-lg: 28px;
   --radius-md: 20px;
@@ -37,10 +42,11 @@
   --max: 1120px;
   --gutter: clamp(20px, 5vw, 40px);
   --ease: cubic-bezier(.22,1,.36,1);
+  color-scheme: dark;
 }
 
 *, *::before, *::after { box-sizing: border-box; }
-html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; overflow-x: clip; }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
@@ -53,7 +59,7 @@ body {
   font-size: 17px;
   line-height: 1.65;
   -webkit-font-smoothing: antialiased;
-  overflow-x: hidden;
+  overflow-x: clip;
 }
 img { max-width: 100%; display: block; }
 a { color: var(--accent); text-decoration: none; }
@@ -67,10 +73,10 @@ a:hover { text-decoration: underline; text-underline-offset: .2em; }
 
 /* ---------- 可点色只有一种：琥珀。按钮 = 实底，链接 = 文字 ---------- */
 .btn {
-  display: inline-flex; align-items: center; gap: 10px;
+  display: inline-flex; align-items: center; justify-content: center; gap: 10px;
   padding: 14px 26px; border-radius: var(--radius-pill);
   font-size: 17px; font-weight: 600; line-height: 1.2; cursor: pointer;
-  border: 0; transition: transform .2s var(--ease), box-shadow .2s var(--ease), background .2s;
+  border: 0; transition: transform .2s var(--ease), box-shadow .2s var(--ease), background .2s var(--ease);
   text-decoration: none;
 }
 .btn:hover { text-decoration: none; }
@@ -96,11 +102,11 @@ a:hover { text-decoration: underline; text-underline-offset: .2em; }
   -webkit-backdrop-filter: blur(24px) saturate(160%);
   backdrop-filter: blur(24px) saturate(160%);
   box-shadow:
-    inset 0 1px 0 rgba(255,255,255,.22),      /* 顶部高光 */
-    inset 0 -1px 0 rgba(255,255,255,.04),     /* 底部微光 */
+    inset 0 1px 0 rgba(255,255,255,.22),
+    inset 0 -1px 0 rgba(255,255,255,.04),
     inset 1px 0 0 rgba(255,255,255,.08),
     inset -1px 0 0 rgba(255,255,255,.08),
-    0 20px 50px -20px rgba(0,0,0,.6);         /* 投影 */
+    0 20px 50px -20px rgba(0,0,0,.6);
   isolation: isolate;
 }
 .glass::before {
@@ -117,170 +123,118 @@ a:hover { text-decoration: underline; text-underline-offset: .2em; }
 /* ---------- 导航 ---------- */
 .nav {
   position: sticky; top: 0; z-index: 50;
-  margin: 10px var(--gutter) 0;
-  max-width: calc(var(--max) - 2 * var(--gutter));
-  border-radius: var(--radius-pill);
-  padding: 8px 8px 8px 16px;
-  display: flex; align-items: center; justify-content: space-between; gap: 16px;
+  padding: 10px var(--gutter);
+  background: rgba(10,10,12,.72);
+  -webkit-backdrop-filter: blur(20px) saturate(160%);
+  backdrop-filter: blur(20px) saturate(160%);
+  border-bottom: 1px solid var(--hairline);
 }
-@media (min-width: 1200px) { .nav { margin-left: auto; margin-right: auto; } }
+.nav-inner { max-width: var(--max); margin: 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
 .brand { display: flex; align-items: center; gap: 10px; color: var(--label); font-weight: 800; font-size: 17px; letter-spacing: -.01em; }
 .brand:hover { text-decoration: none; }
-.brand img { width: 30px; height: 30px; border-radius: 8px; }
-.nav-links { display: flex; align-items: center; gap: 4px; }
+.brand img { width: 28px; height: 28px; border-radius: 7px; }
 .nav-links ul { list-style: none; margin: 0; padding: 0; display: flex; align-items: center; gap: 4px; }
 .nav-links a { color: var(--secondary); font-size: 15px; font-weight: 600; padding: 8px 12px; border-radius: var(--radius-pill); transition: color .2s var(--ease), background .2s var(--ease); }
 .nav-links a:hover { color: var(--label); background: rgba(255,255,255,.08); text-decoration: none; }
 .nav .btn { padding: 9px 18px; font-size: 15px; }
-@media (max-width: 640px) { .nav-links { display: none; } }
+@media (max-width: 640px) { .nav-links { display: none; } .nav .btn { padding: 8px 14px; font-size: 14px; } }
 
-/* ---------- Hero ---------- */
-.hero { position: relative; padding: clamp(56px, 10vh, 110px) 0 40px; }
-.aurora {
-  position: absolute; inset: -20% -10% auto; height: 90vh; z-index: -1; pointer-events: none;
+/* ---------- Hero：一块真正的玻璃 ---------- */
+.hero { position: relative; padding: clamp(48px, 8vh, 88px) 0 clamp(40px, 6vh, 64px); overflow: clip; }
+/* 背景光：9 套主题色的真实色值，被 hero 的 overflow: clip 裁住，不再撑出横向滚动 */
+.hero-glow {
+  position: absolute; inset: 0; pointer-events: none; z-index: 0;
   background:
-    radial-gradient(40% 35% at 25% 30%, rgba(242,163,60,.22), transparent 70%),
-    radial-gradient(35% 30% at 75% 25%, rgba(192,122,10,.16), transparent 70%),
-    radial-gradient(50% 40% at 60% 70%, rgba(255,255,255,.04), transparent 70%);
-  filter: blur(40px);
-  animation: drift 18s ease-in-out infinite alternate;
+    radial-gradient(38% 32% at 30% 18%, rgba(242,163,60,.26), transparent 70%),
+    radial-gradient(30% 26% at 72% 12%, rgba(107,199,158,.14), transparent 70%),
+    radial-gradient(34% 30% at 18% 68%, rgba(255,143,179,.12), transparent 70%),
+    radial-gradient(40% 34% at 78% 64%, rgba(100,181,245,.14), transparent 70%);
+  filter: blur(30px);
+  animation: drift 16s ease-in-out infinite alternate;
 }
-@keyframes drift { from { transform: translate3d(-2%, -1%, 0) scale(1); } to { transform: translate3d(2%, 2%, 0) scale(1.04); } }
+@keyframes drift { from { transform: translate3d(-1.5%, -1%, 0) scale(1); } to { transform: translate3d(1.5%, 1.5%, 0) scale(1.03); } }
 
-.hero-grid { display: grid; grid-template-columns: 1.05fr .95fr; gap: clamp(32px, 5vw, 72px); align-items: center; }
-@media (max-width: 900px) { .hero-grid { grid-template-columns: 1fr; } }
+.hero-grid { position: relative; z-index: 1; display: grid; grid-template-columns: 1fr 1fr; gap: clamp(32px, 5vw, 64px); align-items: center; }
+@media (max-width: 860px) { .hero-grid { grid-template-columns: 1fr; } }
 
 .eyebrow { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; color: var(--accent); letter-spacing: .02em; padding: 6px 12px; border-radius: var(--radius-pill); background: rgba(242,163,60,.10); box-shadow: inset 0 0 0 1px rgba(242,163,60,.25); }
 .eyebrow .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 10px var(--accent); }
-h1 {
-  font-size: clamp(40px, 6.2vw, 72px); line-height: 1.04; letter-spacing: -.035em; font-weight: 800;
-  margin: 20px 0 18px;
-}
+h1 { font-size: clamp(38px, 5.8vw, 68px); line-height: 1.05; letter-spacing: -.035em; font-weight: 800; margin: 18px 0 16px; }
 h1 .grad { background: linear-gradient(135deg, var(--accent-strong), var(--accent-deep)); -webkit-background-clip: text; background-clip: text; color: transparent; }
-.lede { font-size: clamp(18px, 2.2vw, 21px); color: var(--secondary); line-height: 1.55; margin: 0 0 30px; max-width: 30em; }
-.cta-row { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+.lede { font-size: clamp(17px, 2vw, 20px); color: var(--secondary); line-height: 1.55; margin: 0 0 28px; max-width: 28em; }
+.cta-row { display: flex; flex-wrap: wrap; gap: 12px; }
 .cta-row .btn-primary { padding: 16px 30px; font-size: 18px; }
 .meta-row { display: flex; flex-wrap: wrap; gap: 8px 20px; margin-top: 18px; color: var(--tertiary); font-size: 14px; }
 .meta-row span { display: inline-flex; align-items: center; gap: 6px; }
 .meta-row svg { width: 16px; height: 16px; }
 
-/* ---------- Hero 右侧：玻璃播放器 ---------- */
-.stage { position: relative; perspective: 1400px; }
-.stage.paused .aurora, .stage.paused .stage-phone, .stage.paused .vinyl, .stage.paused .chip, .stage.paused .lyric-track { animation-play-state: paused; }
-.motion-toggle { position: absolute; top: -8px; right: 0; z-index: 5; font: inherit; font-size: 12px; font-weight: 600; color: var(--secondary); background: rgba(255,255,255,.06); border: 0; box-shadow: inset 0 0 0 1px var(--hairline); padding: 6px 12px; border-radius: var(--radius-pill); cursor: pointer; transition: color .2s var(--ease), background .2s var(--ease); }
-.motion-toggle:hover { color: var(--label); background: rgba(255,255,255,.10); }
-.motion-toggle[aria-pressed="true"] { color: var(--accent); }
-.stage-phone {
-  position: relative; width: min(100%, 360px); margin: 0 auto; aspect-ratio: 360 / 740;
-  border-radius: 54px; padding: 10px;
-  transform: rotateY(-8deg) rotateX(3deg);
+/* 玻璃本体：一块大玻璃，中间是 App 图标，玻璃折射背后的彩色光 */
+.tile {
+  position: relative; width: min(100%, 420px); aspect-ratio: 1; margin: 0 auto;
+  border-radius: 32%; padding: 10%;
+  display: grid; place-items: center;
   animation: float 7s ease-in-out infinite;
 }
-@keyframes float { 0%,100% { transform: rotateY(-8deg) rotateX(3deg) translateY(0); } 50% { transform: rotateY(-6deg) rotateX(2deg) translateY(-10px); } }
-.screen {
-  position: relative; height: 100%; border-radius: 46px; overflow: hidden;
-  background:
-    radial-gradient(80% 50% at 50% 0%, rgba(242,163,60,.28), transparent 70%),
-    radial-gradient(70% 50% at 20% 100%, rgba(192,122,10,.20), transparent 70%),
-    #0A0A0C;
-  display: flex; flex-direction: column;
+@keyframes float { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
+.tile-icon { width: 62%; aspect-ratio: 1; border-radius: 24%; box-shadow: 0 40px 80px -30px rgba(0,0,0,.9), 0 0 0 1px rgba(255,255,255,.08), inset 0 2px 0 rgba(255,255,255,.2); }
+/* 玻璃上的高光条 */
+.tile::after {
+  content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+  background: linear-gradient(135deg, rgba(255,255,255,.22) 0%, transparent 38%, transparent 62%, rgba(255,255,255,.06) 100%);
 }
-.notch { position: absolute; top: 12px; left: 50%; transform: translateX(-50%); width: 110px; height: 32px; border-radius: 20px; background: #000; z-index: 3; }
-.screen-top { padding: 58px 26px 0; display: flex; justify-content: space-between; align-items: center; color: var(--secondary); font-size: 13px; font-weight: 600; }
-.screen-top svg { width: 20px; height: 20px; }
-.vinyl-wrap { flex: 1; display: grid; place-items: center; position: relative; }
-.vinyl {
-  width: 68%; aspect-ratio: 1; border-radius: 50%; position: relative;
-  background:
-    radial-gradient(circle at 50% 50%, #F2A33C 0 18%, #C07A0A 18% 19%, #111 19% 20%, transparent 20%),
-    repeating-radial-gradient(circle at 50% 50%, #161616 0 2px, #0e0e0e 2px 4px);
-  box-shadow: 0 30px 60px -20px rgba(0,0,0,.8), 0 0 0 1px rgba(255,255,255,.06), inset 0 0 60px rgba(0,0,0,.6);
-  animation: spin 14s linear infinite;
-}
-.vinyl::after { content: ""; position: absolute; inset: 0; border-radius: 50%; background: conic-gradient(from 200deg, transparent 0 30%, rgba(255,255,255,.10) 35%, transparent 42%, transparent 60%, rgba(255,255,255,.06) 65%, transparent 72%); }
-.vinyl-label { position: absolute; inset: 36%; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #F7C06B, #F2A33C 60%, #C07A0A); display: grid; place-items: center; }
-.vinyl-label img { width: 54%; border-radius: 22%; box-shadow: 0 4px 14px rgba(0,0,0,.5); }
-@keyframes spin { to { transform: rotate(360deg); } }
-.tonearm { position: absolute; top: 8%; right: 12%; width: 6px; height: 38%; background: linear-gradient(#d9d9de, #8a8a90); border-radius: 4px; transform-origin: top center; transform: rotate(-22deg); box-shadow: 0 6px 16px rgba(0,0,0,.5); }
-.tonearm::before { content: ""; position: absolute; top: -14px; left: 50%; transform: translateX(-50%); width: 26px; height: 26px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #fff, #9a9aa0); }
-.tonearm::after { content: ""; position: absolute; bottom: -8px; left: 50%; transform: translateX(-50%); width: 16px; height: 22px; border-radius: 4px; background: linear-gradient(#f2f2f5, #b0b0b6); }
-.screen-bottom { padding: 0 22px 30px; }
-.now-title { font-size: 18px; font-weight: 800; letter-spacing: -.02em; }
-.now-artist { font-size: 14px; color: var(--secondary); margin-top: 2px; }
-.lyric {
-  margin: 16px 0 20px; height: 48px; overflow: hidden; position: relative;
-  -webkit-mask-image: linear-gradient(transparent, #000 30%, #000 70%, transparent); mask-image: linear-gradient(transparent, #000 30%, #000 70%, transparent);
-}
-.lyric-track { display: flex; flex-direction: column; gap: 10px; animation: lyricScroll 12s steps(1, end) infinite; }
-.lyric-track span { font-size: 15px; line-height: 1.6; color: var(--secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; transition: color .3s var(--ease); }
-.lyric-track span.on { color: var(--label); font-weight: 600; }
-@keyframes lyricScroll {
-  0%,24% { transform: translateY(0); } 25%,49% { transform: translateY(-34px); }
-  50%,74% { transform: translateY(-68px); } 75%,99% { transform: translateY(-102px); } 100% { transform: translateY(0); }
-}
-.progress { height: 4px; border-radius: 2px; background: rgba(255,255,255,.14); position: relative; overflow: hidden; }
-.progress::after { content: ""; position: absolute; inset: 0 40% 0 0; background: linear-gradient(90deg, var(--accent-strong), var(--accent)); border-radius: 2px; }
-.times { display: flex; justify-content: space-between; font-size: 11px; color: var(--tertiary); margin-top: 6px; font-variant-numeric: tabular-nums; }
-.controls { display: flex; justify-content: space-between; align-items: center; margin-top: 14px; }
-.controls svg { width: 26px; height: 26px; color: var(--secondary); }
-.controls .play { width: 62px; height: 62px; border-radius: 50%; display: grid; place-items: center; color: var(--accent-ink); background: linear-gradient(180deg, var(--accent-strong), var(--accent-deep)); box-shadow: 0 10px 24px -8px rgba(242,163,60,.7), inset 0 1px 0 rgba(255,255,255,.4); }
-.controls .play svg { width: 26px; height: 26px; color: currentColor; margin-left: 3px; }
-
-/* 漂浮的玻璃小卡 */
-.chip {
-  position: absolute; padding: 10px 14px; border-radius: 18px; display: flex; align-items: center; gap: 10px;
-  font-size: 13px; font-weight: 600; white-space: nowrap;
-}
-.chip img { width: 30px; height: 30px; border-radius: 8px; }
-.chip small { display: block; font-size: 11px; font-weight: 400; color: var(--secondary); }
-.chip-1 { top: 16%; left: -6%; animation: bob 6s ease-in-out infinite; }
-.chip-2 { bottom: 22%; right: -5%; animation: bob 7s ease-in-out infinite 1s; }
-.chip-3 { bottom: 6%; left: 2%; animation: bob 8s ease-in-out infinite 2s; }
-@keyframes bob { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
-@media (max-width: 900px) {
-  .stage { margin-top: 10px; }
-  .chip-1 { left: 2%; } .chip-2 { right: 2%; }
-}
+/* 主题色色点：真实 9 套 */
+.dots { position: absolute; inset: 0; pointer-events: none; }
+.dots i { position: absolute; width: 10px; height: 10px; border-radius: 50%; box-shadow: 0 0 14px currentColor; opacity: .85; }
+.dots i:nth-child(1) { left: 14%; top: 22%; color: #F2A33C; background: currentColor; }
+.dots i:nth-child(2) { left: 78%; top: 18%; color: #6BC79E; background: currentColor; }
+.dots i:nth-child(3) { left: 10%; top: 64%; color: #F58FB3; background: currentColor; }
+.dots i:nth-child(4) { left: 84%; top: 58%; color: #64B5F5; background: currentColor; }
+.dots i:nth-child(5) { left: 48%; top: 6%; color: #B39EDB; background: currentColor; }
+.dots i:nth-child(6) { left: 46%; top: 92%; color: #40E6D9; background: currentColor; }
 
 /* ---------- 通用区块 ---------- */
 section { padding: clamp(56px, 9vh, 104px) 0; position: relative; }
-.sec-head { max-width: 640px; margin-bottom: clamp(32px, 5vw, 56px); }
-.sec-head h2 { font-size: clamp(30px, 4.2vw, 44px); line-height: 1.1; letter-spacing: -.03em; font-weight: 800; margin: 0 0 14px; }
-.sec-head p { color: var(--secondary); font-size: 18px; margin: 0; }
-.sec-head .eyebrow { margin-bottom: 16px; }
+.sec-head { max-width: 640px; margin-bottom: clamp(28px, 5vw, 48px); }
+.sec-head h2 { font-size: clamp(28px, 4vw, 42px); line-height: 1.1; letter-spacing: -.03em; font-weight: 800; margin: 0 0 12px; }
+.sec-head p { color: var(--secondary); font-size: 17px; margin: 0; }
+.sec-head .eyebrow { margin-bottom: 14px; }
 
-/* ---------- 平台聚合 ---------- */
+/* ---------- 平台聚合：真实品牌图标 + 品牌色 ---------- */
 .platforms { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
 @media (max-width: 760px) { .platforms { grid-template-columns: 1fr; } }
 .platform { padding: 26px; border-radius: var(--radius-lg); display: flex; flex-direction: column; gap: 14px; }
-.platform .logo { width: 46px; height: 46px; border-radius: 12px; display: grid; place-items: center; font-weight: 800; font-size: 18px; color: #fff; }
-.platform:nth-child(1) .logo { background: linear-gradient(135deg, #E53935, #B71C1C); }
-.platform:nth-child(2) .logo { background: linear-gradient(135deg, #FDD835, #F9A825); color: #222; }
-.platform:nth-child(3) .logo { background: linear-gradient(135deg, #42A5F5, #1565C0); }
-.platform h3 { margin: 0; font-size: 18px; letter-spacing: -.02em; }
+.platform .logo { width: 48px; height: 48px; border-radius: 12px; overflow: hidden; box-shadow: 0 8px 20px -8px rgba(0,0,0,.7); }
+.platform h3 { margin: 0; font-size: 18px; letter-spacing: -.02em; display: flex; align-items: center; gap: 10px; }
+.platform h3 i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; }
+.platform:nth-child(1) h3 i { background: var(--netease); box-shadow: 0 0 10px var(--netease); }
+.platform:nth-child(2) h3 i { background: var(--qq); box-shadow: 0 0 10px var(--qq); }
+.platform:nth-child(3) h3 i { background: var(--kugou); box-shadow: 0 0 10px var(--kugou); }
 .platform p { margin: 0; color: var(--secondary); font-size: 15px; line-height: 1.6; }
 .platform ul { margin: 4px 0 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 6px; }
 .platform li { font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: var(--radius-pill); background: rgba(255,255,255,.07); color: var(--secondary); }
 
-/* ---------- 界面预览 ---------- */
-.shots { position: relative; }
-.shots-track { display: grid; grid-template-columns: repeat(3, 1fr); gap: clamp(14px, 2.5vw, 28px); align-items: start; }
-@media (max-width: 760px) { .shots-track { grid-template-columns: 1fr; max-width: 340px; margin: 0 auto; } }
-.shot { position: relative; }
-.shot:nth-child(1) { transform: translateY(0); }
-.shot:nth-child(2) { transform: translateY(36px); }
-.shot:nth-child(3) { transform: translateY(72px); }
-@media (max-width: 760px) { .shot:nth-child(n) { transform: none; } }
+/* ---------- 界面预览：手机上横向滑动，桌面上并排 ---------- */
+.shots { display: grid; grid-template-columns: repeat(3, 1fr); gap: clamp(14px, 2.5vw, 28px); }
+@media (max-width: 760px) {
+  .shots {
+    display: flex; gap: 14px; overflow-x: auto; scroll-snap-type: x mandatory;
+    margin: 0 calc(-1 * var(--gutter)); padding: 4px var(--gutter) 16px;
+    -webkit-overflow-scrolling: touch; scrollbar-width: none;
+  }
+  .shots::-webkit-scrollbar { display: none; }
+  .shot { flex: 0 0 68vw; max-width: 300px; scroll-snap-align: center; }
+}
+.shot { margin: 0; }
 .device {
   border-radius: 44px; padding: 8px;
   background: linear-gradient(160deg, #3a3a40, #151518 60%, #2a2a2f);
   box-shadow: 0 40px 80px -30px rgba(0,0,0,.8), inset 0 1px 0 rgba(255,255,255,.25), inset 0 -1px 0 rgba(0,0,0,.6);
 }
-.device img { border-radius: 37px; aspect-ratio: 1206 / 2622; object-fit: cover; background: var(--bg-elev); }
-.shot figcaption { margin: 18px 6px 0; font-size: 14px; color: var(--secondary); text-align: center; }
+.device img { border-radius: 37px; aspect-ratio: 1206 / 2622; object-fit: cover; object-position: top; background: var(--bg-elev); }
+.shot figcaption { margin: 14px 6px 0; font-size: 14px; color: var(--secondary); text-align: center; }
 .shot figcaption b { display: block; color: var(--label); font-size: 15px; font-weight: 600; margin-bottom: 2px; }
-.shots-pad { height: 72px; }
-@media (max-width: 760px) { .shots-pad { display: none; } }
+.shots-hint { display: none; margin-top: 8px; font-size: 13px; color: var(--tertiary); text-align: center; }
+@media (max-width: 760px) { .shots-hint { display: block; } }
 
 /* ---------- 功能 ---------- */
 .features { display: grid; grid-template-columns: repeat(12, 1fr); gap: 16px; }
@@ -293,21 +247,20 @@ section { padding: clamp(56px, 9vh, 104px) 0; position: relative; }
 .feat .ico svg { width: 22px; height: 22px; }
 .feat h3 { margin: 0; font-size: 18px; letter-spacing: -.02em; }
 .feat p { margin: 0; color: var(--secondary); font-size: 15px; line-height: 1.65; }
-.feat p + p { margin-top: -4px; }
 .feat .list { display: flex; flex-wrap: wrap; gap: 6px 8px; margin-top: 2px; }
 .feat .list span { font-size: 12px; padding: 5px 10px; border-radius: var(--radius-pill); background: rgba(255,255,255,.07); color: var(--secondary); }
 
-/* 主题色板：真实 9 套 */
-.swatches { display: grid; grid-template-columns: repeat(9, 1fr); gap: 8px; margin-top: 6px; }
-@media (max-width: 600px) { .swatches { grid-template-columns: repeat(5, 1fr); } }
+.swatches { display: grid; grid-template-columns: repeat(9, 1fr); gap: 10px; margin-top: 8px; flex: none; width: 100%; }
+@media (max-width: 600px) { .swatches { grid-template-columns: repeat(9, 1fr); gap: 6px; } }
 .swatch { aspect-ratio: 1; border-radius: 50%; position: relative; box-shadow: inset 0 1px 0 rgba(255,255,255,.35), 0 4px 12px -4px rgba(0,0,0,.6); }
 .swatch::after { content: attr(data-name); position: absolute; left: 50%; top: calc(100% + 6px); transform: translateX(-50%); font-size: 11px; color: var(--tertiary); white-space: nowrap; }
+.swatches { margin-bottom: 22px; }
 
 /* ---------- 下载 ---------- */
-.dl { padding: clamp(32px, 5vw, 52px); border-radius: var(--radius-lg); display: grid; grid-template-columns: 1fr 1fr; gap: clamp(24px, 4vw, 48px); align-items: center; }
+.dl { padding: clamp(28px, 5vw, 48px); border-radius: var(--radius-lg); display: grid; grid-template-columns: 1fr 1fr; gap: clamp(24px, 4vw, 48px); align-items: center; }
 @media (max-width: 860px) { .dl { grid-template-columns: 1fr; } }
-.dl h2 { font-size: clamp(28px, 3.8vw, 40px); letter-spacing: -.03em; line-height: 1.1; margin: 0 0 12px; }
-.dl .ver { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; color: var(--secondary); margin-bottom: 16px; }
+.dl h2 { font-size: clamp(26px, 3.6vw, 38px); letter-spacing: -.03em; line-height: 1.1; margin: 0 0 12px; }
+.dl .ver { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 14px; color: var(--secondary); margin-bottom: 16px; }
 .dl .ver code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13px; padding: 3px 8px; border-radius: 6px; background: rgba(255,255,255,.08); color: var(--label); }
 .dl p { color: var(--secondary); margin: 0 0 18px; font-size: 15px; }
 .steps { list-style: none; margin: 0; padding: 0; counter-reset: s; }
@@ -321,12 +274,7 @@ section { padding: clamp(56px, 9vh, 104px) 0; position: relative; }
 .dl-cta { display: flex; flex-direction: column; gap: 12px; }
 .dl-cta .btn { justify-content: center; }
 .dl-note { font-size: 13px; color: var(--tertiary); line-height: 1.6; margin: 6px 0 0; }
-
-/* 警告：首词说明类型（USWDS-12） */
-.note {
-  margin-top: 22px; padding: 16px 18px; border-radius: var(--radius-md); font-size: 14px; line-height: 1.6; color: var(--label);
-  background: rgba(242,163,60,.10); box-shadow: inset 0 0 0 1px rgba(242,163,60,.28);
-}
+.note { margin-top: 22px; padding: 16px 18px; border-radius: var(--radius-md); font-size: 14px; line-height: 1.6; color: var(--label); background: rgba(242,163,60,.10); box-shadow: inset 0 0 0 1px rgba(242,163,60,.28); }
 .note b { color: var(--accent); }
 
 /* ---------- 更新日志 ---------- */
@@ -359,29 +307,31 @@ footer { border-top: 1px solid var(--hairline); padding: 48px 0 40px; margin-top
 <body>
 <a class="skip" href="#main">跳到正文</a>
 
-<nav class="nav glass" aria-label="主导航">
-  <a class="brand" href="#"><img src="assets/icon-64.png" alt="" width="64" height="64">Glass Music</a>
-  <div class="nav-links">
-    <ul>
-      <li><a href="#features">功能</a></li>
-      <li><a href="#screens">界面</a></li>
-      <li><a href="#changelog">更新</a></li>
-      <li><a href="https://github.com/liudubin/glass-music" target="_blank" rel="noopener">GitHub</a></li>
-    </ul>
+<nav class="nav" aria-label="主导航">
+  <div class="nav-inner">
+    <a class="brand" href="#"><img src="assets/icon-64.png" alt="" width="64" height="64">Glass Music</a>
+    <div class="nav-links">
+      <ul>
+        <li><a href="#platforms">平台</a></li>
+        <li><a href="#features">功能</a></li>
+        <li><a href="#screens">界面</a></li>
+        <li><a href="https://github.com/liudubin/glass-music" target="_blank" rel="noopener">GitHub</a></li>
+      </ul>
+    </div>
+    <a class="btn btn-primary" href="#download">下载安装包</a>
   </div>
-  <a class="btn btn-primary" href="#download">下载安装包</a>
 </nav>
 
 <main id="main">
 
-<!-- ================= Hero ================= -->
+<!-- ================= Hero：一块玻璃，一个图标 ================= -->
 <header class="hero">
-  <div class="aurora" aria-hidden="true"></div>
+  <div class="hero-glow" aria-hidden="true"></div>
   <div class="wrap hero-grid">
     <div>
       <span class="eyebrow"><span class="dot" aria-hidden="true"></span>开源 · 免费 · iOS 15+</span>
       <h1>三个平台的音乐，<br><span class="grad">一块玻璃</span>里听。</h1>
-      <p class="lede">Glass Music 把网易云、QQ 音乐、酷狗聚合到一个播放器里。界面是 iOS 26 的液态玻璃，播放器外观可以按你的喜好改到每一个按钮。</p>
+      <p class="lede">网易云、QQ 音乐、酷狗聚到一个播放器里。界面是 iOS 26 的液态玻璃，播放器外观可以改到每一个按钮。</p>
       <div class="cta-row">
         <a class="btn btn-primary" href="#download">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M4 19h16"/></svg>
@@ -399,58 +349,9 @@ footer { border-top: 1px solid var(--hairline); padding: 48px 0 40px; margin-top
       </div>
     </div>
 
-    <div class="stage">
-      <button class="motion-toggle" type="button" aria-pressed="false" aria-label="暂停界面动画">暂停动画</button>
-      <div class="stage-phone glass" role="img" aria-label="Glass Music 黑胶播放界面示意：旋转的唱片、当前歌曲与滚动歌词">
-        <div class="screen">
-          <div class="notch"></div>
-          <div class="screen-top">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
-            <span>正在播放</span>
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
-          </div>
-          <div class="vinyl-wrap">
-            <div class="vinyl"><div class="vinyl-label"><img src="assets/appicon-256.png" alt="" width="256" height="256"></div></div>
-            <div class="tonearm"></div>
-          </div>
-          <div class="screen-bottom">
-            <div class="now-title">夜航</div>
-            <div class="now-artist">Glass Demo</div>
-            <div class="lyric">
-              <div class="lyric-track">
-                <span class="on">城市熄了灯 只剩下路灯</span>
-                <span>我把车窗摇下 让风进来</span>
-                <span>夜航的人 不问方向</span>
-                <span class="on">城市熄了灯 只剩下路灯</span>
-                <span>我把车窗摇下 让风进来</span>
-                <span>夜航的人 不问方向</span>
-              </div>
-            </div>
-            <div class="progress"></div>
-            <div class="times"><span>1:24</span><span>-2:06</span></div>
-            <div class="controls">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg>
-              <svg viewBox="0 0 24 24" fill="currentColor"><path d="M19 20 9 12l10-8v16z"/><path d="M5 19V5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
-              <div class="play"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></div>
-              <svg viewBox="0 0 24 24" fill="currentColor"><path d="m5 4 10 8-10 8V4z"/><path d="M19 5v14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3 6.7"/><path d="M21 20v-5h-5"/></svg>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <div class="chip chip-1 glass" aria-hidden="true">
-        <img src="assets/appicon-256.png" alt="" width="256" height="256">
-        <div>液态玻璃<small>实时折射</small></div>
-      </div>
-      <div class="chip chip-2 glass" aria-hidden="true">
-        <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#F5B259" stroke-width="2" stroke-linecap="round"><path d="M4 12v-2a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v2"/><path d="M4 12v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/><path d="M8 8V6a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
-        <div>9 套主题色<small>还能自定义</small></div>
-      </div>
-      <div class="chip chip-3 glass" aria-hidden="true">
-        <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#F5B259" stroke-width="2" stroke-linecap="round"><path d="M4 10v4"/><path d="M8 6v12"/><path d="M12 3v18"/><path d="M16 8v8"/><path d="M20 10v4"/></svg>
-        <div>均衡器<small>自定义预设</small></div>
-      </div>
+    <div class="tile glass" role="img" aria-label="Glass Music 图标浮在一块液态玻璃上，背景是九套主题色的光晕">
+      <img class="tile-icon" src="assets/appicon-256.png" alt="" width="256" height="256">
+      <div class="dots" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
     </div>
   </div>
 </header>
@@ -465,20 +366,20 @@ footer { border-top: 1px solid var(--hairline); padding: 48px 0 40px; margin-top
     </div>
     <div class="platforms">
       <article class="platform glass">
-        <div class="logo" aria-hidden="true">网</div>
-        <h3>网易云音乐</h3>
+        <img class="logo" src="assets/brand-netease.png" alt="" width="96" height="96">
+        <h3><i aria-hidden="true"></i>网易云音乐</h3>
         <p>每日推荐、私人漫游、心动模式、排行榜与歌单。歌词带翻译。</p>
         <ul><li>扫码登录</li><li>Cookie 导入</li><li>每日推荐</li><li>翻译歌词</li></ul>
       </article>
       <article class="platform glass">
-        <div class="logo" aria-hidden="true">QQ</div>
-        <h3>QQ 音乐</h3>
+        <img class="logo" src="assets/brand-qq.png" alt="" width="96" height="96">
+        <h3><i aria-hidden="true"></i>QQ 音乐</h3>
         <p>热搜榜、排行榜、歌单与歌手页。支持多档音质切换。</p>
         <ul><li>QQ 登录</li><li>微信登录</li><li>热搜榜</li><li>多档音质</li></ul>
       </article>
       <article class="platform glass">
-        <div class="logo" aria-hidden="true">酷</div>
-        <h3>酷狗音乐</h3>
+        <img class="logo" src="assets/brand-kugou.png" alt="" width="96" height="96">
+        <h3><i aria-hidden="true"></i>酷狗音乐</h3>
         <p>搜索、排行榜、歌单与歌词。</p>
         <ul><li>手机号登录</li><li>排行榜</li><li>歌单</li><li>歌词</li></ul>
       </article>
@@ -494,23 +395,21 @@ footer { border-top: 1px solid var(--hairline); padding: 48px 0 40px; margin-top
       <h2>亮色、暗色，都是玻璃。</h2>
       <p>液态玻璃会实时折射背后的壁纸和光。关掉折射就换回轻量磨砂，滑动更稳。</p>
     </div>
-    <div class="shots">
-      <div class="shots-track">
-        <figure class="shot">
-          <div class="device"><img src="assets/01-discover-light.webp" width="720" height="1566" loading="lazy" alt="推荐首页：每日推荐与排行榜"></div>
-          <figcaption><b>推荐</b>每日推荐、私人漫游与排行榜</figcaption>
-        </figure>
-        <figure class="shot">
-          <div class="device"><img src="assets/02-search-light.webp" width="720" height="1566" loading="lazy" alt="搜索页：热搜榜与热门歌单"></div>
-          <figcaption><b>搜索</b>热搜榜与热门歌单</figcaption>
-        </figure>
-        <figure class="shot">
-          <div class="device"><img src="assets/06-player-dark.webp" width="720" height="1566" loading="lazy" alt="暗色模式下的歌单底部弹层"></div>
-          <figcaption><b>暗色模式</b>玻璃底部弹层</figcaption>
-        </figure>
-      </div>
-      <div class="shots-pad" aria-hidden="true"></div>
+    <div class="shots" tabindex="0" aria-label="界面截图，可左右滑动">
+      <figure class="shot">
+        <div class="device"><img src="assets/01-discover-light.webp" width="720" height="1566" loading="lazy" alt="推荐首页：每日推荐与排行榜"></div>
+        <figcaption><b>推荐</b>每日推荐、私人漫游与排行榜</figcaption>
+      </figure>
+      <figure class="shot">
+        <div class="device"><img src="assets/02-search-light.webp" width="720" height="1566" loading="lazy" alt="搜索页：热搜榜与热门歌单"></div>
+        <figcaption><b>搜索</b>热搜榜与热门歌单</figcaption>
+      </figure>
+      <figure class="shot">
+        <div class="device"><img src="assets/06-player-dark.webp" width="720" height="1566" loading="lazy" alt="暗色模式下的歌单底部弹层"></div>
+        <figcaption><b>暗色模式</b>玻璃底部弹层</figcaption>
+      </figure>
     </div>
+    <p class="shots-hint" aria-hidden="true">← 左右滑动查看 →</p>
   </div>
 </section>
 
@@ -554,7 +453,7 @@ footer { border-top: 1px solid var(--hairline); padding: 48px 0 40px; margin-top
         <div class="list"><span>后台播放</span><span>封面预取</span><span>远程控制</span></div>
       </article>
       <article class="feat full glass">
-        <div>
+        <div style="flex:1;min-width:0">
           <div class="ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="13.5" cy="6.5" r="2.5"/><circle cx="17.5" cy="10.5" r="2.5"/><circle cx="8.5" cy="7.5" r="2.5"/><circle cx="6.5" cy="12.5" r="2.5"/><path d="M12 2a10 10 0 1 0 10 10c0-1-1.5-1.5-2.5-.5"/></svg></div>
           <h3>9 套主题色，还能自己调</h3>
           <p>全局统一生效：播放键、进度条、玻璃光晕都会跟着换。也可以用取色器选一个自己的强调色。</p>
@@ -689,18 +588,5 @@ footer { border-top: 1px solid var(--hairline); padding: 48px 0 40px; margin-top
   </div>
 </footer>
 
-<script>
-  (function () {
-    var stage = document.querySelector('.stage');
-    var btn = document.querySelector('.motion-toggle');
-    if (!stage || !btn) return;
-    btn.addEventListener('click', function () {
-      var paused = stage.classList.toggle('paused');
-      btn.setAttribute('aria-pressed', String(paused));
-      btn.textContent = paused ? '播放动画' : '暂停动画';
-      btn.setAttribute('aria-label', paused ? '播放界面动画' : '暂停界面动画');
-    });
-  })();
-</script>
 </body>
 </html>
