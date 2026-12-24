@@ -180,9 +180,11 @@ jobs:
               echo "cert: 申请 Lets Encrypt（LE） 证书（DNS-01 via Aliyun）"
               export Ali_Key="$ALIYUN_AK_ID" Ali_Secret="$ALIYUN_AK_SECRET"
               if [ ! -x /root/.acme.sh/acme.sh ]; then
-                curl -fsSL -m 60 https://get.acme.sh | sh -s email=admin@glassmusic.xin >/tmp/acme-install.log 2>&1 || { echo "acme.sh 安装失败"; tail -5 /tmp/acme-install.log; }
+                curl -fsSL -m 60 https://get.acme.sh | sh -s email=admin@glassmusic.xin >/tmp/acme-install.log 2>&1 || echo "acme.sh 安装脚本返回非零"
+                echo "acme install log:"; tail -6 /tmp/acme-install.log 2>&1
               fi
               ACME=/root/.acme.sh/acme.sh
+              echo "acme.sh 可执行: $([ -x "$ACME" ] && echo yes || echo no)  curl: $(which curl)  socat: $(which socat || echo none)"
               if [ -x "$ACME" ]; then
                 mkdir -p "$LE_DIR"
                 # 先自签顶上，保证 nginx 配置里的路径一定有文件
