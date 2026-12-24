@@ -4,16 +4,11 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - run: |
-          echo "--- DNS: does glassmusic.xin resolve? ---"
-          getent hosts glassmusic.xin || echo "no A record"
-          getent hosts www.glassmusic.xin || echo "no A record (www)"
-          echo "--- TCP 8443 ---"
-          timeout 6 bash -c "cat < /dev/null > /dev/tcp/8.163.69.242/8443" 2>/dev/null && echo open || echo closed
-          echo "--- HTTPS via domain, strict cert check ---"
-          curl -s -m 12 -o /dev/null -w "https://glassmusic.xin:8443/ -> %{http_code} ssl_verify=%{ssl_verify_result}\n" https://glassmusic.xin:8443/
-          echo "--- HTTPS via IP (expect cert error) ---"
-          curl -s -m 12 -o /dev/null -w "https://8.163.69.242:8443/ -> %{http_code} ssl_verify=%{ssl_verify_result}\n" https://8.163.69.242:8443/
-          echo "--- HTTP 80 via domain (ICP block?) ---"
-          curl -s -m 10 -o /dev/null -w "http://glassmusic.xin/ -> %{http_code}\n" http://glassmusic.xin/
-          echo "--- HTTP 80 via IP ---"
-          curl -s -m 10 -o /dev/null -w "http://8.163.69.242/glassmusic/update.json -> %{http_code}\n" http://8.163.69.242/glassmusic/update.json
+          echo "=== NS ==="; dig +short NS glassmusic.xin
+          echo "=== A ==="; dig +short A glassmusic.xin; echo "(www):"; dig +short A www.glassmusic.xin
+          echo "=== SOA ==="; dig +short SOA glassmusic.xin
+          echo "=== _acme-challenge TXT (leftover?) ==="; dig +short TXT _acme-challenge.glassmusic.xin
+          echo "=== any other TXT ==="; dig +short TXT glassmusic.xin
+          echo "=== authoritative answer (ask the .xin TLD directly) ==="; dig +norecurse A glassmusic.xin @a0.nic.xin | grep -E "status|ANSWER|AUTHORITY" 
+          echo "=== via 8.8.8.8 ==="; dig +short A glassmusic.xin @8.8.8.8; echo "=== via 223.5.5.5 (AliDNS) ==="; dig +short A glassmusic.xin @223.5.5.5
+          echo "=== TCP 8443 ==="; timeout 6 bash -c "cat < /dev/null > /dev/tcp/8.163.69.242/8443" 2>/dev/null && echo open || echo closed
