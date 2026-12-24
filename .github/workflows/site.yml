@@ -65,10 +65,15 @@ jobs:
           xcrun simctl bootstatus "${{ steps.sim.outputs.udid }}" -b
 
       - name: Serve site locally
+        # 后台起服务必须用 nohup + setsid 脱离 step 进程组，否则 step 一结束就被杀；
+        # 起来后轮询等就绪（最多 20s），不要 sleep 赌时间
         run: |
-          cd site && python3 -m http.server 8080 --bind 127.0.0.1 >/tmp/site.log 2>&1 &
-          sleep 2
-          curl -fsS http://127.0.0.1:8080/index.html >/dev/null && echo "site served"
+          nohup setsid python3 -m http.server 8080 --bind 127.0.0.1 --directory site >/tmp/site.log 2>&1 &
+          for i in $(seq 1 20); do
+            if curl -fsS http://127.0.0.1:8080/index.html >/dev/null 2>&1; then echo "site served after ${i}s"; exit 0; fi
+            sleep 1
+          done
+          echo "server failed to start"; cat /tmp/site.log; exit 1
 
       - name: Capture in Mobile Safari (light + dark)
         run: |
