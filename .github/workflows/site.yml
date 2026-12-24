@@ -146,6 +146,14 @@ jobs:
           # 2) nginx 配置：只新增 8443 的 server 块，不动 80 和老 App 路径
           scp "${SSH_OPTS[@]}" server/nginx-site-8443.conf "$SSH_USER@$SSH_HOST:/tmp/glassmusic-site-8443.conf"
 
+          # 2b) acme.sh 在 runner 上下载再传上去：阿里云国内服务器连不上 raw.githubusercontent.com
+          #     （SSL_ERROR_SYSCALL），而 runner 访问 GitHub 没问题。
+          curl -fsSL -m 60 -o /tmp/acme.sh https://raw.githubusercontent.com/acmesh-official/acme.sh/master/acme.sh
+          curl -fsSL -m 60 -o /tmp/dnsapi/dns_ali.sh --create-dirs https://raw.githubusercontent.com/acmesh-official/acme.sh/master/dnsapi/dns_ali.sh
+          chmod +x /tmp/acme.sh
+          scp "${SSH_OPTS[@]}" /tmp/acme.sh "$SSH_USER@$SSH_HOST:/tmp/acme.sh"
+          scp "${SSH_OPTS[@]}" /tmp/dnsapi/dns_ali.sh "$SSH_USER@$SSH_HOST:/tmp/dns_ali.sh"
+
           # 3) 服务器上：自签证书（没有才生成）→ 装配置 → 校验 → 重载。nginx -t 不过就不 reload，老服务不受影响。
           ssh "${SSH_OPTS[@]}" "$SSH_USER@$SSH_HOST" 'set -e
             mkdir -p /etc/nginx/ssl
@@ -179,12 +187,12 @@ jobs:
             else
               echo "cert: 申请 Lets Encrypt（LE） 证书（DNS-01 via Aliyun）"
               export Ali_Key="$ALIYUN_AK_ID" Ali_Secret="$ALIYUN_AK_SECRET"
-              if [ ! -x /root/.acme.sh/acme.sh ]; then
-                curl -fsSL -m 60 https://get.acme.sh | sh -s email=admin@glassmusic.xin >/tmp/acme-install.log 2>&1 || echo "acme.sh 安装脚本返回非零"
-                echo "acme install log:"; tail -6 /tmp/acme-install.log 2>&1
-              fi
+              # 用 runner 传上来的 acme.sh（见 2b），放标准位置，dns_ali 插件放 dnsapi/
+              mkdir -p /root/.acme.sh/dnsapi
+              install -m 755 /tmp/acme.sh /root/.acme.sh/acme.sh
+              install -m 644 /tmp/dns_ali.sh /root/.acme.sh/dnsapi/dns_ali.sh
               ACME=/root/.acme.sh/acme.sh
-              echo "acme.sh 可执行: $([ -x "$ACME" ] && echo yes || echo no)  curl: $(which curl)  socat: $(which socat || echo none)"
+              echo "acme.sh 可执行: $([ -x "$ACME" ] && echo yes || echo no)  版本: $("$ACME" --version 2>/dev/null | tail -1)"
               if [ -x "$ACME" ]; then
                 mkdir -p "$LE_DIR"
                 # 先自签顶上，保证 nginx 配置里的路径一定有文件
