@@ -153,13 +153,23 @@ jobs:
                 -addext "subjectAltName=DNS:glassmusic.xin,DNS:www.glassmusic.xin" >/dev/null 2>&1
               echo "self-signed cert created"
             fi
+            # 服务器本机的 firewalld 默认只放行少数端口，未列出的端口会被 REJECT（errno=113）。
+            # 阿里云安全组放行了不够，这一层也要开。permanent + reload 保证重启后仍生效；已放行则跳过。
+            if systemctl is-active firewalld >/dev/null 2>&1; then
+              if firewall-cmd --query-port=8443/tcp >/dev/null 2>&1; then
+                echo "firewalld: 8443/tcp already open"
+              else
+                # 先加运行时规则（立即生效、不中断现有连接），再写永久配置（重启后仍生效）。
+                # 不用 --reload：它会重建整个规则表，可能瞬断正在进行的连接（老 App 的更新检查正走 80）。
+                firewall-cmd --add-port=8443/tcp >/dev/null
+                firewall-cmd --permanent --add-port=8443/tcp >/dev/null
+                echo "firewalld: 8443/tcp opened (runtime + permanent)"
+              fi
+            fi
             cp /tmp/glassmusic-site-8443.conf /etc/nginx/conf.d/glassmusic-site-8443.conf
             nginx -t
             systemctl reload nginx && echo "reload ok" || echo "reload FAILED"
             sleep 1
             echo "--- listening ---"; ss -ltnp | grep -E ":(80|8443) " || true
-            echo "--- host firewall: firewalld ---"; systemctl is-active firewalld 2>&1; firewall-cmd --list-ports 2>&1 | head -2
-            echo "--- host firewall: iptables INPUT (drop/reject rules) ---"; iptables -S INPUT 2>/dev/null | grep -iE "DROP|REJECT|8443" | head -8; echo "(iptables nft)"; nft list ruleset 2>/dev/null | grep -iE "drop|reject|8443" | head -6
-            echo "--- ufw ---"; ufw status 2>&1 | head -6
             echo "--- site dir ---"; ls -la /var/www/glassmusic | head -12
           '
