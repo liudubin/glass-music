@@ -169,22 +169,26 @@ h1 .grad { background: linear-gradient(135deg, var(--accent-strong), var(--accen
 .meta-row svg { width: 16px; height: 16px; }
 
 /* 玻璃本体：一块大玻璃，中间是 App 图标，玻璃折射背后的彩色光 */
+/* 图标本体：App 原图自带底色和边框，直接展示，不再套玻璃卡（之前边框叠边框显得乱）。
+   用 iOS 的连续圆角比例 22.37%，看起来就像放在主屏幕上。 */
 .tile {
-  position: relative; width: min(100%, 420px); aspect-ratio: 1; margin: 0 auto;
-  border-radius: 32%; padding: 10%;
+  position: relative; width: min(72%, 300px); aspect-ratio: 1; margin: 0 auto;
+  border-radius: 22.37%;
   display: grid; place-items: center;
   animation: float 7s ease-in-out infinite;
+  box-shadow: 0 30px 70px -20px rgba(0,0,0,.85), 0 0 0 1px rgba(255,255,255,.06);
 }
 @keyframes float { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
-.tile-icon { width: 62%; aspect-ratio: 1; border-radius: 24%; box-shadow: 0 40px 80px -30px rgba(0,0,0,.9), 0 0 0 1px rgba(255,255,255,.08), inset 0 2px 0 rgba(255,255,255,.2); }
-/* 玻璃上的高光条 */
+.tile-icon { width: 100%; height: 100%; border-radius: 22.37%; display: block; }
+/* 右上角一道很淡的高光，模拟玻璃反光；不盖住图标内容 */
 .tile::after {
   content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
-  background: linear-gradient(135deg, rgba(255,255,255,.22) 0%, transparent 38%, transparent 62%, rgba(255,255,255,.06) 100%);
+  background: linear-gradient(160deg, rgba(255,255,255,.14) 0%, transparent 32%);
 }
 /* 主题色色点：真实 9 套 */
 .dots { position: absolute; inset: 0; pointer-events: none; }
-.dots i { position: absolute; width: 10px; height: 10px; border-radius: 50%; box-shadow: 0 0 14px currentColor; opacity: .85; }
+.dots { inset: -14%; }
+.dots i { position: absolute; width: 8px; height: 8px; border-radius: 50%; box-shadow: 0 0 12px currentColor; opacity: .8; }
 .dots i:nth-child(1) { left: 14%; top: 22%; color: #F2A33C; background: currentColor; }
 .dots i:nth-child(2) { left: 78%; top: 18%; color: #6BC79E; background: currentColor; }
 .dots i:nth-child(3) { left: 10%; top: 64%; color: #F58FB3; background: currentColor; }
@@ -356,7 +360,7 @@ footer { border-top: 1px solid var(--hairline); padding: 48px 0 40px; margin-top
       </div>
     </div>
 
-    <div class="tile glass" role="img" aria-label="Glass Music 图标浮在一块液态玻璃上，背景是九套主题色的光晕">
+    <div class="tile" role="img" aria-label="Glass Music 图标浮在一块液态玻璃上，背景是九套主题色的光晕">
       <img class="tile-icon" src="assets/appicon-256.png" alt="" width="256" height="256">
       <div class="dots" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
     </div>
