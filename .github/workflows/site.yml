@@ -163,6 +163,15 @@ jobs:
             systemctl is-active nginx || true
             systemctl reload nginx && echo "reload ok" || echo "reload FAILED"
             sleep 1
+            echo "--- cert files ---"; ls -la /etc/nginx/ssl/ 2>&1
+            echo "--- cert validity ---"; openssl x509 -in /etc/nginx/ssl/glassmusic.xin.crt -noout -subject -dates -ext subjectAltName 2>&1 | head -6
+            echo "--- key/cert match ---"; 
+              a=$(openssl x509 -in /etc/nginx/ssl/glassmusic.xin.crt -noout -pubkey 2>/dev/null | openssl md5); 
+              b=$(openssl pkey -in /etc/nginx/ssl/glassmusic.xin.key -pubout 2>/dev/null | openssl md5); 
+              [ "$a" = "$b" ] && echo "match" || echo "MISMATCH"
+            echo "--- openssl version ---"; openssl version
+            echo "--- nginx error log (last 15) ---"; tail -n 15 /var/log/nginx/error.log 2>&1
+            echo "--- local TLS handshake ---"; echo | openssl s_client -connect 127.0.0.1:8443 -servername glassmusic.xin 2>&1 | grep -E "CONNECTED|Verify|Protocol|Cipher|error|alert|subject=" | head -8
             echo "--- listening ---"; ss -ltnp | grep -E ":(80|8443) " || true
             echo "--- site dir ---"; ls -la /var/www/glassmusic | head -12
           '
