@@ -197,7 +197,7 @@ jobs:
                 mkdir -p "$LE_DIR"
                 # 先自签顶上，保证 nginx 配置里的路径一定有文件
                 [ -f /etc/nginx/ssl/glassmusic.xin.crt ] || openssl req -x509 -newkey rsa:2048 -nodes -days 825 -keyout /etc/nginx/ssl/glassmusic.xin.key -out /etc/nginx/ssl/glassmusic.xin.crt -subj "/CN=glassmusic.xin" >/dev/null 2>&1
-                if "$ACME" --issue --dns dns_ali -d glassmusic.xin -d www.glassmusic.xin --server letsencrypt --keylength ec-256 >/tmp/acme-issue.log 2>&1; then
+                if "$ACME" --issue --dns dns_ali -d glassmusic.xin -d www.glassmusic.xin --server letsencrypt --keylength ec-384 >/tmp/acme-issue.log 2>&1; then
                   "$ACME" --install-cert -d glassmusic.xin --ecc \
                     --key-file "$LE_DIR/privkey.pem" \
                     --fullchain-file "$LE_DIR/fullchain.pem" \
