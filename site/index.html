@@ -488,7 +488,7 @@ footer { border-top: 1px solid var(--hairline); padding: 48px 0 40px; margin-top
       <div>
         <span class="eyebrow">下载</span>
         <h2 style="margin-top:14px">装到 iPhone 上。</h2>
-        <div class="ver">当前版本 <code>v0.1.10</code> <span>·</span> <code>Build 108</code> <span>·</span> 约 13 MB</div>
+        <div class="ver">当前版本 <code>v0.1.10</code> <span>·</span> <code>Build 109</code> <span>·</span> 约 13 MB</div>
         <p>安装包没有签名，需要用签名工具重签后安装。整个过程不需要电脑，也不需要越狱。</p>
         <ol class="steps">
           <li>下载安装包<small>点右侧按钮，IPA 会保存到「文件」App</small></li>
@@ -498,7 +498,7 @@ footer { border-top: 1px solid var(--hairline); padding: 48px 0 40px; margin-top
         </ol>
       </div>
       <div class="dl-cta">
-        <a class="btn btn-primary" href="https://glassmusic.xin/glassmusic/GlassMusicv0.1.10.ipa" download>
+        <a class="btn btn-primary" href="http://8.163.69.242/glassmusic/GlassMusicv0.1.10.ipa" download>
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M4 19h16"/></svg>
           下载 GlassMusicv0.1.10.ipa
         </a>
@@ -525,10 +525,13 @@ footer { border-top: 1px solid var(--hairline); padding: 48px 0 40px; margin-top
     </div>
     <div class="changelog glass">
       <article class="cl-item">
-        <div class="v">0.1.10<small>Build 108</small></div>
+        <div class="v">0.1.10<small>Build 109</small></div>
         <div>
           <h3>性能优化 + 设置页重设计</h3>
           <ul>
+            <li>切歌更快：提前在后台解析下一首的播放地址，播到时直接起播</li>
+            <li>修复部分第三方音源只给试听片段、歌播几分钟就切下一首：现在会验文件大小，是片段就换下一个来源</li>
+            <li>统一列表间距：歌曲 / 榜单 / 搜索 / 歌单 / 队列的行间距一致</li>
             <li>设置页重新设计：返回键、标题和搜索框固定在顶部磨砂头部；分组标题加中性灰图标；行尾状态文字改成胶囊</li>
             <li>设置页默认不用琥珀色，设了自定义强调色后选中态、滑块和开关跟随自定义色</li>
             <li>封面图改用自建加载器：内存缓存 + 按显示尺寸下采样 + 并发请求合并，列表滚动不再反复下载</li>

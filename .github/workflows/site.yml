@@ -2,7 +2,7 @@ name: Site
 
 # 官网（site/）的视觉验收与部署：
 #   1) 用 Playwright Chromium 按 iPhone / iPad / 桌面 × 亮 / 暗 六种组合截图，输出横向溢出与控制台错误报告，上传 artifact 供人工核对；
-#   2) 可选：把 site/ 同步到更新服务器的 nginx root。
+#   2) 可选：把 site/ 同步到更新服务器，并以 8443 端口上线（备案前的过渡方案，见 server/nginx-site-8443.conf）。
 # 手动触发，不随 push 自动跑，避免占用 runner。
 #
 # 为什么不跑在 macOS 上：macOS arm64 runner 排队经常 15 分钟以上，连续三次没排上。
@@ -12,7 +12,7 @@ on:
   workflow_dispatch:
     inputs:
       deploy:
-        description: "同时部署到更新服务器（glassmusic.xin）"
+        description: "同时部署到更新服务器（8443 端口）"
         type: boolean
         default: false
 
@@ -72,7 +72,6 @@ jobs:
               page.on('console', m => { if (m.type() === 'error') errors.push('console: ' + m.text()); });
               page.on('requestfailed', r => errors.push('reqfail: ' + r.url()));
               await page.goto('http://127.0.0.1:8080/index.html', { waitUntil: 'networkidle' });
-              // 停掉循环动画让截图稳定；滚一遍触发懒加载
               await page.addStyleTag({ content: '*,*::before,*::after{animation:none!important;transition:none!important}' });
               await page.evaluate(async () => {
                 for (let y = 0; y < document.body.scrollHeight; y += 600) { window.scrollTo(0, y); await new Promise(r => setTimeout(r, 80)); }
@@ -84,6 +83,7 @@ jobs:
               const overflow = await page.evaluate(() => {
                 const vw = document.documentElement.clientWidth, out = [];
                 for (const el of document.querySelectorAll('body *')) {
+                  if (el.closest('.shots')) continue; // 轮播里的卡片本来就超出视口
                   const r = el.getBoundingClientRect();
                   if (r.width > 0 && (r.right > vw + 1 || r.left < -1)) out.push(`${el.tagName.toLowerCase()}.${[...el.classList].join('.')} left=${Math.round(r.left)} right=${Math.round(r.right)}`);
                 }
@@ -117,13 +117,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Push site/ to update server
+      - name: Push site/ + nginx config to update server
         env:
           SSH_KEY: ${{ secrets.GLASSMUSIC_SSH_KEY }}
           SSH_HOST: 8.163.69.242
           SSH_USER: root
           # nginx root = /var/www/glassmusic。官网文件直接放在 root，与 glassmusic/（update.json + IPA）同级。
-          # rsync 的 --delete 只作用于官网自己的文件：排除 glassmusic/ 和任何非官网文件。
           SITE_DIR: /var/www/glassmusic
         run: |
           set -e
@@ -131,9 +130,30 @@ jobs:
           mkdir -p ~/.ssh && chmod 700 ~/.ssh
           printf '%s\n' "$SSH_KEY" > ~/.ssh/glassmusic_ci && chmod 600 ~/.ssh/glassmusic_ci
           SSH_OPTS=(-i ~/.ssh/glassmusic_ci -o StrictHostKeyChecking=accept-new -o ConnectTimeout=30)
+
+          # 1) 官网文件：--delete 只作用于官网自己的文件，glassmusic/（update.json + IPA）不受影响
           rsync -az --delete \
             --exclude '/glassmusic/' \
             --include '/index.html' --include '/manifest.webmanifest' --include '/assets/***' \
             --exclude '*' \
             -e "ssh ${SSH_OPTS[*]}" site/ "$SSH_USER@$SSH_HOST:$SITE_DIR/"
-          ssh "${SSH_OPTS[@]}" "$SSH_USER@$SSH_HOST" "ls -la '$SITE_DIR' | head -20"
+
+          # 2) nginx 配置：只新增 8443 的 server 块，不动 80 和老 App 路径
+          scp "${SSH_OPTS[@]}" server/nginx-site-8443.conf "$SSH_USER@$SSH_HOST:/tmp/glassmusic-site-8443.conf"
+
+          # 3) 服务器上：自签证书（没有才生成）→ 装配置 → 校验 → 重载。nginx -t 不过就不 reload，老服务不受影响。
+          ssh "${SSH_OPTS[@]}" "$SSH_USER@$SSH_HOST" 'set -e
+            mkdir -p /etc/nginx/ssl
+            if [ ! -f /etc/nginx/ssl/glassmusic.xin.crt ]; then
+              openssl req -x509 -newkey rsa:2048 -nodes -days 825 \
+                -keyout /etc/nginx/ssl/glassmusic.xin.key -out /etc/nginx/ssl/glassmusic.xin.crt \
+                -subj "/CN=glassmusic.xin" \
+                -addext "subjectAltName=DNS:glassmusic.xin,DNS:www.glassmusic.xin" >/dev/null 2>&1
+              echo "self-signed cert created"
+            fi
+            cp /tmp/glassmusic-site-8443.conf /etc/nginx/conf.d/glassmusic-site-8443.conf
+            nginx -t
+            systemctl reload nginx
+            echo "--- listening ---"; ss -ltnp | grep -E ":(80|8443) " || true
+            echo "--- site dir ---"; ls -la /var/www/glassmusic | head -12
+          '
