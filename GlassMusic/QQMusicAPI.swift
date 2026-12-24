@@ -709,7 +709,8 @@ final class QQMusicAPI {
         let guid = Self.deviceGuid
         let resolvedMediaMid = await resolveMediaMid(songmid: songmid, provided: mediaMid, qqAuth: qqAuth)
         let preferredBR = Self.qqBR(for: quality)
-        let fallbackBRs = [preferredBR, "F000", "M800", "M500", "C400"]
+        // 不再降到 C400：那是 QQ 的 96kbps 试听片段格式，拿到也不完整
+        let fallbackBRs = [preferredBR, "F000", "M800", "M500"]
         var seenBRs = Set<String>()
         // 独家 VIP 曲库并不保证所有档位都存在；避免同一 BR 因不同显示音质重复请求。
         for br in fallbackBRs where seenBRs.insert(br).inserted {
@@ -732,7 +733,8 @@ final class QQMusicAPI {
         let guid = Self.deviceGuid
         let resolvedMediaMid = await resolveMediaMid(songmid: songmid, provided: mediaMid, qqAuth: qqAuth)
         let preferredBR = Self.qqBR(for: quality)
-        let fallbackBRs = [preferredBR, "F000", "M800", "M500", "C400"]
+        // 不再降到 C400：那是 QQ 的 96kbps 试听片段格式，拿到也不完整
+        let fallbackBRs = [preferredBR, "F000", "M800", "M500"]
         var seenBRs = Set<String>()
         var attemptedBRs: [String] = []
         for br in fallbackBRs where seenBRs.insert(br).inserted {
@@ -861,6 +863,7 @@ final class QQMusicAPI {
         let sips = reqData["sip"] as? [String] ?? []
         let cdnBases = Self.qqCDNBases(from: sips)
         var unverifiedCandidate: String?
+        var sawPreviewClip = false
         for info in playableInfos {
             guard let purl = info["purl"] as? String, !purl.isEmpty else { continue }
             let candidateURLs: [String]
@@ -881,6 +884,13 @@ final class QQMusicAPI {
                     let filename = info["filename"] as? String ?? "unknown"
                     GlassLogger.shared.log("QQ 音频地址验证成功：音质=\(br) 文件=\(filename)", level: .debug)
                     return candidate
+                case .previewClip:
+                    // 能连通但只是试听片段：不算拿到完整版。不记入 unverifiedCandidate，
+                    // 否则最后会被当成「可用地址」交出去，导致整首播的是片段。
+                    let filename = info["filename"] as? String ?? "unknown"
+                    GlassLogger.shared.log("QQ 返回的是试听片段，跳过：音质=\(br) 文件=\(filename)", level: .debug)
+                    sawPreviewClip = true
+                    continue
                 case .forbidden:
                     continue
                 case .indeterminate:
@@ -890,9 +900,13 @@ final class QQMusicAPI {
         }
         // 某些 QQ CDN 不支持 Range 探测，但 AVPlayer 携带 Referer/Cookie 仍可播放。
         // 不要把“探测被拒绝”误判成会员没有播放权限，交给播放器继续验证。
-        if let unverifiedCandidate {
+        // 但如果所有候选都明确是试听片段，就不能再交出去了——那会整首播片段。
+        if let unverifiedCandidate, !sawPreviewClip {
             GlassLogger.shared.log("QQ CDN 拒绝预探测，保留地址交给 AVPlayer：音质=\(br)", level: .debug)
             return unverifiedCandidate
+        }
+        if sawPreviewClip {
+            GlassLogger.shared.log("QQ 该音质只有试听片段，按「官方不可播」处理：音质=\(br)", level: .debug)
         }
         GlassLogger.shared.log("QQ vkey 返回地址但 CDN 验证失败：音质=\(br) 候选=\(playableInfos.count)", level: .debug)
         return nil
@@ -902,6 +916,8 @@ final class QQMusicAPI {
         case playable
         case forbidden
         case indeterminate
+        /// 地址能连通，但文件明显是试听片段（几十秒），不是完整歌曲
+        case previewClip
     }
 
     /// 在交给 AVPlayer 前验证 CDN，避免 purl 非空但实际 404 的假成功地址。
@@ -928,6 +944,11 @@ final class QQMusicAPI {
         let contentType = (http.value(forHTTPHeaderField: "Content-Type") ?? "").lowercased()
         if contentType.contains("text/html") || contentType.contains("application/json") {
             return .forbidden
+        }
+        // 试听片段识别：按响应头里的文件总大小判断（见 AudioPreviewClipDetector）
+        if let total = AudioPreviewClipDetector.totalBytes(http),
+           total > 0, total < AudioPreviewClipDetector.previewClipMaxBytes {
+            return .previewClip
         }
         return .playable
     }

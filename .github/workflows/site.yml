@@ -24,7 +24,7 @@ jobs:
   screenshots:
     name: Site screenshots (iOS Simulator)
     runs-on: macos-26
-    timeout-minutes: 25
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
 

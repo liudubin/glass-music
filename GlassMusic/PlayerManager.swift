@@ -147,6 +147,9 @@ final class PlayerManager: NSObject, ObservableObject {
     private var finalizedFailureSongKey: String?
     /// 播放失败后延迟自动切歌，避免失败回调刚到就立刻跳过歌曲。
     private var failureAutoSkipWorkItem: DispatchWorkItem?
+    /// 连续「解析不到完整播放地址」的次数；连续太多说明当前音源对这批歌都给的是片段，停止自动跳过
+    private var consecutiveResolveFailures = 0
+    private static let maxConsecutiveResolveFailures = 3
     /// QQ 官方地址返回成功但实际不可播放时，只切换到第三方一次，避免官方/第三方之间循环。
     private var qqThirdPartyFallbackSongKey: String?
     private var playbackConfirmationWorkItem: DispatchWorkItem?
@@ -1508,6 +1511,7 @@ final class PlayerManager: NSObject, ObservableObject {
                           item.status == .readyToPlay,
                           !self.playbackConfirmed else { return }
                     self.playbackConfirmed = true
+                    self.consecutiveResolveFailures = 0
                     if let song = self.currentSong {
                         GlassLogger.shared.log(
                             "▶ 播放成功确认：\(song.name)｜URL=\(self.playbackURLSummary(url))｜第三方=\(isThirdParty ? "是" : "否")｜itemStatus=\(self.playerItemStatusDescription(item.status))｜音质=\(self.activeThirdPartyQuality?.rawValue ?? self.activeQQOfficialBR ?? "官方默认")｜\(Self.trackAudioSummary(item: item))｜rate=\(player.rate)｜\(Self.audioSessionSummary())",
@@ -1630,21 +1634,46 @@ final class PlayerManager: NSObject, ObservableObject {
             return
         }
         finalizedFailureSongKey = failedSong.identityKey
-        let shouldAutoSkip = defaults.object(forKey: autoSkipOnFailureKey) as? Bool ?? true
+        var shouldAutoSkip = defaults.object(forKey: autoSkipOnFailureKey) as? Bool ?? true
+        if reason == "解析播放地址失败" {
+            consecutiveResolveFailures += 1
+            if consecutiveResolveFailures >= Self.maxConsecutiveResolveFailures {
+                shouldAutoSkip = false
+                consecutiveResolveFailures = 0
+            }
+        }
+        // 只在一个地方弹提示：先算文案和时长，再统一弹
         let failureMessage: String
-        if shouldAutoSkip && queue.count > 1 {
+        let toastDuration: Double
+        if reason == "解析播放地址失败" && !shouldAutoSkip && queue.count > 1 {
+            // 连续几首都拿不到完整版（多半是音源只给试听片段）：不再自动跳，告诉用户怎么处理
+            failureMessage = glassLocalized(
+                "连续几首都拿不到完整版，已停止自动切换。请到「设置 → 音源与音质」检查音源，或把播放来源改为「自动」或「官方」",
+                "Several tracks in a row have no full version available; auto-skip stopped. Check your sources in Settings → Source & Quality, or switch playback source to Auto / Official."
+            )
+            toastDuration = 6
+        } else if reason == "解析播放地址失败" {
+            // 单首 / 没开自动跳过：同样告诉用户这是「拿不到完整版」，不是网络问题
+            failureMessage = glassLocalized(
+                "拿不到这首歌的完整版（音源只返回了试听片段或无地址）。可到「设置 → 音源与音质」换个音源，或把播放来源改为「自动」",
+                "No full version available for this track (the source only returned a preview clip or no URL). Try another source in Settings → Source & Quality, or switch playback source to Auto."
+            )
+            toastDuration = 6
+        } else if shouldAutoSkip && queue.count > 1 {
             failureMessage = glassLocalized(
                 "播放失败，10秒后自动切换到下一首",
                 "Playback failed. The next song will start in 10 seconds."
             )
+            toastDuration = 3
         } else {
             failureMessage = message ?? glassLocalized(
                 "播放失败，请稍后重试或切换其他歌曲",
                 "Playback failed. Please try again later or switch songs."
             )
+            toastDuration = 3
         }
         Task { @MainActor in
-            ToastCenter.shared.show(failureMessage, duration: 3)
+            ToastCenter.shared.show(failureMessage, duration: toastDuration)
         }
         guard shouldAutoSkip, queue.count > 1 else { return }
         GlassLogger.shared.log("播放失败自动下一首：\(failedSong.name)｜原因=\(reason)", level: .info)

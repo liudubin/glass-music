@@ -88,11 +88,28 @@ enum UnblockService {
         let uniqueSources = sources.filter { seen.insert(requestFingerprint(for: $0)).inserted }
 
         // 慢源/失效源不要拖住播放：全部候选一起请求，最快命中的播放地址直接返回。
-        return await withTaskGroup(of: Resolved?.self) { group in
+        // 但「命中」要加一道检查：有些音源对拿不到完整版的歌会返回一个几十秒的试听片段地址
+        // （路径非空、CDN 能连通），不检查的话整首播的是片段，而且更快但给片段的源会一直压过更慢但完整的源。
+        // 所以每个子任务探测一下文件大小；是片段就按「未命中」处理，让其它源有机会返回。
+        return await withTaskGroup(of: (Resolved?, sourceTitle: String)?.self) { group in
             for source in uniqueSources {
                 group.addTask {
+                    let result: Resolved?
                     if isScriptSource(source) {
-                        return await scriptSourceRequest(
+                        result = await scriptSourceRequest(
+                            source: source,
+                            name: name,
+                            artists: artists,
+                            neteaseID: neteaseID,
+                            songSource: songSource,
+                            qqMid: qqMid,
+                            qqMediaMid: qqMediaMid,
+                            kugouID: kugouID,
+                            preferredQuality: quality,
+                            excludedHosts: excludedHosts
+                        )
+                    } else {
+                        result = await presetSourceRequest(
                             source: source,
                             name: name,
                             artists: artists,
@@ -105,21 +122,15 @@ enum UnblockService {
                             excludedHosts: excludedHosts
                         )
                     }
-                    return await presetSourceRequest(
-                        source: source,
-                        name: name,
-                        artists: artists,
-                        neteaseID: neteaseID,
-                        songSource: songSource,
-                        qqMid: qqMid,
-                        qqMediaMid: qqMediaMid,
-                        kugouID: kugouID,
-                        preferredQuality: quality,
-                        excludedHosts: excludedHosts
-                    )
+                    // 命中后验一下是不是试听片段；是就当没命中
+                    if let result, await isPreviewClip(result.url) {
+                        GlassLogger.shared.log("音源返回的是试听片段，弃用：\(source.name)｜host=\(result.url.host)", level: .warn)
+                        return nil
+                    }
+                    return result.map { ($0, source.name) }
                 }
             }
-            for await result in group {
+            for await (result, _) in group {
                 if let result {
                     group.cancelAll()
                     return result
@@ -127,6 +138,12 @@ enum UnblockService {
             }
             return nil
         }
+    }
+
+    /// 第三方音源给的地址是否只是试听片段（几十秒）。按文件总大小判断，拿不到大小时不下结论。
+    private static func isPreviewClip(_ url: URL) async -> Bool {
+        guard url.scheme == "http" || url.scheme == "https" else { return false }
+        return await AudioPreviewClipDetector.verdict(for: url, referer: "https://music.163.com/") == .previewClip
     }
 
     private static func canUse(source: ThirdPartySource, songSource: SongSource, neteaseID: Int, qqMid: String?, kugouID: String?) -> Bool {
