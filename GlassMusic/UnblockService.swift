@@ -91,7 +91,7 @@ enum UnblockService {
         // 但「命中」要加一道检查：有些音源对拿不到完整版的歌会返回一个几十秒的试听片段地址
         // （路径非空、CDN 能连通），不检查的话整首播的是片段，而且更快但给片段的源会一直压过更慢但完整的源。
         // 所以每个子任务探测一下文件大小；是片段就按「未命中」处理，让其它源有机会返回。
-        return await withTaskGroup(of: (Resolved?, String)?.self) { group in
+        return await withTaskGroup(of: Resolved?.self) { group in
             for source in uniqueSources {
                 group.addTask {
                     let result: Resolved?
@@ -130,10 +130,10 @@ enum UnblockService {
                             return nil
                         }
                     }
-                    return result.map { ($0, source.name) }
+                    return result
                 }
             }
-            for await (result, _) in group {
+            for await result in group {
                 if let result {
                     group.cancelAll()
                     return result
