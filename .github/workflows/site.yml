@@ -22,6 +22,113 @@ env:
 
 jobs:
   screenshots:
+    # 跑在 ubuntu 上：macOS runner 排队经常 15 分钟以上，三次都没排上。
+    # 用 Playwright 的 Chromium 截图——看布局、间距、层级、文案溢出够用；
+    # iOS Safari 特有的差异（backdrop-filter、字体）由本机 Safari 最终确认。
+    name: Site screenshots
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Install Playwright Chromium
+        run: |
+          npm i -D playwright@1.49 --no-audit --no-fund
+          npx playwright install --with-deps chromium
+
+      - name: Serve site locally
+        run: |
+          nohup setsid python3 -m http.server 8080 --bind 127.0.0.1 --directory site >/tmp/site.log 2>&1 &
+          for i in $(seq 1 20); do
+            if curl -fsS http://127.0.0.1:8080/index.html >/dev/null 2>&1; then echo "site served after ${i}s"; exit 0; fi
+            sleep 1
+          done
+          echo "server failed to start"; cat /tmp/site.log; exit 1
+
+      - name: Capture
+        run: |
+          mkdir -p site-shots
+          cat > snap.mjs <<'JS'
+          import { chromium } from 'playwright';
+          const browser = await chromium.launch();
+          const targets = [
+            { name: 'iphone',      w: 390,  h: 844,  d: 3, mobile: true,  scale: 1 },
+            { name: 'ipad',        w: 1024, h: 768,  d: 2, mobile: false, scale: 1 },
+            { name: 'desktop',     w: 1440, h: 900,  d: 1, mobile: false, scale: 1 },
+          ];
+          for (const t of targets) {
+            for (const scheme of ['light', 'dark']) {
+              const ctx = await browser.newContext({
+                viewport: { width: t.w, height: t.h },
+                deviceScaleFactor: t.d,
+                isMobile: t.mobile,
+                hasTouch: t.mobile,
+                colorScheme: scheme,
+              });
+              const page = await ctx.newPage();
+              const errors = [];
+              page.on('pageerror', e => errors.push('pageerror: ' + e.message));
+              page.on('console', m => { if (m.type() === 'error') errors.push('console: ' + m.text()); });
+              page.on('requestfailed', r => errors.push('reqfail: ' + r.url()));
+              await page.goto('http://127.0.0.1:8080/index.html', { waitUntil: 'networkidle' });
+              // 停掉所有循环动画，截图稳定；并把视口外的元素滚进来触发懒加载
+              await page.addStyleTag({ content: '*,*::before,*::after{animation:none!important;transition:none!important}' });
+              await page.evaluate(async () => {
+                for (let y = 0; y < document.body.scrollHeight; y += 600) { window.scrollTo(0, y); await new Promise(r => setTimeout(r, 80)); }
+                window.scrollTo(0, 0);
+              });
+              await page.waitForTimeout(500);
+              // 首屏
+              await page.screenshot({ path: `site-shots/${t.name}-${scheme}-top.png` });
+              // 整页
+              await page.screenshot({ path: `site-shots/${t.name}-${scheme}-full.png`, fullPage: true });
+              // 横向溢出检测：任何元素右边超出视口
+              const overflow = await page.evaluate(() => {
+                const vw = document.documentElement.clientWidth, out = [];
+                for (const el of document.querySelectorAll('body *')) {
+                  const r = el.getBoundingClientRect();
+                  if (r.width > 0 && (r.right > vw + 1 || r.left < -1)) out.push(`${el.tagName.toLowerCase()}.${[...el.classList].join('.')} left=${Math.round(r.left)} right=${Math.round(r.right)}`);
+                }
+                return out.slice(0, 12);
+              });
+              const docW = await page.evaluate(() => document.documentElement.scrollWidth);
+              console.log(`[${t.name}/${scheme}] scrollWidth=${docW} viewport=${t.w} overflowX=${docW > t.w} errors=${errors.length}`);
+              for (const o of overflow) console.log('  OVERFLOW ' + o);
+              for (const e of errors) console.log('  ERROR ' + e);
+              await ctx.close();
+            }
+          }
+          await browser.close();
+          JS
+          node snap.mjs 2>&1 | tee site-shots/report.txt
+          ls -la site-shots
+
+      - name: Upload screenshots
+        uses: actions/upload-artifact@v4
+        with:
+          name: site-screenshots
+          path: site-shots/
+          if-no-files-found: warn
+          retention-days: 14
+
+  deploy:
+        description: "同时部署到更新服务器（glassmusic.xin）"
+        type: boolean
+        default: false
+
+concurrency:
+  group: site-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  PROJECT: GlassMusic.xcodeproj
+
+jobs:
+  screenshots:
     name: Site screenshots (iOS Simulator)
     runs-on: macos-26
     timeout-minutes: 45
