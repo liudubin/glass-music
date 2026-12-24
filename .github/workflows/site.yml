@@ -155,7 +155,14 @@ jobs:
             fi
             cp /tmp/glassmusic-site-8443.conf /etc/nginx/conf.d/glassmusic-site-8443.conf
             nginx -t
-            systemctl reload nginx
+            echo "--- which conf files nginx actually loads ---"
+            nginx -T 2>/dev/null | grep -E "^# configuration file|include " | head -20
+            echo "--- does the 8443 server block appear in the effective config? ---"
+            nginx -T 2>/dev/null | grep -c "listen 8443" || true
+            echo "--- nginx service state ---"
+            systemctl is-active nginx || true
+            systemctl reload nginx && echo "reload ok" || echo "reload FAILED"
+            sleep 1
             echo "--- listening ---"; ss -ltnp | grep -E ":(80|8443) " || true
             echo "--- site dir ---"; ls -la /var/www/glassmusic | head -12
           '
