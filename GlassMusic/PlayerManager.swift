@@ -64,8 +64,9 @@ final class PlayerManager: NSObject, ObservableObject {
     /// 切歌代次：防止旧歌的 URL 解析任务覆盖新歌（快速切歌时）
     private var loadGeneration = 0
 
-    /// 下一首播放地址的预解析结果：歌曲真正轮到播放时直接建播放器，省掉「播完 → 联网解析 → 起播」这段空白
-    struct PrefetchedPlayback {
+    /// 下一首播放地址的预解析结果：歌曲真正轮到播放时直接建播放器，省掉「播完 → 联网解析 → 起播」这段空白。
+    /// private：里面的 ThirdPartyVIPNotice 是 private 类型，Swift 要求包含它的类型不能比它更开放。
+    private struct PrefetchedPlayback {
         let urlString: String?
         let resolvedThirdParty: UnblockService.Resolved?
         let qqOfficialBR: String?
