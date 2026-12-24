@@ -1,4 +1,5 @@
 import Foundation
+import SwiftUI
 
 /// 本地歌单（保存在设备本机，不依赖任何平台账号）
 struct LocalPlaylist: Identifiable, Codable, Hashable {
@@ -33,10 +34,11 @@ final class LocalLibraryStore: ObservableObject {
         didSet { save() }
     }
 
-    private let defaults = UserDefaults.standard
+    private let defaults: UserDefaults
     private let key = "glass.localLibrary.playlists"
 
-    private init() {
+    init(defaults: UserDefaults = .standard) {
+        self.defaults = defaults
         if let data = defaults.data(forKey: key),
            let list = try? JSONDecoder().decode([LocalPlaylist].self, from: data) {
             playlists = list
@@ -87,12 +89,13 @@ final class LocalLibraryStore: ObservableObject {
 
     @discardableResult
     func addSongs(_ songs: [Song], to id: UUID) -> Int {
-        let before = playlists.first(where: { $0.id == id })?.songs.count ?? 0
-        for song in songs {
-            addSong(song, to: id)
-        }
-        let after = playlists.first(where: { $0.id == id })?.songs.count ?? before
-        return after - before
+        guard let index = playlists.firstIndex(where: { $0.id == id }) else { return 0 }
+        // 一次构建身份集合、按输入顺序去重，只发布并持久化一次。
+        var identities = Set(playlists[index].songs.map(\.identityKey))
+        let additions = songs.filter { identities.insert($0.identityKey).inserted }
+        guard !additions.isEmpty else { return 0 }
+        playlists[index].songs.append(contentsOf: additions)
+        return additions.count
     }
 
     func containsSong(_ song: Song?) -> Bool {
@@ -111,15 +114,14 @@ final class LocalLibraryStore: ObservableObject {
 
     @discardableResult
     func syncSongs(_ songs: [Song], intoPlaylistNamed name: String = "三平台喜欢") -> Int {
-        let target: LocalPlaylist
-        if let existing = playlists.first(where: { $0.name == name }) {
-            target = existing
-        } else {
-            target = createPlaylist(name: name)
+        if let target = playlists.first(where: { $0.name == name }) {
+            return addSongs(songs, to: target.id)
         }
-        let before = playlists.first(where: { $0.id == target.id })?.songs.count ?? 0
-        for song in songs { addSong(song, to: target.id) }
-        return (playlists.first(where: { $0.id == target.id })?.songs.count ?? before) - before
+        var identities = Set<String>()
+        let additions = songs.filter { identities.insert($0.identityKey).inserted }
+        // 保留原有行为：没有歌曲时也创建空歌单。
+        playlists.append(LocalPlaylist(name: name, songs: additions))
+        return additions.count
     }
 
     func removeSong(playlistID: UUID, songIdentity: String) {
@@ -129,11 +131,17 @@ final class LocalLibraryStore: ObservableObject {
 
     @discardableResult
     func removeSongFromAllPlaylists(_ song: Song) -> Int {
+        let identity = song.identityKey
+        var updated = playlists
         var removed = 0
-        for index in playlists.indices {
-            let before = playlists[index].songs.count
-            playlists[index].songs.removeAll { $0.identityKey == song.identityKey }
-            removed += before - playlists[index].songs.count
+        for index in updated.indices {
+            guard updated[index].songs.contains(where: { $0.identityKey == identity }) else { continue }
+            let before = updated[index].songs.count
+            updated[index].songs.removeAll { $0.identityKey == identity }
+            removed += before - updated[index].songs.count
+        }
+        if removed > 0 {
+            playlists = updated
         }
         return removed
     }

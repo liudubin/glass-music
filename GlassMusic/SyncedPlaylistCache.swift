@@ -15,7 +15,7 @@ final class SyncedPlaylistCache {
         let savedAt: Date
     }
 
-    private let defaults = UserDefaults.standard
+    private let defaults: UserDefaults
     private let playlistsKey = "glass.syncedPlaylistCache.playlists.v1"
     private let songsKey = "glass.syncedPlaylistCache.songs.v1"
     private let lock = NSLock()
@@ -27,7 +27,8 @@ final class SyncedPlaylistCache {
     let playlistTTL: TimeInterval = 15 * 60
     let songTTL: TimeInterval = 30 * 60
 
-    private init() {
+    init(defaults: UserDefaults = .standard) {
+        self.defaults = defaults
         playlistEntries = defaults.data(forKey: playlistsKey)
             .flatMap { try? JSONDecoder().decode([String: PlaylistEntry].self, from: $0) } ?? [:]
         songEntries = defaults.data(forKey: songsKey)
@@ -47,9 +48,9 @@ final class SyncedPlaylistCache {
             playlists: playlists,
             savedAt: Date()
         )
-        let snapshot = playlistEntries
+        // 持锁提交快照，确保写入顺序与内存更新顺序一致。
+        persistAsync(playlistEntries, key: playlistsKey)
         lock.unlock()
-        persistAsync(snapshot, key: playlistsKey)
     }
 
     func cachedSongs(playlist: Playlist, accountID: String) -> SongEntry? {
@@ -65,9 +66,8 @@ final class SyncedPlaylistCache {
             songs: songs,
             savedAt: Date()
         )
-        let snapshot = songEntries
+        persistAsync(songEntries, key: songsKey)
         lock.unlock()
-        persistAsync(snapshot, key: songsKey)
     }
 
     func isFresh(_ entry: PlaylistEntry, now: Date = Date()) -> Bool {
@@ -84,11 +84,9 @@ final class SyncedPlaylistCache {
         playlistEntries.removeValue(forKey: playlistKey)
         let songPrefix = cacheKey(source: source, accountID: "\(accountID)|")
         songEntries = songEntries.filter { !$0.key.hasPrefix(songPrefix) }
-        let playlistSnapshot = playlistEntries
-        let songSnapshot = songEntries
+        persistAsync(playlistEntries, key: playlistsKey)
+        persistAsync(songEntries, key: songsKey)
         lock.unlock()
-        persistAsync(playlistSnapshot, key: playlistsKey)
-        persistAsync(songSnapshot, key: songsKey)
     }
 
     private func cacheKey(source: SongSource, accountID: String) -> String {

@@ -47,11 +47,13 @@ final class CoverImageLoader {
             return
         }
         let key = Self.storageKey(url, pixelSize)
+        lock.lock()
+        // 缓存命中判断与 inFlight 注册使用同一把锁，避免完成时再次发起下载。
         if let hit = cache.object(forKey: key as NSString) {
+            lock.unlock()
             DispatchQueue.main.async { completion(hit) }
             return
         }
-        lock.lock()
         if inFlight[key] != nil {
             inFlight[key]?.append(completion)
             lock.unlock()
@@ -78,11 +80,11 @@ final class CoverImageLoader {
     }
 
     private func finish(key: String, image: UIImage?) {
+        lock.lock()
         if let image {
             let bytes = (image.cgImage?.bytesPerRow ?? 0) * (image.cgImage?.height ?? 0)
             cache.setObject(image, forKey: key as NSString, cost: max(bytes, 0))
         }
-        lock.lock()
         let callbacks = inFlight.removeValue(forKey: key) ?? []
         lock.unlock()
         DispatchQueue.main.async {

@@ -10,7 +10,7 @@ final class DetailSongsCache {
         let savedAt: Date
     }
 
-    private let defaults = UserDefaults.standard
+    private let defaults: UserDefaults
     private let storageKey = "glass.detailSongsCache.v1"
     private let lock = NSLock()
     private let persistenceQueue = DispatchQueue(
@@ -22,7 +22,8 @@ final class DetailSongsCache {
     /// 详情缓存保留 30 分钟；过期后仍先展示旧内容，再静默请求最新数据。
     let ttl: TimeInterval = 30 * 60
 
-    private init() {
+    init(defaults: UserDefaults = .standard) {
+        self.defaults = defaults
         entries = defaults.data(forKey: storageKey)
             .flatMap { try? JSONDecoder().decode([String: Entry].self, from: $0) } ?? [:]
     }
@@ -37,9 +38,9 @@ final class DetailSongsCache {
         guard !songs.isEmpty else { return }
         lock.lock()
         entries[key] = Entry(songs: songs, savedAt: Date())
-        let snapshot = entries
+        // 按内存修改顺序将快照加入串行队列，避免旧快照覆盖新快照。
+        persistAsync(entries)
         lock.unlock()
-        persistAsync(snapshot)
     }
 
     func isFresh(_ entry: Entry, now: Date = Date()) -> Bool {
@@ -54,10 +55,10 @@ final class DetailSongsCache {
 
     func clear() {
         lock.lock()
+        defer { lock.unlock() }
         entries = [:]
-        lock.unlock()
-        // 同步排进同一串行队列：等之前排队的持久化落盘完成后再删，删完才返回，
-        // 这样设置页紧接着读 storageSize() 时一定是 0，不会被「清理后旧快照又写回」覆盖
+        // 持锁直到清空操作排进并执行完同一串行队列，防止并发 save 插队。
+        // 持久化队列不获取此锁，避免锁循环。
         persistenceQueue.sync { [defaults, storageKey] in
             defaults.removeObject(forKey: storageKey)
         }

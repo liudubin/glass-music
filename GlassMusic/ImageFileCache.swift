@@ -2,7 +2,12 @@ import UIKit
 
 /// 复用本地图片解码结果，避免设置页/歌词页滚动时反复从磁盘解码大图。
 enum GlassImageFileCache {
-    private static let cache = NSCache<NSString, UIImage>()
+    private static let cache: NSCache<NSString, UIImage> = {
+        let cache = NSCache<NSString, UIImage>()
+        cache.countLimit = 32
+        cache.totalCostLimit = 64 * 1024 * 1024
+        return cache
+    }()
 
     static func image(at path: String) -> UIImage? {
         guard !path.isEmpty else { return nil }
@@ -11,7 +16,9 @@ enum GlassImageFileCache {
             return cached
         }
         guard let image = UIImage(contentsOfFile: path) else { return nil }
-        cache.setObject(image, forKey: key)
+        // 与封面缓存一样按解码后的像素内存估算成本，而不是压缩文件大小。
+        let bytes = (image.cgImage?.bytesPerRow ?? 0) * (image.cgImage?.height ?? 0)
+        cache.setObject(image, forKey: key, cost: bytes)
         return image
     }
 
