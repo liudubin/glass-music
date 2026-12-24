@@ -232,7 +232,9 @@ section { padding: clamp(56px, 9vh, 104px) 0; position: relative; }
 }
 /* 截图已裁到内容区（720×1220），设备框按这个比例显示；顶部多留一点给状态栏 */
 .device { padding: 8px 8px 0; overflow: hidden; }
-.device img { border-radius: 37px 37px 0 0; aspect-ratio: 720 / 1220; width: 100%; height: auto; background: var(--bg-elev); }
+.device img { border-radius: 37px 37px 0 0; width: 100%; height: auto; background: var(--bg-elev); }
+.shot { display: flex; flex-direction: column; }
+.shot .device { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; }
 .shot figcaption { margin: 14px 6px 0; font-size: 14px; color: var(--secondary); text-align: center; }
 .shot figcaption b { display: block; color: var(--label); font-size: 15px; font-weight: 600; margin-bottom: 2px; }
 .shots-hint { display: none; margin-top: 8px; font-size: 13px; color: var(--tertiary); text-align: center; }
@@ -242,17 +244,20 @@ section { padding: clamp(56px, 9vh, 104px) 0; position: relative; }
 .features { display: grid; grid-template-columns: repeat(12, 1fr); gap: 16px; }
 .feat { padding: 28px; border-radius: var(--radius-lg); grid-column: span 4; display: flex; flex-direction: column; gap: 12px; }
 .feat.wide { grid-column: span 6; }
-.feat.full { grid-column: span 12; flex-direction: row; align-items: center; gap: 32px; }
-@media (max-width: 900px) { .feat, .feat.wide { grid-column: span 6; } .feat.full { flex-direction: column; align-items: flex-start; } }
+.feat.full { grid-column: span 12; flex-direction: column; align-items: stretch; gap: 24px; }
+@media (max-width: 900px) { .feat, .feat.wide { grid-column: span 6; } }
 @media (max-width: 600px) { .feat, .feat.wide { grid-column: span 12; } }
 .feat .ico { width: 42px; height: 42px; border-radius: 12px; display: grid; place-items: center; background: rgba(242,163,60,.14); color: var(--accent); flex: none; }
+.feat.full .ico { margin-bottom: 12px; }
+.feat.full h3 { margin-bottom: 8px; }
+.feat.full p { max-width: 46em; }
 .feat .ico svg { width: 22px; height: 22px; }
 .feat h3 { margin: 0; font-size: 18px; letter-spacing: -.02em; }
 .feat p { margin: 0; color: var(--secondary); font-size: 15px; line-height: 1.65; }
 .feat .list { display: flex; flex-wrap: wrap; gap: 6px 8px; margin-top: 2px; }
 .feat .list span { font-size: 12px; padding: 5px 10px; border-radius: var(--radius-pill); background: rgba(255,255,255,.07); color: var(--secondary); }
 
-.swatches { display: grid; grid-template-columns: repeat(9, 1fr); gap: 10px; margin-top: 8px; flex: none; width: 100%; }
+.swatches { display: grid; grid-template-columns: repeat(9, 1fr); gap: clamp(6px, 1.4vw, 14px); width: 100%; max-width: 640px; }
 @media (max-width: 600px) { .swatches { grid-template-columns: repeat(9, 1fr); gap: 6px; } }
 .swatch { aspect-ratio: 1; border-radius: 50%; position: relative; box-shadow: inset 0 1px 0 rgba(255,255,255,.35), 0 4px 12px -4px rgba(0,0,0,.6); }
 .swatch::after { content: attr(data-name); position: absolute; left: 50%; top: calc(100% + 6px); transform: translateX(-50%); font-size: 11px; color: var(--tertiary); white-space: nowrap; }
@@ -399,16 +404,16 @@ footer { border-top: 1px solid var(--hairline); padding: 48px 0 40px; margin-top
     </div>
     <div class="shots" tabindex="0" aria-label="界面截图，可左右滑动">
       <figure class="shot">
-        <div class="device"><img src="assets/real-search.webp" width="720" height="1220" loading="lazy" alt="搜索结果：搜索「童年」，列出网易云的歌曲、歌手、时长与封面"></div>
+        <div class="device"><img src="assets/real-player.webp" width="720" height="1283" loading="lazy" alt="播放页：黑胶封面、滚动歌词、波形进度条，背景从封面取色"></div>
+        <figcaption><b>播放页</b>黑胶、歌词、玻璃控件，背景跟封面变色</figcaption>
+      </figure>
+      <figure class="shot">
+        <div class="device"><img src="assets/real-search.webp" width="720" height="1283" loading="lazy" alt="搜索结果：搜索「童年」，列出网易云的歌曲、歌手、时长与封面"></div>
         <figcaption><b>搜索</b>三平台歌曲、歌手、专辑一起搜</figcaption>
       </figure>
       <figure class="shot">
-        <div class="device"><img src="assets/real-playlist.webp" width="720" height="1220" loading="lazy" alt="歌单底部弹层：QQ音乐、网易云音乐、酷狗三个平台的歌混在同一个歌单里"></div>
+        <div class="device"><img src="assets/real-playlist.webp" width="720" height="1283" loading="lazy" alt="歌单底部弹层：QQ音乐、网易云音乐、酷狗三个平台的歌混在同一个歌单里"></div>
         <figcaption><b>歌单</b>三个平台的歌放进同一个歌单</figcaption>
-      </figure>
-      <figure class="shot">
-        <div class="device"><img src="assets/01-discover-light.webp" width="720" height="1220" loading="lazy" alt="推荐首页：每日推荐与排行榜"></div>
-        <figcaption><b>推荐</b>每日推荐、私人漫游与排行榜</figcaption>
       </figure>
     </div>
     <p class="shots-hint" aria-hidden="true">← 左右滑动查看 →</p>
@@ -455,7 +460,7 @@ footer { border-top: 1px solid var(--hairline); padding: 48px 0 40px; margin-top
         <div class="list"><span>后台播放</span><span>封面预取</span><span>远程控制</span></div>
       </article>
       <article class="feat full glass">
-        <div style="flex:1;min-width:0">
+        <div>
           <div class="ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="13.5" cy="6.5" r="2.5"/><circle cx="17.5" cy="10.5" r="2.5"/><circle cx="8.5" cy="7.5" r="2.5"/><circle cx="6.5" cy="12.5" r="2.5"/><path d="M12 2a10 10 0 1 0 10 10c0-1-1.5-1.5-2.5-.5"/></svg></div>
           <h3>9 套主题色，还能自己调</h3>
           <p>全局统一生效：播放键、进度条、玻璃光晕都会跟着换。也可以用取色器选一个自己的强调色。</p>
