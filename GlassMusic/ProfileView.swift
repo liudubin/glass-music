@@ -2802,6 +2802,10 @@ struct SettingsView: View {
                             Text("与其他音频同时播放")
                                 .font(GlassFont.appFont(15))
                                 .foregroundStyle(Color.glassLabel)
+                            Text("开启后不抢占其他 App 的声音；若对方也在出声，灵动岛 / 锁屏会显示对方，点它跳到对方")
+                                .font(GlassFont.appFont(11))
+                                .foregroundStyle(Color.glassComment)
+                                .fixedSize(horizontal: false, vertical: true)
                         }
                     }
                 }

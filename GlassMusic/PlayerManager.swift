@@ -1538,6 +1538,8 @@ final class PlayerManager: NSObject, ObservableObject {
         isPlaying = true
         isBuffering = false
         loadFailed = false
+        // 混音模式下主动再声明一次「正在播放」：iOS 把最近声明者当作灵动岛归属，不声明就归对方（如抖音）
+        if mixesWithOthers { updateNowPlaying() }
         // 修复：播放次数原先在 loadCurrent 里预计数，URL 加载失败/手动重试也会 +1，
         // 导致统计异常；改为真正开始播放时计数，且同一首歌同一会话只计一次。
         if let song = currentSong, lastCountedSongID != song.identityKey {
@@ -1939,6 +1941,9 @@ final class PlayerManager: NSObject, ObservableObject {
             if backgroundEnabled {
                 // 「与其他音频同时播放」开关：开启时 mixWithOthers，打开其他音频软件也能继续播放；关闭则自动暂停
                 if mixesWithOthers {
+                    // 注意：mixWithOthers 下 iOS 把「最近一个声明正在播放的 App」当作灵动岛 / 锁屏的归属。
+                    // 如果对方（如抖音）后出声，灵动岛就归对方，这是系统规则，App 无法强行抢占
+                    // （抢占就等于打断对方，和这个开关的本意相反）。设置页已写明这个后果。
                     try session.setCategory(.playback, mode: .default, options: [.mixWithOthers])
                 } else {
                     try session.setCategory(.playback, mode: .default)

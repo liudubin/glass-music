@@ -172,17 +172,18 @@ jobs:
             sleep 1
             echo "--- listening ---"; ss -ltnp | grep -E ":(80|8443) " || true
             echo "--- site dir ---"; ls -la /var/www/glassmusic | head -12
-            echo "=== real file check ==="
-            ls -la /var/www/glassmusic/index.html; file /var/www/glassmusic/index.html; head -c 60 /var/www/glassmusic/index.html; echo
-            echo "=== is it a symlink / does it point somewhere odd? ==="
-            readlink -f /var/www/glassmusic/index.html
-            echo "=== namei (permission on every path segment) ==="
-            namei -l /var/www/glassmusic/index.html 2>&1 | tail -8
-            echo "=== local curl, verbose on / ==="
-            curl -skv -m 6 --resolve glassmusic.xin:8443:127.0.0.1 https://glassmusic.xin:8443/ 2>&1 | grep -E "^(<|>) |HTTP/|index|Location" | head -14
-            echo "=== local curl /index.html ==="
-            curl -sk -m 6 -o /dev/null -w "%{http_code}\n" --resolve glassmusic.xin:8443:127.0.0.1 https://glassmusic.xin:8443/index.html
-            echo "=== error.log tail (any 'directory index' / 'rewrite or internal redirection' messages) ==="
-            tail -n 40 /var/log/nginx/error.log | grep -vE "signal|exiting|exited|worker process|shutting" | tail -10
+            echo "=== nginx -T: the FULL 8443 server block as nginx sees it ==="
+            nginx -T 2>/dev/null | awk '/listen 8443/{f=1} f{print} f&&/^}/{exit}'
+            echo "=== is there an 'index' directive ABOVE the server block (http level) that overrides? ==="
+            nginx -T 2>/dev/null | grep -nE "^\s*index " 
+            echo "=== curl / with -v: does nginx even try /index.html? ==="
+            curl -skv -m 6 --resolve glassmusic.xin:8443:127.0.0.1 https://glassmusic.xin:8443/ 2>&1 | grep -E "^(<|>) " | head -10
+            echo "=== does /index.html work on the SAME server block? ==="
+            curl -sk -m 6 -o /dev/null -w "/index.html -> %{http_code}\n" --resolve glassmusic.xin:8443:127.0.0.1 https://glassmusic.xin:8443/index.html
+            echo "=== try_files with a directory: what does nginx think / is? ==="
+            curl -sk -m 6 -o /dev/null -w "/ (no trailing slash redirect?) -> %{http_code} redirect=%{redirect_url}\n" --resolve glassmusic.xin:8443:127.0.0.1 https://glassmusic.xin:8443/
+            echo "=== disable_symlinks / autoindex / root override anywhere? ==="
+            nginx -T 2>/dev/null | grep -nE "disable_symlinks|autoindex|^\s*root " | head
           '
+
 
