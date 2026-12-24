@@ -172,4 +172,6 @@ jobs:
             sleep 1
             echo "--- listening ---"; ss -ltnp | grep -E ":(80|8443) " || true
             echo "--- site dir ---"; ls -la /var/www/glassmusic | head -12
+            echo "--- os / python / pip / certbot / snap (for DNS-01 cert planning) ---"
+            (cat /etc/os-release | head -2; python3 --version; which pip3 pip certbot snap 2>&1; pip3 --version 2>&1 | head -1) 2>&1
           '
