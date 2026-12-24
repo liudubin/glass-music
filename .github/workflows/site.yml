@@ -154,6 +154,13 @@ jobs:
           scp "${SSH_OPTS[@]}" /tmp/acme.sh "$SSH_USER@$SSH_HOST:/tmp/acme.sh"
           scp "${SSH_OPTS[@]}" /tmp/dnsapi/dns_ali.sh "$SSH_USER@$SSH_HOST:/tmp/dns_ali.sh"
 
+          # 阿里云密钥走文件而不是命令行参数：命令行会出现在 ps 和日志里。
+          # 服务器端 acme.sh 用完后这个文件会被删掉（见下面 "清掉密钥"）。
+          umask 077
+          printf 'Ali_Key=%s\nAli_Secret=%s\n' "$ALIYUN_AK_ID" "$ALIYUN_AK_SECRET" > /tmp/ali-creds
+          scp "${SSH_OPTS[@]}" /tmp/ali-creds "$SSH_USER@$SSH_HOST:/root/.acme.sh/ali-creds"
+          rm -f /tmp/ali-creds
+
           # 3) 服务器上：自签证书（没有才生成）→ 装配置 → 校验 → 重载。nginx -t 不过就不 reload，老服务不受影响。
           ssh "${SSH_OPTS[@]}" "$SSH_USER@$SSH_HOST" 'set -e
             mkdir -p /etc/nginx/ssl
@@ -186,7 +193,14 @@ jobs:
               echo "cert: Lets Encrypt（LE） 证书仍有效（>30 天），跳过"
             else
               echo "cert: 申请 Lets Encrypt（LE） 证书（DNS-01 via Aliyun）"
-              export Ali_Key="$ALIYUN_AK_ID" Ali_Secret="$ALIYUN_AK_SECRET"
+              # 从 runner 传上来的文件读密钥（服务器端没有 runner 的环境变量）
+              if [ -f /root/.acme.sh/ali-creds ]; then
+                . /root/.acme.sh/ali-creds
+                export Ali_Key Ali_Secret
+                echo "aliyun creds: 已加载（key 长度 ${#Ali_Key}）"
+              else
+                echo "aliyun creds: ✗ 文件不存在，无法做 DNS 验证"
+              fi
               # 用 runner 传上来的 acme.sh（见 2b），放标准位置，dns_ali 插件放 dnsapi/
               mkdir -p /root/.acme.sh/dnsapi
               install -m 755 /tmp/acme.sh /root/.acme.sh/acme.sh
@@ -208,7 +222,9 @@ jobs:
                 fi
                 # 清掉密钥：acme.sh 把它写在 account.conf；续期时由 CI 重新传入
                 sed -i "/^Ali_Key=/d; /^Ali_Secret=/d" /root/.acme.sh/account.conf 2>/dev/null || true
+                rm -f /root/.acme.sh/ali-creds
                 unset Ali_Key Ali_Secret
+                echo "aliyun creds: 已从服务器清除"
               fi
             fi
             # nginx 配置指向固定路径 live.crt/live.key，这里软链到实际要用的那份
