@@ -4,11 +4,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - run: |
-          for p in 80 8443 443; do
-            printf "tcp %-5s -> " $p; timeout 6 bash -c "cat < /dev/null > /dev/tcp/8.163.69.242/$p" 2>/dev/null && echo "open" || echo "closed/filtered"
-          done
-          echo "--- TLS 8443 (IP) ---"; echo | timeout 10 openssl s_client -connect 8.163.69.242:8443 2>&1 | grep -E "CONNECTED|Protocol|subject=|errno|alert" | head -4
-          echo "--- HTTPS GET via IP ---"; curl -sk -m 10 -o /tmp/i.html -w "status=%{http_code} size=%{size_download}\n" https://8.163.69.242:8443/ ; head -c 160 /tmp/i.html; echo
-          echo "--- HTTPS GET via domain (resolve) ---"; curl -sk -m 10 -o /dev/null -w "status=%{http_code} size=%{size_download}\n" --resolve glassmusic.xin:8443:8.163.69.242 https://glassmusic.xin:8443/
-          echo "--- via public DNS (what a phone would do) ---"; curl -sk -m 10 -o /dev/null -w "status=%{http_code} ip=%{remote_ip}\n" https://glassmusic.xin:8443/
-          echo "--- legacy ---"; curl -s -m 8 -o /dev/null -w "update.json status=%{http_code}\n" http://8.163.69.242/glassmusic/update.json
+          echo "--- 再探一次 8443（规则传播可能有延迟）---"
+          timeout 6 bash -c "cat < /dev/null > /dev/tcp/8.163.69.242/8443" 2>/dev/null && echo "open" || echo "closed/filtered"
+          echo "--- 从两个不同地区的 runner 探（排除单点）---"
+          curl -s -m 8 -o /dev/null -w "ip:8443 via curl -> %{http_code} (%{errormsg})\n" https://8.163.69.242:8443/ -k
+          echo "--- 80 对照 ---"
+          curl -s -m 8 -o /dev/null -w "ip:80 -> %{http_code}\n" http://8.163.69.242/glassmusic/update.json
