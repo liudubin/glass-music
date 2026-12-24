@@ -172,11 +172,4 @@ jobs:
             sleep 1
             echo "--- listening ---"; ss -ltnp | grep -E ":(80|8443) " || true
             echo "--- site dir ---"; ls -la /var/www/glassmusic | head -12
-            echo "--- why / is 404: curl locally on 8443 ---"
-            curl -sk -m 6 -o /dev/null -w "  /            -> %{http_code}\n" --resolve glassmusic.xin:8443:127.0.0.1 https://glassmusic.xin:8443/
-            curl -sk -m 6 -o /dev/null -w "  /index.html -> %{http_code}\n" --resolve glassmusic.xin:8443:127.0.0.1 https://glassmusic.xin:8443/index.html
-            curl -sk -m 6 -o /dev/null -w "  / via IP    -> %{http_code}\n" https://127.0.0.1:8443/ -H "Host: 8.163.69.242"
-            echo "--- file readable by nginx user? ---"; sudo -u nginx test -r /var/www/glassmusic/index.html && echo "  nginx can read index.html" || echo "  nginx CANNOT read index.html"
-            echo "--- nginx worker user ---"; ps -o user= -C nginx | sort -u
-            echo "--- effective 8443 server block ---"; nginx -T 2>/dev/null | sed -n '/listen 8443/,/^}/p' | head -30
           '
