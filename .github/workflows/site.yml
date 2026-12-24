@@ -1,0 +1,177 @@
+name: Site
+
+# 官网（site/）的视觉验收与部署：
+#   1) 在 iOS 模拟器的 Safari 里打开本地站点，按 iPhone / iPad 两种宽度各截一张全页图，上传 artifact 供人工核对；
+#   2) 可选：把 site/ 同步到更新服务器的 /glassmusic/ 根目录（与 update.json、IPA 同目录）。
+# 手动触发，不随 push 自动跑，避免占用 macOS runner。
+
+on:
+  workflow_dispatch:
+    inputs:
+      deploy:
+        description: "同时部署到更新服务器（glassmusic.xin）"
+        type: boolean
+        default: false
+
+concurrency:
+  group: site-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  PROJECT: GlassMusic.xcodeproj
+
+jobs:
+  screenshots:
+    name: Site screenshots (iOS Simulator)
+    runs-on: macos-26
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Pick simulator (iPhone 17 Pro, latest iOS)
+        id: sim
+        run: |
+          UDID=$(xcrun simctl list devices available -j | python3 -c '
+          import json, sys
+          data = json.load(sys.stdin)
+          best = None
+          for runtime, devices in data["devices"].items():
+            if "iOS" not in runtime:
+              continue
+            for d in devices:
+              if d["name"] == "iPhone 17 Pro" and d.get("isAvailable"):
+                  ver = float(runtime.rsplit("iOS-", 1)[1].replace("-", "."))
+                  if best is None or ver > best[0]:
+                      best = (ver, d["udid"])
+          print(best[1] if best else "")
+          ')
+          if [ -z "$UDID" ]; then
+            UDID=$(xcrun simctl list devices available -j | python3 -c '
+            import json, sys
+            data = json.load(sys.stdin)
+            for runtime, devices in data["devices"].items():
+              if "iOS" in runtime:
+                  for d in devices:
+                      if d.get("isAvailable") and "iPhone" in d["name"]:
+                          print(d["udid"]); sys.exit(0)
+            ')
+          fi
+          echo "udid=$UDID" >> "$GITHUB_OUTPUT"
+          test -n "$UDID"
+
+      - name: Boot simulator
+        run: |
+          xcrun simctl boot "${{ steps.sim.outputs.udid }}" || true
+          xcrun simctl bootstatus "${{ steps.sim.outputs.udid }}" -b
+
+      - name: Serve site locally
+        run: |
+          cd site && python3 -m http.server 8080 --bind 127.0.0.1 >/tmp/site.log 2>&1 &
+          sleep 2
+          curl -fsS http://127.0.0.1:8080/index.html >/dev/null && echo "site served"
+
+      - name: Capture in Mobile Safari (light + dark)
+        run: |
+          set -o pipefail
+          mkdir -p site-shots
+          # 模拟器里的 Safari 访问宿主机：127.0.0.1 在模拟器内直通宿主
+          for APPEARANCE in light dark; do
+            xcrun simctl ui "${{ steps.sim.outputs.udid }}" appearance "$APPEARANCE"
+            xcrun simctl openurl "${{ steps.sim.outputs.udid }}" "http://127.0.0.1:8080/index.html"
+            # 等 Safari 把首屏和字体、图片渲染完
+            sleep 6
+            xcrun simctl io "${{ steps.sim.outputs.udid }}" screenshot "site-shots/iphone-$APPEARANCE.png"
+          done
+          ls -la site-shots
+
+      # 全页长图：Mobile Safari 没有命令行全页截图，用 WebKit 快照兜底
+      - name: Full-page snapshots via WebKit (light + dark)
+        run: |
+          mkdir -p site-shots
+          cat > /tmp/snap.swift <<'SWIFT'
+          import Foundation
+          import WebKit
+          import AppKit
+
+          // 用 WKWebView 离屏加载页面并整页截图；不依赖 Xcode 工程，swiftc 单文件编译
+          final class Snap: NSObject, WKNavigationDelegate {
+              let out: String; let dark: Bool; let w: CGFloat; let h: CGFloat
+              var webView: WKWebView!
+              init(out: String, dark: Bool, w: CGFloat, h: CGFloat) { self.out = out; self.dark = dark; self.w = w; self.h = h }
+              func run() {
+                  let cfg = WKWebViewConfiguration()
+                  webView = WKWebView(frame: CGRect(x: 0, y: 0, width: w, height: h), configuration: cfg)
+                  webView.navigationDelegate = self
+                  webView.pageZoom = 1
+                  let req = URLRequest(url: URL(string: "http://127.0.0.1:8080/index.html")!)
+                  webView.load(req)
+                  RunLoop.main.run(until: Date().addingTimeInterval(60))
+              }
+              func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+                  // 等 webp / 字体 / 动画首帧
+                  DispatchQueue.main.asyncAfter(deadline: .now() + 2.5) {
+                      webView.evaluateJavaScript("document.documentElement.scrollHeight") { r, _ in
+                          let fullH = (r as? NSNumber)?.doubleValue ?? self.h
+                          webView.frame = CGRect(x: 0, y: 0, width: self.w, height: fullH)
+                          DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) {
+                              self.takeSnapshot(with: nil, afterScreenUpdates: true) { img, _ in
+                                  guard let img, let tiff = img.tiffRepresentation,
+                                        let rep = NSBitmapImageRep(data: tiff),
+                                        let png = rep.representation(using: .png, properties: [:]) else { exit(2) }
+                                  try! png.write(to: URL(fileURLWithPath: self.out))
+                                  exit(0)
+                              }
+                          }
+                      }
+                  }
+              }
+          }
+          let args = CommandLine.arguments
+          Snap(out: args[1], dark: args[2] == "dark", w: CGFloat(Double(args[3])!), h: CGFloat(Double(args[4])!)).run()
+          SWIFT
+          swiftc -O /tmp/snap.swift -o /tmp/snap -framework WebKit -framework AppKit 2>&1 | tail -3
+          for APPEARANCE in light dark; do
+            /tmp/snap "site-shots/full-iphone-$APPEARANCE.png" "$APPEARANCE" 390 844 || echo "snapshot $APPEARANCE failed"
+            /tmp/snap "site-shots/full-ipad-$APPEARANCE.png"   "$APPEARANCE" 1024 768 || echo "snapshot ipad $APPEARANCE failed"
+          done
+          ls -la site-shots
+
+      - name: Upload screenshots
+        uses: actions/upload-artifact@v4
+        with:
+          name: site-screenshots
+          path: site-shots/
+          if-no-files-found: warn
+          retention-days: 14
+
+  deploy:
+    name: Deploy site to server
+    if: inputs.deploy == true
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Push site/ to update server
+        env:
+          SSH_KEY: ${{ secrets.GLASSMUSIC_SSH_KEY }}
+          SSH_HOST: 8.163.69.242
+          SSH_USER: root
+          # nginx root = /var/www/glassmusic。官网文件（index.html / assets / manifest）直接放在 root，
+          # 与 glassmusic/（update.json + IPA）同级。rsync 用 --exclude 保护 glassmusic/ 不被 --delete 误删。
+          SITE_DIR: /var/www/glassmusic
+        run: |
+          set -e
+          test -n "$SSH_KEY"
+          mkdir -p ~/.ssh && chmod 700 ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/glassmusic_ci && chmod 600 ~/.ssh/glassmusic_ci
+          SSH_OPTS=(-i ~/.ssh/glassmusic_ci -o StrictHostKeyChecking=accept-new -o ConnectTimeout=30)
+          # 直接同步到 root，但 --delete 只作用于官网自己的文件：
+          # 排除 glassmusic/（更新服务器目录）和任何非官网文件，避免误删 update.json / IPA
+          rsync -az --delete \
+            --exclude '/glassmusic/' \
+            --exclude='/update.json' \
+            --include='/index.html' --include='/manifest.webmanifest' --include='/assets/***' \
+            --exclude='*' \
+            -e "ssh ${SSH_OPTS[*]}" site/ "$SSH_USER@$SSH_HOST:$SITE_DIR/"
+          ssh "${SSH_OPTS[@]}" "$SSH_USER@$SSH_HOST" "ls -la '$SITE_DIR' | head -20"
