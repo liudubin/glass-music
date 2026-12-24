@@ -158,5 +158,8 @@ jobs:
             systemctl reload nginx && echo "reload ok" || echo "reload FAILED"
             sleep 1
             echo "--- listening ---"; ss -ltnp | grep -E ":(80|8443) " || true
+            echo "--- host firewall: firewalld ---"; systemctl is-active firewalld 2>&1; firewall-cmd --list-ports 2>&1 | head -2
+            echo "--- host firewall: iptables INPUT (drop/reject rules) ---"; iptables -S INPUT 2>/dev/null | grep -iE "DROP|REJECT|8443" | head -8; echo "(iptables nft)"; nft list ruleset 2>/dev/null | grep -iE "drop|reject|8443" | head -6
+            echo "--- ufw ---"; ufw status 2>&1 | head -6
             echo "--- site dir ---"; ls -la /var/www/glassmusic | head -12
           '
