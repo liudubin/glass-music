@@ -172,22 +172,4 @@ jobs:
             sleep 1
             echo "--- listening ---"; ss -ltnp | grep -E ":(80|8443) " || true
             echo "--- site dir ---"; ls -la /var/www/glassmusic | head -12
-            echo "=== FULL 8443 server block as nginx parses it ==="
-            nginx -T 2>/dev/null > /tmp/nt.txt; python3 - <<'PY'
-t=open('/tmp/nt.txt').read().split('\n'); f=False
-for l in t:
-    if 'listen 8443' in l: f=True
-    if f: print(l)
-    if f and l.strip()=='}': break
-PY
-            echo "=== index / root / autoindex / disable_symlinks anywhere ==="
-            grep -nE "^\s*(index|root|autoindex|disable_symlinks) " /tmp/nt.txt | grep -v "^.*#" | head -12
-            echo "=== curl -v / : what does nginx answer, and does it redirect? ==="
-            curl -sk -m 6 -o /dev/null -w "/ -> %{http_code} redirect=[%{redirect_url}]\n" --resolve glassmusic.xin:8443:127.0.0.1 https://glassmusic.xin:8443/
-            curl -sk -m 6 -o /dev/null -w "/index.html -> %{http_code}\n" --resolve glassmusic.xin:8443:127.0.0.1 https://glassmusic.xin:8443/index.html
-            echo "=== stat / as nginx would: is /var/www/glassmusic a dir with index.html? ==="
-            stat -c "%A %U:%G %n" /var/www/glassmusic /var/www/glassmusic/index.html
           '
-
-
-
