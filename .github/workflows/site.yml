@@ -124,6 +124,9 @@ jobs:
           SSH_USER: root
           # nginx root = /var/www/glassmusic。官网文件直接放在 root，与 glassmusic/（update.json + IPA）同级。
           SITE_DIR: /var/www/glassmusic
+          # 阿里云 DNS API：给 acme.sh 做 DNS-01 验证签 Let's Encrypt 证书（不经过 80 端口，备案拦不到）
+          ALIYUN_AK_ID: ${{ secrets.ALIYUN_AK_ID }}
+          ALIYUN_AK_SECRET: ${{ secrets.ALIYUN_AK_SECRET }}
         run: |
           set -e
           test -n "$SSH_KEY"
@@ -166,12 +169,53 @@ jobs:
                 echo "firewalld: 8443/tcp opened (runtime + permanent)"
               fi
             fi
+            # ---- Lets Encrypt（LE） 证书（DNS-01，不经 80 端口）----
+            # 服务器是 Alibaba Cloud Linux 3 / Python 3.6，装不了 certbot，用纯 shell 的 acme.sh。
+            # 已有有效证书就跳过（部署会跑很多次）；签失败不影响现有服务（自签证书继续顶着）。
+            # 阿里云密钥只在这一步用，用完立刻从 acme.sh 配置里清掉，不留在服务器上。
+            LE_DIR=/etc/nginx/ssl/letsencrypt
+            if [ -f "$LE_DIR/fullchain.pem" ] && openssl x509 -in "$LE_DIR/fullchain.pem" -noout -checkend 2592000 >/dev/null 2>&1; then
+              echo "cert: Lets Encrypt（LE） 证书仍有效（>30 天），跳过"
+            else
+              echo "cert: 申请 Lets Encrypt（LE） 证书（DNS-01 via Aliyun）"
+              export Ali_Key="$ALIYUN_AK_ID" Ali_Secret="$ALIYUN_AK_SECRET"
+              if [ ! -x /root/.acme.sh/acme.sh ]; then
+                curl -fsSL -m 60 https://get.acme.sh | sh -s email=admin@glassmusic.xin >/tmp/acme-install.log 2>&1 || { echo "acme.sh 安装失败"; tail -5 /tmp/acme-install.log; }
+              fi
+              ACME=/root/.acme.sh/acme.sh
+              if [ -x "$ACME" ]; then
+                mkdir -p "$LE_DIR"
+                # 先自签顶上，保证 nginx 配置里的路径一定有文件
+                [ -f /etc/nginx/ssl/glassmusic.xin.crt ] || openssl req -x509 -newkey rsa:2048 -nodes -days 825 -keyout /etc/nginx/ssl/glassmusic.xin.key -out /etc/nginx/ssl/glassmusic.xin.crt -subj "/CN=glassmusic.xin" >/dev/null 2>&1
+                if "$ACME" --issue --dns dns_ali -d glassmusic.xin -d www.glassmusic.xin --server letsencrypt --keylength ec-256 >/tmp/acme-issue.log 2>&1; then
+                  "$ACME" --install-cert -d glassmusic.xin --ecc \
+                    --key-file "$LE_DIR/privkey.pem" \
+                    --fullchain-file "$LE_DIR/fullchain.pem" \
+                    --reloadcmd "systemctl reload nginx" >/tmp/acme-install-cert.log 2>&1
+                  echo "cert: ✓ Lets Encrypt（LE） 证书已签发"
+                else
+                  echo "cert: ✗ 签发失败（继续用自签）"; tail -8 /tmp/acme-issue.log
+                fi
+                # 清掉密钥：acme.sh 把它写在 account.conf；续期时由 CI 重新传入
+                sed -i "/^Ali_Key=/d; /^Ali_Secret=/d" /root/.acme.sh/account.conf 2>/dev/null || true
+                unset Ali_Key Ali_Secret
+              fi
+            fi
+            # nginx 配置指向固定路径 live.crt/live.key，这里软链到实际要用的那份
+            if [ -f "$LE_DIR/fullchain.pem" ]; then
+              ln -sf "$LE_DIR/fullchain.pem" /etc/nginx/ssl/live.crt
+              ln -sf "$LE_DIR/privkey.pem" /etc/nginx/ssl/live.key
+              echo "cert: 使用 Lets Encrypt（LE）"
+            else
+              ln -sf /etc/nginx/ssl/glassmusic.xin.crt /etc/nginx/ssl/live.crt
+              ln -sf /etc/nginx/ssl/glassmusic.xin.key /etc/nginx/ssl/live.key
+              echo "cert: 使用自签（浏览器会提示不安全）"
+            fi
+
             cp /tmp/glassmusic-site-8443.conf /etc/nginx/conf.d/glassmusic-site-8443.conf
             nginx -t
             systemctl reload nginx && echo "reload ok" || echo "reload FAILED"
             sleep 1
             echo "--- listening ---"; ss -ltnp | grep -E ":(80|8443) " || true
             echo "--- site dir ---"; ls -la /var/www/glassmusic | head -12
-            echo "--- os / python / pip / certbot / snap (for DNS-01 cert planning) ---"
-            (cat /etc/os-release | head -2; python3 --version; which pip3 pip certbot snap 2>&1; pip3 --version 2>&1 | head -1) 2>&1
           '
