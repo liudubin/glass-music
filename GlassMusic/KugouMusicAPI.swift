@@ -1120,10 +1120,12 @@ final class KugouMusicAPI {
                 albumAudioId: albumAudioId,
                 albumId: albumId,
                 quality: quality
-            ), let url = latest.url, !url.isEmpty,
-                !await isPreviewClip(url, label: "upstream hash=\(hash.prefix(8))") {
-                GlassLogger.shared.log("酷狗 KuGouMusicApi 播放地址命中：hash=\(hash.prefix(8))", level: .debug)
-                return url
+            ), let url = latest.url, !url.isEmpty {
+                let clip = await isPreviewClip(url, label: "upstream hash=\(hash.prefix(8))")
+                if !clip {
+                    GlassLogger.shared.log("酷狗 KuGouMusicApi 播放地址命中：hash=\(hash.prefix(8))", level: .debug)
+                    return url
+                }
             }
             for vipType in vipTypes {
                 guard let result = try? await songURLOnce(hash: hash, albumAudioId: albumAudioId, albumId: albumId, vipType: vipType) else {
@@ -1131,12 +1133,14 @@ final class KugouMusicAPI {
                 }
                 lastCode = result.code
                 lastStatus = result.status
-                if let url = result.url, !url.isEmpty,
-                    !await isPreviewClip(url, label: "hash=\(hash.prefix(8)) vipType=\(vipType)") {
-                    if vipType != auth.vipType {
-                        GlassLogger.shared.log("酷狗播放地址命中：hash=\(hash.prefix(8)) vipType=\(vipType)", level: .debug)
+                if let url = result.url, !url.isEmpty {
+                    let clip = await isPreviewClip(url, label: "hash=\(hash.prefix(8)) vipType=\(vipType)")
+                    if !clip {
+                        if vipType != auth.vipType {
+                            GlassLogger.shared.log("酷狗播放地址命中：hash=\(hash.prefix(8)) vipType=\(vipType)", level: .debug)
+                        }
+                        return url
                     }
-                    return url
                 }
             }
             // 酷狗新版客户端使用 v5/url。旧版 i/v2 在部分新曲和会员曲目上
@@ -1147,12 +1151,14 @@ final class KugouMusicAPI {
                 }
                 lastCode = v5.code
                 lastStatus = v5.status
-                if let url = v5.url, !url.isEmpty,
-                    !await isPreviewClip(url, label: "v5 hash=\(hash.prefix(8)) vipType=\(vipType)") {
-                    if vipType != auth.vipType {
-                        GlassLogger.shared.log("酷狗 v5 播放地址命中：hash=\(hash.prefix(8)) vipType=\(vipType)", level: .debug)
+                if let url = v5.url, !url.isEmpty {
+                    let clip = await isPreviewClip(url, label: "v5 hash=\(hash.prefix(8)) vipType=\(vipType)")
+                    if !clip {
+                        if vipType != auth.vipType {
+                            GlassLogger.shared.log("酷狗 v5 播放地址命中：hash=\(hash.prefix(8)) vipType=\(vipType)", level: .debug)
+                        }
+                        return url
                     }
-                    return url
                 }
             }
             let web = try await songURLWebOnce(hash: hash, albumAudioId: albumAudioId, albumId: albumId)

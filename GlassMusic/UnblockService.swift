@@ -122,10 +122,13 @@ enum UnblockService {
                             excludedHosts: excludedHosts
                         )
                     }
-                    // 命中后验一下是不是试听片段；是就当没命中
-                    if let result, await isPreviewClip(result.url) {
-                        GlassLogger.shared.log("音源返回的是试听片段，弃用：\(source.name)｜host=\(result.url.host)", level: .warn)
-                        return nil
+                    // 命中后验一下是不是试听片段；是就当没命中（await 不能放在 if 条件里，先算到局部变量）
+                    if let result {
+                        let clip = await isPreviewClip(result.url)
+                        if clip {
+                            GlassLogger.shared.log("音源返回的是试听片段，弃用：\(source.name)｜host=\(result.url.host)", level: .warn)
+                            return nil
+                        }
                     }
                     return result.map { ($0, source.name) }
                 }
