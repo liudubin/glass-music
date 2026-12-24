@@ -20,6 +20,25 @@ func glassTimeString(_ seconds: Double) -> String {
 
 // MARK: - 触感反馈（复用生成器实例，避免每次点击创建新对象造成额外开销/发热）
 
+/// 列表行的统一间距。所有歌曲 / 榜单 / 搜索结果行都从这里取值，不要再在行组件里写死数字。
+///
+/// 两类列表各用一档：
+/// - `row`：行内部的水平间距（封面 ↔ 文字 ↔ 按钮）与行的垂直留白，所有行一致；
+/// - `cardGap`：每行是独立玻璃卡片时（搜索结果、歌单弹层、设置页）行与行之间的间隙；
+/// - `tightGap`：行紧贴、靠分隔线区分的列表（榜单详情、最近播放）的行间隙。
+enum GlassListSpacing {
+    /// 行内水平间距
+    static let row: CGFloat = 12
+    /// 行的垂直留白
+    static let rowVertical: CGFloat = 6
+    /// 玻璃卡片行之间的间隙
+    static let cardGap: CGFloat = 8
+    /// 紧贴行之间的间隙
+    static let tightGap: CGFloat = 0
+    /// List 里的行内边距（上下 = cardGap / 2，左右 = 16）
+    static let listRowInsets = EdgeInsets(top: cardGap / 2, leading: 16, bottom: cardGap / 2, trailing: 16)
+}
+
 enum GlassHaptics {
     static let enabledKey = "glass.haptics.enabled"
 

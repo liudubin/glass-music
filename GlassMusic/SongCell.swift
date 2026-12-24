@@ -34,7 +34,7 @@ struct SongCell: View {
     }
 
     private var rowContent: some View {
-        HStack(spacing: 12) {
+        HStack(spacing: GlassListSpacing.row) {
             if showCover {
                 CoverImage(url: song.coverURL, size: 46, cornerRadius: 10)
             }
@@ -74,7 +74,7 @@ struct SongCell: View {
             }
         }
         .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
-        .padding(.vertical, 6)
+        .padding(.vertical, GlassListSpacing.rowVertical)
         .contentShape(Rectangle())
         .scaleEffect(isCurrent ? 1.012 : 1)
         .animation(.spring(response: 0.28, dampingFraction: 0.86), value: isCurrent)

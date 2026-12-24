@@ -55,7 +55,7 @@ struct PlaylistView: View {
                 } else {
                     List {
                         header
-                            .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 16))
+                            .listRowInsets(GlassListSpacing.listRowInsets)
                             .listRowBackground(Color.clear)
                             .listRowSeparator(.hidden)
                         Section {
@@ -63,8 +63,8 @@ struct PlaylistView: View {
                                 SongCell(song: song, glassRow: true, playbackContext: displayedTracks, playbackIndex: index) {
                                     player.play(songs: displayedTracks, startAt: index)
                                 }
-                                // List 默认每行上下各 11pt 内边距，加上 SongCell 自己的 6pt 会显得很松散；压到 3pt 与队列页一致
-                                .listRowInsets(EdgeInsets(top: 3, leading: 16, bottom: 3, trailing: 16))
+                                // List 默认每行上下各 11pt 内边距，加上 SongCell 自己的留白会显得很松散；统一用令牌
+                                .listRowInsets(GlassListSpacing.listRowInsets)
                                 .listRowBackground(Color.clear)
                                 .listRowSeparator(.hidden)
                             }

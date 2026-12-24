@@ -1622,7 +1622,7 @@ struct QQTopListDetailView: View {
                     }
                 } else {
                     ScrollView {
-                        LazyVStack(spacing: 0) {
+                        LazyVStack(spacing: GlassListSpacing.tightGap) {
                             MediaHeroHeader(coverURL: tracks.first?.coverURL, title: glassChartName(name), subtitle: glassPlatformName(.qq), count: tracks.count)
                             MediaActionBar(songs: filteredTracks)
                             MediaDetailDivider()
@@ -1738,7 +1738,7 @@ struct QQPlaylistSongsSheet: View {
                     }
                 } else {
                     ScrollView {
-                        LazyVStack(spacing: 0) {
+                        LazyVStack(spacing: GlassListSpacing.tightGap) {
                             MediaHeroHeader(coverURL: playlist.coverURL, title: playlist.name, subtitle: glassPlatformName(.qq), count: tracks.count)
                             MediaActionBar(songs: filteredTracks)
                             MediaDetailDivider()
@@ -1825,7 +1825,7 @@ struct DailySongsSheet: View {
                     EmptyStateView(icon: "sparkles", text: "今日推荐加载中，下拉刷新试试")
                 } else {
                     ScrollView {
-                        LazyVStack(spacing: 0) {
+                        LazyVStack(spacing: GlassListSpacing.tightGap) {
                             MediaHeroHeader(coverURL: songs.first?.coverURL, title: "今日推荐", subtitle: glassPlatformName(.netease), count: songs.count)
                             MediaActionBar(songs: filteredSongs)
                             MediaDetailDescription(text: glassLocalized("根据你听歌偏好，每天为你整理一组推荐歌曲。", "A fresh set of songs picked for your taste, every day."))
@@ -1909,7 +1909,7 @@ struct TopListDetailView: View {
                     }
                 } else {
                     ScrollView {
-                        LazyVStack(spacing: 0) {
+                        LazyVStack(spacing: GlassListSpacing.tightGap) {
                             MediaHeroHeader(coverURL: topList.coverURL, title: glassChartName(topList.name), subtitle: glassPlatformName(.netease), count: tracks.count)
                             MediaActionBar(songs: filteredTracks)
                             MediaDetailDivider()
@@ -1968,7 +1968,7 @@ struct TopListDetailView: View {
             GlassPane(shape: RoundedRectangle(cornerRadius: 22, style: .continuous))
         }
         .glassCardShadow(radius: 8, y: 3)
-        .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 16))
+        .listRowInsets(GlassListSpacing.listRowInsets)
         .listRowBackground(Color.clear)
         .listRowSeparator(.hidden)
     }
@@ -2057,7 +2057,7 @@ struct KugouTopListDetailView: View {
                     EmptyStateView(icon: "music.note.list", text: glassLocalized("该排行榜暂无歌曲", "This chart has no songs yet"))
                 } else {
                     ScrollView {
-                        LazyVStack(spacing: 0) {
+                        LazyVStack(spacing: GlassListSpacing.tightGap) {
                             MediaHeroHeader(coverURL: topList.coverURL, title: glassChartName(topList.name), subtitle: glassPlatformName(.kugou), count: tracks.count)
                             MediaActionBar(songs: filteredTracks)
                             MediaDetailDivider()
@@ -2119,7 +2119,7 @@ struct KugouTopListDetailView: View {
             GlassPane(shape: RoundedRectangle(cornerRadius: 22, style: .continuous))
         }
         .glassCardShadow(radius: 8, y: 3)
-        .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 16))
+        .listRowInsets(GlassListSpacing.listRowInsets)
         .listRowBackground(Color.clear)
         .listRowSeparator(.hidden)
     }

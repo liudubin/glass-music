@@ -73,15 +73,15 @@ struct RankSongRow: View {
     private var corner: CGFloat { 18 }
 
     var body: some View {
-        HStack(spacing: 10) {
+        HStack(spacing: GlassListSpacing.row) {
             Text("\(index + 1)")
                 .font(GlassFont.appFont(13, .bold, .rounded))
                 .foregroundStyle(index < 3 ? Color(red: 1.0, green: 0.78, blue: 0.35) : Color.white.opacity(0.52))
                 .frame(width: 22, alignment: .trailing)
             SongCell(song: song, forceLightText: true, onTap: onTap)
         }
-        .padding(.horizontal, 8)
-        .padding(.vertical, 2)
+        // 内部的 SongCell 已经带了 rowVertical 的垂直留白，这一层只补水平方向，避免留白叠两份
+        .padding(.horizontal, GlassListSpacing.row)
         .background {
             if !reduceTransparency {
                 GlassPane(shape: RoundedRectangle(cornerRadius: corner, style: .continuous))
@@ -95,6 +95,6 @@ struct RankSongRow: View {
                 .strokeBorder(.white.opacity(0.12), lineWidth: 0.6)
         }
         .clipShape(RoundedRectangle(cornerRadius: corner, style: .continuous))
-        .padding(.vertical, 3)
+        .padding(.vertical, GlassListSpacing.cardGap / 2)
     }
 }

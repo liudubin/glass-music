@@ -1187,6 +1187,7 @@ struct AlbumDetailView: View {
                             SongCell(song: song, glassRow: true, playbackContext: tracks, playbackIndex: index) {
                                 player.play(songs: tracks, startAt: index)
                             }
+                            .listRowInsets(GlassListSpacing.listRowInsets)
                             .listRowBackground(Color.clear)
                             .listRowSeparator(.hidden)
                         }

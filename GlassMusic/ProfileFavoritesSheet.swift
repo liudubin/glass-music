@@ -33,7 +33,7 @@ struct ProfileFavoritesSheet: View {
                     EmptyStateView(icon: "heart", text: "还没有收藏歌曲，去点亮红心吧")
                 } else {
                     ScrollView {
-                        LazyVStack(spacing: 0) {
+                        LazyVStack(spacing: GlassListSpacing.tightGap) {
                             ForEach(Array(allSongs.enumerated()), id: \.element.identityKey) { index, song in
                                 SongCell(song: song, glassRow: true) {
                                     GlassHaptics.tap()

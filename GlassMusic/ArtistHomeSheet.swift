@@ -173,7 +173,7 @@ struct ArtistHomeSheet: View {
                     .foregroundStyle(Color.glassComment)
                     .padding(.horizontal, 16)
             } else {
-                LazyVStack(spacing: 0) {
+                LazyVStack(spacing: GlassListSpacing.tightGap) {
                     ForEach(Array(displayedHotSongs.enumerated()), id: \.element.identityKey) { index, song in
                         Button {
                             GlassHaptics.tap()

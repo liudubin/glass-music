@@ -689,7 +689,8 @@ final class PlayerManager: NSObject, ObservableObject {
                 )
             }
             // 记下解析结果（含失败）：这首歌下次轮到时不用再等一遍网络
-            let resolvedNotice = resolvedThirdParty.map {
+            // flatMap：thirdPartyVIPNotice 本身返回 Optional，map 会得到 ?? 
+            let resolvedNotice = resolvedThirdParty.flatMap {
                 self.thirdPartyVIPNotice(for: song, sourceTitle: $0.sourceTitle)
             }
             await MainActor.run {
@@ -791,7 +792,7 @@ final class PlayerManager: NSObject, ObservableObject {
         )
     }
 
-    /// 从非隔离上下文调起播路径：在主线程就直接走，否则派发到主线程
+    /// 从非隔离上下文调起播路径：hop 到 MainActor 再调（编译器需要这个标注才允许调 @MainActor 方法）
     private func startPlaybackOnMain(
         song: Song,
         urlString: String?,
@@ -803,7 +804,7 @@ final class PlayerManager: NSObject, ObservableObject {
         generation: Int,
         quality: GlassAudioQuality
     ) {
-        performOnMain { [weak self] in
+        Task { @MainActor [weak self] in
             guard let self, generation == self.loadGeneration else { return }
             self.startPlaybackWithResolved(
                 song: song,
@@ -899,7 +900,8 @@ final class PlayerManager: NSObject, ObservableObject {
             )
             guard !Task.isCancelled else { return }
             guard resolved.urlString != nil || resolved.resolvedThirdParty != nil else { return }
-            let notice = resolved.resolvedThirdParty.map { self.thirdPartyVIPNotice(for: next, sourceTitle: $0.sourceTitle) }
+            // Optional.map 的闭包返回 Optional 时会得到 ??，用 flatMap 压平
+            let notice = resolved.resolvedThirdParty.flatMap { self.thirdPartyVIPNotice(for: next, sourceTitle: $0.sourceTitle) }
             self.storePrefetchedPlayback(
                 for: next,
                 urlString: resolved.urlString,
