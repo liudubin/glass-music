@@ -131,12 +131,14 @@ jobs:
           printf '%s\n' "$SSH_KEY" > ~/.ssh/glassmusic_ci && chmod 600 ~/.ssh/glassmusic_ci
           SSH_OPTS=(-i ~/.ssh/glassmusic_ci -o StrictHostKeyChecking=accept-new -o ConnectTimeout=30)
 
-          # 1) 官网文件：--delete 只作用于官网自己的文件，glassmusic/（update.json + IPA）不受影响
-          rsync -az --delete \
-            --exclude '/glassmusic/' \
-            --include '/index.html' --include '/manifest.webmanifest' --include '/assets/***' \
-            --exclude '*' \
-            -e "ssh ${SSH_OPTS[*]}" site/ "$SSH_USER@$SSH_HOST:$SITE_DIR/"
+          # 1) 官网文件：服务器上没有 rsync，用 tar 走 SSH 管道（两端都自带，不用装包）。
+          #    只传官网自己的文件；glassmusic/（update.json + IPA）不碰。
+          #    先在服务器上清掉「上次的官网文件」（白名单内），等价于 rsync --delete 的效果。
+          tar -C site -czf - index.html manifest.webmanifest assets \
+            | ssh "${SSH_OPTS[@]}" "$SSH_USER@$SSH_HOST" "set -e
+                rm -rf '$SITE_DIR/assets'
+                rm -f '$SITE_DIR/index.html' '$SITE_DIR/manifest.webmanifest'
+                tar -C '$SITE_DIR' -xzf -"
 
           # 2) nginx 配置：只新增 8443 的 server 块，不动 80 和老 App 路径
           scp "${SSH_OPTS[@]}" server/nginx-site-8443.conf "$SSH_USER@$SSH_HOST:/tmp/glassmusic-site-8443.conf"
