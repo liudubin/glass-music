@@ -1451,27 +1451,29 @@ struct SettingsView: View {
         return keywords.contains { $0.lowercased().contains(q) }
     }
 
+    // 设置页各分组/行的可见性（按搜索词过滤）；原来是 body 里的局部 let，拆出子卡片后改成计算属性
+    private var showAccountRow: Bool { settingsMatches("账号登录", "账号", "登录", "网易云", "QQ", "酷狗") }
+    private var showPlatformRow: Bool { settingsMatches("平台显示", "平台", "显示") }
+    private var showThemeRow: Bool { settingsMatches("主题模式", "主题", "界面", "语言", "UI 样式", "样式", "强调色", "主题色", "底栏", "VIP 图标", "飘雪", "圣诞", "下雪", "雪花") }
+    private var showWallpaperRow: Bool { settingsMatches("动态壁纸", "壁纸", "背景", "字体", "问候", "文字颜色", "主文字", "注释", "字号", "模糊", "渐变", "逐行", "上传字体") }
+    private var showRefreshRow: Bool { settingsMatches("封面高刷新率", "旋转", "刷新率", "自适应", "120", "60", "30", "Hz", "帧率") }
+    private var showTabOrderRow: Bool { settingsMatches("标签栏", "tab", "底部", "导航", "排序", "顺序") }
+    private var showSourceRow: Bool { settingsMatches("音源与音质", "音源", "音质", "播放来源", "网络", "第三方", "导入音源", "统一音质", "播放失败", "切换平台", "官方", "播放音质", "管理") }
+    private var showPlaybackRow: Bool { settingsMatches("播放设置", "触感", "同时播放", "自动播放", "会员歌", "提醒", "恢复上次") }
+    private var showEqualizerRow: Bool { settingsMatches("均衡器", "EQ", "音效") }
+    private var showBackupRow: Bool { settingsMatches("备份与恢复", "备份", "恢复", "导出", "导入") }
+    private var showChangelogRow: Bool { settingsMatches("更新日志", "更新", "日志", "版本") }
+    private var showUpdateRow: Bool { settingsMatches("检查更新", "更新") }
+    private var showFeedbackRow: Bool { settingsMatches("问题反馈", "反馈", "问题") }
+    private var showDonateRow: Bool { settingsMatches("投喂", "赞助", "捐赠", "请作者", "支持") }
+    private var showDiagnosticsRow: Bool { settingsMatches("诊断与日志", "诊断", "日志") }
+    private var showCacheRow: Bool { settingsMatches("缓存清理", "缓存", "清理", "空间") }
+    private var showDisclaimerRow: Bool { settingsMatches("免责声明", "免责", "声明", "版权") }
+    private var showRuntimeRow: Bool { settingsMatches("运行环境", "运行", "环境", "设备", "系统", "版本") }
+    private var showFPSRow: Bool { settingsMatches("显示帧率浮层", "帧率浮层", "FPS", "调试") }
+    private var showVersionRow: Bool { settingsMatches("版本", "关于", "版本号") }
+
     var body: some View {
-        let showAccountRow = settingsMatches("账号登录", "账号", "登录", "网易云", "QQ", "酷狗")
-        let showPlatformRow = settingsMatches("平台显示", "平台", "显示")
-        let showThemeRow = settingsMatches("主题模式", "主题", "界面", "语言", "UI 样式", "样式", "强调色", "主题色", "底栏", "VIP 图标", "飘雪", "圣诞", "下雪", "雪花")
-        let showWallpaperRow = settingsMatches("动态壁纸", "壁纸", "背景", "字体", "问候", "文字颜色", "主文字", "注释", "字号", "模糊", "渐变", "逐行", "上传字体")
-        let showRefreshRow = settingsMatches("封面高刷新率", "旋转", "刷新率", "自适应", "120", "60", "30", "Hz", "帧率")
-        let showTabOrderRow = settingsMatches("标签栏", "tab", "底部", "导航", "排序", "顺序")
-        let showSourceRow = settingsMatches("音源与音质", "音源", "音质", "播放来源", "网络", "第三方", "导入音源", "统一音质", "播放失败", "切换平台", "官方", "播放音质", "管理")
-        let showPlaybackRow = settingsMatches("播放设置", "触感", "同时播放", "自动播放", "会员歌", "提醒", "恢复上次")
-        let showEqualizerRow = settingsMatches("均衡器", "EQ", "音效")
-        let showBackupRow = settingsMatches("备份与恢复", "备份", "恢复", "导出", "导入")
-        let showChangelogRow = settingsMatches("更新日志", "更新", "日志", "版本")
-        let showUpdateRow = settingsMatches("检查更新", "更新")
-        let showFeedbackRow = settingsMatches("问题反馈", "反馈", "问题")
-        let showDonateRow = settingsMatches("投喂", "赞助", "捐赠", "请作者", "支持")
-        let showDiagnosticsRow = settingsMatches("诊断与日志", "诊断", "日志")
-        let showCacheRow = settingsMatches("缓存清理", "缓存", "清理", "空间")
-        let showDisclaimerRow = settingsMatches("免责声明", "免责", "声明", "版权")
-        let showRuntimeRow = settingsMatches("运行环境", "运行", "环境", "设备", "系统", "版本")
-        let showFPSRow = settingsMatches("显示帧率浮层", "帧率浮层", "FPS", "调试")
-        let showVersionRow = settingsMatches("版本", "关于", "版本号")
         let hasAnyMatch = showAccountRow || showPlatformRow || showThemeRow || showWallpaperRow
             || showRefreshRow || showTabOrderRow || showSourceRow || showPlaybackRow || showEqualizerRow
             || showBackupRow || showChangelogRow || showUpdateRow || showFeedbackRow
