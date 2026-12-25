@@ -1,9 +1,40 @@
 import SwiftUI
+import UIKit
 
 /// 系统 TabBar（iOS 26+ 悬浮底栏）在窗口坐标系里的 frame —— 供「底栏上沿积雪」定位用。
+///
+/// TabBar 的位置会变：滚动时系统会把 Tab 栏收成小胶囊（.tabBarMinimizeBehavior）、
+/// 迷你播放器（tabViewBottomAccessory）出现/消失、转屏…… SwiftUI 的 updateUIViewController
+/// 不会在这些时候被调用，所以这里挂一个主线程定时器（0.15s，common 模式，滚动时照样跑）
+/// 直接读 tabBar 在窗口里的位置，变了就发布 → 雪堆跟着走。
 final class TabBarFrameStore: ObservableObject {
     static let shared = TabBarFrameStore()
     @Published private(set) var frame: CGRect = .zero
+
+    private weak var tabBar: UITabBar?
+    private var timer: Timer?
+
+    /// TabBarAppearanceConfigurator 每次 apply 时把 tabBar 传进来（幂等）。
+    func attach(_ tabBar: UITabBar) {
+        if self.tabBar === tabBar, timer != nil { return }
+        self.tabBar = tabBar
+        refresh()
+        startTimerIfNeeded()
+    }
+
+    private func startTimerIfNeeded() {
+        guard timer == nil else { return }
+        let t = Timer(timeInterval: 0.15, repeats: true) { [weak self] _ in
+            self?.refresh()
+        }
+        RunLoop.main.add(t, forMode: .common)   // common：滚动时也照常触发
+        timer = t
+    }
+
+    private func refresh() {
+        guard let tabBar, tabBar.window != nil else { return }
+        update(tabBar.convert(tabBar.bounds, to: nil))
+    }
 
     /// 只在真的变了才发布，避免 updateUIViewController → 发布 → 再 update 的循环。
     func update(_ r: CGRect) {

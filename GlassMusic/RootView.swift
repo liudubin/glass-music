@@ -676,8 +676,8 @@ struct TabBarAppearanceConfigurator: UIViewControllerRepresentable {
         installHomeLongPress(on: tabBar, coordinator: coordinator)
         if #available(iOS 26, *) {
             tabBar.isHidden = false
-            // 记下系统悬浮底栏在窗口里的位置，给「底栏上沿积雪」贴位置用
-            TabBarFrameStore.shared.update(tabBar.convert(tabBar.bounds, to: nil))
+            // 挂上系统悬浮底栏，定时跟踪它在窗口里的位置（滚动收起 / 迷你播放器进出都会变），给「底栏上沿积雪」贴位置用
+            TabBarFrameStore.shared.attach(tabBar)
         } else if hidesSystemTabBarOnLegacy {
             tabBar.isHidden = true
             tabBar.isTranslucent = true
