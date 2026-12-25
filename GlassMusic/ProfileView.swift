@@ -3138,101 +3138,19 @@ struct SettingsView: View {
     @ViewBuilder
     private var appearanceCard: some View {
         SettingsGroupCard(title: "外观与界面", icon: "paintbrush.fill") {
-            if showThemeRow {
-                SettingsActionRow(icon: "paintpalette.fill", title: "主题模式", chevron: (appearanceExpanded || isSearchingSettings) ? .up : .down) {
-                    GlassHaptics.select()
-                    withAnimation(.spring(response: 0.42, dampingFraction: 0.86)) {
-                        appearanceExpanded.toggle()
-                    }
-                }
-                if appearanceExpanded || isSearchingSettings {
-                    SettingsRowDivider()
-                    themeModePanelContent
-                        .padding(.horizontal, 16)
-                        .padding(.vertical, 14)
-                        .transition(.opacity)
-                }
-            }
-            if showThemeRow && (showWallpaperRow || showRefreshRow) {
-                SettingsRowDivider()
-            }
-            if showWallpaperRow {
-                SettingsActionRow(icon: "wand.and.stars", title: "动态壁纸", chevron: (wallpaperExpanded || isSearchingSettings) ? .up : .down) {
-                    GlassHaptics.select()
-                    withAnimation(.spring(response: 0.42, dampingFraction: 0.86)) {
-                        wallpaperExpanded.toggle()
-                    }
-                }
-                if wallpaperExpanded || isSearchingSettings {
-                    SettingsRowDivider()
-                    wallpaperPanelContent
-                        .padding(.horizontal, 16)
-                        .padding(.vertical, 14)
-                        .transition(.opacity)
-                }
-            }
-            if showWallpaperRow && showRefreshRow {
-                SettingsRowDivider()
-            }
-            if showRefreshRow {
-                SettingsToggleRow(icon: "speedometer", title: "封面高刷新率", subtitle: "自适应最高 120 帧，关闭后最高 30 帧", isOn: $enableHighRefresh)
-            }
-            if showRefreshRow && showTabOrderRow {
-                SettingsRowDivider()
-            }
-            if showTabOrderRow {
-                SettingsActionRow(icon: "arrow.up.arrow.down", title: "底部标签栏排序", chevron: .right) {
-                    GlassHaptics.tap()
-                    showSettingsTabOrderSheet = true
-                }
-            }
+            appearanceCard_p1
+            appearanceCard_p2
+            appearanceCard_p3
+            appearanceCard_p4
         }
     }
 
     @ViewBuilder
     private var soundCard: some View {
         SettingsGroupCard(title: "播放与音效", icon: "waveform") {
-            if showSourceRow {
-                SettingsActionRow(icon: "waveform", title: "音源与音质", subtitle: "统一音质", chevron: (sourceQualityExpanded || isSearchingSettings) ? .up : .down) {
-                    GlassHaptics.select()
-                    withAnimation(.spring(response: 0.42, dampingFraction: 0.86)) {
-                        sourceQualityExpanded.toggle()
-                    }
-                }
-                if sourceQualityExpanded || isSearchingSettings {
-                    SettingsRowDivider()
-                    sourceQualityPanel
-                        .padding(.horizontal, 16)
-                        .padding(.vertical, 14)
-                        .transition(.opacity)
-                }
-            }
-            if showSourceRow && (showPlaybackRow || showEqualizerRow) {
-                SettingsRowDivider()
-            }
-            if showPlaybackRow {
-                SettingsActionRow(icon: "play.circle.fill", title: "播放设置", chevron: (playbackExpanded || isSearchingSettings) ? .up : .down) {
-                    GlassHaptics.select()
-                    withAnimation(.spring(response: 0.42, dampingFraction: 0.86)) {
-                        playbackExpanded.toggle()
-                    }
-                }
-                if playbackExpanded || isSearchingSettings {
-                    SettingsRowDivider()
-                    playbackSettingsPanel
-                        .padding(.horizontal, 16)
-                        .padding(.vertical, 14)
-                        .transition(.opacity)
-                }
-            }
-            if showPlaybackRow && showEqualizerRow {
-                SettingsRowDivider()
-            }
-            if showEqualizerRow {
-                SettingsActionRow(icon: "slider.horizontal.3", title: "均衡器", trailingText: equalizer.isEnabled ? "已开启" : "已关闭") {
-                    showEqualizer = true
-                }
-            }
+            soundCard_p1
+            soundCard_p2
+            soundCard_p3
         }
     }
 
@@ -3266,6 +3184,48 @@ struct SettingsView: View {
 
     @ViewBuilder
     private var aboutRowsTop: some View {
+        aboutRowsTop_p1
+        aboutRowsTop_p2
+        aboutRowsTop_p3
+        aboutRowsTop_p4
+    }
+
+    @ViewBuilder
+    private var aboutRowsMiddle: some View {
+        aboutRowsMiddle_p1
+        aboutRowsMiddle_p2
+    }
+
+    @ViewBuilder
+    private var aboutRowsBottom: some View {
+        aboutRowsBottom_p1
+        aboutRowsBottom_p2
+        aboutRowsBottom_p3
+    }
+
+    @ViewBuilder
+    private var themeModeRowsTop: some View {
+        themeModeRowsTop_p1
+        themeModeRowsTop_p2
+    }
+
+    @ViewBuilder
+    private var themeModeRowsMiddle: some View {
+        themeModeRowsMiddle_p1
+        themeModeRowsMiddle_p2
+        themeModeRowsMiddle_p3
+        themeModeRowsMiddle_p4
+    }
+
+    @ViewBuilder
+    private var themeModeRowsBottom: some View {
+        themeModeRowsBottom_p1
+        themeModeRowsBottom_p2
+        themeModeRowsBottom_p3
+    }
+
+    @ViewBuilder
+    private var aboutRowsTop_p1: some View {
         if showChangelogRow {
             SettingsActionRow(icon: "clock.arrow.circlepath", title: "更新日志", trailingText: "v\(appVersionString)") {
                 showChangelog = true
@@ -3274,6 +3234,10 @@ struct SettingsView: View {
         if showChangelogRow && (showUpdateRow || showFeedbackRow || showDiagnosticsRow || showCacheRow || showDisclaimerRow || showRuntimeRow || showFPSRow || showVersionRow) {
             SettingsRowDivider()
         }
+    }
+
+    @ViewBuilder
+    private var aboutRowsTop_p2: some View {
         if showUpdateRow {
             SettingsActionRow(icon: "checkmark.circle.fill", title: updateCenter.isDownloading ? "正在下载更新…" : (checkingUpdate ? "正在检查…" : "检查更新")) {
                 runUpdateCheck()
@@ -3282,6 +3246,10 @@ struct SettingsView: View {
         if showUpdateRow && (showFeedbackRow || showDiagnosticsRow || showCacheRow || showDisclaimerRow || showRuntimeRow || showFPSRow || showVersionRow) {
             SettingsRowDivider()
         }
+    }
+
+    @ViewBuilder
+    private var aboutRowsTop_p3: some View {
         if showFeedbackRow {
             SettingsActionRow(icon: "text.bubble.fill", title: "问题反馈") {
                 openFeedbackQQ()
@@ -3290,6 +3258,10 @@ struct SettingsView: View {
         if showFeedbackRow && (showDonateRow || showDiagnosticsRow || showCacheRow || showDisclaimerRow || showRuntimeRow || showFPSRow || showVersionRow) {
             SettingsRowDivider()
         }
+    }
+
+    @ViewBuilder
+    private var aboutRowsTop_p4: some View {
         if showDonateRow {
             SettingsActionRow(icon: "heart.circle.fill", title: "投喂") {
                 showDonationSheet = true
@@ -3301,7 +3273,7 @@ struct SettingsView: View {
     }
 
     @ViewBuilder
-    private var aboutRowsMiddle: some View {
+    private var aboutRowsMiddle_p1: some View {
         if showDiagnosticsRow {
             SettingsActionRow(icon: "stethoscope", title: "诊断与日志") {
                 showLogViewer = true
@@ -3310,6 +3282,10 @@ struct SettingsView: View {
         if showDiagnosticsRow && (showCacheRow || showDisclaimerRow || showRuntimeRow || showFPSRow || showVersionRow) {
             SettingsRowDivider()
         }
+    }
+
+    @ViewBuilder
+    private var aboutRowsMiddle_p2: some View {
         if showCacheRow {
             SettingsActionRow(icon: "archivebox.fill", title: "缓存清理", trailingText: cacheSizeLoading ? "计算中…" : AppCacheManager.formatted(cacheSizeBytes), chevron: cacheExpanded ? .up : .down) {
                 GlassHaptics.select()
@@ -3432,7 +3408,7 @@ struct SettingsView: View {
     }
 
     @ViewBuilder
-    private var aboutRowsBottom: some View {
+    private var aboutRowsBottom_p1: some View {
         if showDisclaimerRow {
             SettingsActionRow(icon: "exclamationmark.triangle.fill", title: "免责声明", chevron: disclaimerExpanded ? .up : .down) {
                 GlassHaptics.select()
@@ -3451,6 +3427,10 @@ struct SettingsView: View {
         if showDisclaimerRow && (showRuntimeRow || showFPSRow || showVersionRow) {
             SettingsRowDivider()
         }
+    }
+
+    @ViewBuilder
+    private var aboutRowsBottom_p2: some View {
         if showRuntimeRow {
             SettingsActionRow(icon: "iphone", title: "运行环境", chevron: runtimeExpanded ? .up : .down) {
                 GlassHaptics.select()
@@ -3467,6 +3447,10 @@ struct SettingsView: View {
             }
         }
         #if DEBUG
+    }
+
+    @ViewBuilder
+    private var aboutRowsBottom_p3: some View {
         if showFPSRow {
             if showRuntimeRow || showDisclaimerRow || showCacheRow || showDiagnosticsRow || showDonateRow || showFeedbackRow || showUpdateRow || showChangelogRow || showVersionRow {
                 SettingsRowDivider()
@@ -3477,7 +3461,7 @@ struct SettingsView: View {
     }
 
     @ViewBuilder
-    private var themeModeRowsTop: some View {
+    private var themeModeRowsTop_p1: some View {
         Picker("主题模式", selection: $themeModeRaw) {
             ForEach(GlassThemeMode.allCases) { mode in
                 Text(LocalizedStringKey(mode.title)).tag(mode.rawValue)
@@ -3493,6 +3477,10 @@ struct SettingsView: View {
         .pickerStyle(.menu)
         .tint(settingsAccent)
 
+    }
+
+    @ViewBuilder
+    private var themeModeRowsTop_p2: some View {
         Toggle(isOn: $tabLabelsVisible) {
             HStack(spacing: 12) {
                 Image(systemName: "rectangle.3.group")
@@ -3527,8 +3515,7 @@ struct SettingsView: View {
     }
 
     @ViewBuilder
-    private var themeModeRowsMiddle: some View {
-        // 图标风格：系统符号 / 各套贴纸图标，点一下立即生效
+    private var themeModeRowsMiddle_p1: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 12) {
                 Image(systemName: "square.grid.2x2.fill")
@@ -3576,6 +3563,10 @@ struct SettingsView: View {
 
         Divider().overlay(Color.glassComment.opacity(0.15))
 
+    }
+
+    @ViewBuilder
+    private var themeModeRowsMiddle_p2: some View {
         Divider().overlay(Color.glassComment.opacity(0.15))
 
         if #unavailable(iOS 26) {
@@ -3584,6 +3575,10 @@ struct SettingsView: View {
             Divider().overlay(Color.glassComment.opacity(0.15))
         }
 
+    }
+
+    @ViewBuilder
+    private var themeModeRowsMiddle_p3: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack {
                 Image(systemName: "square.stack.3d.up.fill")
@@ -3623,12 +3618,15 @@ struct SettingsView: View {
             .tint(settingsAccent)
         }
 
+    }
+
+    @ViewBuilder
+    private var themeModeRowsMiddle_p4: some View {
         Divider().overlay(Color.glassComment.opacity(0.15))
     }
 
     @ViewBuilder
-    private var themeModeRowsBottom: some View {
-        // 预设主题色（9 套 + 圣诞）：之前枚举里有但设置页选不到，只能用取色器自定义
+    private var themeModeRowsBottom_p1: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 8) {
                 Image(systemName: "paintpalette.fill")
@@ -3694,6 +3692,10 @@ struct SettingsView: View {
 
         Divider().overlay(Color.glassComment.opacity(0.15))
 
+    }
+
+    @ViewBuilder
+    private var themeModeRowsBottom_p2: some View {
         Toggle(isOn: $snowfallEnabled) {
             HStack(spacing: 8) {
                 Image(systemName: "snowflake")
@@ -3716,6 +3718,10 @@ struct SettingsView: View {
 
         Divider().overlay(Color.glassComment.opacity(0.15))
 
+    }
+
+    @ViewBuilder
+    private var themeModeRowsBottom_p3: some View {
         HStack {
             Image(systemName: "eyedropper.halffull")
                 .font(.system(size: 14))
@@ -3751,6 +3757,123 @@ struct SettingsView: View {
         }
 
             Divider().overlay(Color.glassComment.opacity(0.15))
+    }
+
+    @ViewBuilder
+    private var appearanceCard_p1: some View {
+        if showThemeRow {
+            SettingsActionRow(icon: "paintpalette.fill", title: "主题模式", chevron: (appearanceExpanded || isSearchingSettings) ? .up : .down) {
+                GlassHaptics.select()
+                withAnimation(.spring(response: 0.42, dampingFraction: 0.86)) {
+                    appearanceExpanded.toggle()
+                }
+            }
+            if appearanceExpanded || isSearchingSettings {
+                SettingsRowDivider()
+                themeModePanelContent
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 14)
+                    .transition(.opacity)
+            }
+        }
+        if showThemeRow && (showWallpaperRow || showRefreshRow) {
+            SettingsRowDivider()
+        }
+    }
+
+    @ViewBuilder
+    private var appearanceCard_p2: some View {
+        if showWallpaperRow {
+            SettingsActionRow(icon: "wand.and.stars", title: "动态壁纸", chevron: (wallpaperExpanded || isSearchingSettings) ? .up : .down) {
+                GlassHaptics.select()
+                withAnimation(.spring(response: 0.42, dampingFraction: 0.86)) {
+                    wallpaperExpanded.toggle()
+                }
+            }
+            if wallpaperExpanded || isSearchingSettings {
+                SettingsRowDivider()
+                wallpaperPanelContent
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 14)
+                    .transition(.opacity)
+            }
+        }
+        if showWallpaperRow && showRefreshRow {
+            SettingsRowDivider()
+        }
+    }
+
+    @ViewBuilder
+    private var appearanceCard_p3: some View {
+        if showRefreshRow {
+            SettingsToggleRow(icon: "speedometer", title: "封面高刷新率", subtitle: "自适应最高 120 帧，关闭后最高 30 帧", isOn: $enableHighRefresh)
+        }
+        if showRefreshRow && showTabOrderRow {
+            SettingsRowDivider()
+        }
+    }
+
+    @ViewBuilder
+    private var appearanceCard_p4: some View {
+        if showTabOrderRow {
+            SettingsActionRow(icon: "arrow.up.arrow.down", title: "底部标签栏排序", chevron: .right) {
+                GlassHaptics.tap()
+                showSettingsTabOrderSheet = true
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var soundCard_p1: some View {
+        if showSourceRow {
+            SettingsActionRow(icon: "waveform", title: "音源与音质", subtitle: "统一音质", chevron: (sourceQualityExpanded || isSearchingSettings) ? .up : .down) {
+                GlassHaptics.select()
+                withAnimation(.spring(response: 0.42, dampingFraction: 0.86)) {
+                    sourceQualityExpanded.toggle()
+                }
+            }
+            if sourceQualityExpanded || isSearchingSettings {
+                SettingsRowDivider()
+                sourceQualityPanel
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 14)
+                    .transition(.opacity)
+            }
+        }
+        if showSourceRow && (showPlaybackRow || showEqualizerRow) {
+            SettingsRowDivider()
+        }
+    }
+
+    @ViewBuilder
+    private var soundCard_p2: some View {
+        if showPlaybackRow {
+            SettingsActionRow(icon: "play.circle.fill", title: "播放设置", chevron: (playbackExpanded || isSearchingSettings) ? .up : .down) {
+                GlassHaptics.select()
+                withAnimation(.spring(response: 0.42, dampingFraction: 0.86)) {
+                    playbackExpanded.toggle()
+                }
+            }
+            if playbackExpanded || isSearchingSettings {
+                SettingsRowDivider()
+                playbackSettingsPanel
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 14)
+                    .transition(.opacity)
+            }
+        }
+        if showPlaybackRow && showEqualizerRow {
+            SettingsRowDivider()
+        }
+    }
+
+    @ViewBuilder
+    private var soundCard_p3: some View {
+        if showEqualizerRow {
+            SettingsActionRow(icon: "slider.horizontal.3", title: "均衡器", trailingText: equalizer.isEnabled ? "已开启" : "已关闭") {
+                showEqualizer = true
+            }
+        }
     }
 
     private var footerNote: some View {
