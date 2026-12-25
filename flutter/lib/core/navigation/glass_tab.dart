@@ -35,7 +35,7 @@ extension GlassTabX on GlassTab {
   };
 
   String placeholder(AppLocalizations l10n) => switch (this) {
-    GlassTab.discover => l10n.discoverPlaceholder,
+    GlassTab.discover => l10n.tabDiscoverPlaceholder,
     GlassTab.search => l10n.searchPlaceholder,
     GlassTab.library => l10n.libraryPlaceholder,
     GlassTab.profile => l10n.profilePlaceholder,

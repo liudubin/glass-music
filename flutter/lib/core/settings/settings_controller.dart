@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../data/models/models.dart';
 import '../theme/glass_theme.dart';
 
 /// 必须在 `main()` 中 override 为真实的 SharedPreferences 实例。
@@ -16,6 +17,8 @@ class GlassPrefKeys {
   static const themeMode = 'glass.themeMode';
   static const accent = 'glass.accent';
   static const language = 'glass.language';
+  static const autoResumeLast = 'glass.playback.autoResumeLast';
+  static const autoSkipOnFailure = 'glass.playback.autoSkipOnFailure';
 }
 
 class SettingsState {
@@ -23,6 +26,9 @@ class SettingsState {
     this.themeMode = ThemeMode.system,
     this.accent = GlassAccent.amber,
     this.language = 'zh-Hans',
+    this.audioQuality = AudioQuality.hires,
+    this.autoSkipOnFailure = true,
+    this.autoResumeLast = true,
   });
 
   final ThemeMode themeMode;
@@ -30,6 +36,9 @@ class SettingsState {
 
   /// iOS AppLanguage rawValue：`zh-Hans` 或 `en`
   final String language;
+  final AudioQuality audioQuality;
+  final bool autoSkipOnFailure;
+  final bool autoResumeLast;
 
   bool get isEnglish => language == 'en';
 
@@ -39,11 +48,17 @@ class SettingsState {
     ThemeMode? themeMode,
     GlassAccent? accent,
     String? language,
+    AudioQuality? audioQuality,
+    bool? autoSkipOnFailure,
+    bool? autoResumeLast,
   }) {
     return SettingsState(
       themeMode: themeMode ?? this.themeMode,
       accent: accent ?? this.accent,
       language: language ?? this.language,
+      audioQuality: audioQuality ?? this.audioQuality,
+      autoSkipOnFailure: autoSkipOnFailure ?? this.autoSkipOnFailure,
+      autoResumeLast: autoResumeLast ?? this.autoResumeLast,
     );
   }
 }
@@ -60,6 +75,11 @@ class SettingsController extends Notifier<SettingsState> {
       themeMode: _parseThemeMode(prefs.getString(GlassPrefKeys.themeMode)),
       accent: GlassAccent.fromStorage(prefs.getString(GlassPrefKeys.accent)),
       language: _parseLanguage(prefs.getString(GlassPrefKeys.language)),
+      audioQuality: AudioQuality.fromStorage(
+        prefs.getString(AudioQuality.storageKey),
+      ),
+      autoSkipOnFailure: prefs.getBool(GlassPrefKeys.autoSkipOnFailure) ?? true,
+      autoResumeLast: prefs.getBool(GlassPrefKeys.autoResumeLast) ?? true,
     );
   }
 
@@ -84,6 +104,27 @@ class SettingsController extends Notifier<SettingsState> {
     ref
         .read(sharedPreferencesProvider)
         .setString(GlassPrefKeys.language, normalized);
+  }
+
+  void setAudioQuality(AudioQuality quality) {
+    state = state.copyWith(audioQuality: quality);
+    ref
+        .read(sharedPreferencesProvider)
+        .setString(AudioQuality.storageKey, quality.name);
+  }
+
+  void setAutoSkipOnFailure(bool value) {
+    state = state.copyWith(autoSkipOnFailure: value);
+    ref
+        .read(sharedPreferencesProvider)
+        .setBool(GlassPrefKeys.autoSkipOnFailure, value);
+  }
+
+  void setAutoResumeLast(bool value) {
+    state = state.copyWith(autoResumeLast: value);
+    ref
+        .read(sharedPreferencesProvider)
+        .setBool(GlassPrefKeys.autoResumeLast, value);
   }
 
   static ThemeMode _parseThemeMode(String? raw) {

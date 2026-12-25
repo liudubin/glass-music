@@ -15,7 +15,9 @@ if (keystorePropertiesFile.exists()) {
 
 android {
     namespace = "com.liudubin.glassmusic"
-    compileSdk = flutter.compileSdkVersion
+    // permission_handler_android 14.x requires compileSdk 37 (Android 17).
+    // targetSdk 仍跟随 Flutter 默认值（36）。
+    compileSdk = 37
     ndkVersion = flutter.ndkVersion
 
     compileOptions {

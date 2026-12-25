@@ -295,7 +295,7 @@ class QQMusicApi {
   }) async {
     final pageSize = max(limit, 1);
     final page = max(offset, 0) ~/ pageSize + 1;
-    // 优先 musicu（与 iOS 一致，client_search_cp 在部分机房 / 网络返回 500）
+    // 优先 musicu（与 iOS 一致）；部分网络会被风控返回 req_1.code=2001 且列表为空。
     try {
       final json = await _musicu(
         _musicuSearchPayload(keyword, pageSize, 0, page: page),
@@ -307,6 +307,37 @@ class QQMusicApi {
     } catch (_) {
       // fall through
     }
+
+    // client_search_cp 对部分网络返回 500，smartbox 仍可用；拿到 songmid 后再用
+    // play_single_song 补全专辑 / 时长 / 音质字段。
+    if (page == 1) {
+      try {
+        final smartbox = await _get(
+          'https://c.y.qq.com/splcloud/fcgi-bin/smartbox_new.fcg',
+          query: {
+            'format': 'json',
+            'key': keyword,
+            'g_tk': '5381',
+            'loginUin': '0',
+            'hostUin': '0',
+            'inCharset': 'utf8',
+            'outCharset': 'utf-8',
+            'notice': '0',
+            'platform': 'yqq.json',
+            'needNewCode': '0',
+          },
+        );
+        final items = _nestedList(smartbox, ['data', 'song', 'itemlist']);
+        final details = await Future.wait(
+          items.take(limit).map(_smartboxDetail),
+        );
+        final songs = details.whereType<Song>().toList();
+        if (songs.isNotEmpty) return songs;
+      } catch (_) {
+        // fall through to client_search_cp
+      }
+    }
+
     final json = await _get(
       _searchBase,
       referer: 'https://y.qq.com/portal/player.html',
@@ -320,6 +351,39 @@ class QQMusicApi {
     );
     final list = _nestedList(json, ['data', 'song', 'list']);
     return list.map(Song.fromQQ).whereType<Song>().toList();
+  }
+
+  Future<Song?> _smartboxDetail(Map<String, dynamic> item) async {
+    final mid = jsonText(item['mid']);
+    if (mid.isEmpty) return null;
+    final fallback = Song(
+      id: stableHash('qq:$mid'),
+      name: cleanTitle(jsonText(item['name'])),
+      artists: cleanTitle(jsonText(item['singer'])),
+      album: '',
+      duration: 0,
+      source: SongSource.qq,
+      qqMid: mid,
+    );
+    try {
+      final json = await _get(
+        'https://c.y.qq.com/v8/fcg-bin/fcg_play_single_song.fcg',
+        query: {
+          'format': 'json',
+          'songmid': mid,
+          'platform': 'yqq',
+          'needNewCode': '0',
+        },
+      );
+      final data = asJsonMapList(json['data']);
+      if (data.isNotEmpty) {
+        final detailed = Song.fromQQ(data.first);
+        if (detailed != null && detailed.name.isNotEmpty) return detailed;
+      }
+    } catch (_) {
+      // keep smartbox metadata
+    }
+    return fallback.name.isEmpty ? null : fallback;
   }
 
   Future<List<Playlist>> searchPlaylists(

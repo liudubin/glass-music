@@ -13,17 +13,17 @@ import 'api_exception.dart';
 /// 新版 v5/url → 网页 getdata → trackercdn i/v2 顺序尝试。VIP 未登录时
 /// 可能只返回试听地址，后续 P2 由第三方音源兜底。
 class KugouMusicApi {
-  factory KugouMusicApi({Dio? dio}) => KugouMusicApi._internal(
-    dio ??
-        Dio(
-          BaseOptions(
-            connectTimeout: const Duration(seconds: 15),
-            sendTimeout: const Duration(seconds: 20),
-            receiveTimeout: const Duration(seconds: 30),
+  KugouMusicApi({Dio? dio})
+    : _dio =
+          dio ??
+          Dio(
+            BaseOptions(
+              connectTimeout: const Duration(seconds: 15),
+              sendTimeout: const Duration(seconds: 20),
+              receiveTimeout: const Duration(seconds: 30),
+            ),
           ),
-        ),
-    _newGuid(),
-  );
+      _guid = _newGuid();
 
   static const String _gateway = 'https://gateway.kugou.com';
   static const String _browserUa =
@@ -43,8 +43,6 @@ class KugouMusicApi {
   final Dio _dio;
   final Map<String, String> _auth = {};
   String _guid;
-
-  KugouMusicApi._internal(this._dio, this._guid);
 
   Map<String, String> get auth => Map.unmodifiable(_auth);
 
