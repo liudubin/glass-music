@@ -2,6 +2,8 @@
 
 iOS 多平台音乐播放器：网易云 / QQ 音乐 / 酷狗三家聚合，iOS 26 液态玻璃界面，ProMotion 120Hz，支持多账号同时登录、导入第三方音源、深度自定义播放器外观。
 
+Android 客户端（Flutter，`flutter/`）正在分阶段补齐：先出 MVP，再逐步对齐 iOS 功能，见 [Android（Flutter）](#androidflutter)。
+
 ## 功能
 
 ### 三平台聚合
@@ -31,6 +33,21 @@ iOS 多平台音乐播放器：网易云 / QQ 音乐 / 酷狗三家聚合，iOS 
 - 缓存清理按类别逐项显示与清理；运行环境信息（机型 / 系统版本 / 界面尺寸 / 设备标识）。
 - 120Hz：ProMotion 设备由系统按需调节刷新率，封面和黑胶旋转自适应最高 120 帧，温度升高时降至最高 60 帧，低电量模式或关闭高刷时最高 30 帧，严重发热时暂停；DEBUG 构建可在「我的 → 设置 → 调试」打开帧率浮层。
 
+## Android（Flutter）
+
+`flutter/` 是 Android 客户端（Flutter 3.50.4，Material 3 + Glass 品牌配色），与 iOS 共用版本号、更新服务器与 MIT 许可；现有 iOS SwiftUI 端保持不变。
+
+**MVP 已包含**
+- 官方三平台：网易云 / QQ 音乐 / 酷狗的搜索、榜单 / 推荐歌单 / 歌单详情、每日推荐（网易云）、歌词（含翻译）。
+- 账号：网易云扫码 / Cookie，QQ / 酷狗 Cookie 登录；多账号切换与安全存储。
+- 播放：后台播放与系统媒体控制、队列、列表循环 / 单曲循环 / 随机、倍速、睡眠定时、播放失败自动跳过、听歌时长统计与恢复上次播放。
+- 本地：收藏、本地歌单、播放历史、搜索历史。
+- 更新：`android.json` 检查更新、App 内下载 APK、SHA-256 校验、系统安装器安装，失败回退 GitHub Releases。
+
+**后续阶段（P2/P3）**：MusicFree / LX 第三方音源、歌曲下载、均衡器、壁纸 / 字体 / 自定义头像、评论、播放器皮肤与布局自定义、QQ / 酷狗网页登录与酷狗扫码。完整矩阵见 [flutter/docs/parity.md](flutter/docs/parity.md)。
+
+> 说明：QQ 搜索在部分网络下官方接口会被风控，Android 端用 smartbox 兜底，返回结果数量有限；QQ 推荐歌单在风控时可能为空。未登录时 QQ / 酷狗 VIP 歌曲可能没有完整播放地址。
+
 ## 界面预览
 
 演示模式下截取（点击查看大图；亮 / 暗两套随每次截图工作流刷新到 [ci-latest](../../releases/tag/ci-latest)）：
@@ -45,9 +62,17 @@ iOS 多平台音乐播放器：网易云 / QQ 音乐 / 酷狗三家聚合，iOS 
 
 ## 安装
 
+### iOS
+
 1. 到 [Releases](../../releases) 下载 `GlassMusic-<构建号>-unsigned.ipa`（未签名、无 entitlement）。
 2. 用轻松签 / 全能签 / Sideloadly / AltStore 等工具重签后安装到 iPhone（iOS 15+，液态玻璃效果需 iOS 26）。
 3. 首次启动在「我的」里登录各平台账号，按需导入第三方音源。
+
+### Android
+
+1. 到 [Releases](../../releases) 或 Actions 的 Android 工作流产物下载 `GlassMusicAndroid-v<版本>-<构建号>.apk`。
+2. 安装到 Android 7.0+ 手机；首次覆盖升级必须使用同一签名密钥（签名配置见 [flutter/README.md](flutter/README.md)）。
+3. 正式 tag 构建需要仓库 Secrets `ANDROID_KEYSTORE_BASE64` / `ANDROID_KEYSTORE_PASSWORD` / `ANDROID_KEY_ALIAS` / `ANDROID_KEY_PASSWORD`；未配置时手动触发的测试包为 debug 签名。
 
 ## 开发
 
@@ -58,6 +83,8 @@ iOS 多平台音乐播放器：网易云 / QQ 音乐 / 酷狗三家聚合，iOS 
 | CI | 每次 push / PR | XcodeGen 生成工程 → 模拟器编译 → 单元测试 + UI 冒烟测试 → SwiftLint 报告 |
 | IPA | 打 tag `v*` / 手动 | Release 未签名 IPA → GitHub Release → 自动上传到更新服务器并刷新 `update.json` |
 | Screenshots | 手动 | 演示模式下截取主要页面（亮色 + 暗色）发布到 Release |
+| Flutter CI | `flutter/` 或相关文件改动 / PR | Flutter 格式 / 分析 / 单元与 Widget 测试 → debug APK 上传 |
+| Android | 打 tag `v*` / 手动 | Release 签名 APK → GitHub Release + 自动上传到更新服务器并刷新 `android.json`（Linux runner，不占 macOS 队列） |
 
 本地只需改源码、推 tag，其余自动。
 
@@ -65,12 +92,15 @@ iOS 多平台音乐播放器：网易云 / QQ 音乐 / 酷狗三家聚合，iOS 
 
 ```
 project.yml              XcodeGen 工程定义（App + 单元测试 + UI 测试）
-GlassMusic/              App 源码（SwiftUI）
-Tests/GlassMusicTests/   单元测试
-Tests/GlassMusicUITests/ UI 测试（冒烟 / 截图 / 演示播放）
-server/                  自建更新服务器部署包（发布脚本 + nginx 配置 + 说明）
-tools/                   图标 / 演示素材等资源生成脚本
-.github/workflows/       CI / IPA / 截图工作流
+GlassMusic/              iOS App 源码（SwiftUI）
+Tests/GlassMusicTests/   iOS 单元测试
+Tests/GlassMusicUITests/ iOS UI 测试（冒烟 / 截图 / 演示播放）
+flutter/                 Android 客户端（Flutter，Dart 包名 glass_music）
+flutter/README.md        Android 构建 / 签名 / 更新服务器 / 架构说明
+flutter/docs/parity.md   iOS 与 Android 功能对齐进度
+server/                  自建更新服务器部署包（IPA / APK 发布脚本 + nginx 配置 + 说明）
+tools/                   图标 / 演示素材 / 版本一致性检查脚本
+.github/workflows/       iOS CI / IPA / 截图 + Flutter CI / Android 工作流
 ```
 
 ## 隐私政策

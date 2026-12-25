@@ -108,3 +108,41 @@
 ```
 
 App 同时兼容 GitHub Releases 格式（`tag_name` + `assets`）或 Releases 数组；这里用简化格式即可。
+
+## Android 更新（android.json）
+
+Android（Flutter）客户端使用独立的 `android.json`，与 iOS 的 `update.json` 互不影响。App 内置固定地址：`http://8.163.69.242/glassmusic/android.json`，失败时回退 GitHub Releases 的 `.apk` 资产。
+
+- 发布脚本：`publish_android_update.py`，由 `.github/workflows/android.yml` 在打 tag 或手动部署时调用。
+- 工作流会把 APK 和 `android.json` 上传到 `/var/www/glassmusic/glassmusic/`，并重新计算 SHA-256 与文件大小。
+- nginx 需要允许 `.apk`（`application/vnd.android.package-archive`）；示例配置已加入对应 location。若服务器上用的是旧配置，需要手动更新 nginx 配置并 `nginx -t && systemctl reload nginx`。
+- `android.json` 格式：
+
+```json
+{
+  "version": "0.1.11",
+  "build": 270,
+  "name": "GlassMusicv0.1.11",
+  "apk_url": "http://8.163.69.242/glassmusic/GlassMusicAndroid-v0.1.11-270.apk",
+  "apk_name": "GlassMusicAndroid-v0.1.11-270.apk",
+  "sha256": "…",
+  "size": 12345678,
+  "min_sdk": 24,
+  "notes": "…"
+}
+```
+
+手动发布示例：
+
+```bash
+python3 publish_android_update.py \
+  --dir /var/www/glassmusic/glassmusic \
+  --base-url http://8.163.69.242/glassmusic \
+  --version 0.1.11 --build 270 \
+  --apk GlassMusicAndroid-v0.1.11-270.apk \
+  --notes "Android MVP"
+```
+
+验证：`curl -fsS http://8.163.69.242/glassmusic/android.json` 与 `curl -I http://8.163.69.242/glassmusic/GlassMusicAndroid-*.apk`。
+
+> Android 正式包需要仓库 Secrets：`ANDROID_KEYSTORE_BASE64`、`ANDROID_KEYSTORE_PASSWORD`、`ANDROID_KEY_ALIAS`、`ANDROID_KEY_PASSWORD`；说明见 `flutter/README.md`。未配置时 tag 发布会在签名步骤失败，不会覆盖更新服务器上的 `android.json`。

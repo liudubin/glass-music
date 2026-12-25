@@ -361,6 +361,15 @@ class AppLocalizationsZh extends AppLocalizations {
   String get loginWithQr => '扫码登录';
 
   @override
+  String get loginWithWeb => '网页登录';
+
+  @override
+  String get webLoginHint => '请在上方页面完成登录，然后点击「同步登录」读取 Cookie';
+
+  @override
+  String get syncLogin => '同步登录';
+
+  @override
   String get pasteCookieHint => '从平台网页登录后复制 Cookie 头，粘贴到这里';
 
   @override

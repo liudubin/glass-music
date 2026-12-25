@@ -363,6 +363,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get loginWithQr => 'Scan QR code';
 
   @override
+  String get loginWithWeb => 'Web login';
+
+  @override
+  String get webLoginHint =>
+      'Complete the login on the page above, then tap \"Sync login\" to read the cookies';
+
+  @override
+  String get syncLogin => 'Sync login';
+
+  @override
   String get pasteCookieHint =>
       'Copy the Cookie header from the platform\'s web login and paste it here';
 

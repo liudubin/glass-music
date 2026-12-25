@@ -797,6 +797,24 @@ abstract class AppLocalizations {
   /// **'Scan QR code'**
   String get loginWithQr;
 
+  /// No description provided for @loginWithWeb.
+  ///
+  /// In en, this message translates to:
+  /// **'Web login'**
+  String get loginWithWeb;
+
+  /// No description provided for @webLoginHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Complete the login on the page above, then tap \"Sync login\" to read the cookies'**
+  String get webLoginHint;
+
+  /// No description provided for @syncLogin.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync login'**
+  String get syncLogin;
+
   /// No description provided for @pasteCookieHint.
   ///
   /// In en, this message translates to:

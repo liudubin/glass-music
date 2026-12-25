@@ -1,6 +1,9 @@
+import 'dart:async';
+
 import 'package:audio_service/audio_service.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:permission_handler/permission_handler.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'app.dart';
@@ -63,4 +66,9 @@ Future<void> main() async {
   runApp(
     UncontrolledProviderScope(container: appContainer, child: const GlassApp()),
   );
+
+  // Android 13+ 需要运行时通知权限，否则后台播放通知 / 锁屏媒体控制可能不显示。
+  WidgetsBinding.instance.addPostFrameCallback((_) {
+    unawaited(Permission.notification.request());
+  });
 }

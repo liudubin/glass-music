@@ -1,8 +1,10 @@
 import 'dart:async';
 
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:qr_flutter/qr_flutter.dart';
+import 'package:webview_flutter/webview_flutter.dart';
 
 import '../../data/accounts/account_repository.dart';
 import '../../data/api/api_providers.dart';
@@ -28,7 +30,7 @@ Future<void> showLoginSheet(BuildContext context, SongSource platform) {
   );
 }
 
-enum _LoginMode { qr, cookie }
+enum _LoginMode { qr, web, cookie }
 
 class LoginSheet extends ConsumerStatefulWidget {
   const LoginSheet({super.key, required this.platform});
@@ -40,9 +42,11 @@ class LoginSheet extends ConsumerStatefulWidget {
 }
 
 class _LoginSheetState extends ConsumerState<LoginSheet> {
-  late _LoginMode _mode = widget.platform == SongSource.netease
-      ? _LoginMode.qr
-      : _LoginMode.cookie;
+  late _LoginMode _mode = switch (widget.platform) {
+    SongSource.netease => _LoginMode.qr,
+    SongSource.qq => _LoginMode.web,
+    _ => _LoginMode.cookie,
+  };
 
   @override
   Widget build(BuildContext context) {
@@ -162,14 +166,22 @@ class _LoginSheetState extends ConsumerState<LoginSheet> {
                   ),
                 ),
                 const SizedBox(height: 10),
-                if (widget.platform == SongSource.netease) ...[
+                if (widget.platform == SongSource.netease ||
+                    widget.platform == SongSource.qq) ...[
                   SegmentedButton<_LoginMode>(
                     segments: [
-                      ButtonSegment(
-                        value: _LoginMode.qr,
-                        label: Text(l10n.loginWithQr),
-                        icon: const Icon(Icons.qr_code_rounded),
-                      ),
+                      if (widget.platform == SongSource.netease)
+                        ButtonSegment(
+                          value: _LoginMode.qr,
+                          label: Text(l10n.loginWithQr),
+                          icon: const Icon(Icons.qr_code_rounded),
+                        ),
+                      if (widget.platform == SongSource.qq)
+                        ButtonSegment(
+                          value: _LoginMode.web,
+                          label: Text(l10n.loginWithWeb),
+                          icon: const Icon(Icons.public_rounded),
+                        ),
                       ButtonSegment(
                         value: _LoginMode.cookie,
                         label: Text(l10n.loginWithCookie),
@@ -192,6 +204,11 @@ class _LoginSheetState extends ConsumerState<LoginSheet> {
                 ],
                 if (_mode == _LoginMode.qr)
                   _NetEaseQrPanel(onDone: () => _done())
+                else if (_mode == _LoginMode.web)
+                  _WebLoginPanel(
+                    platform: widget.platform,
+                    onDone: () => _done(),
+                  )
                 else
                   _CookieLoginPanel(
                     platform: widget.platform,
@@ -311,6 +328,127 @@ class _CookieLoginPanelState extends ConsumerState<_CookieLoginPanel> {
                   child: CircularProgressIndicator(strokeWidth: 2),
                 )
               : Text(l10n.submit),
+        ),
+      ],
+    );
+  }
+}
+
+class _WebLoginPanel extends ConsumerStatefulWidget {
+  const _WebLoginPanel({required this.platform, required this.onDone});
+
+  final SongSource platform;
+  final VoidCallback onDone;
+
+  @override
+  ConsumerState<_WebLoginPanel> createState() => _WebLoginPanelState();
+}
+
+class _WebLoginPanelState extends ConsumerState<_WebLoginPanel> {
+  static const MethodChannel _cookieChannel = MethodChannel(
+    'com.liudubin.glassmusic/cookies',
+  );
+
+  late final WebViewController _controller;
+  bool _loaded = false;
+  bool _busy = false;
+  String? _error;
+
+  String get _cookieUrl => switch (widget.platform) {
+    SongSource.netease => 'https://music.163.com/',
+    SongSource.qq => 'https://y.qq.com/',
+    _ => 'https://www.kugou.com/',
+  };
+
+  @override
+  void initState() {
+    super.initState();
+    final initialUrl = switch (widget.platform) {
+      SongSource.netease => 'https://music.163.com/',
+      SongSource.qq => 'https://y.qq.com/',
+      _ => 'https://www.kugou.com/',
+    };
+    _controller = WebViewController()
+      ..setJavaScriptMode(JavaScriptMode.unrestricted)
+      ..setNavigationDelegate(
+        NavigationDelegate(
+          onPageFinished: (_) {
+            if (mounted) setState(() => _loaded = true);
+          },
+        ),
+      )
+      ..loadRequest(Uri.parse(initialUrl));
+  }
+
+  Future<void> _syncLogin() async {
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      final cookieHeader =
+          await _cookieChannel.invokeMethod<String>('getCookies', {
+            'url': _cookieUrl,
+          }) ??
+          '';
+      if (cookieHeader.trim().isEmpty) {
+        throw Exception('未读取到 Cookie，请确认已在页面中完成登录');
+      }
+      await ref
+          .read(accountRepositoryProvider.notifier)
+          .loginWithCookieMap(widget.platform, parseCookieHeader(cookieHeader));
+      if (!mounted) return;
+      widget.onDone();
+    } catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _busy = false;
+        _error = error.toString();
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          l10n.webLoginHint,
+          style: theme.textTheme.bodySmall?.copyWith(
+            color: theme.colorScheme.onSurfaceVariant,
+          ),
+        ),
+        const SizedBox(height: 8),
+        SizedBox(
+          height: 360,
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(12),
+            child: WebViewWidget(controller: _controller),
+          ),
+        ),
+        if (_error != null) ...[
+          const SizedBox(height: 8),
+          Text(
+            _error!,
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: theme.colorScheme.error,
+            ),
+          ),
+        ],
+        const SizedBox(height: 12),
+        FilledButton.icon(
+          onPressed: _loaded && !_busy ? _syncLogin : null,
+          icon: const Icon(Icons.sync_rounded),
+          label: _busy
+              ? const SizedBox(
+                  width: 18,
+                  height: 18,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                )
+              : Text(l10n.syncLogin),
         ),
       ],
     );
