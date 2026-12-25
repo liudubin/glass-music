@@ -4,7 +4,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../core/l10n/l10n_ext.dart';
 import '../../core/navigation/glass_tab.dart';
 import '../../core/theme/glass_theme_colors.dart';
 import '../../core/widgets/glass_kit.dart';
@@ -14,6 +13,8 @@ import '../../data/models/models.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../../services/playback/playback_providers.dart';
 import '../collection/collection_ref.dart';
+import '../common/brand_icon.dart';
+import '../common/platform_picker_sheet.dart';
 import '../common/song_tile.dart';
 
 class DiscoverData {
@@ -28,6 +29,8 @@ class DiscoverData {
   final List<Song> daily;
 }
 
+/// 与 iOS 端一致的主页布局：顶部平台入口 + 头像；推荐（每日推荐 + 私人漫游 / 心动模式）、
+/// 排行榜横滑封面卡、歌单广场双列网格。
 class DiscoverPage extends ConsumerStatefulWidget {
   const DiscoverPage({super.key});
 
@@ -103,101 +106,115 @@ class _DiscoverPageState extends ConsumerState<DiscoverPage> {
     }
   }
 
-  Future<void> _playLoaded(Future<List<Song>> Function() loader) async {
+  Future<void> _pickPlatform() async {
+    final selected = await showPlatformPickerSheet(context, current: _platform);
+    if (!mounted || selected == null || selected == _platform) return;
+    setState(() {
+      _platform = selected;
+      _future = _load();
+    });
+  }
+
+  Future<void> _showDailySongs(List<Song> songs) async {
+    if (songs.isEmpty) return;
     final l10n = AppLocalizations.of(context);
-    try {
-      final songs = await loader();
-      if (!mounted || songs.isEmpty) return;
-      await ref.read(audioHandlerProvider).playQueue(songs);
-    } catch (_) {
-      if (!mounted) return;
+    final theme = Theme.of(context);
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (sheetContext) => SizedBox(
+        height: MediaQuery.sizeOf(sheetContext).height * 0.78,
+        child: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(18, 0, 8, 4),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      l10n.dailyRecommend,
+                      style: theme.textTheme.titleLarge?.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                  IconButton(
+                    tooltip: l10n.close,
+                    onPressed: () => Navigator.of(sheetContext).pop(),
+                    icon: const Icon(Icons.close_rounded),
+                  ),
+                ],
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(18, 0, 18, 10),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      '${songs.length} ${l10n.songs}',
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: context.glass.inkTertiary,
+                      ),
+                    ),
+                  ),
+                  FilledButton.icon(
+                    onPressed: () {
+                      unawaited(
+                        ref.read(audioHandlerProvider).playQueue(songs),
+                      );
+                    },
+                    icon: const Icon(Icons.play_arrow_rounded, size: 17),
+                    label: Text(l10n.playAll),
+                  ),
+                ],
+              ),
+            ),
+            Expanded(
+              child: ListView.builder(
+                padding: const EdgeInsets.fromLTRB(8, 0, 8, 20),
+                itemCount: songs.length,
+                itemBuilder: (context, index) {
+                  final song = songs[index];
+                  return SongTile(
+                    song: song,
+                    showSource: true,
+                    onTap: () => ref
+                        .read(audioHandlerProvider)
+                        .playQueue(songs, startIndex: index),
+                  );
+                },
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Future<void> _startMix({
+    required bool heartOnly,
+    List<Song> extra = const [],
+  }) async {
+    final l10n = AppLocalizations.of(context);
+    final library = ref.read(libraryProvider);
+    final pool = <Song>[
+      ...?library.favorites[_platform],
+      if (!heartOnly)
+        ...library.history.where((song) => song.source == _platform),
+      ...extra,
+    ];
+    final unique = <String, Song>{
+      for (final song in pool) song.identityKey: song,
+    }.values.toList();
+    if (unique.isEmpty) {
       ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(l10n.loadFailed)));
+          .showSnackBar(SnackBar(content: Text(l10n.roamEmpty)));
+      return;
     }
-  }
-
-  Future<void> _playPlaylist(Playlist playlist) async {
-    await _playLoaded(() async {
-      switch (playlist.source) {
-        case SongSource.netease:
-          return ref.read(netEaseApiProvider).playlistTracks(playlist.id);
-        case SongSource.qq:
-          return ref.read(qqMusicApiProvider).playlistSongs(playlist.id);
-        case SongSource.kugou:
-          return ref.read(kugouMusicApiProvider).playlistSongs(playlist.id);
-        case SongSource.plugin:
-          return const <Song>[];
-      }
-    });
-  }
-
-  Future<void> _playChart(GlassTopList chart) async {
-    await _playLoaded(() async {
-      switch (chart.source) {
-        case SongSource.netease:
-          return ref.read(netEaseApiProvider).playlistTracks(chart.id);
-        case SongSource.qq:
-          return ref.read(qqMusicApiProvider).topListSongs(chart.id);
-        case SongSource.kugou:
-          return ref.read(kugouMusicApiProvider).rankSongs(chart.id);
-        case SongSource.plugin:
-          return const <Song>[];
-      }
-    });
-  }
-
-  _HeroModel? _heroFor(DiscoverData data, AppLocalizations l10n) {
-    if (data.daily.isNotEmpty) {
-      final songs = data.daily;
-      final caption = songs
-          .map((song) => song.artists.isNotEmpty ? song.artists : song.album)
-          .where((text) => text.isNotEmpty)
-          .toSet()
-          .take(3)
-          .join(' · ');
-      return _HeroModel(
-        coverUrl: songs.first.coverUrl,
-        eyebrow: l10n.dailyRecommend,
-        title:
-            '${l10n.dailyHeroTitle(songs.length)}\n${l10n.dailyHeroSubtitle}',
-        caption: caption,
-        song: songs.first,
-        onPlayAll: () =>
-            unawaited(ref.read(audioHandlerProvider).playQueue(songs)),
-      );
-    }
-    if (data.playlists.isNotEmpty) {
-      final playlist = data.playlists.first;
-      final detail = [
-        if (playlist.trackCount > 0) '${playlist.trackCount} ${l10n.songs}',
-        playlist.creatorName,
-      ].where((text) => text.isNotEmpty).join(' · ');
-      return _HeroModel(
-        coverUrl: playlist.coverUrl,
-        eyebrow: l10n.recommendedPlaylists,
-        title: playlist.name,
-        caption: detail,
-        onPlayAll: () => unawaited(_playPlaylist(playlist)),
-      );
-    }
-    if (data.charts.isNotEmpty) {
-      final chart = data.charts.first;
-      return _HeroModel(
-        coverUrl: chart.coverUrl,
-        eyebrow: l10n.charts,
-        title: chart.name,
-        caption: chart.updateFrequency,
-        onPlayAll: () => unawaited(_playChart(chart)),
-      );
-    }
-    return null;
-  }
-
-  String _greeting(AppLocalizations l10n) {
-    final hour = DateTime.now().hour;
-    if (hour >= 18 || hour < 5) return l10n.homeGreetingEvening;
-    if (hour >= 12) return l10n.homeGreetingAfternoon;
-    return l10n.homeGreetingMorning;
+    unique.shuffle();
+    await ref.read(audioHandlerProvider).playQueue(unique);
   }
 
   @override
@@ -208,449 +225,230 @@ class _DiscoverPageState extends ConsumerState<DiscoverPage> {
       backgroundColor: Colors.transparent,
       body: SafeArea(
         bottom: false,
-        child: Column(
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 8, 10, 6),
-              child: _HomeHeader(
-                greeting: _greeting(l10n),
-                onRefresh: _reload,
-                onProfile: () => context.go(GlassTab.profile.path),
-              ),
-            ),
-            _PlatformPills(
+        child: FutureBuilder<DiscoverData>(
+          future: _future,
+          builder: (context, snapshot) {
+            final header = _DiscoverHeader(
               platform: _platform,
-              onChanged: (platform) {
-                if (_platform == platform) return;
-                setState(() {
-                  _platform = platform;
-                  _future = _load();
-                });
-              },
-            ),
-            Expanded(
-              child: FutureBuilder<DiscoverData>(
-                future: _future,
-                builder: (context, snapshot) {
-                  if (snapshot.connectionState == ConnectionState.waiting) {
-                    return Center(
-                      child: CircularProgressIndicator(
-                        color: theme.colorScheme.primary,
-                      ),
-                    );
-                  }
-                  if (snapshot.hasError) {
-                    return _ErrorView(
-                      message: snapshot.error.toString(),
-                      onRetry: _reload,
-                    );
-                  }
-                  final data = snapshot.data;
-                  if (data == null) return const SizedBox.shrink();
-                  final hero = _heroFor(data, l10n);
-                  if (hero == null &&
-                      data.charts.isEmpty &&
-                      data.playlists.isEmpty) {
-                    return _EmptyView(message: l10n.searchNotFound);
-                  }
-                  return RefreshIndicator(
-                    color: theme.colorScheme.primary,
-                    backgroundColor: theme.colorScheme.surfaceContainerHigh,
-                    onRefresh: _reload,
-                    child: ListView(
-                      physics: const AlwaysScrollableScrollPhysics(),
-                      padding: const EdgeInsets.fromLTRB(
-                        16,
-                        6,
-                        16,
-                        kGlassDockReserve + 28,
-                      ),
-                      children: [
-                        if (hero != null)
-                          Padding(
-                            padding: const EdgeInsets.only(bottom: 4),
-                            child: _HeroCard(hero: hero),
-                          ),
-                        if (data.charts.isNotEmpty) ...[
-                          Padding(
-                            padding: const EdgeInsets.only(top: 16),
-                            child: _SectionTitle(title: l10n.charts),
-                          ),
-                          SizedBox(
-                            height: 164,
-                            child: ListView.separated(
-                              scrollDirection: Axis.horizontal,
-                              physics: const BouncingScrollPhysics(),
-                              padding: EdgeInsets.zero,
-                              itemCount: data.charts.length,
-                              separatorBuilder: (_, _) =>
-                                  const SizedBox(width: 12),
-                              itemBuilder: (context, index) {
-                                final chart = data.charts[index];
-                                return _ChartShelfCard(
-                                  chart: chart,
-                                  onTap: () => context.push(
-                                    '/collection',
-                                    extra: CollectionRef(
-                                      source: chart.source,
-                                      id: chart.id,
-                                      name: chart.name,
-                                      coverUrl: chart.coverUrl,
-                                      isChart: true,
-                                    ),
-                                  ),
-                                );
-                              },
-                            ),
-                          ),
-                        ],
-                        if (data.playlists.isNotEmpty) ...[
-                          Padding(
-                            padding: const EdgeInsets.only(top: 18),
-                            child: _SectionTitle(
-                              title: l10n.recommendedPlaylists,
-                            ),
-                          ),
-                          SizedBox(
-                            height: 164,
-                            child: ListView.separated(
-                              scrollDirection: Axis.horizontal,
-                              physics: const BouncingScrollPhysics(),
-                              padding: EdgeInsets.zero,
-                              itemCount: data.playlists.length,
-                              separatorBuilder: (_, _) =>
-                                  const SizedBox(width: 12),
-                              itemBuilder: (context, index) =>
-                                  PlaylistCard(playlist: data.playlists[index]),
-                            ),
-                          ),
-                        ],
-                        if (data.charts.isEmpty && data.playlists.isEmpty)
-                          Padding(
-                            padding: const EdgeInsets.only(top: 24),
-                            child: _EmptyView(message: l10n.searchNotFound),
-                          ),
-                      ],
+              onPlatform: _pickPlatform,
+              onProfile: () => context.go(GlassTab.profile.path),
+            );
+            if (snapshot.connectionState == ConnectionState.waiting) {
+              return ListView(
+                padding: const EdgeInsets.fromLTRB(
+                  16,
+                  8,
+                  16,
+                  kGlassDockReserve + 28,
+                ),
+                children: [
+                  header,
+                  const SizedBox(height: 90),
+                  Center(
+                    child: CircularProgressIndicator(
+                      color: theme.colorScheme.primary,
                     ),
-                  );
-                },
+                  ),
+                ],
+              );
+            }
+            if (snapshot.hasError) {
+              return ListView(
+                padding: const EdgeInsets.fromLTRB(
+                  16,
+                  8,
+                  16,
+                  kGlassDockReserve + 28,
+                ),
+                children: [
+                  header,
+                  const SizedBox(height: 42),
+                  GlassNotice(
+                    icon: Icons.cloud_off_rounded,
+                    title: l10n.loadFailed,
+                    message: snapshot.error.toString(),
+                    action: FilledButton(
+                      onPressed: _reload,
+                      child: Text(l10n.retry),
+                    ),
+                  ),
+                ],
+              );
+            }
+            final data = snapshot.data;
+            if (data == null) return const SizedBox.shrink();
+            if (data.daily.isEmpty &&
+                data.charts.isEmpty &&
+                data.playlists.isEmpty) {
+              return ListView(
+                padding: const EdgeInsets.fromLTRB(
+                  16,
+                  8,
+                  16,
+                  kGlassDockReserve + 28,
+                ),
+                children: [
+                  header,
+                  const SizedBox(height: 42),
+                  GlassNotice(
+                    icon: Icons.auto_awesome_rounded,
+                    message: l10n.searchNotFound,
+                  ),
+                ],
+              );
+            }
+            final children = <Widget>[header, const SizedBox(height: 22)];
+            if (data.daily.isNotEmpty) {
+              children.addAll([
+                _SectionHeader(title: l10n.recommended),
+                _DailyHeroCard(
+                  songs: data.daily,
+                  onTap: () => _showDailySongs(data.daily),
+                ),
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    Expanded(
+                      child: _HalfCard(
+                        title: l10n.personalRoam,
+                        subtitle: l10n.personalRoamSubtitle,
+                        icon: Icons.graphic_eq_rounded,
+                        colors: const [Color(0xFF293870), Color(0xFF6847A6)],
+                        onTap: () => unawaited(
+                          _startMix(heartOnly: false, extra: data.daily),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: _HalfCard(
+                        title: l10n.heartbeatMode,
+                        subtitle: l10n.heartbeatModeSubtitle,
+                        icon: Icons.favorite_rounded,
+                        colors: const [Color(0xFFD62961), Color(0xFFFA6E59)],
+                        onTap: () => unawaited(
+                          _startMix(heartOnly: true, extra: data.daily),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 24),
+              ]);
+            }
+            if (data.charts.isNotEmpty) {
+              children.addAll([
+                _SectionHeader(title: l10n.charts),
+                SizedBox(
+                  height: 150,
+                  child: ListView.separated(
+                    scrollDirection: Axis.horizontal,
+                    physics: const BouncingScrollPhysics(),
+                    padding: EdgeInsets.zero,
+                    itemCount: data.charts.length,
+                    separatorBuilder: (_, _) => const SizedBox(width: 12),
+                    itemBuilder: (context, index) => _RankCard(
+                      chart: data.charts[index],
+                      index: index,
+                      onTap: () => context.push(
+                        '/collection',
+                        extra: CollectionRef(
+                          source: data.charts[index].source,
+                          id: data.charts[index].id,
+                          name: data.charts[index].name,
+                          coverUrl: data.charts[index].coverUrl,
+                          isChart: true,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 24),
+              ]);
+            }
+            if (data.playlists.isNotEmpty) {
+              children.addAll([
+                _SectionHeader(title: l10n.playlistSquare),
+                GridView.builder(
+                  shrinkWrap: true,
+                  physics: const NeverScrollableScrollPhysics(),
+                  padding: EdgeInsets.zero,
+                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                    crossAxisCount: 2,
+                    crossAxisSpacing: 12,
+                    mainAxisSpacing: 16,
+                    childAspectRatio: 0.75,
+                  ),
+                  itemCount: data.playlists.length,
+                  itemBuilder: (context, index) =>
+                      _PlaylistSquareCard(playlist: data.playlists[index]),
+                ),
+              ]);
+            }
+            children.add(const SizedBox(height: 8));
+            return RefreshIndicator(
+              color: theme.colorScheme.primary,
+              backgroundColor: theme.colorScheme.surfaceContainerHigh,
+              onRefresh: _reload,
+              child: ListView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                padding: const EdgeInsets.fromLTRB(
+                  16,
+                  8,
+                  16,
+                  kGlassDockReserve + 28,
+                ),
+                children: children,
               ),
-            ),
-          ],
+            );
+          },
         ),
       ),
     );
   }
 }
 
-class _HeroModel {
-  const _HeroModel({
-    required this.coverUrl,
-    required this.eyebrow,
-    required this.title,
-    required this.caption,
-    required this.onPlayAll,
-    this.song,
-  });
-
-  final String? coverUrl;
-  final String eyebrow;
-  final String title;
-  final String caption;
-  final VoidCallback onPlayAll;
-  final Song? song;
-}
-
-class _HomeHeader extends StatelessWidget {
-  const _HomeHeader({
-    required this.greeting,
-    required this.onRefresh,
+class _DiscoverHeader extends StatelessWidget {
+  const _DiscoverHeader({
+    required this.platform,
+    required this.onPlatform,
     required this.onProfile,
   });
 
-  final String greeting;
-  final VoidCallback onRefresh;
+  final SongSource platform;
+  final VoidCallback onPlatform;
   final VoidCallback onProfile;
 
   @override
   Widget build(BuildContext context) {
-    final tokens = context.glass;
-    final theme = Theme.of(context);
-    return Row(
-      children: [
-        ClipRRect(
-          borderRadius: BorderRadius.circular(13),
-          child: Image.asset(
-            'assets/icons/app_icon.png',
-            width: 40,
-            height: 40,
-            fit: BoxFit.cover,
-          ),
-        ),
-        const SizedBox(width: 11),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                'GLASS MUSIC',
-                style: theme.textTheme.labelSmall?.copyWith(
-                  color: tokens.inkTertiary,
-                  fontSize: 9.5,
-                  fontWeight: FontWeight.w600,
-                  letterSpacing: 1.1,
-                ),
-              ),
-              const SizedBox(height: 2),
-              Text(
-                greeting,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: theme.textTheme.titleLarge?.copyWith(
-                  fontSize: 22,
-                  fontWeight: FontWeight.w700,
-                  color: tokens.ink,
-                ),
-              ),
-            ],
-          ),
-        ),
-        GlassIconButton(
-          tooltip: AppLocalizations.of(context).refresh,
-          icon: Icons.refresh_rounded,
-          onPressed: onRefresh,
-          size: 36,
-          iconSize: 18,
-        ),
-        const SizedBox(width: 7),
-        GlassIconButton(
-          tooltip: AppLocalizations.of(context).tabProfile,
-          icon: Icons.person_rounded,
-          onPressed: onProfile,
-          size: 36,
-          iconSize: 18,
-        ),
-      ],
-    );
-  }
-}
-
-class _PlatformPills extends StatelessWidget {
-  const _PlatformPills({required this.platform, required this.onChanged});
-
-  final SongSource platform;
-  final ValueChanged<SongSource> onChanged;
-
-  @override
-  Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final tokens = context.glass;
-    final theme = Theme.of(context);
-    return SizedBox(
-      height: 38,
-      child: ListView(
-        scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.symmetric(horizontal: 16),
-        children: [
-          for (final item in const [
-            SongSource.netease,
-            SongSource.qq,
-            SongSource.kugou,
-          ])
-            Padding(
-              padding: const EdgeInsets.only(right: 8),
-              child: GestureDetector(
-                onTap: () => onChanged(item),
-                child: GlassSurface(
-                  borderRadius: BorderRadius.circular(999),
-                  blurSigma: 12,
-                  fill: platform == item
-                      ? theme.colorScheme.primary.withValues(alpha: 0.26)
-                      : tokens.chipFill,
-                  borderColor: platform == item
-                      ? theme.colorScheme.primary.withValues(alpha: 0.55)
-                      : tokens.chipBorder,
-                  boxShadow: const [],
-                  padding: const EdgeInsets.symmetric(horizontal: 13),
-                  child: Center(
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        if (platform == item) ...[
-                          Icon(
-                            Icons.check_rounded,
-                            size: 14,
-                            color: tokens.ink,
-                          ),
-                          const SizedBox(width: 4),
-                        ],
-                        Text(
-                          l10n.platformName(item),
-                          style: theme.textTheme.labelMedium?.copyWith(
-                            color: platform == item
-                                ? tokens.ink
-                                : tokens.inkSecondary,
-                            fontWeight: platform == item
-                                ? FontWeight.w700
-                                : FontWeight.w500,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-            ),
-        ],
-      ),
-    );
-  }
-}
-
-class _HeroCard extends ConsumerWidget {
-  const _HeroCard({required this.hero});
-
-  final _HeroModel hero;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final l10n = AppLocalizations.of(context);
-    final tokens = context.glass;
-    final theme = Theme.of(context);
-    final song = hero.song;
-    final favorite = song == null
-        ? false
-        : ref.watch(
-            libraryProvider.select(
-              (library) => (library.favorites[song.source] ?? const <Song>[])
-                  .any((item) => item.identityKey == song.identityKey),
-            ),
-          );
-    return GlassSurface(
-      borderRadius: BorderRadius.circular(28),
-      blurSigma: 28,
-      padding: const EdgeInsets.all(13),
+    return Padding(
+      padding: const EdgeInsets.only(top: 4, bottom: 2),
       child: Row(
         children: [
-          SizedBox(
-            width: 118,
-            height: 140,
-            child: Transform.rotate(
-              angle: -0.025,
-              child: Stack(
-                fit: StackFit.expand,
-                children: [
-                  GlassCover(
-                    url: hero.coverUrl,
-                    size: 140,
-                    radius: 20,
-                    iconSize: 42,
-                  ),
-                  IgnorePointer(
-                    child: DecoratedBox(
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(20),
-                        gradient: const LinearGradient(
-                          begin: Alignment.topLeft,
-                          end: Alignment.bottomRight,
-                          colors: [
-                            Color(0x4DFFFFFF),
-                            Colors.transparent,
-                            Color(0x1FFFFFFF),
-                          ],
-                          stops: [0, 0.36, 1],
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
+          Material(
+            color: Colors.transparent,
+            borderRadius: BorderRadius.circular(999),
+            child: InkWell(
+              borderRadius: BorderRadius.circular(999),
+              onTap: onPlatform,
+              child: GlassSurface(
+                width: 42,
+                height: 42,
+                borderRadius: BorderRadius.circular(999),
+                blurSigma: 18,
+                boxShadow: const [],
+                child: Center(child: BrandIcon(platform: platform, size: 27)),
               ),
             ),
           ),
-          const SizedBox(width: 13),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  hero.eyebrow,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: theme.textTheme.labelSmall?.copyWith(
-                    fontSize: 10,
-                    fontWeight: FontWeight.w600,
-                    letterSpacing: 0.3,
-                    color: tokens.inkTertiary,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  hero.title,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: theme.textTheme.titleMedium?.copyWith(
-                    fontSize: 17.5,
-                    fontWeight: FontWeight.w700,
-                    height: 1.3,
-                    letterSpacing: -0.25,
-                    color: tokens.ink,
-                  ),
-                ),
-                if (hero.caption.isNotEmpty) ...[
-                  const SizedBox(height: 4),
-                  Text(
-                    hero.caption,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.labelSmall?.copyWith(
-                      fontSize: 10.5,
-                      color: tokens.inkTertiary,
-                      fontWeight: FontWeight.w400,
-                    ),
-                  ),
-                ],
-                const SizedBox(height: 11),
-                Row(
-                  children: [
-                    FilledButton.icon(
-                      onPressed: hero.onPlayAll,
-                      style: FilledButton.styleFrom(
-                        minimumSize: const Size(0, 34),
-                        padding: const EdgeInsets.symmetric(horizontal: 13),
-                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                        visualDensity: VisualDensity.compact,
-                        textStyle: const TextStyle(
-                          fontSize: 11.5,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                      icon: const Icon(Icons.play_arrow_rounded, size: 16),
-                      label: Text(l10n.playAll),
-                    ),
-                    if (song != null) ...[
-                      const SizedBox(width: 7),
-                      GlassIconButton(
-                        tooltip: favorite ? l10n.unfavorite : l10n.favorite,
-                        icon: favorite
-                            ? Icons.favorite_rounded
-                            : Icons.favorite_border_rounded,
-                        foreground: favorite
-                            ? theme.colorScheme.primary
-                            : tokens.inkSecondary,
-                        onPressed: () => ref
-                            .read(libraryProvider.notifier)
-                            .toggleFavorite(song),
-                        size: 34,
-                        iconSize: 16,
-                        blurSigma: 0,
-                      ),
-                    ],
-                  ],
-                ),
-              ],
-            ),
+          const Spacer(),
+          GlassIconButton(
+            tooltip: l10n.tabProfile,
+            icon: Icons.person_rounded,
+            onPressed: onProfile,
+            size: 42,
+            iconSize: 21,
           ),
         ],
       ),
@@ -658,8 +456,8 @@ class _HeroCard extends ConsumerWidget {
   }
 }
 
-class _SectionTitle extends StatelessWidget {
-  const _SectionTitle({required this.title});
+class _SectionHeader extends StatelessWidget {
+  const _SectionHeader({required this.title});
 
   final String title;
 
@@ -667,12 +465,13 @@ class _SectionTitle extends StatelessWidget {
   Widget build(BuildContext context) {
     final tokens = context.glass;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(2, 0, 2, 10),
+      padding: const EdgeInsets.only(bottom: 12),
       child: Text(
         title,
-        style: Theme.of(context).textTheme.titleSmall?.copyWith(
-          fontSize: 15,
-          fontWeight: FontWeight.w700,
+        style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+          fontSize: 28,
+          fontWeight: FontWeight.w800,
+          letterSpacing: -0.8,
           color: tokens.ink,
         ),
       ),
@@ -680,131 +479,415 @@ class _SectionTitle extends StatelessWidget {
   }
 }
 
-class _ChartShelfCard extends StatelessWidget {
-  const _ChartShelfCard({required this.chart, required this.onTap});
+class _DailyHeroCard extends StatelessWidget {
+  const _DailyHeroCard({required this.songs, required this.onTap});
 
-  final GlassTopList chart;
+  final List<Song> songs;
   final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final tokens = context.glass;
-    return SizedBox(
-      width: 118,
-      child: InkWell(
-        borderRadius: BorderRadius.circular(18),
-        onTap: onTap,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            GlassCover(url: chart.coverUrl, size: 118, radius: 18),
-            const SizedBox(height: 7),
-            Text(
-              chart.name,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: theme.textTheme.bodySmall?.copyWith(
-                fontSize: 11.5,
-                fontWeight: FontWeight.w600,
-                color: tokens.ink,
-              ),
-            ),
-            if (chart.updateFrequency.isNotEmpty) ...[
-              const SizedBox(height: 2),
-              Text(
-                chart.updateFrequency,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: theme.textTheme.labelSmall?.copyWith(
-                  fontSize: 9.5,
-                  color: tokens.inkTertiary,
-                ),
-              ),
-            ],
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _EmptyView extends StatelessWidget {
-  const _EmptyView({required this.message});
-
-  final String message;
-
-  @override
-  Widget build(BuildContext context) {
-    final tokens = context.glass;
-    return Center(
-      child: GlassSurface(
-        borderRadius: BorderRadius.circular(24),
-        blurSigma: 0,
-        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 26),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              Icons.auto_awesome_rounded,
-              size: 30,
-              color: tokens.inkTertiary,
-            ),
-            const SizedBox(height: 10),
-            Text(
-              message,
-              style: Theme.of(context).textTheme.bodyMedium
-                  ?.copyWith(color: tokens.inkSecondary),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _ErrorView extends StatelessWidget {
-  const _ErrorView({required this.message, required this.onRetry});
-
-  final String message;
-  final VoidCallback onRetry;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
-    final tokens = context.glass;
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(20),
-        child: GlassSurface(
-          borderRadius: BorderRadius.circular(26),
-          blurSigma: 0,
-          padding: const EdgeInsets.fromLTRB(22, 24, 22, 20),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(
-                Icons.cloud_off_rounded,
-                size: 36,
-                color: tokens.inkSecondary,
+    final now = DateTime.now();
+    final day = now.day.toString().padLeft(2, '0');
+    final coverUrl = songs.first.coverUrl;
+    return Material(
+      color: Colors.transparent,
+      borderRadius: BorderRadius.circular(22),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(22),
+        onTap: onTap,
+        child: Container(
+          height: 136,
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(22),
+            gradient: const LinearGradient(
+              colors: [Color(0xFFF25C47), Color(0xFFF5AE4D)],
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+            ),
+            boxShadow: [
+              BoxShadow(
+                color: const Color(0xFFF25C47).withValues(alpha: 0.28),
+                blurRadius: 18,
+                offset: const Offset(0, 8),
               ),
-              const SizedBox(height: 10),
-              Text(l10n.loadFailed, style: theme.textTheme.titleMedium),
-              const SizedBox(height: 6),
-              Text(
-                message,
-                textAlign: TextAlign.center,
-                maxLines: 4,
-                overflow: TextOverflow.ellipsis,
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: tokens.inkSecondary,
-                ),
-              ),
-              const SizedBox(height: 14),
-              FilledButton(onPressed: onRetry, child: Text(l10n.retry)),
             ],
           ),
+          clipBehavior: Clip.antiAlias,
+          child: Stack(
+            children: [
+              Positioned(
+                left: -46,
+                bottom: -64,
+                child: Container(
+                  width: 150,
+                  height: 150,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: Colors.white.withValues(alpha: 0.12),
+                  ),
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(18, 14, 16, 14),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Text(
+                            day,
+                            style: theme.textTheme.displaySmall?.copyWith(
+                              fontSize: 50,
+                              height: 0.95,
+                              fontWeight: FontWeight.w800,
+                              color: Colors.white.withValues(alpha: 0.96),
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            l10n.dailyRecommend,
+                            style: theme.textTheme.titleMedium?.copyWith(
+                              fontSize: 18,
+                              fontWeight: FontWeight.w700,
+                              color: Colors.white,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            l10n.dailyMeta(songs.length),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: theme.textTheme.labelSmall?.copyWith(
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w600,
+                              color: Colors.white.withValues(alpha: 0.82),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Container(
+                      padding: const EdgeInsets.all(1.5),
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(19),
+                        gradient: const LinearGradient(
+                          colors: [
+                            Color(0xFFFF8A5B),
+                            Color(0xFF9A7BFF),
+                            Color(0xFF59D2FF),
+                            Color(0xFFF7D46A),
+                          ],
+                        ),
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black.withValues(alpha: 0.22),
+                            blurRadius: 12,
+                            offset: const Offset(0, 6),
+                          ),
+                        ],
+                      ),
+                      child: GlassCover(
+                        url: coverUrl,
+                        size: 93,
+                        radius: 16,
+                        iconSize: 34,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _HalfCard extends StatelessWidget {
+  const _HalfCard({
+    required this.title,
+    required this.subtitle,
+    required this.icon,
+    required this.colors,
+    required this.onTap,
+  });
+
+  final String title;
+  final String subtitle;
+  final IconData icon;
+  final List<Color> colors;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Material(
+      color: Colors.transparent,
+      borderRadius: BorderRadius.circular(18),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(18),
+        onTap: onTap,
+        child: Container(
+          height: 116,
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(18),
+            gradient: LinearGradient(
+              colors: colors,
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+            ),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.12),
+                blurRadius: 12,
+                offset: const Offset(0, 6),
+              ),
+            ],
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: Stack(
+            children: [
+              Positioned(
+                right: -20,
+                top: -22,
+                child: Container(
+                  width: 76,
+                  height: 76,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: Colors.white.withValues(alpha: 0.14),
+                  ),
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.all(12),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Icon(
+                      icon,
+                      size: 16,
+                      color: Colors.white.withValues(alpha: 0.92),
+                    ),
+                    const Spacer(),
+                    Text(
+                      title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w700,
+                        color: Colors.white,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      subtitle,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w600,
+                        height: 1.25,
+                        color: Colors.white.withValues(alpha: 0.78),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _RankCard extends StatelessWidget {
+  const _RankCard({
+    required this.chart,
+    required this.index,
+    required this.onTap,
+  });
+
+  final GlassTopList chart;
+  final int index;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Material(
+      color: Colors.transparent,
+      borderRadius: BorderRadius.circular(18),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(18),
+        onTap: onTap,
+        child: SizedBox(
+          width: 150,
+          height: 150,
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              GlassCover(url: chart.coverUrl, size: 150, radius: 18),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(18),
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      stops: const [0, 0.55, 1],
+                      colors: [
+                        Colors.black.withValues(alpha: 0),
+                        Colors.black.withValues(alpha: 0.22),
+                        Colors.black.withValues(alpha: 0.74),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+              Positioned(
+                left: 10,
+                right: 10,
+                bottom: 9,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      chart.name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.titleSmall?.copyWith(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w700,
+                        color: Colors.white,
+                      ),
+                    ),
+                    if (chart.updateFrequency.isNotEmpty) ...[
+                      const SizedBox(height: 2),
+                      Text(
+                        chart.updateFrequency,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.labelSmall?.copyWith(
+                          fontSize: 10,
+                          color: Colors.white.withValues(alpha: 0.82),
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+              Positioned(
+                top: 6,
+                left: 6,
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 7,
+                    vertical: 3,
+                  ),
+                  decoration: BoxDecoration(
+                    color: index < 3
+                        ? theme.colorScheme.primary
+                        : Colors.black.withValues(alpha: 0.45),
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                  child: Text(
+                    '${index + 1}',
+                    style: theme.textTheme.labelSmall?.copyWith(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w700,
+                      color: index < 3
+                          ? theme.colorScheme.onPrimary
+                          : Colors.white,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _PlaylistSquareCard extends StatelessWidget {
+  const _PlaylistSquareCard({required this.playlist});
+
+  final Playlist playlist;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final tokens = context.glass;
+    final theme = Theme.of(context);
+    final subtitle = [
+      if (playlist.trackCount > 0) '${playlist.trackCount} ${l10n.songs}',
+      playlist.creatorName,
+    ].where((text) => text.isNotEmpty).join(' · ');
+    return Material(
+      color: Colors.transparent,
+      borderRadius: BorderRadius.circular(18),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(18),
+        onTap: () => context.push(
+          '/collection',
+          extra: CollectionRef(
+            source: playlist.source,
+            id: playlist.id,
+            name: playlist.name,
+            coverUrl: playlist.coverUrl,
+          ),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            AspectRatio(
+              aspectRatio: 1,
+              child: LayoutBuilder(
+                builder: (context, constraints) => GlassCover(
+                  url: playlist.coverUrl,
+                  size: constraints.maxWidth,
+                  radius: 18,
+                  iconSize: 44,
+                ),
+              ),
+            ),
+            const SizedBox(height: 7),
+            Text(
+              playlist.name,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: theme.textTheme.titleSmall?.copyWith(
+                fontSize: 15,
+                fontWeight: FontWeight.w600,
+                color: tokens.ink,
+              ),
+            ),
+            if (subtitle.isNotEmpty) ...[
+              const SizedBox(height: 2),
+              Text(
+                subtitle,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: theme.textTheme.labelSmall?.copyWith(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w400,
+                  color: tokens.inkTertiary,
+                ),
+              ),
+            ],
+          ],
         ),
       ),
     );

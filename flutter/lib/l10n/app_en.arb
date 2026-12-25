@@ -167,5 +167,35 @@
   },
   "dailyHeroSubtitle": "for right now",
   "searchTitle": "What do you want to hear?",
-  "libraryEyebrow": "Collection & playlists"
+  "libraryEyebrow": "Collection & playlists",
+  "dailyMeta": "{count} songs · updated daily at 6:00",
+  "@dailyMeta": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "personalRoam": "Personal radio",
+  "personalRoamSubtitle": "Roam from songs you like",
+  "heartbeatMode": "Heartbeat mode",
+  "heartbeatModeSubtitle": "Liked songs and similar picks",
+  "roamEmpty": "Favorite or play a few songs first",
+  "playlistSquare": "Playlist square",
+  "hotSearchBoard": "Trending searches",
+  "hotPlaylists": "Popular playlists",
+  "recentlyPlayed": "Recently played",
+  "localMusicLibrary": "Local library",
+  "viewAll": "View all",
+  "tapToLogin": "Tap to sign in",
+  "loginSyncHint": "Sign in to sync playlists from NetEase, QQ Music and Kugou",
+  "accountsAndLogin": "Accounts & sign-in",
+  "loginAccountsHint": "Sign in to NetEase, QQ Music and Kugou",
+  "musicFavorites": "Music favorites",
+  "themeAndAppearance": "Theme & appearance",
+  "paused": "Paused",
+  "choosePlatform": "Choose a platform",
+  "songCountShort": "songs",
+  "minuteUnit": "min",
+  "searchInPlaylist": "Search in playlist"
 }

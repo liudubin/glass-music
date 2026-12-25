@@ -1060,6 +1060,144 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Collection & playlists'**
   String get libraryEyebrow;
+
+  /// No description provided for @dailyMeta.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} songs · updated daily at 6:00'**
+  String dailyMeta(int count);
+
+  /// No description provided for @personalRoam.
+  ///
+  /// In en, this message translates to:
+  /// **'Personal radio'**
+  String get personalRoam;
+
+  /// No description provided for @personalRoamSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Roam from songs you like'**
+  String get personalRoamSubtitle;
+
+  /// No description provided for @heartbeatMode.
+  ///
+  /// In en, this message translates to:
+  /// **'Heartbeat mode'**
+  String get heartbeatMode;
+
+  /// No description provided for @heartbeatModeSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Liked songs and similar picks'**
+  String get heartbeatModeSubtitle;
+
+  /// No description provided for @roamEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Favorite or play a few songs first'**
+  String get roamEmpty;
+
+  /// No description provided for @playlistSquare.
+  ///
+  /// In en, this message translates to:
+  /// **'Playlist square'**
+  String get playlistSquare;
+
+  /// No description provided for @hotSearchBoard.
+  ///
+  /// In en, this message translates to:
+  /// **'Trending searches'**
+  String get hotSearchBoard;
+
+  /// No description provided for @hotPlaylists.
+  ///
+  /// In en, this message translates to:
+  /// **'Popular playlists'**
+  String get hotPlaylists;
+
+  /// No description provided for @recentlyPlayed.
+  ///
+  /// In en, this message translates to:
+  /// **'Recently played'**
+  String get recentlyPlayed;
+
+  /// No description provided for @localMusicLibrary.
+  ///
+  /// In en, this message translates to:
+  /// **'Local library'**
+  String get localMusicLibrary;
+
+  /// No description provided for @viewAll.
+  ///
+  /// In en, this message translates to:
+  /// **'View all'**
+  String get viewAll;
+
+  /// No description provided for @tapToLogin.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap to sign in'**
+  String get tapToLogin;
+
+  /// No description provided for @loginSyncHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in to sync playlists from NetEase, QQ Music and Kugou'**
+  String get loginSyncHint;
+
+  /// No description provided for @accountsAndLogin.
+  ///
+  /// In en, this message translates to:
+  /// **'Accounts & sign-in'**
+  String get accountsAndLogin;
+
+  /// No description provided for @loginAccountsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in to NetEase, QQ Music and Kugou'**
+  String get loginAccountsHint;
+
+  /// No description provided for @musicFavorites.
+  ///
+  /// In en, this message translates to:
+  /// **'Music favorites'**
+  String get musicFavorites;
+
+  /// No description provided for @themeAndAppearance.
+  ///
+  /// In en, this message translates to:
+  /// **'Theme & appearance'**
+  String get themeAndAppearance;
+
+  /// No description provided for @paused.
+  ///
+  /// In en, this message translates to:
+  /// **'Paused'**
+  String get paused;
+
+  /// No description provided for @choosePlatform.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a platform'**
+  String get choosePlatform;
+
+  /// No description provided for @songCountShort.
+  ///
+  /// In en, this message translates to:
+  /// **'songs'**
+  String get songCountShort;
+
+  /// No description provided for @minuteUnit.
+  ///
+  /// In en, this message translates to:
+  /// **'min'**
+  String get minuteUnit;
+
+  /// No description provided for @searchInPlaylist.
+  ///
+  /// In en, this message translates to:
+  /// **'Search in playlist'**
+  String get searchInPlaylist;
 }
 
 class _AppLocalizationsDelegate

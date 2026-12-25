@@ -90,11 +90,11 @@ void main() {
 
     await tester.tap(find.text('搜索'));
     await tester.pumpAndSettle();
-    expect(find.text('搜索'), findsNWidgets(2));
+    expect(find.text('搜索'), findsWidgets);
     expect(find.byType(TextField), findsOneWidget);
   });
 
-  testWidgets('fresh install defaults to the dark liquid-glass theme', (
+  testWidgets('fresh install follows the system theme like iOS', (
     tester,
   ) async {
     SharedPreferences.setMockInitialValues({});
@@ -103,7 +103,7 @@ void main() {
       overrides: [sharedPreferencesProvider.overrideWithValue(prefs)],
     );
     addTearDown(container.dispose);
-    expect(container.read(settingsProvider).themeMode, ThemeMode.dark);
+    expect(container.read(settingsProvider).themeMode, ThemeMode.system);
   });
 
   testWidgets('language and theme settings persist through SharedPreferences', (

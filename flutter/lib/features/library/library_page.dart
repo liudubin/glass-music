@@ -1,15 +1,18 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/l10n/l10n_ext.dart';
 import '../../core/theme/glass_theme_colors.dart';
 import '../../core/widgets/glass_kit.dart';
 import '../../data/library/library_store.dart';
 import '../../data/models/models.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../../services/playback/playback_providers.dart';
+import '../common/platform_picker_sheet.dart';
 import '../common/song_tile.dart';
 import 'local_playlist_page.dart';
 
+/// 与 iOS 端一致的「音乐库」：大标题 + 平台切换、我的歌单、最近播放、本地音乐库。
 class LibraryPage extends ConsumerStatefulWidget {
   const LibraryPage({super.key});
 
@@ -17,14 +20,13 @@ class LibraryPage extends ConsumerStatefulWidget {
   ConsumerState<LibraryPage> createState() => _LibraryPageState();
 }
 
-class _LibraryPageState extends ConsumerState<LibraryPage>
-    with SingleTickerProviderStateMixin {
-  late final TabController _tabs = TabController(length: 3, vsync: this);
+class _LibraryPageState extends ConsumerState<LibraryPage> {
+  SongSource _platform = SongSource.netease;
 
-  @override
-  void dispose() {
-    _tabs.dispose();
-    super.dispose();
+  Future<void> _pickPlatform() async {
+    final selected = await showPlatformPickerSheet(context, current: _platform);
+    if (!mounted || selected == null || selected == _platform) return;
+    setState(() => _platform = selected);
   }
 
   Future<void> _createPlaylist() async {
@@ -109,87 +111,250 @@ class _LibraryPageState extends ConsumerState<LibraryPage>
     }
   }
 
+  Future<void> _showHistorySheet() async {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (sheetContext) => SizedBox(
+        height: MediaQuery.sizeOf(sheetContext).height * 0.74,
+        child: Consumer(
+          builder: (context, innerRef, _) {
+            final history = innerRef.watch(libraryProvider).history;
+            return Column(
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(18, 0, 8, 4),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          l10n.history,
+                          style: theme.textTheme.titleLarge?.copyWith(
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                      if (history.isNotEmpty)
+                        TextButton(
+                          onPressed: () => innerRef
+                              .read(libraryProvider.notifier)
+                              .clearHistory(),
+                          child: Text(l10n.clearAll),
+                        ),
+                      IconButton(
+                        tooltip: l10n.close,
+                        onPressed: () => Navigator.of(sheetContext).pop(),
+                        icon: const Icon(Icons.close_rounded),
+                      ),
+                    ],
+                  ),
+                ),
+                Expanded(
+                  child: history.isEmpty
+                      ? Center(child: Text(l10n.emptyHistory))
+                      : ListView.builder(
+                          padding: const EdgeInsets.fromLTRB(8, 0, 8, 20),
+                          itemCount: history.length,
+                          itemBuilder: (context, index) {
+                            final song = history[index];
+                            return SongTile(
+                              song: song,
+                              showSource: true,
+                              onTap: () => innerRef
+                                  .read(audioHandlerProvider)
+                                  .playQueue(history, startIndex: index),
+                            );
+                          },
+                        ),
+                ),
+              ],
+            );
+          },
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final tokens = context.glass;
     final library = ref.watch(libraryProvider);
+    final favorites = library.favorites[_platform] ?? const <Song>[];
     return Scaffold(
       backgroundColor: Colors.transparent,
       body: SafeArea(
         bottom: false,
-        child: Column(
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, kGlassDockReserve + 28),
           children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          l10n.libraryEyebrow,
-                          style: theme.textTheme.labelSmall?.copyWith(
-                            fontSize: 10,
-                            fontWeight: FontWeight.w600,
-                            letterSpacing: 0.3,
+            Material(
+              color: Colors.transparent,
+              child: InkWell(
+                borderRadius: BorderRadius.circular(12),
+                onTap: _pickPlatform,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 2),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            l10n.tabLibrary,
+                            style: theme.textTheme.headlineSmall?.copyWith(
+                              fontSize: 32,
+                              fontWeight: FontWeight.w800,
+                              letterSpacing: -0.9,
+                              color: theme.colorScheme.primary,
+                            ),
+                          ),
+                          const SizedBox(width: 4),
+                          Icon(
+                            Icons.keyboard_arrow_down_rounded,
+                            size: 24,
                             color: tokens.inkTertiary,
                           ),
+                        ],
+                      ),
+                      const SizedBox(height: 3),
+                      Text(
+                        '${l10n.platformName(_platform)} · ${l10n.localMusicLibrary}',
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          fontSize: 13,
+                          color: tokens.inkSecondary,
                         ),
-                        const SizedBox(height: 2),
-                        Text(
-                          l10n.tabLibrary,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: theme.textTheme.headlineSmall?.copyWith(
-                            fontSize: 29,
-                            fontWeight: FontWeight.w700,
-                            height: 1.08,
-                            letterSpacing: -0.9,
-                            color: tokens.ink,
-                          ),
-                        ),
-                      ],
-                    ),
+                      ),
+                    ],
                   ),
-                  GlassIconButton(
-                    tooltip: l10n.createPlaylist,
-                    icon: Icons.add_rounded,
-                    onPressed: _createPlaylist,
-                    size: 38,
-                    iconSize: 20,
-                  ),
-                ],
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 4),
-              child: AnimatedBuilder(
-                animation: _tabs,
-                builder: (context, _) => GlassSegmentedControl(
-                  labels: [l10n.localPlaylists, l10n.favorites, l10n.history],
-                  selectedIndex: _tabs.index,
-                  onChanged: _tabs.animateTo,
                 ),
               ),
             ),
-            Expanded(
-              child: TabBarView(
-                controller: _tabs,
-                children: [
-                  _PlaylistsTab(
-                    playlists: library.playlists,
-                    onCreate: _createPlaylist,
-                    onRename: _renamePlaylist,
-                    onDelete: _deletePlaylist,
+            const SizedBox(height: 20),
+            _SectionHeader(
+              title: l10n.localPlaylists,
+              action: TextButton(
+                onPressed: _createPlaylist,
+                style: TextButton.styleFrom(
+                  minimumSize: Size.zero,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 6,
+                    vertical: 4,
                   ),
-                  _FavoritesTab(favorites: library.favorites),
-                  _HistoryTab(history: library.history),
-                ],
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  textStyle: const TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                child: Text(l10n.create),
               ),
             ),
+            if (library.playlists.isEmpty)
+              _EmptySection(
+                icon: Icons.queue_music_rounded,
+                message: l10n.emptyPlaylists,
+              )
+            else
+              GlassSurface(
+                borderRadius: BorderRadius.circular(24),
+                blurSigma: 0,
+                fill: tokens.panelFill,
+                padding: const EdgeInsets.symmetric(vertical: 5),
+                child: Column(
+                  children: [
+                    for (final playlist in library.playlists)
+                      _PlaylistRow(
+                        playlist: playlist,
+                        onTap: () => Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) =>
+                                LocalPlaylistPage(playlistId: playlist.id),
+                          ),
+                        ),
+                        onRename: () => _renamePlaylist(playlist),
+                        onDelete: () => _deletePlaylist(playlist),
+                      ),
+                    _NewPlaylistRow(onTap: _createPlaylist),
+                  ],
+                ),
+              ),
+            const SizedBox(height: 24),
+            _SectionHeader(
+              title: l10n.recentlyPlayed,
+              action: TextButton(
+                onPressed: _showHistorySheet,
+                style: TextButton.styleFrom(
+                  minimumSize: Size.zero,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 6,
+                    vertical: 4,
+                  ),
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  textStyle: const TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                child: Text(l10n.viewAll),
+              ),
+            ),
+            if (library.history.isEmpty)
+              _EmptySection(
+                icon: Icons.history_rounded,
+                message: l10n.emptyHistory,
+              )
+            else
+              GlassSurface(
+                borderRadius: BorderRadius.circular(24),
+                blurSigma: 0,
+                fill: tokens.panelFill,
+                padding: const EdgeInsets.symmetric(vertical: 4),
+                child: Column(
+                  children: [
+                    for (var i = 0; i < library.history.length && i < 5; i++)
+                      SongTile(
+                        song: library.history[i],
+                        showSource: true,
+                        onTap: () => ref
+                            .read(audioHandlerProvider)
+                            .playQueue(library.history, startIndex: i),
+                      ),
+                  ],
+                ),
+              ),
+            const SizedBox(height: 24),
+            _SectionHeader(title: l10n.localMusicLibrary),
+            if (favorites.isEmpty)
+              _EmptySection(
+                icon: Icons.favorite_border_rounded,
+                message: l10n.emptyFavorites,
+              )
+            else
+              GlassSurface(
+                borderRadius: BorderRadius.circular(24),
+                blurSigma: 0,
+                fill: tokens.panelFill,
+                padding: const EdgeInsets.symmetric(vertical: 4),
+                child: Column(
+                  children: [
+                    for (var i = 0; i < favorites.length; i++)
+                      SongTile(
+                        song: favorites[i],
+                        showSource: true,
+                        onTap: () => ref
+                            .read(audioHandlerProvider)
+                            .playQueue(favorites, startIndex: i),
+                      ),
+                  ],
+                ),
+              ),
+            const SizedBox(height: 10),
           ],
         ),
       ),
@@ -197,68 +362,65 @@ class _LibraryPageState extends ConsumerState<LibraryPage>
   }
 }
 
-class _PlaylistsTab extends StatelessWidget {
-  const _PlaylistsTab({
-    required this.playlists,
-    required this.onCreate,
-    required this.onRename,
-    required this.onDelete,
-  });
+class _SectionHeader extends StatelessWidget {
+  const _SectionHeader({required this.title, this.action});
 
-  final List<LocalPlaylist> playlists;
-  final VoidCallback onCreate;
-  final ValueChanged<LocalPlaylist> onRename;
-  final ValueChanged<LocalPlaylist> onDelete;
+  final String title;
+  final Widget? action;
 
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    if (playlists.isEmpty) {
-      return _LibraryNotice(
-        icon: Icons.queue_music_rounded,
-        message: l10n.emptyPlaylists,
-        action: FilledButton.icon(
-          onPressed: onCreate,
-          icon: const Icon(Icons.add_rounded, size: 17),
-          label: Text(l10n.createPlaylist),
-        ),
-      );
-    }
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, kGlassDockReserve + 28),
-      children: [
-        GridView.builder(
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          padding: EdgeInsets.zero,
-          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-            crossAxisCount: 2,
-            mainAxisSpacing: 12,
-            crossAxisSpacing: 11,
-            childAspectRatio: 1.04,
-          ),
-          itemCount: playlists.length,
-          itemBuilder: (context, index) {
-            final playlist = playlists[index];
-            return _PlaylistGridCard(
-              playlist: playlist,
-              onTap: () => Navigator.of(context).push(
-                MaterialPageRoute<void>(
-                  builder: (_) => LocalPlaylistPage(playlistId: playlist.id),
-                ),
+    final tokens = context.glass;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              title,
+              style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                fontSize: 21,
+                fontWeight: FontWeight.w700,
+                color: tokens.ink,
               ),
-              onRename: () => onRename(playlist),
-              onDelete: () => onDelete(playlist),
-            );
-          },
-        ),
-      ],
+            ),
+          ),
+          ?action,
+        ],
+      ),
     );
   }
 }
 
-class _PlaylistGridCard extends StatelessWidget {
-  const _PlaylistGridCard({
+class _EmptySection extends StatelessWidget {
+  const _EmptySection({required this.icon, required this.message});
+
+  final IconData icon;
+  final String message;
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = context.glass;
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 26),
+      child: Column(
+        children: [
+          Icon(icon, size: 42, color: tokens.ink.withValues(alpha: 0.45)),
+          const SizedBox(height: 10),
+          Text(
+            message,
+            textAlign: TextAlign.center,
+            style: Theme.of(context).textTheme.bodyMedium
+                ?.copyWith(fontSize: 14, color: tokens.inkSecondary),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _PlaylistRow extends StatelessWidget {
+  const _PlaylistRow({
     required this.playlist,
     required this.onTap,
     required this.onRename,
@@ -275,93 +437,82 @@ class _PlaylistGridCard extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final tokens = context.glass;
-    final primary = theme.colorScheme.primary;
-    return GlassSurface(
-      borderRadius: BorderRadius.circular(24),
-      blurSigma: 0,
-      padding: const EdgeInsets.all(10),
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          borderRadius: BorderRadius.circular(18),
-          onTap: onTap,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(12, 8, 4, 8),
+          child: Row(
             children: [
+              Container(
+                width: 56,
+                height: 56,
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(12),
+                  gradient: LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [
+                      theme.colorScheme.primary.withValues(alpha: 0.42),
+                      tokens.glassTintStrong,
+                      tokens.chipFill,
+                    ],
+                  ),
+                ),
+                child: Icon(
+                  Icons.queue_music_rounded,
+                  size: 27,
+                  color: tokens.ink.withValues(alpha: 0.72),
+                ),
+              ),
+              const SizedBox(width: 12),
               Expanded(
-                child: Stack(
-                  fit: StackFit.expand,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
                   children: [
-                    DecoratedBox(
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(18),
-                        gradient: LinearGradient(
-                          begin: Alignment.topLeft,
-                          end: Alignment.bottomRight,
-                          colors: [
-                            primary.withValues(alpha: 0.42),
-                            tokens.glassTintStrong,
-                            tokens.chipFill,
-                          ],
-                        ),
-                      ),
-                      child: Center(
-                        child: Icon(
-                          Icons.queue_music_rounded,
-                          size: 44,
-                          color: tokens.ink.withValues(alpha: 0.72),
-                        ),
+                    Text(
+                      playlist.name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.titleSmall?.copyWith(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w500,
+                        color: tokens.ink,
                       ),
                     ),
-                    Positioned(
-                      top: 0,
-                      right: 0,
-                      child: PopupMenuButton<String>(
-                        tooltip: '',
-                        padding: EdgeInsets.zero,
-                        iconSize: 18,
-                        color: Theme.of(context)
-                            .colorScheme
-                            .surfaceContainerHigh,
-                        onSelected: (action) {
-                          if (action == 'rename') onRename();
-                          if (action == 'delete') onDelete();
-                        },
-                        itemBuilder: (_) => [
-                          PopupMenuItem(
-                            value: 'rename',
-                            child: Text(l10n.rename),
-                          ),
-                          PopupMenuItem(
-                            value: 'delete',
-                            child: Text(l10n.delete),
-                          ),
-                        ],
+                    const SizedBox(height: 3),
+                    Text(
+                      '${playlist.songs.length} ${l10n.songs}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        fontSize: 12,
+                        color: tokens.inkTertiary,
                       ),
                     ),
                   ],
                 ),
               ),
-              const SizedBox(height: 8),
-              Text(
-                playlist.name,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: theme.textTheme.titleSmall?.copyWith(
-                  fontSize: 12.5,
-                  fontWeight: FontWeight.w600,
-                  color: tokens.ink,
-                ),
+              Icon(
+                Icons.chevron_right_rounded,
+                size: 20,
+                color: tokens.inkTertiary,
               ),
-              const SizedBox(height: 2),
-              Text(
-                '${playlist.songs.length} ${l10n.songs}',
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: theme.textTheme.labelSmall?.copyWith(
-                  fontSize: 10,
-                  color: tokens.inkTertiary,
-                ),
+              PopupMenuButton<String>(
+                tooltip: '',
+                padding: EdgeInsets.zero,
+                iconSize: 18,
+                iconColor: tokens.inkTertiary,
+                onSelected: (action) {
+                  if (action == 'rename') onRename();
+                  if (action == 'delete') onDelete();
+                },
+                itemBuilder: (_) => [
+                  PopupMenuItem(value: 'rename', child: Text(l10n.rename)),
+                  PopupMenuItem(value: 'delete', child: Text(l10n.delete)),
+                ],
               ),
             ],
           ),
@@ -371,165 +522,51 @@ class _PlaylistGridCard extends StatelessWidget {
   }
 }
 
-class _FavoritesTab extends ConsumerWidget {
-  const _FavoritesTab({required this.favorites});
+class _NewPlaylistRow extends StatelessWidget {
+  const _NewPlaylistRow({required this.onTap});
 
-  final Map<SongSource, List<Song>> favorites;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final l10n = AppLocalizations.of(context);
-    final tokens = context.glass;
-    final songs = <Song>[
-      for (final platform in const [
-        SongSource.netease,
-        SongSource.qq,
-        SongSource.kugou,
-      ])
-        ...?favorites[platform],
-    ];
-    if (songs.isEmpty) {
-      return _LibraryNotice(
-        icon: Icons.favorite_border_rounded,
-        message: l10n.emptyFavorites,
-      );
-    }
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, kGlassDockReserve + 28),
-      children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(2, 2, 2, 8),
-          child: Text(
-            l10n.favorites,
-            style: Theme.of(context).textTheme.titleSmall
-                ?.copyWith(fontWeight: FontWeight.w700, color: tokens.ink),
-          ),
-        ),
-        GlassSurface(
-          borderRadius: BorderRadius.circular(24),
-          blurSigma: 0,
-          fill: tokens.panelFill,
-          padding: const EdgeInsets.symmetric(vertical: 4),
-          child: Column(
-            children: [
-              for (var i = 0; i < songs.length; i++)
-                SongTile(
-                  song: songs[i],
-                  showSource: true,
-                  onTap: () => ref
-                      .read(audioHandlerProvider)
-                      .playQueue(songs, startIndex: i),
-                ),
-            ],
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class _HistoryTab extends ConsumerWidget {
-  const _HistoryTab({required this.history});
-
-  final List<Song> history;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final l10n = AppLocalizations.of(context);
-    final tokens = context.glass;
-    final theme = Theme.of(context);
-    if (history.isEmpty) {
-      return _LibraryNotice(
-        icon: Icons.history_rounded,
-        message: l10n.emptyHistory,
-      );
-    }
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, kGlassDockReserve + 28),
-      children: [
-        Row(
-          children: [
-            Expanded(
-              child: Text(
-                '${history.length} ${l10n.songs}',
-                style: theme.textTheme.titleSmall?.copyWith(
-                  fontWeight: FontWeight.w700,
-                  color: tokens.ink,
-                ),
-              ),
-            ),
-            TextButton(
-              onPressed: () =>
-                  ref.read(libraryProvider.notifier).clearHistory(),
-              child: Text(l10n.clearAll),
-            ),
-          ],
-        ),
-        const SizedBox(height: 4),
-        GlassSurface(
-          borderRadius: BorderRadius.circular(24),
-          blurSigma: 0,
-          fill: tokens.panelFill,
-          padding: const EdgeInsets.symmetric(vertical: 4),
-          child: Column(
-            children: [
-              for (var i = 0; i < history.length; i++)
-                SongTile(
-                  song: history[i],
-                  showSource: true,
-                  onTap: () => ref
-                      .read(audioHandlerProvider)
-                      .playQueue(history, startIndex: i),
-                ),
-            ],
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class _LibraryNotice extends StatelessWidget {
-  const _LibraryNotice({
-    required this.icon,
-    required this.message,
-    this.action,
-  });
-
-  final IconData icon;
-  final String message;
-  final Widget? action;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final tokens = context.glass;
-    final theme = Theme.of(context);
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 30, 16, kGlassDockReserve + 28),
-      children: [
-        GlassSurface(
-          borderRadius: BorderRadius.circular(24),
-          blurSigma: 0,
-          padding: const EdgeInsets.fromLTRB(22, 26, 22, 24),
-          child: Center(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(icon, size: 34, color: tokens.inkTertiary),
-                const SizedBox(height: 10),
-                Text(
-                  message,
-                  textAlign: TextAlign.center,
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    color: tokens.inkSecondary,
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
+          child: Row(
+            children: [
+              Container(
+                width: 56,
+                height: 56,
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(
+                    color: tokens.inkTertiary.withValues(alpha: 0.6),
                   ),
                 ),
-                if (action != null) ...[const SizedBox(height: 14), action!],
-              ],
-            ),
+                child: Icon(
+                  Icons.add_rounded,
+                  size: 22,
+                  color: tokens.inkSecondary,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Text(
+                l10n.createPlaylist,
+                style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w500,
+                  color: tokens.inkSecondary,
+                ),
+              ),
+            ],
           ),
         ),
-      ],
+      ),
     );
   }
 }

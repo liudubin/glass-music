@@ -6,7 +6,7 @@
 - JDK：**21**（AGP 9.3 的 release lint 需要 JDK 21；CI 使用 Temurin 21）
 - Android applicationId / namespace：`com.liudubin.glassmusic`
 - minSdk：24（Android 7.0）；targetSdk：36（Flutter 默认）；**compileSdk：37**（`permission_handler_android` 14.2.1 要求；本地 / CI 需要 `platforms;android-37.0`）
-- UI：**方向 A「浮光 Tidal Glass」**——液态玻璃视觉体系（玻璃 Dock、封面取光、玻璃镜头控件、歌词汇流预览）；默认深色，浅色为奶雾玻璃，仍支持跟随系统与 9 套主题色。基础组件基于 Material 3（`package:material_ui`）
+- UI：**方向 A「浮光 Tidal Glass」+ iOS 端布局**——液态玻璃视觉体系（封面取光、玻璃组件、歌词汇流预览）与 iOS 对齐的信息架构（平台入口、推荐 / 排行榜 / 歌单广场、热搜榜与热门歌单、音乐库分区、我的卡片、歌单页）；默认跟随系统外观，支持浅色 / 深色与 9 套主题色。基础组件基于 Material 3（`package:material_ui`）
 - 当前阶段：**MVP**（详情见 [docs/parity.md](docs/parity.md)）
 
 ## 快速开始

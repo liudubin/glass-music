@@ -130,7 +130,12 @@ class _PlayerPageState extends ConsumerState<PlayerPage> {
                     children: [
                       _PlayerTopBar(
                         contextLabel: contextLabel,
+                        playing: playback.playing,
+                        favorite: favorite,
                         onBack: () => Navigator.of(context).maybePop(),
+                        onFavorite: () => ref
+                            .read(libraryProvider.notifier)
+                            .toggleFavorite(song),
                         onAdd: () => showAddToPlaylistSheet(context, ref, song),
                       ),
                       if (playback.errorMessage != null)
@@ -232,21 +237,6 @@ class _PlayerPageState extends ConsumerState<PlayerPage> {
                                 ),
                               ],
                             ),
-                          ),
-                          const SizedBox(width: 8),
-                          GlassIconButton(
-                            tooltip: favorite ? l10n.unfavorite : l10n.favorite,
-                            icon: favorite
-                                ? Icons.favorite_rounded
-                                : Icons.favorite_border_rounded,
-                            foreground: favorite
-                                ? accent
-                                : Colors.white.withValues(alpha: 0.78),
-                            onPressed: () => ref
-                                .read(libraryProvider.notifier)
-                                .toggleFavorite(song),
-                            size: 36,
-                            iconSize: 17,
                           ),
                         ],
                       ),
@@ -558,37 +548,44 @@ class _PlayerPageState extends ConsumerState<PlayerPage> {
 class _PlayerTopBar extends StatelessWidget {
   const _PlayerTopBar({
     required this.contextLabel,
+    required this.playing,
+    required this.favorite,
     required this.onBack,
+    required this.onFavorite,
     required this.onAdd,
   });
 
   final String contextLabel;
+  final bool playing;
+  final bool favorite;
   final VoidCallback onBack;
+  final VoidCallback onFavorite;
   final VoidCallback onAdd;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    final accent = Theme.of(context).colorScheme.primary;
     return Row(
       children: [
         GlassIconButton(
           tooltip: l10n.close,
-          icon: Icons.keyboard_arrow_down_rounded,
+          icon: Icons.chevron_left_rounded,
           onPressed: onBack,
-          size: 36,
-          iconSize: 22,
+          size: 38,
+          iconSize: 24,
         ),
         Expanded(
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               Text(
-                l10n.nowPlaying,
+                playing ? l10n.nowPlaying : l10n.paused,
                 style: TextStyle(
-                  color: Colors.white.withValues(alpha: 0.45),
-                  fontSize: 9.5,
-                  fontWeight: FontWeight.w500,
-                  letterSpacing: 0.3,
+                  color: Colors.white.withValues(alpha: 0.86),
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                  letterSpacing: 0.2,
                 ),
               ),
               const SizedBox(height: 2),
@@ -597,20 +594,31 @@ class _PlayerTopBar extends StatelessWidget {
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 textAlign: TextAlign.center,
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontSize: 11.5,
-                  fontWeight: FontWeight.w600,
+                style: TextStyle(
+                  color: Colors.white.withValues(alpha: 0.55),
+                  fontSize: 10,
+                  fontWeight: FontWeight.w400,
                 ),
               ),
             ],
           ),
         ),
         GlassIconButton(
+          tooltip: favorite ? l10n.unfavorite : l10n.favorite,
+          icon: favorite
+              ? Icons.favorite_rounded
+              : Icons.favorite_border_rounded,
+          foreground: favorite ? accent : Colors.white.withValues(alpha: 0.8),
+          onPressed: onFavorite,
+          size: 38,
+          iconSize: 18,
+        ),
+        const SizedBox(width: 6),
+        GlassIconButton(
           tooltip: l10n.addToPlaylist,
           icon: Icons.playlist_add_rounded,
           onPressed: onAdd,
-          size: 36,
+          size: 38,
           iconSize: 19,
         ),
       ],
@@ -882,8 +890,28 @@ class _LyricPreview extends ConsumerWidget {
                 0)
             .clamp(0, lines.length - 1)
             .toInt();
-    final current = lines[index];
-    final previous = index > 0 ? lines[index - 1] : null;
+    var currentIndex = index;
+    if (lines[currentIndex].text.trim().isEmpty) {
+      for (var i = currentIndex; i >= 0; i--) {
+        if (lines[i].text.trim().isNotEmpty) {
+          currentIndex = i;
+          break;
+        }
+      }
+      if (lines[currentIndex].text.trim().isEmpty) {
+        for (var i = index; i < lines.length; i++) {
+          if (lines[i].text.trim().isNotEmpty) {
+            currentIndex = i;
+            break;
+          }
+        }
+      }
+    }
+    if (lines[currentIndex].text.trim().isEmpty) {
+      return const SizedBox.shrink();
+    }
+    final current = lines[currentIndex];
+    final previous = currentIndex > 0 ? lines[currentIndex - 1] : null;
     final translation = current.translation?.trim() ?? '';
     return Padding(
       padding: const EdgeInsets.only(bottom: 4),

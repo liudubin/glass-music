@@ -498,4 +498,75 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get libraryEyebrow => '收藏与歌单';
+
+  @override
+  String dailyMeta(int count) {
+    return '$count 首 · 每天 6:00 更新';
+  }
+
+  @override
+  String get personalRoam => '私人漫游';
+
+  @override
+  String get personalRoamSubtitle => '从喜欢的歌开始漫游';
+
+  @override
+  String get heartbeatMode => '心动模式';
+
+  @override
+  String get heartbeatModeSubtitle => '你的红心歌曲和相似推荐';
+
+  @override
+  String get roamEmpty => '先收藏或播放几首歌曲，再开始漫游';
+
+  @override
+  String get playlistSquare => '歌单广场';
+
+  @override
+  String get hotSearchBoard => '热搜榜';
+
+  @override
+  String get hotPlaylists => '热门歌单';
+
+  @override
+  String get recentlyPlayed => '最近播放';
+
+  @override
+  String get localMusicLibrary => '本地音乐库';
+
+  @override
+  String get viewAll => '查看全部';
+
+  @override
+  String get tapToLogin => '点击登录';
+
+  @override
+  String get loginSyncHint => '登录后可同步 网易云音乐 / QQ音乐 / 酷狗音乐 歌单';
+
+  @override
+  String get accountsAndLogin => '账号与登录';
+
+  @override
+  String get loginAccountsHint => '登录 网易云音乐 / QQ音乐 / 酷狗音乐';
+
+  @override
+  String get musicFavorites => '音乐收藏';
+
+  @override
+  String get themeAndAppearance => '主题与外观';
+
+  @override
+  String get paused => '已暂停';
+
+  @override
+  String get choosePlatform => '选择平台';
+
+  @override
+  String get songCountShort => '首';
+
+  @override
+  String get minuteUnit => '分钟';
+
+  @override
+  String get searchInPlaylist => '搜索歌单歌曲';
 }

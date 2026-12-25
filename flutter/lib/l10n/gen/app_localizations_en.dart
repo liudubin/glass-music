@@ -505,4 +505,76 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get libraryEyebrow => 'Collection & playlists';
+
+  @override
+  String dailyMeta(int count) {
+    return '$count songs · updated daily at 6:00';
+  }
+
+  @override
+  String get personalRoam => 'Personal radio';
+
+  @override
+  String get personalRoamSubtitle => 'Roam from songs you like';
+
+  @override
+  String get heartbeatMode => 'Heartbeat mode';
+
+  @override
+  String get heartbeatModeSubtitle => 'Liked songs and similar picks';
+
+  @override
+  String get roamEmpty => 'Favorite or play a few songs first';
+
+  @override
+  String get playlistSquare => 'Playlist square';
+
+  @override
+  String get hotSearchBoard => 'Trending searches';
+
+  @override
+  String get hotPlaylists => 'Popular playlists';
+
+  @override
+  String get recentlyPlayed => 'Recently played';
+
+  @override
+  String get localMusicLibrary => 'Local library';
+
+  @override
+  String get viewAll => 'View all';
+
+  @override
+  String get tapToLogin => 'Tap to sign in';
+
+  @override
+  String get loginSyncHint =>
+      'Sign in to sync playlists from NetEase, QQ Music and Kugou';
+
+  @override
+  String get accountsAndLogin => 'Accounts & sign-in';
+
+  @override
+  String get loginAccountsHint => 'Sign in to NetEase, QQ Music and Kugou';
+
+  @override
+  String get musicFavorites => 'Music favorites';
+
+  @override
+  String get themeAndAppearance => 'Theme & appearance';
+
+  @override
+  String get paused => 'Paused';
+
+  @override
+  String get choosePlatform => 'Choose a platform';
+
+  @override
+  String get songCountShort => 'songs';
+
+  @override
+  String get minuteUnit => 'min';
+
+  @override
+  String get searchInPlaylist => 'Search in playlist';
 }

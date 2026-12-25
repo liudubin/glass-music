@@ -167,5 +167,35 @@
   },
   "dailyHeroSubtitle": "从此刻开始",
   "searchTitle": "想听什么？",
-  "libraryEyebrow": "收藏与歌单"
+  "libraryEyebrow": "收藏与歌单",
+  "dailyMeta": "{count} 首 · 每天 6:00 更新",
+  "@dailyMeta": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "personalRoam": "私人漫游",
+  "personalRoamSubtitle": "从喜欢的歌开始漫游",
+  "heartbeatMode": "心动模式",
+  "heartbeatModeSubtitle": "你的红心歌曲和相似推荐",
+  "roamEmpty": "先收藏或播放几首歌曲，再开始漫游",
+  "playlistSquare": "歌单广场",
+  "hotSearchBoard": "热搜榜",
+  "hotPlaylists": "热门歌单",
+  "recentlyPlayed": "最近播放",
+  "localMusicLibrary": "本地音乐库",
+  "viewAll": "查看全部",
+  "tapToLogin": "点击登录",
+  "loginSyncHint": "登录后可同步 网易云音乐 / QQ音乐 / 酷狗音乐 歌单",
+  "accountsAndLogin": "账号与登录",
+  "loginAccountsHint": "登录 网易云音乐 / QQ音乐 / 酷狗音乐",
+  "musicFavorites": "音乐收藏",
+  "themeAndAppearance": "主题与外观",
+  "paused": "已暂停",
+  "choosePlatform": "选择平台",
+  "songCountShort": "首",
+  "minuteUnit": "分钟",
+  "searchInPlaylist": "搜索歌单歌曲"
 }

@@ -10,7 +10,7 @@ import '../../l10n/gen/app_localizations.dart';
 import '../../services/playback/playback_providers.dart';
 import '../player/mini_player.dart';
 
-/// 四标签壳：环境背景 + 透明页面 + 悬浮玻璃迷你播放器 / 玻璃 Dock。
+/// 四标签壳：与 iOS 一致——环境背景 + 透明页面 + 悬浮迷你播放器 + 单颗玻璃胶囊底栏。
 class GlassShell extends ConsumerWidget {
   const GlassShell({super.key, required this.navigationShell});
 
@@ -43,7 +43,7 @@ class GlassShell extends ConsumerWidget {
         bottomNavigationBar: SafeArea(
           top: false,
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(12, 0, 12, 10),
+            padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
@@ -66,29 +66,28 @@ class GlassTabBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final tokens = context.glass;
-    final theme = Theme.of(context);
     return GlassSurface(
-      borderRadius: BorderRadius.circular(28),
+      borderRadius: BorderRadius.circular(32),
       blurSigma: 32,
-      padding: const EdgeInsets.fromLTRB(7, 6, 7, 5),
-      child: Row(
-        children: [
-          for (var i = 0; i < GlassTab.values.length; i++)
-            Expanded(
-              child: _GlassTabButton(
-                tab: GlassTab.values[i],
-                label: GlassTab.values[i].label(l10n),
-                selected: navigationShell.currentIndex == i,
-                tokens: tokens,
-                theme: theme,
-                onTap: () => navigationShell.goBranch(
-                  i,
-                  initialLocation: i == navigationShell.currentIndex,
+      padding: const EdgeInsets.all(4),
+      child: SizedBox(
+        height: 56,
+        child: Row(
+          children: [
+            for (var i = 0; i < GlassTab.values.length; i++)
+              Expanded(
+                child: _GlassTabButton(
+                  tab: GlassTab.values[i],
+                  label: GlassTab.values[i].label(l10n),
+                  selected: navigationShell.currentIndex == i,
+                  onTap: () => navigationShell.goBranch(
+                    i,
+                    initialLocation: i == navigationShell.currentIndex,
+                  ),
                 ),
               ),
-            ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -99,51 +98,53 @@ class _GlassTabButton extends StatelessWidget {
     required this.tab,
     required this.label,
     required this.selected,
-    required this.tokens,
-    required this.theme,
     required this.onTap,
   });
 
   final GlassTab tab;
   final String label;
   final bool selected;
-  final GlassThemeColors tokens;
-  final ThemeData theme;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
+    final tokens = context.glass;
+    final theme = Theme.of(context);
+    final accent = theme.colorScheme.primary;
+    final activeFill = tokens.isDark
+        ? Colors.white.withValues(alpha: 0.1)
+        : Colors.black.withValues(alpha: 0.075);
     return Semantics(
       button: true,
       selected: selected,
       label: label,
       child: Material(
         color: Colors.transparent,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(28),
         child: InkWell(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(28),
           onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 1),
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 280),
+            curve: Curves.easeOutBack,
+            margin: const EdgeInsets.symmetric(horizontal: 1),
+            decoration: BoxDecoration(
+              color: selected ? activeFill : Colors.transparent,
+              borderRadius: BorderRadius.circular(26),
+            ),
             child: Column(
-              mainAxisSize: MainAxisSize.min,
+              mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                AnimatedContainer(
+                AnimatedScale(
                   duration: const Duration(milliseconds: 220),
-                  curve: Curves.easeOutCubic,
-                  width: 38,
-                  height: 27,
-                  decoration: BoxDecoration(
-                    color: selected ? tokens.activeTabFill : Colors.transparent,
-                    borderRadius: BorderRadius.circular(14),
-                    border: Border.all(
-                      color: selected ? tokens.glassBorder : Colors.transparent,
-                    ),
-                  ),
+                  curve: Curves.easeOutBack,
+                  scale: selected ? 1.08 : 1,
                   child: Icon(
                     selected ? tab.selectedIcon : tab.icon,
-                    size: 19,
-                    color: selected ? tokens.ink : tokens.inkSecondary,
+                    size: 25,
+                    color: selected
+                        ? accent
+                        : tokens.ink.withValues(alpha: 0.8),
                   ),
                 ),
                 const SizedBox(height: 2),
@@ -152,9 +153,11 @@ class _GlassTabButton extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: theme.textTheme.labelSmall?.copyWith(
-                    color: selected ? tokens.ink : tokens.inkTertiary,
+                    color: selected
+                        ? accent
+                        : tokens.ink.withValues(alpha: 0.8),
                     fontSize: 10,
-                    fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
               ],
