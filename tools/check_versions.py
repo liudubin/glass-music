@@ -72,18 +72,21 @@ def main() -> int:
         print(f"version check failed: {exc}", file=sys.stderr)
         return 1
 
-    for name, value in versions.items():
-        print(f"{name}: {value}")
-
     unique = set(versions.values())
     if len(unique) != 1:
+        for name, value in versions.items():
+            print(f"{name}: {value}")
         print("\nversion mismatch: all sources must use the same version name", file=sys.stderr)
         return 1
 
     if args.print_version:
+        # CI 通过这个选项取共享版本名；必须只输出一行，不能带校验表格。
         print(next(iter(unique)))
-    else:
-        print("OK")
+        return 0
+
+    for name, value in versions.items():
+        print(f"{name}: {value}")
+    print("OK")
     return 0
 
 

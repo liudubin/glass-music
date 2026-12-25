@@ -136,7 +136,7 @@ jobs:
             echo "debug-signed build: skip update server deploy"
             exit 0
           fi
-          APK="${{ env.APK_NAME }}"
+          APK="$(basename "$(ls flutter/dist/GlassMusicAndroid-*.apk | head -n 1)")"
           mkdir -p ~/.ssh && chmod 700 ~/.ssh
           printf '%s\n' "$SSH_KEY" > ~/.ssh/glassmusic_ci && chmod 600 ~/.ssh/glassmusic_ci
           SSH_OPTS=(-i ~/.ssh/glassmusic_ci -o StrictHostKeyChecking=accept-new -o ConnectTimeout=30)

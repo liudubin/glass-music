@@ -363,7 +363,7 @@ class GlassAudioHandler extends BaseAudioHandler
     if (!(prefs.getBool(_autoSkipKey) ?? true)) return;
     if (_queue.length <= 1) return;
     _consecutiveFailures += 1;
-    if (_consecutiveFailures > 3) {
+    if (_consecutiveFailures >= 3) {
       _consecutiveFailures = 0;
       _error = '连续 3 首歌曲无法播放，请检查登录状态 / 音质设置或更换音源';
       _emitState();

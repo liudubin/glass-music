@@ -486,15 +486,13 @@ class _NetEaseQrPanelState extends ConsumerState<_NetEaseQrPanel> {
 
   Future<void> _start() async {
     _timer?.cancel();
-    setState(() {
-      _key = null;
-      _error = null;
-      _completed = false;
-    });
-    final l10n = AppLocalizations.of(context);
+    _key = null;
+    _error = null;
+    _completed = false;
     try {
       final key = await ref.read(netEaseApiProvider).qrKey();
       if (!mounted) return;
+      final l10n = AppLocalizations.of(context);
       setState(() {
         _key = key;
         _status = l10n.qrWaiting;
@@ -502,6 +500,7 @@ class _NetEaseQrPanelState extends ConsumerState<_NetEaseQrPanel> {
       _timer = Timer.periodic(const Duration(seconds: 2), (_) => _poll());
     } catch (error) {
       if (!mounted) return;
+      final l10n = AppLocalizations.of(context);
       setState(() => _error = '${l10n.qrLoadFailed}: $error');
     }
   }

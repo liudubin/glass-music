@@ -18,7 +18,7 @@
 | 多账号 / 账号切换 | ✅ | 三平台均可保存多个账号并使用安全存储 |
 | 网易云扫码登录 | ✅ | eapi / weapi 降级，成功保存账号 |
 | 网易云网页登录 | ⏳ | 当前用扫码 / Cookie 替代；P2 接入 WebView + Cookie 读取 |
-| QQ 网页登录 | ⏳ | 当前粘贴 Cookie；P2 接入 WebView + Native CookieManager |
+| QQ 网页登录 | 🟡 | 已接入 WebView + Native CookieManager + Cookie 校验，待真机验收 |
 | 酷狗扫码 / 网页登录 | ⏳ | 当前粘贴 Cookie；P2 |
 | Cookie 失效提示 | ✅ | Cookie 导入时校验；播放失败提示重新登录 |
 | 播放：官方音源 | ✅ | 网易云 / QQ / 酷狗播放地址 + 音质降级 |

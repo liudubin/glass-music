@@ -52,26 +52,34 @@ class UpdateException implements Exception {
 /// 失败时回退 GitHub Releases。可用 `--dart-define=GLASS_ANDROID_UPDATE_URL=...`
 /// 覆盖清单地址，仅用于开发测试。
 class UpdateService {
-  UpdateService({Dio? dio})
-    : _dio =
-          dio ??
-          Dio(
-            BaseOptions(
-              connectTimeout: const Duration(seconds: 15),
-              sendTimeout: const Duration(seconds: 20),
-              receiveTimeout: const Duration(seconds: 40),
-            ),
-          );
+  UpdateService({
+    Dio? dio,
+    String? manifestUrlOverride,
+    String? githubReleasesUrlOverride,
+  }) : _dio =
+           dio ??
+           Dio(
+             BaseOptions(
+               connectTimeout: const Duration(seconds: 15),
+               sendTimeout: const Duration(seconds: 20),
+               receiveTimeout: const Duration(seconds: 40),
+             ),
+           ),
+       manifestUrl = manifestUrlOverride ?? defaultManifestUrl,
+       githubReleasesUrl =
+           githubReleasesUrlOverride ?? defaultGithubReleasesUrl;
 
-  static const String manifestUrl = String.fromEnvironment(
+  static const String defaultManifestUrl = String.fromEnvironment(
     'GLASS_ANDROID_UPDATE_URL',
     defaultValue: 'http://8.163.69.242/glassmusic/android.json',
   );
 
-  static const String githubReleasesUrl =
+  static const String defaultGithubReleasesUrl =
       'https://api.github.com/repos/liudubin/glass-music/releases?per_page=20';
 
   final Dio _dio;
+  final String manifestUrl;
+  final String githubReleasesUrl;
 
   Future<UpdateCheckResult> check() async {
     final packageInfo = await PackageInfo.fromPlatform();

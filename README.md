@@ -39,12 +39,12 @@ Android 客户端（Flutter，`flutter/`）正在分阶段补齐：先出 MVP，
 
 **MVP 已包含**
 - 官方三平台：网易云 / QQ 音乐 / 酷狗的搜索、榜单 / 推荐歌单 / 歌单详情、每日推荐（网易云）、歌词（含翻译）。
-- 账号：网易云扫码 / Cookie，QQ / 酷狗 Cookie 登录；多账号切换与安全存储。
+- 账号：网易云扫码 / Cookie，QQ 网页登录（WebView + Native CookieManager）/ Cookie，酷狗 Cookie 登录；多账号切换与安全存储。
 - 播放：后台播放与系统媒体控制、队列、列表循环 / 单曲循环 / 随机、倍速、睡眠定时、播放失败自动跳过、听歌时长统计与恢复上次播放。
 - 本地：收藏、本地歌单、播放历史、搜索历史。
 - 更新：`android.json` 检查更新、App 内下载 APK、SHA-256 校验、系统安装器安装，失败回退 GitHub Releases。
 
-**后续阶段（P2/P3）**：MusicFree / LX 第三方音源、歌曲下载、均衡器、壁纸 / 字体 / 自定义头像、评论、播放器皮肤与布局自定义、QQ / 酷狗网页登录与酷狗扫码。完整矩阵见 [flutter/docs/parity.md](flutter/docs/parity.md)。
+**后续阶段（P2/P3）**：MusicFree / LX 第三方音源、歌曲下载、均衡器、壁纸 / 字体 / 自定义头像、评论、播放器皮肤与布局自定义、网易云网页登录、酷狗扫码 / 网页登录。完整矩阵见 [flutter/docs/parity.md](flutter/docs/parity.md)。
 
 > 说明：QQ 搜索在部分网络下官方接口会被风控，Android 端用 smartbox 兜底，返回结果数量有限；QQ 推荐歌单在风控时可能为空。未登录时 QQ / 酷狗 VIP 歌曲可能没有完整播放地址。
 
