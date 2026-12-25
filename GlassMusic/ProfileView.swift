@@ -3235,6 +3235,242 @@ struct SettingsView: View {
         }
     }
 
+    @ViewBuilder
+    private var aboutRowsTop_p1: some View {
+        if showChangelogRow {
+            SettingsActionRow(icon: "clock.arrow.circlepath", title: "更新日志", trailingText: "v\(appVersionString)") {
+                showChangelog = true
+            }
+        }
+        if showChangelogRow && (showUpdateRow || showFeedbackRow || showDiagnosticsRow || showCacheRow || showDisclaimerRow || showRuntimeRow || showFPSRow || showVersionRow) {
+            SettingsRowDivider()
+        }
+    }
+
+    @ViewBuilder
+    private var aboutRowsTop_p2: some View {
+        if showUpdateRow {
+            SettingsActionRow(icon: "checkmark.circle.fill", title: updateCenter.isDownloading ? "正在下载更新…" : (checkingUpdate ? "正在检查…" : "检查更新")) {
+                runUpdateCheck()
+            }
+        }
+        if showUpdateRow && (showFeedbackRow || showDiagnosticsRow || showCacheRow || showDisclaimerRow || showRuntimeRow || showFPSRow || showVersionRow) {
+            SettingsRowDivider()
+        }
+    }
+
+    @ViewBuilder
+    private var aboutRowsTop_p3: some View {
+        if showFeedbackRow {
+            SettingsActionRow(icon: "text.bubble.fill", title: "问题反馈") {
+                openFeedbackQQ()
+            }
+        }
+        if showFeedbackRow && (showDonateRow || showDiagnosticsRow || showCacheRow || showDisclaimerRow || showRuntimeRow || showFPSRow || showVersionRow) {
+            SettingsRowDivider()
+        }
+    }
+
+    @ViewBuilder
+    private var aboutRowsTop_p4: some View {
+        if showDonateRow {
+            SettingsActionRow(icon: "heart.circle.fill", title: "投喂") {
+                showDonationSheet = true
+            }
+        }
+        if showDonateRow && (showDiagnosticsRow || showCacheRow || showDisclaimerRow || showRuntimeRow || showFPSRow || showVersionRow) {
+            SettingsRowDivider()
+        }
+    }
+
+    @ViewBuilder
+    private var aboutRowsMiddle_p1: some View {
+        if showDiagnosticsRow {
+            SettingsActionRow(icon: "stethoscope", title: "诊断与日志") {
+                showLogViewer = true
+            }
+        }
+        if showDiagnosticsRow && (showCacheRow || showDisclaimerRow || showRuntimeRow || showFPSRow || showVersionRow) {
+            SettingsRowDivider()
+        }
+    }
+
+    @ViewBuilder
+    private var aboutRowsMiddle_p2: some View {
+        if showCacheRow {
+            SettingsActionRow(icon: "archivebox.fill", title: "缓存清理", trailingText: cacheSizeLoading ? "计算中…" : AppCacheManager.formatted(cacheSizeBytes), chevron: cacheExpanded ? .up : .down) {
+                GlassHaptics.select()
+                if !cacheExpanded {
+                    refreshCacheSizes()
+                }
+                withAnimation(.spring(response: 0.42, dampingFraction: 0.86)) {
+                    cacheExpanded.toggle()
+                }
+            }
+            if cacheExpanded || isSearchingSettings {
+                SettingsRowDivider()
+                // 分类缓存：每一行显示名称、内存/磁盘占用和单独的清理按钮，底部是「清理全部」+ 刷新
+                VStack(alignment: .leading, spacing: 0) {
+                    ForEach(Array(AppCacheManager.Category.allCases.enumerated()), id: \.element.id) { index, category in
+                        if index > 0 {
+                            Divider().overlay(Color.glassComment.opacity(0.12))
+                        }
+                        HStack(spacing: 12) {
+                            Image(systemName: category.icon)
+                                .font(.system(size: 14))
+                                .foregroundStyle(settingsAccent)
+                                .frame(width: 24)
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(category.rawValue)
+                                    .font(GlassFont.appFont(13.5, .medium))
+                                    .foregroundStyle(Color.glassLabel)
+                                Text(category.subtitle)
+                                    .font(GlassFont.appFont(11))
+                                    .foregroundStyle(Color.glassComment)
+                                    .lineLimit(1)
+                            }
+                            Spacer(minLength: 8)
+                            Text(cacheSizeLoading && cacheCategorySizes[category] == nil
+                                 ? "计算中…"
+                                 : (cacheCategorySizes[category]?.text ?? "—"))
+                                .font(GlassFont.appFont(12, .medium))
+                                .foregroundStyle(Color.glassComment)
+                                .lineLimit(1)
+                            Button {
+                                clearCacheCategory(category)
+                            } label: {
+                                Image(systemName: "trash")
+                                    .font(.system(size: 14, weight: .semibold))
+                                    .foregroundStyle((cacheCategorySizes[category]?.total ?? 0) > 0 ? settingsAccent : Color.glassComment.opacity(0.4))
+                                    .frame(width: 34, height: 34)
+                                    .contentShape(Rectangle())
+                            }
+                            .buttonStyle(GlassPressButtonStyle(scale: 0.9))
+                            .disabled(cacheClearingCategory != nil || cacheClearing || (cacheCategorySizes[category]?.total ?? 0) == 0)
+                            .opacity(cacheClearingCategory == category ? 0.4 : 1)
+                            .accessibilityIdentifier("cache-clear-\(category.id)")
+                        }
+                        .padding(.vertical, 8)
+                    }
+                    Divider().overlay(Color.glassComment.opacity(0.12))
+                    HStack(spacing: 12) {
+                        Button {
+                            guard !cacheClearing, cacheClearingCategory == nil else { return }
+                            GlassHaptics.medium()
+                            cacheClearing = true
+                            cacheClearMessage = nil
+                            cacheSizeGeneration += 1
+                            DispatchQueue.global(qos: .userInitiated).async {
+                                let remaining = AppCacheManager.clear()
+                                DispatchQueue.main.async {
+                                    cacheSizeBytes = remaining
+                                    cacheClearing = false
+                                    cacheClearMessage = "已清理全部缓存，当前缓存 \(AppCacheManager.formatted(remaining))"
+                                    ToastCenter.shared.show("缓存已清理")
+                                    refreshCacheSizes()
+                                }
+                            }
+                        } label: {
+                            Label(cacheClearing ? "正在清理…" : "清理全部缓存", systemImage: "trash")
+                                .font(GlassFont.appFont(14, .semibold))
+                                .foregroundStyle(Color.glassLabel)
+                                .frame(maxWidth: .infinity)
+                                .padding(.vertical, 11)
+                                .background { GlassPane(shape: RoundedRectangle(cornerRadius: 14, style: .continuous)) }
+                                .contentShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                        }
+                        .buttonStyle(GlassPressButtonStyle(scale: 0.96))
+                        .disabled(cacheClearing || cacheClearingCategory != nil)
+                        Button {
+                            GlassHaptics.tap()
+                            refreshCacheSizes()
+                        } label: {
+                            Image(systemName: "arrow.clockwise")
+                                .font(.system(size: 15, weight: .semibold))
+                                .foregroundStyle(settingsAccent)
+                                .frame(width: 44, height: 44)
+                                .background { GlassPane(shape: RoundedRectangle(cornerRadius: 14, style: .continuous)) }
+                                .contentShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                        }
+                        .buttonStyle(GlassPressButtonStyle(scale: 0.94))
+                        .disabled(cacheSizeLoading)
+                        .accessibilityIdentifier("cache-refresh")
+                    }
+                    .padding(.top, 4)
+                    Text("清理不会删除账号、歌单、本地音乐与自定义壁纸。")
+                        .font(GlassFont.appFont(11.5))
+                        .foregroundStyle(Color.glassComment)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .padding(.top, 2)
+                    if let cacheClearMessage {
+                        Text(cacheClearMessage)
+                            .font(GlassFont.appFont(11.5, .medium))
+                            .foregroundStyle(settingsAccent)
+                    }
+                }
+                .padding(.horizontal, 14)
+                .padding(.bottom, 14)
+                .transition(.opacity)
+            }
+        }
+        if showCacheRow && (showDisclaimerRow || showRuntimeRow || showFPSRow || showVersionRow) {
+            SettingsRowDivider()
+        }
+    }
+
+    @ViewBuilder
+    private var aboutRowsBottom_p1: some View {
+        if showDisclaimerRow {
+            SettingsActionRow(icon: "exclamationmark.triangle.fill", title: "免责声明", chevron: disclaimerExpanded ? .up : .down) {
+                GlassHaptics.select()
+                withAnimation(.spring(response: 0.42, dampingFraction: 0.86)) {
+                    disclaimerExpanded.toggle()
+                }
+            }
+            if disclaimerExpanded || isSearchingSettings {
+                SettingsRowDivider()
+                DisclaimerText()
+                    .padding(.horizontal, 14)
+                    .padding(.bottom, 14)
+                    .transition(.opacity)
+            }
+        }
+        if showDisclaimerRow && (showRuntimeRow || showFPSRow || showVersionRow) {
+            SettingsRowDivider()
+        }
+    }
+
+    @ViewBuilder
+    private var aboutRowsBottom_p2: some View {
+        if showRuntimeRow {
+            SettingsActionRow(icon: "iphone", title: "运行环境", chevron: runtimeExpanded ? .up : .down) {
+                GlassHaptics.select()
+                withAnimation(.spring(response: 0.42, dampingFraction: 0.86)) {
+                    runtimeExpanded.toggle()
+                }
+            }
+            if runtimeExpanded || isSearchingSettings {
+                SettingsRowDivider()
+                RuntimeEnvironmentRows()
+                    .padding(.horizontal, 14)
+                    .padding(.bottom, 14)
+                    .transition(.opacity)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var aboutRowsBottom_p3: some View {
+        #if DEBUG
+        if showFPSRow {
+            if showRuntimeRow || showDisclaimerRow || showCacheRow || showDiagnosticsRow || showDonateRow || showFeedbackRow || showUpdateRow || showChangelogRow || showVersionRow {
+                SettingsRowDivider()
+            }
+            SettingsToggleRow(icon: "speedometer", title: "显示帧率浮层", subtitle: "右上角显示实时帧率", isOn: $debugFPSOverlay)
+        }
+        #endif
+    }
+
     private var footerNote: some View {
         VStack(spacing: 6) {
             Text("Glass Music · 仅供学习交流")
