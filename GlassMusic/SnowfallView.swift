@@ -27,6 +27,8 @@ struct SnowfallView: View {
         let phase: Double     // 摆动相位
         let freq: Double      // 摆动频率
         let opacity: Double
+        let rot: Double       // 初始旋转角
+        let spin: Double      // 自转速度（弧度 / 秒，很小，像飘落时打转）
     }
 
     private func flake(_ i: Int) -> Flake {
@@ -39,13 +41,40 @@ struct SnowfallView: View {
         return Flake(
             x0: h(1),
             y0: h(2),
-            r: 1.4 + h(3) * 2.6,
+            // 半径 1.6~5.2pt：小的就是圆点，大的画六角雪花晶体（≥2.6 带分枝）
+            r: 1.6 + h(3) * 3.6,
             speed: 0.045 + h(4) * 0.075,
             sway: 0.008 + h(5) * 0.018,
             phase: h(6) * 2 * .pi,
             freq: 0.5 + h(7) * 0.9,
-            opacity: 0.45 + h(8) * 0.5
+            opacity: 0.45 + h(8) * 0.5,
+            rot: h(9) * .pi / 3,
+            spin: (h(10) - 0.5) * 0.9
         )
+    }
+
+    /// 六角雪花：6 条主臂；半径够大的再在两处各长一对 60° 小枝，像真实雪晶
+    private func snowflakePath(center: CGPoint, radius: CGFloat, rotation: Double, withBranches: Bool) -> Path {
+        var p = Path()
+        for i in 0..<6 {
+            let a = rotation + Double(i) * .pi / 3
+            let dx = CGFloat(cos(a)), dy = CGFloat(sin(a))
+            let tip = CGPoint(x: center.x + dx * radius, y: center.y + dy * radius)
+            p.move(to: center)
+            p.addLine(to: tip)
+            guard withBranches else { continue }
+            for f in [CGFloat(0.55), CGFloat(0.82)] {
+                let base = CGPoint(x: center.x + dx * radius * f, y: center.y + dy * radius * f)
+                let bl = radius * (1 - f) * 0.9
+                for s in [-1.0, 1.0] {
+                    let ba = a + s * Double.pi / 3
+                    let end = CGPoint(x: base.x + CGFloat(cos(ba)) * bl, y: base.y + CGFloat(sin(ba)) * bl)
+                    p.move(to: base)
+                    p.addLine(to: end)
+                }
+            }
+        }
+        return p
     }
 
     var body: some View {
@@ -69,10 +98,18 @@ struct SnowfallView: View {
                         // 左右摆动
                         x = (f.x0 + sin(t * f.freq + f.phase) * f.sway) * w
                     }
-                    ctx.fill(
-                        Path(ellipseIn: CGRect(x: x, y: y, width: f.r * 2, height: f.r * 2)),
-                        with: .color(snow.opacity(reduceMotion ? f.opacity * 0.7 : f.opacity))
-                    )
+                    let rr = CGFloat(f.r)
+                    let c = CGPoint(x: x, y: y)
+                    let color = snow.opacity(reduceMotion ? f.opacity * 0.7 : f.opacity)
+                    if f.r < 2.1 {
+                        // 小雪花：一个圆点（这么小画晶体也看不清）
+                        ctx.fill(Path(ellipseIn: CGRect(x: x - rr * 0.6, y: y - rr * 0.6, width: rr * 1.2, height: rr * 1.2)), with: .color(color))
+                    } else {
+                        // 六角雪花晶体：半径大的带分枝
+                        let rotation = reduceMotion ? f.rot : f.rot + t * f.spin
+                        let path = snowflakePath(center: c, radius: rr, rotation: rotation, withBranches: f.r >= 3.2)
+                        ctx.stroke(path, with: .color(color), style: StrokeStyle(lineWidth: max(0.7, rr * 0.22), lineCap: .round))
+                    }
                 }
             }
         }

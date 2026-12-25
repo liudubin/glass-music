@@ -1484,353 +1484,23 @@ struct SettingsView: View {
                 VStack(alignment: .leading, spacing: 18) {
 
                     if showAccountRow || showPlatformRow {
-                        SettingsGroupCard(title: "账号与平台", icon: "person.2.fill") {
-                            if showAccountRow {
-                                SettingsActionRow(icon: "person.crop.circle.badge.checkmark", title: "账号登录") {
-                                    showAccountHubSheet = true
-                                }
-                            }
-                            if showAccountRow && showPlatformRow {
-                                SettingsRowDivider()
-                            }
-                            if showPlatformRow {
-                                SettingsActionRow(icon: "checklist", title: "平台显示", chevron: (platformExpanded || isSearchingSettings) ? .up : .down) {
-                                    GlassHaptics.select()
-                                    withAnimation(.spring(response: 0.42, dampingFraction: 0.86)) {
-                                        platformExpanded.toggle()
-                                    }
-                                }
-                                if platformExpanded || isSearchingSettings {
-                                    SettingsRowDivider()
-                                    PlatformPreferencePicker()
-                                        .padding(.horizontal, 14)
-                                        .padding(.bottom, 14)
-                                        .transition(.opacity)
-                                }
-                            }
-                        }
+                        accountPlatformCard
                     }
 
                     if showThemeRow || showWallpaperRow || showRefreshRow || showTabOrderRow {
-                        SettingsGroupCard(title: "外观与界面", icon: "paintbrush.fill") {
-                            if showThemeRow {
-                                SettingsActionRow(icon: "paintpalette.fill", title: "主题模式", chevron: (appearanceExpanded || isSearchingSettings) ? .up : .down) {
-                                    GlassHaptics.select()
-                                    withAnimation(.spring(response: 0.42, dampingFraction: 0.86)) {
-                                        appearanceExpanded.toggle()
-                                    }
-                                }
-                                if appearanceExpanded || isSearchingSettings {
-                                    SettingsRowDivider()
-                                    themeModePanelContent
-                                        .padding(.horizontal, 16)
-                                        .padding(.vertical, 14)
-                                        .transition(.opacity)
-                                }
-                            }
-                            if showThemeRow && (showWallpaperRow || showRefreshRow) {
-                                SettingsRowDivider()
-                            }
-                            if showWallpaperRow {
-                                SettingsActionRow(icon: "wand.and.stars", title: "动态壁纸", chevron: (wallpaperExpanded || isSearchingSettings) ? .up : .down) {
-                                    GlassHaptics.select()
-                                    withAnimation(.spring(response: 0.42, dampingFraction: 0.86)) {
-                                        wallpaperExpanded.toggle()
-                                    }
-                                }
-                                if wallpaperExpanded || isSearchingSettings {
-                                    SettingsRowDivider()
-                                    wallpaperPanelContent
-                                        .padding(.horizontal, 16)
-                                        .padding(.vertical, 14)
-                                        .transition(.opacity)
-                                }
-                            }
-                            if showWallpaperRow && showRefreshRow {
-                                SettingsRowDivider()
-                            }
-                            if showRefreshRow {
-                                SettingsToggleRow(icon: "speedometer", title: "封面高刷新率", subtitle: "自适应最高 120 帧，关闭后最高 30 帧", isOn: $enableHighRefresh)
-                            }
-                            if showRefreshRow && showTabOrderRow {
-                                SettingsRowDivider()
-                            }
-                            if showTabOrderRow {
-                                SettingsActionRow(icon: "arrow.up.arrow.down", title: "底部标签栏排序", chevron: .right) {
-                                    GlassHaptics.tap()
-                                    showSettingsTabOrderSheet = true
-                                }
-                            }
-                        }
+                        appearanceCard
                     }
 
                     if showSourceRow || showPlaybackRow || showEqualizerRow {
-                        SettingsGroupCard(title: "播放与音效", icon: "waveform") {
-                            if showSourceRow {
-                                SettingsActionRow(icon: "waveform", title: "音源与音质", subtitle: "统一音质", chevron: (sourceQualityExpanded || isSearchingSettings) ? .up : .down) {
-                                    GlassHaptics.select()
-                                    withAnimation(.spring(response: 0.42, dampingFraction: 0.86)) {
-                                        sourceQualityExpanded.toggle()
-                                    }
-                                }
-                                if sourceQualityExpanded || isSearchingSettings {
-                                    SettingsRowDivider()
-                                    sourceQualityPanel
-                                        .padding(.horizontal, 16)
-                                        .padding(.vertical, 14)
-                                        .transition(.opacity)
-                                }
-                            }
-                            if showSourceRow && (showPlaybackRow || showEqualizerRow) {
-                                SettingsRowDivider()
-                            }
-                            if showPlaybackRow {
-                                SettingsActionRow(icon: "play.circle.fill", title: "播放设置", chevron: (playbackExpanded || isSearchingSettings) ? .up : .down) {
-                                    GlassHaptics.select()
-                                    withAnimation(.spring(response: 0.42, dampingFraction: 0.86)) {
-                                        playbackExpanded.toggle()
-                                    }
-                                }
-                                if playbackExpanded || isSearchingSettings {
-                                    SettingsRowDivider()
-                                    playbackSettingsPanel
-                                        .padding(.horizontal, 16)
-                                        .padding(.vertical, 14)
-                                        .transition(.opacity)
-                                }
-                            }
-                            if showPlaybackRow && showEqualizerRow {
-                                SettingsRowDivider()
-                            }
-                            if showEqualizerRow {
-                                SettingsActionRow(icon: "slider.horizontal.3", title: "均衡器", trailingText: equalizer.isEnabled ? "已开启" : "已关闭") {
-                                    showEqualizer = true
-                                }
-                            }
-                        }
+                        soundCard
                     }
 
                     if showBackupRow {
-                        SettingsGroupCard(title: "数据管理", icon: "externaldrive.fill") {
-                            SettingsActionRow(icon: "externaldrive.fill", title: "备份与恢复", chevron: (backupExpanded || isSearchingSettings) ? .up : .down) {
-                                GlassHaptics.select()
-                                withAnimation(.spring(response: 0.42, dampingFraction: 0.86)) {
-                                    backupExpanded.toggle()
-                                }
-                            }
-                            if backupExpanded || isSearchingSettings {
-                                SettingsRowDivider()
-                                backupSettingsPanel
-                                    .padding(.horizontal, 14)
-                                    .padding(.vertical, 14)
-                                    .transition(.opacity)
-                            }
-                        }
+                        dataCard
                     }
 
                     if showChangelogRow || showUpdateRow || showFeedbackRow || showDonateRow || showDiagnosticsRow || showCacheRow || showDisclaimerRow || showRuntimeRow || showFPSRow || showVersionRow {
-                        SettingsGroupCard(title: "关于与支持", icon: "info.circle.fill") {
-                            if showChangelogRow {
-                                SettingsActionRow(icon: "clock.arrow.circlepath", title: "更新日志", trailingText: "v\(appVersionString)") {
-                                    showChangelog = true
-                                }
-                            }
-                            if showChangelogRow && (showUpdateRow || showFeedbackRow || showDiagnosticsRow || showCacheRow || showDisclaimerRow || showRuntimeRow || showFPSRow || showVersionRow) {
-                                SettingsRowDivider()
-                            }
-                            if showUpdateRow {
-                                SettingsActionRow(icon: "checkmark.circle.fill", title: updateCenter.isDownloading ? "正在下载更新…" : (checkingUpdate ? "正在检查…" : "检查更新")) {
-                                    runUpdateCheck()
-                                }
-                            }
-                            if showUpdateRow && (showFeedbackRow || showDiagnosticsRow || showCacheRow || showDisclaimerRow || showRuntimeRow || showFPSRow || showVersionRow) {
-                                SettingsRowDivider()
-                            }
-                            if showFeedbackRow {
-                                SettingsActionRow(icon: "text.bubble.fill", title: "问题反馈") {
-                                    openFeedbackQQ()
-                                }
-                            }
-                            if showFeedbackRow && (showDonateRow || showDiagnosticsRow || showCacheRow || showDisclaimerRow || showRuntimeRow || showFPSRow || showVersionRow) {
-                                SettingsRowDivider()
-                            }
-                            if showDonateRow {
-                                SettingsActionRow(icon: "heart.circle.fill", title: "投喂") {
-                                    showDonationSheet = true
-                                }
-                            }
-                            if showDonateRow && (showDiagnosticsRow || showCacheRow || showDisclaimerRow || showRuntimeRow || showFPSRow || showVersionRow) {
-                                SettingsRowDivider()
-                            }
-                            if showDiagnosticsRow {
-                                SettingsActionRow(icon: "stethoscope", title: "诊断与日志") {
-                                    showLogViewer = true
-                                }
-                            }
-                            if showDiagnosticsRow && (showCacheRow || showDisclaimerRow || showRuntimeRow || showFPSRow || showVersionRow) {
-                                SettingsRowDivider()
-                            }
-                            if showCacheRow {
-                                SettingsActionRow(icon: "archivebox.fill", title: "缓存清理", trailingText: cacheSizeLoading ? "计算中…" : AppCacheManager.formatted(cacheSizeBytes), chevron: cacheExpanded ? .up : .down) {
-                                    GlassHaptics.select()
-                                    if !cacheExpanded {
-                                        refreshCacheSizes()
-                                    }
-                                    withAnimation(.spring(response: 0.42, dampingFraction: 0.86)) {
-                                        cacheExpanded.toggle()
-                                    }
-                                }
-                                if cacheExpanded || isSearchingSettings {
-                                    SettingsRowDivider()
-                                    // 分类缓存：每一行显示名称、内存/磁盘占用和单独的清理按钮，底部是「清理全部」+ 刷新
-                                    VStack(alignment: .leading, spacing: 0) {
-                                        ForEach(Array(AppCacheManager.Category.allCases.enumerated()), id: \.element.id) { index, category in
-                                            if index > 0 {
-                                                Divider().overlay(Color.glassComment.opacity(0.12))
-                                            }
-                                            HStack(spacing: 12) {
-                                                Image(systemName: category.icon)
-                                                    .font(.system(size: 14))
-                                                    .foregroundStyle(settingsAccent)
-                                                    .frame(width: 24)
-                                                VStack(alignment: .leading, spacing: 2) {
-                                                    Text(category.rawValue)
-                                                        .font(GlassFont.appFont(13.5, .medium))
-                                                        .foregroundStyle(Color.glassLabel)
-                                                    Text(category.subtitle)
-                                                        .font(GlassFont.appFont(11))
-                                                        .foregroundStyle(Color.glassComment)
-                                                        .lineLimit(1)
-                                                }
-                                                Spacer(minLength: 8)
-                                                Text(cacheSizeLoading && cacheCategorySizes[category] == nil
-                                                     ? "计算中…"
-                                                     : (cacheCategorySizes[category]?.text ?? "—"))
-                                                    .font(GlassFont.appFont(12, .medium))
-                                                    .foregroundStyle(Color.glassComment)
-                                                    .lineLimit(1)
-                                                Button {
-                                                    clearCacheCategory(category)
-                                                } label: {
-                                                    Image(systemName: "trash")
-                                                        .font(.system(size: 14, weight: .semibold))
-                                                        .foregroundStyle((cacheCategorySizes[category]?.total ?? 0) > 0 ? settingsAccent : Color.glassComment.opacity(0.4))
-                                                        .frame(width: 34, height: 34)
-                                                        .contentShape(Rectangle())
-                                                }
-                                                .buttonStyle(GlassPressButtonStyle(scale: 0.9))
-                                                .disabled(cacheClearingCategory != nil || cacheClearing || (cacheCategorySizes[category]?.total ?? 0) == 0)
-                                                .opacity(cacheClearingCategory == category ? 0.4 : 1)
-                                                .accessibilityIdentifier("cache-clear-\(category.id)")
-                                            }
-                                            .padding(.vertical, 8)
-                                        }
-                                        Divider().overlay(Color.glassComment.opacity(0.12))
-                                        HStack(spacing: 12) {
-                                            Button {
-                                                guard !cacheClearing, cacheClearingCategory == nil else { return }
-                                                GlassHaptics.medium()
-                                                cacheClearing = true
-                                                cacheClearMessage = nil
-                                                cacheSizeGeneration += 1
-                                                DispatchQueue.global(qos: .userInitiated).async {
-                                                    let remaining = AppCacheManager.clear()
-                                                    DispatchQueue.main.async {
-                                                        cacheSizeBytes = remaining
-                                                        cacheClearing = false
-                                                        cacheClearMessage = "已清理全部缓存，当前缓存 \(AppCacheManager.formatted(remaining))"
-                                                        ToastCenter.shared.show("缓存已清理")
-                                                        refreshCacheSizes()
-                                                    }
-                                                }
-                                            } label: {
-                                                Label(cacheClearing ? "正在清理…" : "清理全部缓存", systemImage: "trash")
-                                                    .font(GlassFont.appFont(14, .semibold))
-                                                    .foregroundStyle(Color.glassLabel)
-                                                    .frame(maxWidth: .infinity)
-                                                    .padding(.vertical, 11)
-                                                    .background { GlassPane(shape: RoundedRectangle(cornerRadius: 14, style: .continuous)) }
-                                                    .contentShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-                                            }
-                                            .buttonStyle(GlassPressButtonStyle(scale: 0.96))
-                                            .disabled(cacheClearing || cacheClearingCategory != nil)
-                                            Button {
-                                                GlassHaptics.tap()
-                                                refreshCacheSizes()
-                                            } label: {
-                                                Image(systemName: "arrow.clockwise")
-                                                    .font(.system(size: 15, weight: .semibold))
-                                                    .foregroundStyle(settingsAccent)
-                                                    .frame(width: 44, height: 44)
-                                                    .background { GlassPane(shape: RoundedRectangle(cornerRadius: 14, style: .continuous)) }
-                                                    .contentShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-                                            }
-                                            .buttonStyle(GlassPressButtonStyle(scale: 0.94))
-                                            .disabled(cacheSizeLoading)
-                                            .accessibilityIdentifier("cache-refresh")
-                                        }
-                                        .padding(.top, 4)
-                                        Text("清理不会删除账号、歌单、本地音乐与自定义壁纸。")
-                                            .font(GlassFont.appFont(11.5))
-                                            .foregroundStyle(Color.glassComment)
-                                            .fixedSize(horizontal: false, vertical: true)
-                                            .padding(.top, 2)
-                                        if let cacheClearMessage {
-                                            Text(cacheClearMessage)
-                                                .font(GlassFont.appFont(11.5, .medium))
-                                                .foregroundStyle(settingsAccent)
-                                        }
-                                    }
-                                    .padding(.horizontal, 14)
-                                    .padding(.bottom, 14)
-                                    .transition(.opacity)
-                                }
-                            }
-                            if showCacheRow && (showDisclaimerRow || showRuntimeRow || showFPSRow || showVersionRow) {
-                                SettingsRowDivider()
-                            }
-                            if showDisclaimerRow {
-                                SettingsActionRow(icon: "exclamationmark.triangle.fill", title: "免责声明", chevron: disclaimerExpanded ? .up : .down) {
-                                    GlassHaptics.select()
-                                    withAnimation(.spring(response: 0.42, dampingFraction: 0.86)) {
-                                        disclaimerExpanded.toggle()
-                                    }
-                                }
-                                if disclaimerExpanded || isSearchingSettings {
-                                    SettingsRowDivider()
-                                    DisclaimerText()
-                                        .padding(.horizontal, 14)
-                                        .padding(.bottom, 14)
-                                        .transition(.opacity)
-                                }
-                            }
-                            if showDisclaimerRow && (showRuntimeRow || showFPSRow || showVersionRow) {
-                                SettingsRowDivider()
-                            }
-                            if showRuntimeRow {
-                                SettingsActionRow(icon: "iphone", title: "运行环境", chevron: runtimeExpanded ? .up : .down) {
-                                    GlassHaptics.select()
-                                    withAnimation(.spring(response: 0.42, dampingFraction: 0.86)) {
-                                        runtimeExpanded.toggle()
-                                    }
-                                }
-                                if runtimeExpanded || isSearchingSettings {
-                                    SettingsRowDivider()
-                                    RuntimeEnvironmentRows()
-                                        .padding(.horizontal, 14)
-                                        .padding(.bottom, 14)
-                                        .transition(.opacity)
-                                }
-                            }
-                            #if DEBUG
-                            if showFPSRow {
-                                if showRuntimeRow || showDisclaimerRow || showCacheRow || showDiagnosticsRow || showDonateRow || showFeedbackRow || showUpdateRow || showChangelogRow || showVersionRow {
-                                    SettingsRowDivider()
-                                }
-                                SettingsToggleRow(icon: "speedometer", title: "显示帧率浮层", subtitle: "右上角显示实时帧率", isOn: $debugFPSOverlay)
-                            }
-                            #endif
-                        }
+                        aboutCard
                     }
 
                     if isSearchingSettings && !hasAnyMatch {
@@ -2052,274 +1722,9 @@ struct SettingsView: View {
     /// 外观设置（原「我的」页外观折叠内容）
     private var themeModePanelContent: some View {
         VStack(alignment: .leading, spacing: 14) {
-
-                Picker("主题模式", selection: $themeModeRaw) {
-                    ForEach(GlassThemeMode.allCases) { mode in
-                        Text(LocalizedStringKey(mode.title)).tag(mode.rawValue)
-                    }
-                }
-                .pickerStyle(.segmented)
-
-                Picker("语言", selection: $languageRaw) {
-                    ForEach(AppLanguage.allCases) { language in
-                        Text(language.title).tag(language.rawValue)
-                    }
-                }
-                .pickerStyle(.menu)
-                .tint(settingsAccent)
-
-                Toggle(isOn: $tabLabelsVisible) {
-                    HStack(spacing: 12) {
-                        Image(systemName: "rectangle.3.group")
-                            .font(.system(size: 14))
-                            .foregroundStyle(settingsAccent)
-                            .frame(width: 28)
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text("底栏显示文字")
-                                .font(GlassFont.appFont(15))
-                                .foregroundStyle(Color.glassLabel)
-                        }
-                    }
-                }
-                .toggleStyle(.glassSwitch)
-                .tint(settingsAccent)
-
-                Toggle(isOn: $showSongVIPBadge) {
-                    HStack(spacing: 12) {
-                        Image(systemName: "crown.fill")
-                            .font(.system(size: 14))
-                            .foregroundStyle(settingsAccent)
-                            .frame(width: 28)
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text("显示歌曲 VIP 图标")
-                                .font(GlassFont.appFont(15))
-                                .foregroundStyle(Color.glassLabel)
-                        }
-                    }
-                }
-                .toggleStyle(.glassSwitch)
-                .tint(settingsAccent)
-
-                // 图标风格：系统符号 / 各套贴纸图标，点一下立即生效
-                VStack(alignment: .leading, spacing: 8) {
-                    HStack(spacing: 12) {
-                        Image(systemName: "square.grid.2x2.fill")
-                            .font(.system(size: 14))
-                            .foregroundStyle(settingsAccent)
-                            .frame(width: 28)
-                        Text("图标风格")
-                            .font(GlassFont.appFont(15))
-                            .foregroundStyle(Color.glassLabel)
-                        Spacer()
-                    }
-                    ScrollView(.horizontal, showsIndicators: false) {
-                        HStack(spacing: 12) {
-                            ForEach(AppIconStyle.allCases) { style in
-                                Button {
-                                    GlassHaptics.select()
-                                    withAnimation(.easeInOut(duration: 0.18)) {
-                                        iconStyleRaw = style.rawValue
-                                    }
-                                } label: {
-                                    VStack(spacing: 5) {
-                                        IconStylePreview(style: style, size: 46)
-                                            .padding(3)
-                                            .overlay {
-                                                RoundedRectangle(cornerRadius: 15, style: .continuous)
-                                                    .strokeBorder(
-                                                        iconStyleRaw == style.rawValue ? settingsAccent : Color.clear,
-                                                        lineWidth: 2
-                                                    )
-                                            }
-                                        Text(style.title)
-                                            .font(GlassFont.appFont(10.5, iconStyleRaw == style.rawValue ? .semibold : .regular))
-                                            .foregroundStyle(iconStyleRaw == style.rawValue ? settingsAccent : Color.glassComment)
-                                            .lineLimit(1)
-                                    }
-                                }
-                                .buttonStyle(.plain)
-                                .accessibilityIdentifier("icon-style-\(style.rawValue)")
-                            }
-                        }
-                        .padding(.vertical, 4)
-                        .padding(.horizontal, 2)
-                    }
-                }
-
-                Divider().overlay(Color.glassComment.opacity(0.15))
-
-                Divider().overlay(Color.glassComment.opacity(0.15))
-
-                if #unavailable(iOS 26) {
-                    legacyTabBarSettings
-
-                    Divider().overlay(Color.glassComment.opacity(0.15))
-                }
-
-                VStack(alignment: .leading, spacing: 8) {
-                    HStack {
-                        Image(systemName: "square.stack.3d.up.fill")
-                            .font(.system(size: 14))
-                            .foregroundStyle(settingsAccent)
-                            .frame(width: 28)
-                        Text("全局 UI 样式")
-                            .font(GlassFont.appFont(15))
-                            .foregroundStyle(Color.glassLabel)
-                        Spacer()
-                    }
-                    Picker("全局 UI 样式", selection: Binding(
-                        get: { theme.uiStyle },
-                        set: { theme.setUIStyle($0) }
-                    )) {
-                        ForEach(GlassUIStyle.allCases, id: \.self) { style in
-                            Text(LocalizedStringKey(style.title)).tag(style)
-                        }
-                    }
-                    .pickerStyle(.segmented)
-                }
-
-                if #available(iOS 26, *) {
-                    Divider().overlay(Color.glassComment.opacity(0.15))
-
-                    Toggle(isOn: $liquidGlassEffects) {
-                        VStack(alignment: .leading, spacing: 3) {
-                            Text("液态玻璃实时折射")
-                                .font(GlassFont.appFont(15))
-                                .foregroundStyle(Color.glassLabel)
-                            Text("开启：「默认液态 / Apple 简洁」下的卡片、列表与面板使用 Liquid Glass 折射效果；关闭：改用轻量磨砂材质，滑动更流畅")
-                                .font(GlassFont.appFont(12))
-                                .foregroundStyle(Color.glassComment)
-                                .fixedSize(horizontal: false, vertical: true)
-                        }
-                    }
-                    .tint(settingsAccent)
-                }
-
-                Divider().overlay(Color.glassComment.opacity(0.15))
-
-                // 预设主题色（9 套 + 圣诞）：之前枚举里有但设置页选不到，只能用取色器自定义
-                VStack(alignment: .leading, spacing: 10) {
-                    HStack(spacing: 8) {
-                        Image(systemName: "paintpalette.fill")
-                            .font(.system(size: 14))
-                            .foregroundStyle(settingsAccent)
-                            .frame(width: 28)
-                        Text("主题色")
-                            .font(GlassFont.appFont(15))
-                            .foregroundStyle(Color.glassLabel)
-                        Spacer()
-                        Text(theme.customAccentHex == nil ? (theme.accent.isSeasonal ? "圣诞 · 限时" : "预设") : "已自定义")
-                            .font(GlassFont.appFont(11.5, .medium))
-                            .foregroundStyle(Color.glassComment)
-                            .padding(.horizontal, 9).padding(.vertical, 4)
-                            .background(Color.glassLabel.opacity(0.06), in: Capsule())
-                    }
-                    ScrollView(.horizontal, showsIndicators: false) {
-                        HStack(spacing: 10) {
-                            ForEach(GlassAccent.allCases) { accent in
-                                // 选中态：没设自定义色、且当前就是这个预设
-                                let selected = theme.customAccentHex == nil && theme.accent == accent
-                                Button {
-                                    GlassHaptics.select()
-                                    theme.clearCustomAccent()
-                                    AccentTheme.set(accent)
-                                } label: {
-                                    VStack(spacing: 6) {
-                                        Circle()
-                                            .fill(LinearGradient(colors: accent.gradientColors, startPoint: .topLeading, endPoint: .bottomTrailing))
-                                            .frame(width: 30, height: 30)
-                                            .overlay {
-                                                Circle().strokeBorder(.white.opacity(0.35), lineWidth: 1)
-                                            }
-                                            .overlay {
-                                                if selected {
-                                                    Circle().strokeBorder(settingsAccent, lineWidth: 2.5).padding(-4)
-                                                }
-                                            }
-                                            .overlay(alignment: .topTrailing) {
-                                                if accent.isSeasonal {
-                                                    Image(systemName: "sparkle")
-                                                        .font(.system(size: 9, weight: .bold))
-                                                        .foregroundStyle(accent.highlight)
-                                                        .offset(x: 4, y: -4)
-                                                }
-                                            }
-                                        Text(accent.rawValue)
-                                                .font(GlassFont.appFont(10.5, selected ? .semibold : .regular))
-                                                .foregroundStyle(selected ? Color.glassLabel : Color.glassComment)
-                                                .lineLimit(1)
-                                    }
-                                    .frame(width: 52)
-                                    .contentShape(Rectangle())
-                                }
-                                .buttonStyle(.plain)
-                                .accessibilityLabel("主题色 \(accent.rawValue)")
-                                .accessibilityAddTraits(selected ? [.isSelected] : [])
-                            }
-                        }
-                        .padding(.vertical, 2)
-                    }
-                }
-
-                Divider().overlay(Color.glassComment.opacity(0.15))
-
-                Toggle(isOn: $snowfallEnabled) {
-                    HStack(spacing: 8) {
-                        Image(systemName: "snowflake")
-                            .font(.system(size: 14))
-                            .foregroundStyle(settingsAccent)
-                            .frame(width: 28)
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text("圣诞飘雪")
-                                .font(GlassFont.appFont(15))
-                                .foregroundStyle(Color.glassLabel)
-                            Text("主页、搜索、音乐库、我的 四个页面飘雪；「减弱动态效果」开启时只显示静态薄雪")
-                                .font(GlassFont.appFont(11))
-                                .foregroundStyle(Color.glassComment)
-                                .fixedSize(horizontal: false, vertical: true)
-                        }
-                    }
-                }
-                .toggleStyle(.glassSwitch)
-                .tint(settingsAccent)
-
-                Divider().overlay(Color.glassComment.opacity(0.15))
-
-                HStack {
-                    Image(systemName: "eyedropper.halffull")
-                        .font(.system(size: 14))
-                        .foregroundStyle(settingsAccent)
-                        .frame(width: 28)
-                    Text("自定义强调色")
-                        .font(GlassFont.appFont(15))
-                        .foregroundStyle(Color.glassLabel)
-                    Spacer()
-                    ColorPicker("", selection: Binding(
-                        get: { theme.customAccent ?? settingsAccent },
-                        set: { theme.setCustomAccent($0.hexString) }
-                    ))
-                    .labelsHidden()
-                }
-                HStack(spacing: 12) {
-                    Button {
-                        theme.clearCustomAccent()
-                        GlassHaptics.select()
-                    } label: {
-                        Text("恢复预设")
-                            .font(GlassFont.appFont(13, .medium))
-                            .foregroundStyle(settingsAccent)
-                            .padding(.horizontal, 12)
-                            .padding(.vertical, 6)
-                            .background { GlassSurface(shape: Capsule()) }
-                    }
-                    .buttonStyle(.plain)
-                    Spacer()
-                            Text(LocalizedStringKey(theme.customAccentHex == nil ? "使用预设主题" : "已自定义"))
-                        .font(GlassFont.appFont(12))
-                        .foregroundStyle(Color.glassComment)
-                }
-
-                    Divider().overlay(Color.glassComment.opacity(0.15))
+            themeModeRowsTop
+            themeModeRowsMiddle
+            themeModeRowsBottom
         }
     }
 
@@ -3695,6 +3100,655 @@ struct SettingsView: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
         }
+    }
+
+    // MARK: - 设置页卡片分块（避免 SwiftUI 巨型 TupleView 类型名解栈溢出）
+
+    @ViewBuilder
+    private var accountPlatformCard: some View {
+        SettingsGroupCard(title: "账号与平台", icon: "person.2.fill") {
+            if showAccountRow {
+                SettingsActionRow(icon: "person.crop.circle.badge.checkmark", title: "账号登录") {
+                    showAccountHubSheet = true
+                }
+            }
+            if showAccountRow && showPlatformRow {
+                SettingsRowDivider()
+            }
+            if showPlatformRow {
+                SettingsActionRow(icon: "checklist", title: "平台显示", chevron: (platformExpanded || isSearchingSettings) ? .up : .down) {
+                    GlassHaptics.select()
+                    withAnimation(.spring(response: 0.42, dampingFraction: 0.86)) {
+                        platformExpanded.toggle()
+                    }
+                }
+                if platformExpanded || isSearchingSettings {
+                    SettingsRowDivider()
+                    PlatformPreferencePicker()
+                        .padding(.horizontal, 14)
+                        .padding(.bottom, 14)
+                        .transition(.opacity)
+                }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var appearanceCard: some View {
+        SettingsGroupCard(title: "外观与界面", icon: "paintbrush.fill") {
+            if showThemeRow {
+                SettingsActionRow(icon: "paintpalette.fill", title: "主题模式", chevron: (appearanceExpanded || isSearchingSettings) ? .up : .down) {
+                    GlassHaptics.select()
+                    withAnimation(.spring(response: 0.42, dampingFraction: 0.86)) {
+                        appearanceExpanded.toggle()
+                    }
+                }
+                if appearanceExpanded || isSearchingSettings {
+                    SettingsRowDivider()
+                    themeModePanelContent
+                        .padding(.horizontal, 16)
+                        .padding(.vertical, 14)
+                        .transition(.opacity)
+                }
+            }
+            if showThemeRow && (showWallpaperRow || showRefreshRow) {
+                SettingsRowDivider()
+            }
+            if showWallpaperRow {
+                SettingsActionRow(icon: "wand.and.stars", title: "动态壁纸", chevron: (wallpaperExpanded || isSearchingSettings) ? .up : .down) {
+                    GlassHaptics.select()
+                    withAnimation(.spring(response: 0.42, dampingFraction: 0.86)) {
+                        wallpaperExpanded.toggle()
+                    }
+                }
+                if wallpaperExpanded || isSearchingSettings {
+                    SettingsRowDivider()
+                    wallpaperPanelContent
+                        .padding(.horizontal, 16)
+                        .padding(.vertical, 14)
+                        .transition(.opacity)
+                }
+            }
+            if showWallpaperRow && showRefreshRow {
+                SettingsRowDivider()
+            }
+            if showRefreshRow {
+                SettingsToggleRow(icon: "speedometer", title: "封面高刷新率", subtitle: "自适应最高 120 帧，关闭后最高 30 帧", isOn: $enableHighRefresh)
+            }
+            if showRefreshRow && showTabOrderRow {
+                SettingsRowDivider()
+            }
+            if showTabOrderRow {
+                SettingsActionRow(icon: "arrow.up.arrow.down", title: "底部标签栏排序", chevron: .right) {
+                    GlassHaptics.tap()
+                    showSettingsTabOrderSheet = true
+                }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var soundCard: some View {
+        SettingsGroupCard(title: "播放与音效", icon: "waveform") {
+            if showSourceRow {
+                SettingsActionRow(icon: "waveform", title: "音源与音质", subtitle: "统一音质", chevron: (sourceQualityExpanded || isSearchingSettings) ? .up : .down) {
+                    GlassHaptics.select()
+                    withAnimation(.spring(response: 0.42, dampingFraction: 0.86)) {
+                        sourceQualityExpanded.toggle()
+                    }
+                }
+                if sourceQualityExpanded || isSearchingSettings {
+                    SettingsRowDivider()
+                    sourceQualityPanel
+                        .padding(.horizontal, 16)
+                        .padding(.vertical, 14)
+                        .transition(.opacity)
+                }
+            }
+            if showSourceRow && (showPlaybackRow || showEqualizerRow) {
+                SettingsRowDivider()
+            }
+            if showPlaybackRow {
+                SettingsActionRow(icon: "play.circle.fill", title: "播放设置", chevron: (playbackExpanded || isSearchingSettings) ? .up : .down) {
+                    GlassHaptics.select()
+                    withAnimation(.spring(response: 0.42, dampingFraction: 0.86)) {
+                        playbackExpanded.toggle()
+                    }
+                }
+                if playbackExpanded || isSearchingSettings {
+                    SettingsRowDivider()
+                    playbackSettingsPanel
+                        .padding(.horizontal, 16)
+                        .padding(.vertical, 14)
+                        .transition(.opacity)
+                }
+            }
+            if showPlaybackRow && showEqualizerRow {
+                SettingsRowDivider()
+            }
+            if showEqualizerRow {
+                SettingsActionRow(icon: "slider.horizontal.3", title: "均衡器", trailingText: equalizer.isEnabled ? "已开启" : "已关闭") {
+                    showEqualizer = true
+                }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var dataCard: some View {
+        SettingsGroupCard(title: "数据管理", icon: "externaldrive.fill") {
+            SettingsActionRow(icon: "externaldrive.fill", title: "备份与恢复", chevron: (backupExpanded || isSearchingSettings) ? .up : .down) {
+                GlassHaptics.select()
+                withAnimation(.spring(response: 0.42, dampingFraction: 0.86)) {
+                    backupExpanded.toggle()
+                }
+            }
+            if backupExpanded || isSearchingSettings {
+                SettingsRowDivider()
+                backupSettingsPanel
+                    .padding(.horizontal, 14)
+                    .padding(.vertical, 14)
+                    .transition(.opacity)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var aboutCard: some View {
+        SettingsGroupCard(title: "关于与支持", icon: "info.circle.fill") {
+            aboutRowsTop
+            aboutRowsMiddle
+            aboutRowsBottom
+        }
+    }
+
+    @ViewBuilder
+    private var aboutRowsTop: some View {
+        if showChangelogRow {
+            SettingsActionRow(icon: "clock.arrow.circlepath", title: "更新日志", trailingText: "v\(appVersionString)") {
+                showChangelog = true
+            }
+        }
+        if showChangelogRow && (showUpdateRow || showFeedbackRow || showDiagnosticsRow || showCacheRow || showDisclaimerRow || showRuntimeRow || showFPSRow || showVersionRow) {
+            SettingsRowDivider()
+        }
+        if showUpdateRow {
+            SettingsActionRow(icon: "checkmark.circle.fill", title: updateCenter.isDownloading ? "正在下载更新…" : (checkingUpdate ? "正在检查…" : "检查更新")) {
+                runUpdateCheck()
+            }
+        }
+        if showUpdateRow && (showFeedbackRow || showDiagnosticsRow || showCacheRow || showDisclaimerRow || showRuntimeRow || showFPSRow || showVersionRow) {
+            SettingsRowDivider()
+        }
+        if showFeedbackRow {
+            SettingsActionRow(icon: "text.bubble.fill", title: "问题反馈") {
+                openFeedbackQQ()
+            }
+        }
+        if showFeedbackRow && (showDonateRow || showDiagnosticsRow || showCacheRow || showDisclaimerRow || showRuntimeRow || showFPSRow || showVersionRow) {
+            SettingsRowDivider()
+        }
+        if showDonateRow {
+            SettingsActionRow(icon: "heart.circle.fill", title: "投喂") {
+                showDonationSheet = true
+            }
+        }
+        if showDonateRow && (showDiagnosticsRow || showCacheRow || showDisclaimerRow || showRuntimeRow || showFPSRow || showVersionRow) {
+            SettingsRowDivider()
+        }
+    }
+
+    @ViewBuilder
+    private var aboutRowsMiddle: some View {
+        if showDiagnosticsRow {
+            SettingsActionRow(icon: "stethoscope", title: "诊断与日志") {
+                showLogViewer = true
+            }
+        }
+        if showDiagnosticsRow && (showCacheRow || showDisclaimerRow || showRuntimeRow || showFPSRow || showVersionRow) {
+            SettingsRowDivider()
+        }
+        if showCacheRow {
+            SettingsActionRow(icon: "archivebox.fill", title: "缓存清理", trailingText: cacheSizeLoading ? "计算中…" : AppCacheManager.formatted(cacheSizeBytes), chevron: cacheExpanded ? .up : .down) {
+                GlassHaptics.select()
+                if !cacheExpanded {
+                    refreshCacheSizes()
+                }
+                withAnimation(.spring(response: 0.42, dampingFraction: 0.86)) {
+                    cacheExpanded.toggle()
+                }
+            }
+            if cacheExpanded || isSearchingSettings {
+                SettingsRowDivider()
+                // 分类缓存：每一行显示名称、内存/磁盘占用和单独的清理按钮，底部是「清理全部」+ 刷新
+                VStack(alignment: .leading, spacing: 0) {
+                    ForEach(Array(AppCacheManager.Category.allCases.enumerated()), id: \.element.id) { index, category in
+                        if index > 0 {
+                            Divider().overlay(Color.glassComment.opacity(0.12))
+                        }
+                        HStack(spacing: 12) {
+                            Image(systemName: category.icon)
+                                .font(.system(size: 14))
+                                .foregroundStyle(settingsAccent)
+                                .frame(width: 24)
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(category.rawValue)
+                                    .font(GlassFont.appFont(13.5, .medium))
+                                    .foregroundStyle(Color.glassLabel)
+                                Text(category.subtitle)
+                                    .font(GlassFont.appFont(11))
+                                    .foregroundStyle(Color.glassComment)
+                                    .lineLimit(1)
+                            }
+                            Spacer(minLength: 8)
+                            Text(cacheSizeLoading && cacheCategorySizes[category] == nil
+                                 ? "计算中…"
+                                 : (cacheCategorySizes[category]?.text ?? "—"))
+                                .font(GlassFont.appFont(12, .medium))
+                                .foregroundStyle(Color.glassComment)
+                                .lineLimit(1)
+                            Button {
+                                clearCacheCategory(category)
+                            } label: {
+                                Image(systemName: "trash")
+                                    .font(.system(size: 14, weight: .semibold))
+                                    .foregroundStyle((cacheCategorySizes[category]?.total ?? 0) > 0 ? settingsAccent : Color.glassComment.opacity(0.4))
+                                    .frame(width: 34, height: 34)
+                                    .contentShape(Rectangle())
+                            }
+                            .buttonStyle(GlassPressButtonStyle(scale: 0.9))
+                            .disabled(cacheClearingCategory != nil || cacheClearing || (cacheCategorySizes[category]?.total ?? 0) == 0)
+                            .opacity(cacheClearingCategory == category ? 0.4 : 1)
+                            .accessibilityIdentifier("cache-clear-\(category.id)")
+                        }
+                        .padding(.vertical, 8)
+                    }
+                    Divider().overlay(Color.glassComment.opacity(0.12))
+                    HStack(spacing: 12) {
+                        Button {
+                            guard !cacheClearing, cacheClearingCategory == nil else { return }
+                            GlassHaptics.medium()
+                            cacheClearing = true
+                            cacheClearMessage = nil
+                            cacheSizeGeneration += 1
+                            DispatchQueue.global(qos: .userInitiated).async {
+                                let remaining = AppCacheManager.clear()
+                                DispatchQueue.main.async {
+                                    cacheSizeBytes = remaining
+                                    cacheClearing = false
+                                    cacheClearMessage = "已清理全部缓存，当前缓存 \(AppCacheManager.formatted(remaining))"
+                                    ToastCenter.shared.show("缓存已清理")
+                                    refreshCacheSizes()
+                                }
+                            }
+                        } label: {
+                            Label(cacheClearing ? "正在清理…" : "清理全部缓存", systemImage: "trash")
+                                .font(GlassFont.appFont(14, .semibold))
+                                .foregroundStyle(Color.glassLabel)
+                                .frame(maxWidth: .infinity)
+                                .padding(.vertical, 11)
+                                .background { GlassPane(shape: RoundedRectangle(cornerRadius: 14, style: .continuous)) }
+                                .contentShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                        }
+                        .buttonStyle(GlassPressButtonStyle(scale: 0.96))
+                        .disabled(cacheClearing || cacheClearingCategory != nil)
+                        Button {
+                            GlassHaptics.tap()
+                            refreshCacheSizes()
+                        } label: {
+                            Image(systemName: "arrow.clockwise")
+                                .font(.system(size: 15, weight: .semibold))
+                                .foregroundStyle(settingsAccent)
+                                .frame(width: 44, height: 44)
+                                .background { GlassPane(shape: RoundedRectangle(cornerRadius: 14, style: .continuous)) }
+                                .contentShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                        }
+                        .buttonStyle(GlassPressButtonStyle(scale: 0.94))
+                        .disabled(cacheSizeLoading)
+                        .accessibilityIdentifier("cache-refresh")
+                    }
+                    .padding(.top, 4)
+                    Text("清理不会删除账号、歌单、本地音乐与自定义壁纸。")
+                        .font(GlassFont.appFont(11.5))
+                        .foregroundStyle(Color.glassComment)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .padding(.top, 2)
+                    if let cacheClearMessage {
+                        Text(cacheClearMessage)
+                            .font(GlassFont.appFont(11.5, .medium))
+                            .foregroundStyle(settingsAccent)
+                    }
+                }
+                .padding(.horizontal, 14)
+                .padding(.bottom, 14)
+                .transition(.opacity)
+            }
+        }
+        if showCacheRow && (showDisclaimerRow || showRuntimeRow || showFPSRow || showVersionRow) {
+            SettingsRowDivider()
+        }
+    }
+
+    @ViewBuilder
+    private var aboutRowsBottom: some View {
+        if showDisclaimerRow {
+            SettingsActionRow(icon: "exclamationmark.triangle.fill", title: "免责声明", chevron: disclaimerExpanded ? .up : .down) {
+                GlassHaptics.select()
+                withAnimation(.spring(response: 0.42, dampingFraction: 0.86)) {
+                    disclaimerExpanded.toggle()
+                }
+            }
+            if disclaimerExpanded || isSearchingSettings {
+                SettingsRowDivider()
+                DisclaimerText()
+                    .padding(.horizontal, 14)
+                    .padding(.bottom, 14)
+                    .transition(.opacity)
+            }
+        }
+        if showDisclaimerRow && (showRuntimeRow || showFPSRow || showVersionRow) {
+            SettingsRowDivider()
+        }
+        if showRuntimeRow {
+            SettingsActionRow(icon: "iphone", title: "运行环境", chevron: runtimeExpanded ? .up : .down) {
+                GlassHaptics.select()
+                withAnimation(.spring(response: 0.42, dampingFraction: 0.86)) {
+                    runtimeExpanded.toggle()
+                }
+            }
+            if runtimeExpanded || isSearchingSettings {
+                SettingsRowDivider()
+                RuntimeEnvironmentRows()
+                    .padding(.horizontal, 14)
+                    .padding(.bottom, 14)
+                    .transition(.opacity)
+            }
+        }
+        #if DEBUG
+        if showFPSRow {
+            if showRuntimeRow || showDisclaimerRow || showCacheRow || showDiagnosticsRow || showDonateRow || showFeedbackRow || showUpdateRow || showChangelogRow || showVersionRow {
+                SettingsRowDivider()
+            }
+            SettingsToggleRow(icon: "speedometer", title: "显示帧率浮层", subtitle: "右上角显示实时帧率", isOn: $debugFPSOverlay)
+        }
+        #endif
+    }
+
+    @ViewBuilder
+    private var themeModeRowsTop: some View {
+        Picker("主题模式", selection: $themeModeRaw) {
+            ForEach(GlassThemeMode.allCases) { mode in
+                Text(LocalizedStringKey(mode.title)).tag(mode.rawValue)
+            }
+        }
+        .pickerStyle(.segmented)
+
+        Picker("语言", selection: $languageRaw) {
+            ForEach(AppLanguage.allCases) { language in
+                Text(language.title).tag(language.rawValue)
+            }
+        }
+        .pickerStyle(.menu)
+        .tint(settingsAccent)
+
+        Toggle(isOn: $tabLabelsVisible) {
+            HStack(spacing: 12) {
+                Image(systemName: "rectangle.3.group")
+                    .font(.system(size: 14))
+                    .foregroundStyle(settingsAccent)
+                    .frame(width: 28)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("底栏显示文字")
+                        .font(GlassFont.appFont(15))
+                        .foregroundStyle(Color.glassLabel)
+                }
+            }
+        }
+        .toggleStyle(.glassSwitch)
+        .tint(settingsAccent)
+
+        Toggle(isOn: $showSongVIPBadge) {
+            HStack(spacing: 12) {
+                Image(systemName: "crown.fill")
+                    .font(.system(size: 14))
+                    .foregroundStyle(settingsAccent)
+                    .frame(width: 28)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("显示歌曲 VIP 图标")
+                        .font(GlassFont.appFont(15))
+                        .foregroundStyle(Color.glassLabel)
+                }
+            }
+        }
+        .toggleStyle(.glassSwitch)
+        .tint(settingsAccent)
+    }
+
+    @ViewBuilder
+    private var themeModeRowsMiddle: some View {
+        // 图标风格：系统符号 / 各套贴纸图标，点一下立即生效
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 12) {
+                Image(systemName: "square.grid.2x2.fill")
+                    .font(.system(size: 14))
+                    .foregroundStyle(settingsAccent)
+                    .frame(width: 28)
+                Text("图标风格")
+                    .font(GlassFont.appFont(15))
+                    .foregroundStyle(Color.glassLabel)
+                Spacer()
+            }
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 12) {
+                    ForEach(AppIconStyle.allCases) { style in
+                        Button {
+                            GlassHaptics.select()
+                            withAnimation(.easeInOut(duration: 0.18)) {
+                                iconStyleRaw = style.rawValue
+                            }
+                        } label: {
+                            VStack(spacing: 5) {
+                                IconStylePreview(style: style, size: 46)
+                                    .padding(3)
+                                    .overlay {
+                                        RoundedRectangle(cornerRadius: 15, style: .continuous)
+                                            .strokeBorder(
+                                                iconStyleRaw == style.rawValue ? settingsAccent : Color.clear,
+                                                lineWidth: 2
+                                            )
+                                    }
+                                Text(style.title)
+                                    .font(GlassFont.appFont(10.5, iconStyleRaw == style.rawValue ? .semibold : .regular))
+                                    .foregroundStyle(iconStyleRaw == style.rawValue ? settingsAccent : Color.glassComment)
+                                    .lineLimit(1)
+                            }
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityIdentifier("icon-style-\(style.rawValue)")
+                    }
+                }
+                .padding(.vertical, 4)
+                .padding(.horizontal, 2)
+            }
+        }
+
+        Divider().overlay(Color.glassComment.opacity(0.15))
+
+        Divider().overlay(Color.glassComment.opacity(0.15))
+
+        if #unavailable(iOS 26) {
+            legacyTabBarSettings
+
+            Divider().overlay(Color.glassComment.opacity(0.15))
+        }
+
+        VStack(alignment: .leading, spacing: 8) {
+            HStack {
+                Image(systemName: "square.stack.3d.up.fill")
+                    .font(.system(size: 14))
+                    .foregroundStyle(settingsAccent)
+                    .frame(width: 28)
+                Text("全局 UI 样式")
+                    .font(GlassFont.appFont(15))
+                    .foregroundStyle(Color.glassLabel)
+                Spacer()
+            }
+            Picker("全局 UI 样式", selection: Binding(
+                get: { theme.uiStyle },
+                set: { theme.setUIStyle($0) }
+            )) {
+                ForEach(GlassUIStyle.allCases, id: \.self) { style in
+                    Text(LocalizedStringKey(style.title)).tag(style)
+                }
+            }
+            .pickerStyle(.segmented)
+        }
+
+        if #available(iOS 26, *) {
+            Divider().overlay(Color.glassComment.opacity(0.15))
+
+            Toggle(isOn: $liquidGlassEffects) {
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("液态玻璃实时折射")
+                        .font(GlassFont.appFont(15))
+                        .foregroundStyle(Color.glassLabel)
+                    Text("开启：「默认液态 / Apple 简洁」下的卡片、列表与面板使用 Liquid Glass 折射效果；关闭：改用轻量磨砂材质，滑动更流畅")
+                        .font(GlassFont.appFont(12))
+                        .foregroundStyle(Color.glassComment)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            .tint(settingsAccent)
+        }
+
+        Divider().overlay(Color.glassComment.opacity(0.15))
+    }
+
+    @ViewBuilder
+    private var themeModeRowsBottom: some View {
+        // 预设主题色（9 套 + 圣诞）：之前枚举里有但设置页选不到，只能用取色器自定义
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 8) {
+                Image(systemName: "paintpalette.fill")
+                    .font(.system(size: 14))
+                    .foregroundStyle(settingsAccent)
+                    .frame(width: 28)
+                Text("主题色")
+                    .font(GlassFont.appFont(15))
+                    .foregroundStyle(Color.glassLabel)
+                Spacer()
+                Text(theme.customAccentHex == nil ? (theme.accent.isSeasonal ? "圣诞 · 限时" : "预设") : "已自定义")
+                    .font(GlassFont.appFont(11.5, .medium))
+                    .foregroundStyle(Color.glassComment)
+                    .padding(.horizontal, 9).padding(.vertical, 4)
+                    .background(Color.glassLabel.opacity(0.06), in: Capsule())
+            }
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 10) {
+                    ForEach(GlassAccent.allCases) { accent in
+                        // 选中态：没设自定义色、且当前就是这个预设
+                        let selected = theme.customAccentHex == nil && theme.accent == accent
+                        Button {
+                            GlassHaptics.select()
+                            theme.clearCustomAccent()
+                            AccentTheme.set(accent)
+                        } label: {
+                            VStack(spacing: 6) {
+                                Circle()
+                                    .fill(LinearGradient(colors: accent.gradientColors, startPoint: .topLeading, endPoint: .bottomTrailing))
+                                    .frame(width: 30, height: 30)
+                                    .overlay {
+                                        Circle().strokeBorder(.white.opacity(0.35), lineWidth: 1)
+                                    }
+                                    .overlay {
+                                        if selected {
+                                            Circle().strokeBorder(settingsAccent, lineWidth: 2.5).padding(-4)
+                                        }
+                                    }
+                                    .overlay(alignment: .topTrailing) {
+                                        if accent.isSeasonal {
+                                            Image(systemName: "sparkle")
+                                                .font(.system(size: 9, weight: .bold))
+                                                .foregroundStyle(accent.highlight)
+                                                .offset(x: 4, y: -4)
+                                        }
+                                    }
+                                Text(accent.rawValue)
+                                        .font(GlassFont.appFont(10.5, selected ? .semibold : .regular))
+                                        .foregroundStyle(selected ? Color.glassLabel : Color.glassComment)
+                                        .lineLimit(1)
+                            }
+                            .frame(width: 52)
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel("主题色 \(accent.rawValue)")
+                        .accessibilityAddTraits(selected ? [.isSelected] : [])
+                    }
+                }
+                .padding(.vertical, 2)
+            }
+        }
+
+        Divider().overlay(Color.glassComment.opacity(0.15))
+
+        Toggle(isOn: $snowfallEnabled) {
+            HStack(spacing: 8) {
+                Image(systemName: "snowflake")
+                    .font(.system(size: 14))
+                    .foregroundStyle(settingsAccent)
+                    .frame(width: 28)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("圣诞飘雪")
+                        .font(GlassFont.appFont(15))
+                        .foregroundStyle(Color.glassLabel)
+                    Text("主页、搜索、音乐库、我的 四个页面飘雪；「减弱动态效果」开启时只显示静态薄雪")
+                        .font(GlassFont.appFont(11))
+                        .foregroundStyle(Color.glassComment)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+        }
+        .toggleStyle(.glassSwitch)
+        .tint(settingsAccent)
+
+        Divider().overlay(Color.glassComment.opacity(0.15))
+
+        HStack {
+            Image(systemName: "eyedropper.halffull")
+                .font(.system(size: 14))
+                .foregroundStyle(settingsAccent)
+                .frame(width: 28)
+            Text("自定义强调色")
+                .font(GlassFont.appFont(15))
+                .foregroundStyle(Color.glassLabel)
+            Spacer()
+            ColorPicker("", selection: Binding(
+                get: { theme.customAccent ?? settingsAccent },
+                set: { theme.setCustomAccent($0.hexString) }
+            ))
+            .labelsHidden()
+        }
+        HStack(spacing: 12) {
+            Button {
+                theme.clearCustomAccent()
+                GlassHaptics.select()
+            } label: {
+                Text("恢复预设")
+                    .font(GlassFont.appFont(13, .medium))
+                    .foregroundStyle(settingsAccent)
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 6)
+                    .background { GlassSurface(shape: Capsule()) }
+            }
+            .buttonStyle(.plain)
+            Spacer()
+                    Text(LocalizedStringKey(theme.customAccentHex == nil ? "使用预设主题" : "已自定义"))
+                .font(GlassFont.appFont(12))
+                .foregroundStyle(Color.glassComment)
+        }
+
+            Divider().overlay(Color.glassComment.opacity(0.15))
     }
 
     private var footerNote: some View {
