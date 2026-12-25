@@ -2,19 +2,23 @@ import SwiftUI
 
 /// 圣诞氛围：全屏飘雪。挂在 GlassBackdrop 最上层（不拦截点击）。
 ///
-/// 实现要点：
-/// - 用 TimelineView(.animation) 驱动，每帧按时间算位置，不用 N 个 repeatForever 动画（几十个动画同时跑很耗电）；
-/// - 每片雪花的参数（起点、大小、速度、摆幅、相位）由稳定的 hash 决定，视图重建时不会跳；
-/// - 「减弱动态效果」开启时只画静态的一层薄雪，不动；
+/// 为什么不用 TimelineView(.animation)：iOS 26 的 SwiftUI 会把 TimelineView 的内容放到异步渲染线程
+/// 求值（Apple FB24158327）。视图里被推断成 @MainActor 的闭包一旦在后台线程被调用，就会触发
+/// MainActor 隔离断言（EXC_BREAKPOINT），表现为页面切换（例如点设置）时闪退。
+/// 改为在主线程用 .task 定时推进一个 @State 时间戳，Canvas 在主线程重绘，完全不碰异步渲染线程。
+///
+/// - 每片雪花的参数（起点、大小、速度、摆幅、相位）由稳定 hash 决定，视图重建时不会跳；
+/// - 「减弱动态效果」开启时只画静态的一层薄雪，不跑定时器；
 /// - 纯 Canvas 绘制，几十片雪花只占一个绘制层。
 struct SnowfallView: View {
     /// 雪花数量，按屏幕宽度自动算；iPad 更宽时多一些
     var density: Double = 1
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.colorScheme) private var colorScheme
+    /// 当前时间（秒）。每 1/30 秒由主线程 task 更新一次，驱动 Canvas 重绘
+    @State private var now: TimeInterval = Date().timeIntervalSinceReferenceDate
 
-    private struct Flake: Identifiable {
-        let id: Int
+    private struct Flake {
         let x0: Double        // 起始横坐标（0~1，相对宽度）
         let y0: Double        // 起始纵坐标（0~1，错开，避免整屏同时从顶部落下）
         let r: Double         // 半径（pt）
@@ -33,7 +37,6 @@ struct SnowfallView: View {
             return Double(x % 10_000) / 10_000
         }
         return Flake(
-            id: i,
             x0: h(1),
             y0: h(2),
             r: 1.4 + h(3) * 2.6,
@@ -51,40 +54,49 @@ struct SnowfallView: View {
             let count = max(24, min(110, Int(Double(w) / 4.2 * density)))
             let flakes = (0..<count).map(flake)
             let snow = colorScheme == .dark ? Color.white : Color(red: 0.62, green: 0.70, blue: 0.86)
-            if reduceMotion {
-                // 减弱动态效果：静止的一层薄雪
-                Canvas { ctx, _ in
-                    for f in flakes {
-                        let x = f.x0 * w, y = f.y0 * hgt
-                        ctx.fill(Path(ellipseIn: CGRect(x: x, y: y, width: f.r * 2, height: f.r * 2)), with: .color(snow.opacity(f.opacity * 0.7)))
+            Canvas { ctx, _ in
+                let t = reduceMotion ? 0 : now
+                for f in flakes {
+                    let y: Double
+                    let x: Double
+                    if reduceMotion {
+                        // 减弱动态效果：静止的一层薄雪
+                        x = f.x0 * w
+                        y = f.y0 * hgt
+                    } else {
+                        // 下落：按时间取模，落到底部后回到顶部
+                        y = ((f.y0 + t * f.speed).truncatingRemainder(dividingBy: 1)) * (hgt + 20) - 10
+                        // 左右摆动
+                        x = (f.x0 + sin(t * f.freq + f.phase) * f.sway) * w
                     }
-                }
-            } else {
-                TimelineView(.animation(minimumInterval: 1.0 / 30.0)) { timeline in
-                    let t = timeline.date.timeIntervalSinceReferenceDate
-                    Canvas { ctx, _ in
-                        for f in flakes {
-                            // 下落：按时间取模，落到底部后回到顶部
-                            let y = ((f.y0 + t * f.speed).truncatingRemainder(dividingBy: 1)) * (hgt + 20) - 10
-                            // 左右摆动
-                            let x = (f.x0 + sin(t * f.freq + f.phase) * f.sway) * w
-                            ctx.fill(
-                                Path(ellipseIn: CGRect(x: x, y: y, width: f.r * 2, height: f.r * 2)),
-                                with: .color(snow.opacity(f.opacity))
-                            )
-                        }
-                    }
+                    ctx.fill(
+                        Path(ellipseIn: CGRect(x: x, y: y, width: f.r * 2, height: f.r * 2)),
+                        with: .color(snow.opacity(reduceMotion ? f.opacity * 0.7 : f.opacity))
+                    )
                 }
             }
         }
         .allowsHitTesting(false)   // 不拦截任何点击
         .accessibilityHidden(true) // 纯装饰，读屏不念
         .clipped()
+        // 主线程定时推进：只在「减弱动态效果」关闭时跑；视图移出层级时 SwiftUI 自动取消
+        .task(id: reduceMotion) {
+            guard !reduceMotion else { return }
+            while !Task.isCancelled {
+                try? await Task.sleep(nanoseconds: 33_000_000)
+                now = Date().timeIntervalSinceReferenceDate
+            }
+        }
     }
 }
 
-/// 圣诞飘雪开关（设置页「外观与界面」里）
+/// 圣诞飘雪开关（设置页「主题模式」里）
 enum SnowfallPreference {
     static let key = "glass.snowfall.enabled"
-    static var isEnabled: Bool { UserDefaults.standard.bool(forKey: key) }
+    /// 默认开启，与设置页 @AppStorage 的默认值保持一致。
+    /// 注意：UserDefaults.bool(forKey:) 在键不存在时返回 false，会和设置页显示的「开」对不上，
+    /// 所以这里用 object(forKey:) 判断「有没有写过」。
+    static var isEnabled: Bool {
+        (UserDefaults.standard.object(forKey: key) as? Bool) ?? true
+    }
 }
