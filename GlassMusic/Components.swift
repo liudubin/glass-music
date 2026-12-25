@@ -108,6 +108,8 @@ struct GlassBackdrop: View {
     var wallpaperBlur: CGFloat = 0
     /// 二级菜单 / 弹窗使用磨砂背景（不使用自定义壁纸）
     var frosted: Bool = false
+    /// 主页面：在这个背景上显示圣诞飘雪（仅四个主 Tab 传 true）
+    var snowfall: Bool = false
 
     /// 当前页面是否启用自定义背景：同步开启时全部页面生效，关闭时仅主页生效
     private var showCustomBackground: Bool {
@@ -176,6 +178,15 @@ struct GlassBackdrop: View {
             }
         }
         .ignoresSafeArea()
+        // 圣诞氛围：全屏飘雪（设置里可关；不拦截点击）。
+        // 只在「主页面背景」上挂：frosted（弹层 / 二级页）和 ignoreCustomBackground 的不挂，
+        // 否则弹个设置页就有两层雪叠在一起。四个主 Tab 同时只显示一个，不会叠加。
+        .overlay {
+            if snowfall, SnowfallPreference.isEnabled {
+                SnowfallView()
+                    .ignoresSafeArea()
+            }
+        }
     }
 }
 

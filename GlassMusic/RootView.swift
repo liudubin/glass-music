@@ -106,7 +106,9 @@ struct RootView: View {
                                 Image(asset)
                             }
                         } else {
-                            Label(tabLabelsVisible ? tab.title : "", systemImage: tab.icon)
+                            // 圣诞图标样式：底栏也用节日符号
+                            let iconStyle = AppIconStyle(rawValue: iconStyleRaw) ?? .ktClay
+                            Label(tabLabelsVisible ? tab.title : "", systemImage: iconStyle == .christmas ? tab.iconSlot.christmasSymbol : tab.icon)
                         }
                     }
                     .tag(tab)

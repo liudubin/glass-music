@@ -151,7 +151,7 @@ struct ProfileView: View {
     var body: some View {
         let _ = theme.accent
         ZStack {
-            GlassBackdrop(customColor: theme.backgroundSyncAll ? theme.customBackground : nil)
+            GlassBackdrop(customColor: theme.backgroundSyncAll ? theme.customBackground : nil, snowfall: true)
             TabBarAppearanceConfigurator()
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 16) {
@@ -1002,6 +1002,8 @@ struct SettingsView: View {
     @AppStorage("glass.audio.mixothers.v1") private var mixesWithOthers = false
     @AppStorage("glass.audioQuality") private var playbackAudioQualityRaw = GlassAudioQuality.hires.rawValue
     @AppStorage(GlassHaptics.enabledKey) private var hapticsEnabled = true
+    /// 圣诞氛围：全屏飘雪（仅四个主页面，弹层不挂）
+    @AppStorage(SnowfallPreference.key) private var snowfallEnabled = true
     @AppStorage("glass.playback.autoResumeLast") private var autoResumeLastPlayback = false
     @AppStorage("glass.labelColorHex") private var labelColorHex = ""
     @AppStorage("glass.homeGreetingText") private var homeGreetingText = ""
@@ -1452,7 +1454,7 @@ struct SettingsView: View {
     var body: some View {
         let showAccountRow = settingsMatches("账号登录", "账号", "登录", "网易云", "QQ", "酷狗")
         let showPlatformRow = settingsMatches("平台显示", "平台", "显示")
-        let showThemeRow = settingsMatches("主题模式", "主题", "界面", "语言", "UI 样式", "样式", "强调色", "主题色", "底栏", "VIP 图标")
+        let showThemeRow = settingsMatches("主题模式", "主题", "界面", "语言", "UI 样式", "样式", "强调色", "主题色", "底栏", "VIP 图标", "飘雪", "圣诞", "下雪", "雪花")
         let showWallpaperRow = settingsMatches("动态壁纸", "壁纸", "背景", "字体", "问候", "文字颜色", "主文字", "注释", "字号", "模糊", "渐变", "逐行", "上传字体")
         let showRefreshRow = settingsMatches("封面高刷新率", "旋转", "刷新率", "自适应", "120", "60", "30", "Hz", "帧率")
         let showTabOrderRow = settingsMatches("标签栏", "tab", "底部", "导航", "排序", "顺序")
@@ -2192,6 +2194,93 @@ struct SettingsView: View {
                     }
                     .tint(settingsAccent)
                 }
+
+                Divider().overlay(Color.glassComment.opacity(0.15))
+
+                // 预设主题色（9 套 + 圣诞）：之前枚举里有但设置页选不到，只能用取色器自定义
+                VStack(alignment: .leading, spacing: 10) {
+                    HStack(spacing: 8) {
+                        Image(systemName: "paintpalette.fill")
+                            .font(.system(size: 14))
+                            .foregroundStyle(settingsAccent)
+                            .frame(width: 28)
+                        Text("主题色")
+                            .font(GlassFont.appFont(15))
+                            .foregroundStyle(Color.glassLabel)
+                        Spacer()
+                        Text(theme.customAccentHex == nil ? (theme.accent.isSeasonal ? "圣诞 · 限时" : "预设") : "已自定义")
+                            .font(GlassFont.appFont(11.5, .medium))
+                            .foregroundStyle(Color.glassComment)
+                            .padding(.horizontal, 9).padding(.vertical, 4)
+                            .background(Color.glassLabel.opacity(0.06), in: Capsule())
+                    }
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack(spacing: 10) {
+                            ForEach(GlassAccent.allCases) { accent in
+                                let selected = theme.customAccentHex == nil && theme.accent == accent
+                                Button {
+                                    GlassHaptics.select()
+                                    theme.clearCustomAccent()
+                                    AccentTheme.set(accent)
+                                } label: {
+                                    VStack(spacing: 6) {
+                                        Circle()
+                                            .fill(LinearGradient(accent.gradientColors, startPoint: .topLeading, endPoint: .bottomTrailing))
+                                            .frame(width: 30, height: 30)
+                                            .overlay {
+                                                Circle().strokeBorder(.white.opacity(0.35), lineWidth: 1)
+                                            }
+                                            .overlay {
+                                                if selected {
+                                                    Circle().strokeBorder(settingsAccent, lineWidth: 2.5).padding(-4)
+                                                }
+                                            }
+                                            .overlay(alignment: .topTrailing) {
+                                                if accent.isSeasonal {
+                                                    Image(systemName: "sparkle")
+                                                        .font(.system(size: 9, weight: .bold))
+                                                        .foregroundStyle(accent.highlight)
+                                                        .offset(x: 4, y: -4)
+                                                }
+                                            }
+                                        Text(accent.rawValue)
+                                                .font(GlassFont.appFont(10.5, selected ? .semibold : .regular))
+                                                .foregroundStyle(selected ? Color.glassLabel : Color.glassComment)
+                                                .lineLimit(1)
+                                    }
+                                    .frame(width: 52)
+                                    .contentShape(Rectangle())
+                                }
+                                .buttonStyle(.plain)
+                                .accessibilityLabel("主题色 \(accent.rawValue)")
+                                .accessibilityAddTraits(selected ? [.isSelected] : [])
+                            }
+                        }
+                        .padding(.vertical, 2)
+                    }
+                }
+
+                Divider().overlay(Color.glassComment.opacity(0.15))
+
+                Toggle(isOn: $snowfallEnabled) {
+                    HStack(spacing: 8) {
+                        Image(systemName: "snowflake")
+                            .font(.system(size: 14))
+                            .foregroundStyle(settingsAccent)
+                            .frame(width: 28)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("圣诞飘雪")
+                                .font(GlassFont.appFont(15))
+                                .foregroundStyle(Color.glassLabel)
+                            Text("主页、搜索、音乐库、我的 四个页面飘雪；「减弱动态效果」开启时只显示静态薄雪")
+                                .font(GlassFont.appFont(11))
+                                .foregroundStyle(Color.glassComment)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                    }
+                }
+                .toggleStyle(.glassSwitch)
+                .tint(settingsAccent)
 
                 Divider().overlay(Color.glassComment.opacity(0.15))
 
