@@ -153,5 +153,19 @@
   "appearanceSettings": "Appearance",
   "dataSettings": "Data",
   "downloadedApkInstallHint": "Allow installing unknown apps for Glass Music, then install the downloaded APK",
-  "updateCheckFailed": "Update check failed"
+  "updateCheckFailed": "Update check failed",
+  "homeGreetingMorning": "Good morning",
+  "homeGreetingAfternoon": "Good afternoon",
+  "homeGreetingEvening": "Good evening",
+  "dailyHeroTitle": "Picked {count} songs",
+  "@dailyHeroTitle": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "dailyHeroSubtitle": "for right now",
+  "searchTitle": "What do you want to hear?",
+  "libraryEyebrow": "Collection & playlists"
 }

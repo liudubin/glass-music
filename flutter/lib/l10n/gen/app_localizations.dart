@@ -1018,6 +1018,48 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Update check failed'**
   String get updateCheckFailed;
+
+  /// No description provided for @homeGreetingMorning.
+  ///
+  /// In en, this message translates to:
+  /// **'Good morning'**
+  String get homeGreetingMorning;
+
+  /// No description provided for @homeGreetingAfternoon.
+  ///
+  /// In en, this message translates to:
+  /// **'Good afternoon'**
+  String get homeGreetingAfternoon;
+
+  /// No description provided for @homeGreetingEvening.
+  ///
+  /// In en, this message translates to:
+  /// **'Good evening'**
+  String get homeGreetingEvening;
+
+  /// No description provided for @dailyHeroTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Picked {count} songs'**
+  String dailyHeroTitle(int count);
+
+  /// No description provided for @dailyHeroSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'for right now'**
+  String get dailyHeroSubtitle;
+
+  /// No description provided for @searchTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'What do you want to hear?'**
+  String get searchTitle;
+
+  /// No description provided for @libraryEyebrow.
+  ///
+  /// In en, this message translates to:
+  /// **'Collection & playlists'**
+  String get libraryEyebrow;
 }
 
 class _AppLocalizationsDelegate

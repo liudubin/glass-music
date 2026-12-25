@@ -35,7 +35,7 @@ Android 客户端（Flutter，`flutter/`）正在分阶段补齐：先出 MVP，
 
 ## Android（Flutter）
 
-`flutter/` 是 Android 客户端（Flutter 3.50.4，Material 3 + Glass 品牌配色），与 iOS 共用版本号、更新服务器与 MIT 许可；现有 iOS SwiftUI 端保持不变。
+`flutter/` 是 Android 客户端（Flutter 3.50.4，方向 A「浮光 Tidal Glass」液态玻璃界面；默认深色，支持浅色 / 跟随系统与 9 套主题色），与 iOS 共用版本号、更新服务器与 MIT 许可；现有 iOS SwiftUI 端保持不变。
 
 **MVP 已包含**
 - 官方三平台：网易云 / QQ 音乐 / 酷狗的搜索、榜单 / 推荐歌单 / 歌单详情、每日推荐（网易云）、歌词（含翻译）。

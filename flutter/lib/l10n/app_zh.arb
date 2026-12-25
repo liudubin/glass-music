@@ -153,5 +153,19 @@
   "appearanceSettings": "外观",
   "dataSettings": "数据",
   "downloadedApkInstallHint": "请在系统设置中允许 Glass Music 安装未知应用，然后安装已下载的 APK",
-  "updateCheckFailed": "检查更新失败"
+  "updateCheckFailed": "检查更新失败",
+  "homeGreetingMorning": "早上好",
+  "homeGreetingAfternoon": "下午好",
+  "homeGreetingEvening": "晚上好",
+  "dailyHeroTitle": "为你挑了 {count} 首",
+  "@dailyHeroTitle": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "dailyHeroSubtitle": "从此刻开始",
+  "searchTitle": "想听什么？",
+  "libraryEyebrow": "收藏与歌单"
 }

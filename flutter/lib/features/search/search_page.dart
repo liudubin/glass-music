@@ -4,6 +4,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/l10n/l10n_ext.dart';
+import '../../core/theme/glass_theme_colors.dart';
+import '../../core/widgets/glass_kit.dart';
 import '../../data/api/api_providers.dart';
 import '../../data/library/library_store.dart';
 import '../../data/models/models.dart';
@@ -165,69 +167,118 @@ class _SearchPageState extends ConsumerState<SearchPage> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
+    final tokens = context.glass;
     final history = ref.watch(searchHistoryProvider);
 
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.tabSearch)),
-      body: Column(
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(14, 4, 14, 4),
-            child: TextField(
-              controller: _controller,
-              textInputAction: TextInputAction.search,
-              onSubmitted: (_) => _search(),
-              decoration: InputDecoration(
-                hintText: l10n.searchHint,
-                prefixIcon: const Icon(Icons.search_rounded),
-                suffixIcon: IconButton(
-                  onPressed: () => _search(),
-                  icon: const Icon(Icons.arrow_forward_rounded),
-                ),
-                filled: true,
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(26),
-                  borderSide: BorderSide.none,
-                ),
-                contentPadding: const EdgeInsets.symmetric(vertical: 10),
-              ),
-            ),
-          ),
-          SizedBox(
-            height: 46,
-            child: ListView(
-              scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(horizontal: 12),
-              children: [
-                for (final platform in const [
-                  SongSource.netease,
-                  SongSource.qq,
-                  SongSource.kugou,
-                ])
-                  Padding(
-                    padding: const EdgeInsets.only(right: 8),
-                    child: ChoiceChip(
-                      label: Text(l10n.platformName(platform)),
-                      selected: _platform == platform,
-                      onSelected: (_) {
-                        if (_platform == platform) return;
-                        setState(() {
-                          _platform = platform;
-                          _hot = const [];
-                          _songs = const [];
-                          _playlists = const [];
-                          _hasSearched = false;
-                          _error = null;
-                        });
-                        unawaited(_loadHot());
-                      },
+      backgroundColor: Colors.transparent,
+      body: SafeArea(
+        bottom: false,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    l10n.search,
+                    style: theme.textTheme.labelSmall?.copyWith(
+                      fontSize: 10,
+                      fontWeight: FontWeight.w600,
+                      letterSpacing: 0.9,
+                      color: tokens.inkTertiary,
                     ),
                   ),
-              ],
+                  const SizedBox(height: 3),
+                  Text(
+                    l10n.searchTitle,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.headlineSmall?.copyWith(
+                      fontSize: 28,
+                      fontWeight: FontWeight.w700,
+                      height: 1.12,
+                      letterSpacing: -0.8,
+                      color: tokens.ink,
+                    ),
+                  ),
+                ],
+              ),
             ),
-          ),
-          Expanded(child: _buildBody(context, l10n, theme, history)),
-        ],
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+              child: GlassSurface(
+                borderRadius: BorderRadius.circular(18),
+                blurSigma: 16,
+                padding: const EdgeInsets.only(left: 13, right: 2),
+                child: Row(
+                  children: [
+                    Icon(
+                      Icons.search_rounded,
+                      size: 19,
+                      color: tokens.inkSecondary,
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: TextField(
+                        controller: _controller,
+                        textInputAction: TextInputAction.search,
+                        onSubmitted: (_) => _search(),
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          fontSize: 13.5,
+                          color: tokens.ink,
+                        ),
+                        decoration: InputDecoration(
+                          hintText: l10n.searchHint,
+                          hintStyle: TextStyle(
+                            color: tokens.inkTertiary,
+                            fontSize: 13,
+                          ),
+                          filled: false,
+                          isDense: true,
+                          border: InputBorder.none,
+                          enabledBorder: InputBorder.none,
+                          focusedBorder: InputBorder.none,
+                          contentPadding: const EdgeInsets.symmetric(
+                            vertical: 13,
+                          ),
+                        ),
+                      ),
+                    ),
+                    IconButton(
+                      tooltip: l10n.search,
+                      onPressed: () => _search(),
+                      icon: Icon(
+                        Icons.arrow_forward_rounded,
+                        size: 20,
+                        color: tokens.ink,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            _SearchPlatformPills(
+              platform: _platform,
+              onChanged: (platform) {
+                if (_platform == platform) return;
+                setState(() {
+                  _platform = platform;
+                  _hot = const [];
+                  _songs = const [];
+                  _playlists = const [];
+                  _hasSearched = false;
+                  _error = null;
+                });
+                unawaited(_loadHot());
+              },
+            ),
+            const SizedBox(height: 2),
+            Expanded(child: _buildBody(context, l10n, theme, history)),
+          ],
+        ),
       ),
     );
   }
@@ -238,24 +289,21 @@ class _SearchPageState extends ConsumerState<SearchPage> {
     ThemeData theme,
     List<String> history,
   ) {
+    final tokens = context.glass;
     if (_loading) {
-      return const Center(child: CircularProgressIndicator());
+      return Center(
+        child: CircularProgressIndicator(color: theme.colorScheme.primary),
+      );
     }
     if (!_hasSearched) {
       return ListView(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, kGlassDockReserve + 28),
         children: [
           if (_hot.isNotEmpty) ...[
-            Text(
-              l10n.hotSearch,
-              style: theme.textTheme.titleSmall?.copyWith(
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-            const SizedBox(height: 8),
+            _SearchSectionLabel(title: l10n.hotSearch),
             Wrap(
-              spacing: 8,
-              runSpacing: 6,
+              spacing: 7,
+              runSpacing: 7,
               children: [
                 for (final item in _hot)
                   ActionChip(
@@ -264,19 +312,12 @@ class _SearchPageState extends ConsumerState<SearchPage> {
                   ),
               ],
             ),
-            const SizedBox(height: 18),
+            const SizedBox(height: 16),
           ],
           if (history.isNotEmpty) ...[
             Row(
               children: [
-                Expanded(
-                  child: Text(
-                    l10n.searchHistory,
-                    style: theme.textTheme.titleSmall?.copyWith(
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ),
+                Expanded(child: _SearchSectionLabel(title: l10n.searchHistory)),
                 TextButton(
                   onPressed: () =>
                       ref.read(searchHistoryProvider.notifier).clear(),
@@ -286,8 +327,8 @@ class _SearchPageState extends ConsumerState<SearchPage> {
             ),
             const SizedBox(height: 4),
             Wrap(
-              spacing: 8,
-              runSpacing: 6,
+              spacing: 7,
+              runSpacing: 7,
               children: [
                 for (final item in history)
                   InputChip(
@@ -299,85 +340,96 @@ class _SearchPageState extends ConsumerState<SearchPage> {
               ],
             ),
           ],
-          if (_hot.isEmpty && history.isEmpty)
+          if (history.isEmpty)
             Padding(
-              padding: const EdgeInsets.symmetric(vertical: 40),
-              child: Center(
-                child: Text(
-                  l10n.searchPlaceholder,
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
-                  ),
-                ),
+              padding: const EdgeInsets.only(top: 18),
+              child: _SearchNotice(
+                icon: Icons.explore_outlined,
+                message: l10n.searchPlaceholder,
               ),
             ),
         ],
       );
     }
     if (_error != null) {
-      return Center(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(l10n.loadFailed, style: theme.textTheme.titleMedium),
-              const SizedBox(height: 6),
-              Text(
-                _error.toString(),
-                textAlign: TextAlign.center,
-                maxLines: 4,
-                overflow: TextOverflow.ellipsis,
-                style: theme.textTheme.bodySmall,
-              ),
-              const SizedBox(height: 14),
-              FilledButton.tonal(
-                onPressed: () => _search(),
-                child: Text(l10n.retry),
-              ),
-            ],
+      return ListView(
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, kGlassDockReserve + 28),
+        children: [
+          _SearchNotice(
+            icon: Icons.cloud_off_rounded,
+            title: l10n.loadFailed,
+            message: _error.toString(),
+            action: FilledButton(
+              onPressed: () => _search(),
+              child: Text(l10n.retry),
+            ),
           ),
-        ),
+        ],
       );
     }
     return Column(
       children: [
-        SizedBox(
-          height: 46,
-          child: ListView(
-            scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.symmetric(horizontal: 14),
-            children: [
-              Padding(
-                padding: const EdgeInsets.only(right: 8),
-                child: ChoiceChip(
-                  label: Text('${l10n.songs} ${_songs.length}'),
-                  selected: !_showPlaylists,
-                  onSelected: (_) => setState(() => _showPlaylists = false),
-                ),
-              ),
-              ChoiceChip(
-                label: Text('${l10n.playlists} ${_playlists.length}'),
-                selected: _showPlaylists,
-                onSelected: (_) => setState(() => _showPlaylists = true),
-              ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 4, 16, 6),
+          child: GlassSegmentedControl(
+            labels: [
+              '${l10n.songs} ${_songs.length}',
+              '${l10n.playlists} ${_playlists.length}',
             ],
+            selectedIndex: _showPlaylists ? 1 : 0,
+            onChanged: (index) => setState(() => _showPlaylists = index == 1),
           ),
         ),
         Expanded(
           child: _showPlaylists
               ? (_playlists.isEmpty
-                    ? Center(child: Text(l10n.searchNotFound))
+                    ? ListView(
+                        padding: const EdgeInsets.fromLTRB(
+                          16,
+                          10,
+                          16,
+                          kGlassDockReserve + 28,
+                        ),
+                        children: [
+                          _SearchNotice(
+                            icon: Icons.playlist_play_rounded,
+                            message: l10n.searchNotFound,
+                          ),
+                        ],
+                      )
                     : ListView.builder(
-                        padding: const EdgeInsets.only(bottom: 24),
+                        padding: const EdgeInsets.fromLTRB(
+                          8,
+                          2,
+                          8,
+                          kGlassDockReserve + 28,
+                        ),
                         itemCount: _playlists.length,
                         itemBuilder: (context, index) =>
                             PlaylistListTile(playlist: _playlists[index]),
                       ))
               : (_songs.isEmpty
-                    ? Center(child: Text(l10n.searchNotFound))
+                    ? ListView(
+                        padding: const EdgeInsets.fromLTRB(
+                          16,
+                          10,
+                          16,
+                          kGlassDockReserve + 28,
+                        ),
+                        children: [
+                          _SearchNotice(
+                            icon: Icons.music_off_rounded,
+                            message: l10n.searchNotFound,
+                          ),
+                        ],
+                      )
                     : ListView.builder(
-                        padding: const EdgeInsets.only(bottom: 24),
+                        padding: const EdgeInsets.fromLTRB(
+                          8,
+                          2,
+                          8,
+                          kGlassDockReserve + 28,
+                        ),
                         itemCount: _songs.length + (_hasMoreSongs ? 1 : 0),
                         itemBuilder: (context, index) {
                           if (index == _songs.length) {
@@ -386,14 +438,15 @@ class _SearchPageState extends ConsumerState<SearchPage> {
                                 horizontal: 16,
                                 vertical: 12,
                               ),
-                              child: OutlinedButton(
+                              child: FilledButton.tonal(
                                 onPressed: _loadingMore ? null : _loadMoreSongs,
                                 child: _loadingMore
-                                    ? const SizedBox(
+                                    ? SizedBox(
                                         width: 18,
                                         height: 18,
                                         child: CircularProgressIndicator(
                                           strokeWidth: 2,
+                                          color: tokens.ink,
                                         ),
                                       )
                                     : Text(l10n.songs),
@@ -412,6 +465,153 @@ class _SearchPageState extends ConsumerState<SearchPage> {
                       )),
         ),
       ],
+    );
+  }
+}
+
+class _SearchPlatformPills extends StatelessWidget {
+  const _SearchPlatformPills({required this.platform, required this.onChanged});
+
+  final SongSource platform;
+  final ValueChanged<SongSource> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final tokens = context.glass;
+    final theme = Theme.of(context);
+    return SizedBox(
+      height: 36,
+      child: ListView(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+        children: [
+          for (final item in const [
+            SongSource.netease,
+            SongSource.qq,
+            SongSource.kugou,
+          ])
+            Padding(
+              padding: const EdgeInsets.only(right: 8),
+              child: GestureDetector(
+                onTap: () => onChanged(item),
+                child: GlassSurface(
+                  borderRadius: BorderRadius.circular(999),
+                  blurSigma: 10,
+                  fill: platform == item
+                      ? theme.colorScheme.primary.withValues(alpha: 0.26)
+                      : tokens.chipFill,
+                  borderColor: platform == item
+                      ? theme.colorScheme.primary.withValues(alpha: 0.55)
+                      : tokens.chipBorder,
+                  boxShadow: const [],
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                  child: Center(
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        if (platform == item) ...[
+                          Icon(
+                            Icons.check_rounded,
+                            size: 13,
+                            color: tokens.ink,
+                          ),
+                          const SizedBox(width: 4),
+                        ],
+                        Text(
+                          l10n.platformName(item),
+                          style: theme.textTheme.labelMedium?.copyWith(
+                            color: platform == item
+                                ? tokens.ink
+                                : tokens.inkSecondary,
+                            fontWeight: platform == item
+                                ? FontWeight.w700
+                                : FontWeight.w500,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _SearchSectionLabel extends StatelessWidget {
+  const _SearchSectionLabel({required this.title});
+
+  final String title;
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = context.glass;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Text(
+        title,
+        style: Theme.of(context).textTheme.titleSmall?.copyWith(
+          fontSize: 14,
+          fontWeight: FontWeight.w700,
+          color: tokens.ink,
+        ),
+      ),
+    );
+  }
+}
+
+class _SearchNotice extends StatelessWidget {
+  const _SearchNotice({
+    required this.icon,
+    required this.message,
+    this.title,
+    this.action,
+  });
+
+  final IconData icon;
+  final String message;
+  final String? title;
+  final Widget? action;
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = context.glass;
+    final theme = Theme.of(context);
+    return GlassSurface(
+      borderRadius: BorderRadius.circular(24),
+      blurSigma: 0,
+      padding: const EdgeInsets.fromLTRB(22, 24, 22, 22),
+      child: Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, size: 32, color: tokens.inkTertiary),
+            const SizedBox(height: 10),
+            if (title != null) ...[
+              Text(
+                title!,
+                textAlign: TextAlign.center,
+                style: theme.textTheme.titleMedium?.copyWith(color: tokens.ink),
+              ),
+              const SizedBox(height: 5),
+            ],
+            Text(
+              message,
+              textAlign: TextAlign.center,
+              maxLines: 4,
+              overflow: TextOverflow.ellipsis,
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: tokens.inkSecondary,
+                fontSize: 12,
+              ),
+            ),
+            if (action != null) ...[const SizedBox(height: 14), action!],
+          ],
+        ),
+      ),
     );
   }
 }

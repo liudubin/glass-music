@@ -8,6 +8,7 @@ import 'package:glass_music/data/api/kugou_api.dart';
 import 'package:glass_music/data/api/netease_api.dart';
 import 'package:glass_music/data/api/qq_api.dart';
 import 'package:glass_music/data/models/models.dart';
+import 'package:glass_music/features/shell/glass_shell.dart';
 import 'package:glass_music/services/playback/playback_providers.dart';
 import 'package:glass_music/services/playback/playback_service.dart';
 import 'package:material_ui/material_ui.dart';
@@ -81,7 +82,7 @@ void main() {
   ) async {
     await _pumpApp(tester);
 
-    expect(find.byType(NavigationBar), findsOneWidget);
+    expect(find.byType(GlassTabBar), findsOneWidget);
     expect(find.text('主页'), findsWidgets);
     expect(find.text('搜索'), findsOneWidget);
     expect(find.text('音乐库'), findsOneWidget);
@@ -91,6 +92,18 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('搜索'), findsNWidgets(2));
     expect(find.byType(TextField), findsOneWidget);
+  });
+
+  testWidgets('fresh install defaults to the dark liquid-glass theme', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    final prefs = await SharedPreferences.getInstance();
+    final container = ProviderContainer(
+      overrides: [sharedPreferencesProvider.overrideWithValue(prefs)],
+    );
+    addTearDown(container.dispose);
+    expect(container.read(settingsProvider).themeMode, ThemeMode.dark);
   });
 
   testWidgets('language and theme settings persist through SharedPreferences', (

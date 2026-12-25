@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/l10n/l10n_ext.dart';
+import '../../core/theme/glass_theme_colors.dart';
 import '../../core/utils/format.dart';
 import '../../data/library/library_store.dart';
 import '../../data/models/models.dart';
@@ -27,16 +28,16 @@ class GlassCover extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
+    final tokens = context.glass;
     final placeholder = Container(
       width: size,
       height: size,
-      color: colors.surfaceContainerHighest,
+      color: tokens.glassTintStrong,
       alignment: Alignment.center,
       child: Icon(
         Icons.music_note_rounded,
         size: iconSize ?? size * 0.45,
-        color: colors.onSurfaceVariant,
+        color: tokens.inkSecondary,
       ),
     );
     final target = (size * 3 * MediaQuery.devicePixelRatioOf(context)).round();
@@ -82,6 +83,7 @@ class SongTile extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
+    final tokens = context.glass;
     final favorite = ref.watch(
       libraryProvider.select(
         (state) => (state.favorites[song.source] ?? const <Song>[]).any(
@@ -97,23 +99,24 @@ class SongTile extends ConsumerWidget {
           ].where((text) => text.isNotEmpty).join(' · ');
 
     return InkWell(
+      borderRadius: BorderRadius.circular(14),
       onTap: onTap,
       child: Padding(
-        padding: EdgeInsets.symmetric(horizontal: 14, vertical: dense ? 6 : 7),
+        padding: EdgeInsets.symmetric(horizontal: 12, vertical: dense ? 5 : 6),
         child: Row(
           children: [
             if (showIndex == true)
               SizedBox(
-                width: 26,
+                width: 22,
                 child: Text(
                   '${(index ?? 0) + 1}',
                   style: theme.textTheme.labelMedium?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
+                    color: tokens.inkTertiary,
                   ),
                 ),
               ),
-            GlassCover(url: song.coverUrl, size: 48),
-            const SizedBox(width: 12),
+            GlassCover(url: song.coverUrl, size: 44, radius: 11),
+            const SizedBox(width: 11),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -127,7 +130,9 @@ class SongTile extends ConsumerWidget {
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: theme.textTheme.titleSmall?.copyWith(
+                            fontSize: 12.5,
                             fontWeight: FontWeight.w600,
+                            color: tokens.ink,
                           ),
                         ),
                       ),
@@ -143,7 +148,8 @@ class SongTile extends ConsumerWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: theme.textTheme.bodySmall?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
+                      fontSize: 10.5,
+                      color: tokens.inkTertiary,
                     ),
                   ),
                 ],
@@ -155,12 +161,15 @@ class SongTile extends ConsumerWidget {
                 child: Text(
                   formatSongDuration(song.duration),
                   style: theme.textTheme.labelSmall?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
+                    fontSize: 9,
+                    color: tokens.inkTertiary,
                   ),
                 ),
               ),
             IconButton(
               visualDensity: VisualDensity.compact,
+              padding: EdgeInsets.zero,
+              constraints: const BoxConstraints(minWidth: 34, minHeight: 34),
               tooltip: favorite ? l10n.unfavorite : l10n.favorite,
               onPressed: () =>
                   ref.read(libraryProvider.notifier).toggleFavorite(song),
@@ -168,16 +177,17 @@ class SongTile extends ConsumerWidget {
                 favorite
                     ? Icons.favorite_rounded
                     : Icons.favorite_border_rounded,
-                size: 20,
+                size: 19,
                 color: favorite
                     ? theme.colorScheme.primary
-                    : theme.colorScheme.onSurfaceVariant,
+                    : tokens.inkTertiary,
               ),
             ),
             PopupMenuButton<String>(
               tooltip: '',
               padding: EdgeInsets.zero,
-              iconSize: 20,
+              iconSize: 19,
+              iconColor: tokens.inkTertiary,
               onSelected: (action) async {
                 final handler = ref.read(audioHandlerProvider);
                 switch (action) {
@@ -374,8 +384,14 @@ class PlaylistCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final tokens = context.glass;
+    final l10n = AppLocalizations.of(context);
+    final subtitle = [
+      if (playlist.trackCount > 0) '${playlist.trackCount} ${l10n.songs}',
+      playlist.creatorName,
+    ].where((text) => text.isNotEmpty).join(' · ');
     return InkWell(
-      borderRadius: BorderRadius.circular(14),
+      borderRadius: BorderRadius.circular(18),
       onTap:
           onTap ??
           () => context.push(
@@ -388,21 +404,34 @@ class PlaylistCard extends StatelessWidget {
             ),
           ),
       child: SizedBox(
-        width: 132,
+        width: 118,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            GlassCover(url: playlist.coverUrl, size: 132, radius: 14),
+            GlassCover(url: playlist.coverUrl, size: 118, radius: 18),
             const SizedBox(height: 7),
             Text(
               playlist.name,
-              maxLines: 2,
+              maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: theme.textTheme.bodyMedium?.copyWith(
+              style: theme.textTheme.bodySmall?.copyWith(
+                fontSize: 11.5,
                 fontWeight: FontWeight.w600,
-                height: 1.25,
+                color: tokens.ink,
               ),
             ),
+            if (subtitle.isNotEmpty) ...[
+              const SizedBox(height: 2),
+              Text(
+                subtitle,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: theme.textTheme.labelSmall?.copyWith(
+                  fontSize: 9.5,
+                  color: tokens.inkTertiary,
+                ),
+              ),
+            ],
           ],
         ),
       ),
@@ -419,15 +448,19 @@ class PlaylistListTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final tokens = context.glass;
     return ListTile(
-      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 2),
-      leading: GlassCover(url: playlist.coverUrl, size: 52),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
+      leading: GlassCover(url: playlist.coverUrl, size: 46, radius: 12),
       title: Text(
         playlist.name,
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
         style: theme.textTheme.titleSmall?.copyWith(
+          fontSize: 12.5,
           fontWeight: FontWeight.w600,
+          color: tokens.ink,
         ),
       ),
       subtitle: Text(
@@ -437,6 +470,10 @@ class PlaylistListTile extends StatelessWidget {
         ].where((text) => text.isNotEmpty).join(' · '),
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
+        style: theme.textTheme.labelSmall?.copyWith(
+          fontSize: 10,
+          color: tokens.inkTertiary,
+        ),
       ),
       onTap:
           onTap ??

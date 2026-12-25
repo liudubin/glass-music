@@ -6,6 +6,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../core/l10n/l10n_ext.dart';
 import '../../core/settings/settings_controller.dart';
 import '../../core/theme/glass_theme.dart';
+import '../../core/widgets/glass_kit.dart';
 import '../../data/models/models.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../../services/update/update_service.dart';
@@ -43,8 +44,8 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
     final settings = ref.watch(settingsProvider);
     final controller = ref.read(settingsProvider.notifier);
 
-    return Scaffold(
-      appBar: AppBar(title: Text(l10n.settings)),
+    return GlassPageScaffold(
+      title: l10n.settings,
       body: ListView(
         padding: const EdgeInsets.only(bottom: 32),
         children: [

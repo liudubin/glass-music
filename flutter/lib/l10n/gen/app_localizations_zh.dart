@@ -475,4 +475,27 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get updateCheckFailed => '检查更新失败';
+
+  @override
+  String get homeGreetingMorning => '早上好';
+
+  @override
+  String get homeGreetingAfternoon => '下午好';
+
+  @override
+  String get homeGreetingEvening => '晚上好';
+
+  @override
+  String dailyHeroTitle(int count) {
+    return '为你挑了 $count 首';
+  }
+
+  @override
+  String get dailyHeroSubtitle => '从此刻开始';
+
+  @override
+  String get searchTitle => '想听什么？';
+
+  @override
+  String get libraryEyebrow => '收藏与歌单';
 }

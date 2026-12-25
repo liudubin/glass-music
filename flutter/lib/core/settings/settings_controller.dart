@@ -23,7 +23,7 @@ class GlassPrefKeys {
 
 class SettingsState {
   const SettingsState({
-    this.themeMode = ThemeMode.system,
+    this.themeMode = ThemeMode.dark,
     this.accent = GlassAccent.amber,
     this.language = 'zh-Hans',
     this.audioQuality = AudioQuality.hires,
@@ -133,8 +133,11 @@ class SettingsController extends Notifier<SettingsState> {
         return ThemeMode.light;
       case 'dark':
         return ThemeMode.dark;
-      default:
+      case 'system':
         return ThemeMode.system;
+      default:
+        // 方向 A「浮光」以深色玻璃为旗舰体验；新安装默认深色，仍可在设置中切换。
+        return ThemeMode.dark;
     }
   }
 

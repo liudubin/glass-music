@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'glass_theme_colors.dart';
+
 Color _rgb(double r, double g, double b) =>
     Color.fromRGBO((r * 255).round(), (g * 255).round(), (b * 255).round(), 1);
 
@@ -120,7 +122,7 @@ enum GlassAccent {
       brightness == Brightness.dark ? tintDark : tintLight;
 }
 
-/// Material 3 + Glass 品牌配色。
+/// 方向 A「浮光 Tidal Glass」：深色玻璃为主，浅色为奶雾玻璃。
 class GlassTheme {
   const GlassTheme._();
 
@@ -129,53 +131,181 @@ class GlassTheme {
   static ThemeData dark(GlassAccent accent) => _build(accent, Brightness.dark);
 
   static ThemeData _build(GlassAccent accent, Brightness brightness) {
+    final dark = brightness == Brightness.dark;
+    final tokens = GlassThemeColors.forBrightness(brightness);
     final primary = accent.tint(brightness);
+    final onPrimary = dark ? const Color(0xFF1B1409) : Colors.white;
+    final surface = dark ? const Color(0xFF0A1418) : const Color(0xFFF4F7F5);
     final scheme =
         ColorScheme.fromSeed(
           seedColor: accent.highlight,
           brightness: brightness,
         ).copyWith(
           primary: primary,
-          onPrimary: brightness == Brightness.dark
-              ? Colors.black
-              : Colors.white,
+          onPrimary: onPrimary,
           secondary: accent.gradientColors[1],
+          surface: surface,
+          onSurface: tokens.ink,
+          onSurfaceVariant: tokens.inkSecondary,
+          surfaceContainer: dark
+              ? const Color(0xFF0D1A1F)
+              : const Color(0xFFECF2F0),
+          surfaceContainerHigh: dark
+              ? const Color(0xFF102026)
+              : const Color(0xFFF7FAF8),
+          surfaceContainerHighest: dark
+              ? const Color(0xFF14272E)
+              : const Color(0xFFFFFFFF),
+          surfaceTint: Colors.transparent,
+          outline: tokens.inkTertiary,
+          outlineVariant: tokens.glassBorder.withValues(alpha: 0.55),
         );
 
     final base = ThemeData(
       useMaterial3: true,
       brightness: brightness,
       colorScheme: scheme,
+      scaffoldBackgroundColor: surface,
     );
+    final textTheme = base.textTheme
+        .apply(bodyColor: tokens.ink, displayColor: tokens.ink)
+        .copyWith(
+          headlineLarge: base.textTheme.headlineLarge?.copyWith(
+            fontWeight: FontWeight.w700,
+            letterSpacing: -0.8,
+          ),
+          headlineMedium: base.textTheme.headlineMedium?.copyWith(
+            fontWeight: FontWeight.w700,
+            letterSpacing: -0.6,
+          ),
+          headlineSmall: base.textTheme.headlineSmall?.copyWith(
+            fontWeight: FontWeight.w700,
+            letterSpacing: -0.5,
+          ),
+          titleLarge: base.textTheme.titleLarge?.copyWith(
+            fontWeight: FontWeight.w700,
+            letterSpacing: -0.35,
+          ),
+          titleMedium: base.textTheme.titleMedium?.copyWith(
+            fontWeight: FontWeight.w700,
+            letterSpacing: -0.2,
+          ),
+          titleSmall: base.textTheme.titleSmall?.copyWith(
+            fontWeight: FontWeight.w600,
+          ),
+          bodyMedium: base.textTheme.bodyMedium?.copyWith(height: 1.35),
+          bodySmall: base.textTheme.bodySmall?.copyWith(height: 1.35),
+        );
 
     return base.copyWith(
-      scaffoldBackgroundColor: scheme.surface,
+      textTheme: textTheme,
+      extensions: [tokens],
       appBarTheme: AppBarTheme(
-        backgroundColor: scheme.surface,
-        foregroundColor: scheme.onSurface,
+        backgroundColor: Colors.transparent,
+        foregroundColor: tokens.ink,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
         scrolledUnderElevation: 0,
         centerTitle: false,
+        titleTextStyle: textTheme.titleLarge,
       ),
-      navigationBarTheme: NavigationBarThemeData(
-        backgroundColor: scheme.surface,
-        surfaceTintColor: Colors.transparent,
-        indicatorColor: primary.withValues(alpha: 0.16),
-        elevation: 0,
-        labelTextStyle: WidgetStatePropertyAll(
-          TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+      dividerTheme: DividerThemeData(
+        color: tokens.glassBorder.withValues(alpha: 0.45),
+        thickness: 0.7,
+        space: 1,
+      ),
+      chipTheme: ChipThemeData(
+        backgroundColor: tokens.chipFill,
+        selectedColor: primary.withValues(alpha: 0.24),
+        disabledColor: tokens.chipFill.withValues(alpha: 0.4),
+        side: BorderSide(color: tokens.chipBorder),
+        shape: const StadiumBorder(),
+        labelStyle: TextStyle(
+          color: tokens.ink,
+          fontSize: 12,
+          fontWeight: FontWeight.w500,
+        ),
+        secondaryLabelStyle: TextStyle(
+          color: tokens.inkSecondary,
+          fontSize: 12,
+        ),
+        checkmarkColor: primary,
+        showCheckmark: false,
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+        deleteIconColor: tokens.inkSecondary,
+      ),
+      inputDecorationTheme: InputDecorationTheme(
+        filled: true,
+        fillColor: tokens.panelFill,
+        hintStyle: TextStyle(color: tokens.inkTertiary, fontSize: 13.5),
+        labelStyle: TextStyle(color: tokens.inkSecondary),
+        prefixIconColor: tokens.inkSecondary,
+        suffixIconColor: tokens.inkSecondary,
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 14,
+          vertical: 12,
+        ),
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(16),
+          borderSide: BorderSide(color: tokens.glassBorder),
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(16),
+          borderSide: BorderSide(color: tokens.glassBorder),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(16),
+          borderSide: BorderSide(color: primary, width: 1.2),
         ),
       ),
-      dividerTheme: DividerThemeData(color: scheme.outlineVariant),
-      snackBarTheme: const SnackBarThemeData(
+      sliderTheme: SliderThemeData(
+        trackHeight: 4,
+        activeTrackColor: primary,
+        inactiveTrackColor: tokens.glassBorder,
+        thumbColor: tokens.ink,
+        overlayColor: primary.withValues(alpha: 0.16),
+        thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 6),
+        overlayShape: const RoundSliderOverlayShape(overlayRadius: 16),
+        trackShape: const RoundedRectSliderTrackShape(),
+      ),
+      bottomSheetTheme: BottomSheetThemeData(
+        backgroundColor: scheme.surfaceContainerHigh,
+        modalBackgroundColor: scheme.surfaceContainerHigh,
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
+        modalElevation: 0,
+        dragHandleColor: tokens.inkTertiary,
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+        ),
+      ),
+      snackBarTheme: SnackBarThemeData(
         behavior: SnackBarBehavior.floating,
+        backgroundColor: scheme.surfaceContainerHighest,
+        contentTextStyle: TextStyle(color: tokens.ink),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       ),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
-          minimumSize: const Size(48, 48),
+          minimumSize: const Size(44, 44),
+          backgroundColor: primary,
+          foregroundColor: onPrimary,
+          shape: const StadiumBorder(),
+          textStyle: const TextStyle(fontWeight: FontWeight.w700),
+        ),
+      ),
+      textButtonTheme: TextButtonThemeData(
+        style: TextButton.styleFrom(
+          foregroundColor: primary,
           textStyle: const TextStyle(fontWeight: FontWeight.w600),
         ),
+      ),
+      tooltipTheme: TooltipThemeData(
+        decoration: BoxDecoration(
+          color: scheme.surfaceContainerHighest,
+          borderRadius: BorderRadius.circular(10),
+        ),
+        textStyle: TextStyle(color: tokens.ink, fontSize: 12),
       ),
     );
   }

@@ -482,4 +482,27 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get updateCheckFailed => 'Update check failed';
+
+  @override
+  String get homeGreetingMorning => 'Good morning';
+
+  @override
+  String get homeGreetingAfternoon => 'Good afternoon';
+
+  @override
+  String get homeGreetingEvening => 'Good evening';
+
+  @override
+  String dailyHeroTitle(int count) {
+    return 'Picked $count songs';
+  }
+
+  @override
+  String get dailyHeroSubtitle => 'for right now';
+
+  @override
+  String get searchTitle => 'What do you want to hear?';
+
+  @override
+  String get libraryEyebrow => 'Collection & playlists';
 }
