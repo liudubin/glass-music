@@ -53,35 +53,66 @@ struct SnowfallView: View {
         )
     }
 
-    /// 六角雪花：6 条主臂；半径够大的再在两处各长一对 60° 小枝，像真实雪晶
-    private func snowflakePath(center: CGPoint, radius: CGFloat, rotation: Double, withBranches: Bool) -> Path {
+    /// 单位半径（1pt）的六角雪花：6 条主臂；大号再在两处各长一对 60° 小枝。
+    /// 两种形态各建一次（static），画的时候用 GraphicsContext 平移/旋转/缩放复用 ——
+    /// 之前是每帧、每片雪花都重建一次 18 段 Path，~80 片 × 30fps 把主线程压得掉帧。
+    private static let unitFlakePlain = SnowfallView.unitSnowflake(withBranches: false)
+    private static let unitFlakeBranched = SnowfallView.unitSnowflake(withBranches: true)
+    private static let unitDot = Path(ellipseIn: CGRect(x: -0.6, y: -0.6, width: 1.2, height: 1.2))
+
+    private static func unitSnowflake(withBranches: Bool) -> Path {
         var p = Path()
         for i in 0..<6 {
-            let a = rotation + Double(i) * .pi / 3
+            let a = Double(i) * .pi / 3
             let dx = CGFloat(cos(a)), dy = CGFloat(sin(a))
-            let tip = CGPoint(x: center.x + dx * radius, y: center.y + dy * radius)
-            p.move(to: center)
-            p.addLine(to: tip)
+            p.move(to: .zero)
+            p.addLine(to: CGPoint(x: dx, y: dy))
             guard withBranches else { continue }
             for f in [CGFloat(0.55), CGFloat(0.82)] {
-                let base = CGPoint(x: center.x + dx * radius * f, y: center.y + dy * radius * f)
-                let bl = radius * (1 - f) * 0.9
+                let base = CGPoint(x: dx * f, y: dy * f)
+                let bl = (1 - f) * 0.9
                 for s in [-1.0, 1.0] {
                     let ba = a + s * Double.pi / 3
-                    let end = CGPoint(x: base.x + CGFloat(cos(ba)) * bl, y: base.y + CGFloat(sin(ba)) * bl)
                     p.move(to: base)
-                    p.addLine(to: end)
+                    p.addLine(to: CGPoint(x: base.x + CGFloat(cos(ba)) * bl, y: base.y + CGFloat(sin(ba)) * bl))
                 }
             }
         }
         return p
     }
 
+    /// flake 参数只按 count 生成一次（以前每帧 map 93 次、每次 10 个 hash）
+    private static var flakeCache: [Int: [Flake]] = [:]
+    private static func cachedFlakes(_ count: Int) -> [Flake] {
+        if let c = flakeCache[count] { return c }
+        let made = (0..<count).map { i -> Flake in
+            func h(_ seed: Int) -> Double {
+                var x = UInt64(truncatingIfNeeded: i &* 73856093) &+ UInt64(truncatingIfNeeded: seed &* 19349663)
+                x ^= x >> 13; x &*= 0x5bd1e9955bd1e995; x ^= x >> 15
+                return Double(x % 10_000) / 10_000
+            }
+            return Flake(
+                x0: h(1), y0: h(2),
+                r: 1.6 + h(3) * 3.6,
+                speed: 0.045 + h(4) * 0.075,
+                sway: 0.008 + h(5) * 0.018,
+                phase: h(6) * 2 * .pi,
+                freq: 0.5 + h(7) * 0.9,
+                opacity: 0.45 + h(8) * 0.5,
+                rot: h(9) * .pi / 3,
+                spin: (h(10) - 0.5) * 0.9
+            )
+        }
+        flakeCache[count] = made
+        return made
+    }
+
     var body: some View {
         GeometryReader { geo in
             let w = geo.size.width, hgt = geo.size.height
-            let count = max(24, min(110, Int(Double(w) / 4.2 * density)))
-            let flakes = (0..<count).map(flake)
+            // 数量：393pt 宽 ≈ 71 片（原来 93）。密度可调，上限 90
+            let count = max(20, min(90, Int(Double(w) / 5.5 * density)))
+            let flakes = Self.cachedFlakes(count)
             let snow = colorScheme == .dark ? Color.white : Color(red: 0.62, green: 0.70, blue: 0.86)
             Canvas { ctx, _ in
                 let t = reduceMotion ? 0 : now
@@ -89,26 +120,29 @@ struct SnowfallView: View {
                     let y: Double
                     let x: Double
                     if reduceMotion {
-                        // 减弱动态效果：静止的一层薄雪
                         x = f.x0 * w
                         y = f.y0 * hgt
                     } else {
-                        // 下落：按时间取模，落到底部后回到顶部
                         y = ((f.y0 + t * f.speed).truncatingRemainder(dividingBy: 1)) * (hgt + 20) - 10
-                        // 左右摆动
                         x = (f.x0 + sin(t * f.freq + f.phase) * f.sway) * w
                     }
                     let rr = CGFloat(f.r)
-                    let c = CGPoint(x: x, y: y)
                     let color = snow.opacity(reduceMotion ? f.opacity * 0.7 : f.opacity)
+
+                    var c = ctx
+                    c.translateBy(x: x, y: y)
                     if f.r < 2.1 {
-                        // 小雪花：一个圆点（这么小画晶体也看不清）
-                        ctx.fill(Path(ellipseIn: CGRect(x: x - rr * 0.6, y: y - rr * 0.6, width: rr * 1.2, height: rr * 1.2)), with: .color(color))
+                        // 小雪花：一个圆点（单位圆 × rr）
+                        c.scaleBy(x: rr, y: rr)
+                        c.fill(Self.unitDot, with: .color(color))
                     } else {
-                        // 六角雪花晶体：半径大的带分枝
-                        let rotation = reduceMotion ? f.rot : f.rot + t * f.spin
-                        let path = snowflakePath(center: c, radius: rr, rotation: rotation, withBranches: f.r >= 3.2)
-                        ctx.stroke(path, with: .color(color), style: StrokeStyle(lineWidth: max(0.7, rr * 0.22), lineCap: .round))
+                        // 六角雪花晶体：单位路径 × rr，用 ctx 旋转/缩放复用，不再每帧新建 Path
+                        if !reduceMotion { c.rotate(by: .radians(f.rot + t * f.spin)) }
+                        c.scaleBy(x: rr, y: rr)
+                        let unit = f.r >= 3.2 ? Self.unitFlakeBranched : Self.unitFlakePlain
+                        // 线宽按缩放前换算：至少 0.7pt，否则 0.22×半径
+                        c.stroke(unit, with: .color(color),
+                                 style: StrokeStyle(lineWidth: max(0.7 / rr, 0.22), lineCap: .round))
                     }
                 }
             }
@@ -120,7 +154,7 @@ struct SnowfallView: View {
         .task(id: reduceMotion) {
             guard !reduceMotion else { return }
             while !Task.isCancelled {
-                try? await Task.sleep(nanoseconds: 33_000_000)
+                try? await Task.sleep(nanoseconds: 40_000_000)   // 25fps（原来 30fps）
                 now = Date().timeIntervalSinceReferenceDate
             }
         }
