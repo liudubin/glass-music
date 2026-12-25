@@ -2217,6 +2217,7 @@ struct SettingsView: View {
                     ScrollView(.horizontal, showsIndicators: false) {
                         HStack(spacing: 10) {
                             ForEach(GlassAccent.allCases) { accent in
+                                // 选中态：没设自定义色、且当前就是这个预设
                                 let selected = theme.customAccentHex == nil && theme.accent == accent
                                 Button {
                                     GlassHaptics.select()
@@ -2225,7 +2226,7 @@ struct SettingsView: View {
                                 } label: {
                                     VStack(spacing: 6) {
                                         Circle()
-                                            .fill(LinearGradient(accent.gradientColors, startPoint: .topLeading, endPoint: .bottomTrailing))
+                                            .fill(LinearGradient(colors: accent.gradientColors, startPoint: .topLeading, endPoint: .bottomTrailing))
                                             .frame(width: 30, height: 30)
                                             .overlay {
                                                 Circle().strokeBorder(.white.opacity(0.35), lineWidth: 1)
