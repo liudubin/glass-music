@@ -1,0 +1,162 @@
+name: Android
+
+# 打 tag（v*）或手动触发：构建 Android APK，发布到 GitHub Release（与 iOS 共用同一个 tag release），
+# 并通过 SSH（仓库 Secret GLASSMUSIC_SSH_KEY）发布到自建更新服务器
+# /var/www/glassmusic/glassmusic/（APK + android.json）。
+# 正式 tag 构建必须配置 Android 签名 Secrets（否则无法覆盖升级，会在签名步骤直接失败）；
+# 手动触发未配置签名时只产出 debug 签名的测试 APK，且不会上传到更新服务器。
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      deploy_to_server:
+        description: "同时发布到自建更新服务器（仅签名构建有效；测试构建请保持关闭）"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  FLUTTER_VERSION: "3.50.4"
+  SSH_HOST: 8.163.69.242
+  SSH_USER: root
+  SERVER_DIR: /var/www/glassmusic/glassmusic
+  BASE_URL: http://8.163.69.242/glassmusic
+
+jobs:
+  build-apk:
+    name: Build Android APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: "platforms;android-36 build-tools;36.0.0 platform-tools"
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.50.4"
+          channel: stable
+          cache: true
+
+      - name: Check version sync
+        run: python3 tools/check_versions.py
+
+      - name: Prepare signing
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          cd flutter/android
+          if [ -n "${ANDROID_KEYSTORE_BASE64:-}" ]; then
+            printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > app/upload-keystore.jks
+            printf 'storePassword=%s\nkeyPassword=%s\nkeyAlias=%s\nstoreFile=%s\n' \
+              "$ANDROID_KEYSTORE_PASSWORD" "$ANDROID_KEY_PASSWORD" "$ANDROID_KEY_ALIAS" \
+              "$GITHUB_WORKSPACE/flutter/android/app/upload-keystore.jks" > key.properties
+            echo "SIGNED=1" >> "$GITHUB_ENV"
+          else
+            if [ "${{ github.ref_type }}" = "tag" ]; then
+              echo "::error::Android release requires GitHub Actions secrets ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD"
+              exit 1
+            fi
+            echo "SIGNED=0" >> "$GITHUB_ENV"
+            echo "::warning::No Android signing secrets; building a debug-signed test APK (not updatable / not published to the update server)."
+          fi
+
+      - name: Build release APK
+        working-directory: flutter
+        run: |
+          set -euo pipefail
+          flutter pub get
+          VERSION="$(python3 ../tools/check_versions.py --print-version)"
+          BUILD="${{ github.run_number }}"
+          flutter build apk --release --build-name="$VERSION" --build-number="$BUILD"
+          if [ "${SIGNED:-0}" = "1" ]; then
+            APK_NAME="GlassMusicAndroid-v${VERSION}-${BUILD}.apk"
+          else
+            APK_NAME="GlassMusicAndroid-v${VERSION}-${BUILD}-debug.apk"
+          fi
+          mkdir -p dist
+          cp build/app/outputs/flutter-apk/app-release.apk "dist/$APK_NAME"
+          python3 - <<'PY' > dist/notes.txt
+          import re
+          from pathlib import Path
+          text = Path("CHANGELOG.md").read_text(encoding="utf-8")
+          m = re.search(r"^##\s+[^\n]*\n(.*?)(?=^##\s+|\Z)", text, re.M | re.S)
+          if m:
+              print(m.group(1).strip())
+          PY
+          python3 ../server/publish_android_update.py \
+            --dir dist --base-url "$BASE_URL" --version "$VERSION" --build "$BUILD" \
+            --apk "$APK_NAME" --notes-file dist/notes.txt --min-sdk 24
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+          echo "BUILD=$BUILD" >> "$GITHUB_ENV"
+          echo "APK_NAME=$APK_NAME" >> "$GITHUB_ENV"
+          sha256sum "dist/$APK_NAME"
+          ls -la dist
+
+      - name: Publish to GitHub Release
+        uses: softprops/action-gh-release@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          tag_name: ${{ github.ref_type == 'tag' && github.ref_name || 'ci-latest' }}
+          prerelease: ${{ github.ref_type != 'tag' }}
+          files: |
+            flutter/dist/*.apk
+            flutter/dist/android.json
+
+      - name: Deploy to update server
+        if: github.event_name == 'push' || inputs.deploy_to_server == true
+        env:
+          SSH_KEY: ${{ secrets.GLASSMUSIC_SSH_KEY }}
+        run: |
+          set -euo pipefail
+          if [ "${SIGNED:-0}" != "1" ]; then
+            echo "debug-signed build: skip update server deploy"
+            exit 0
+          fi
+          APK="${{ env.APK_NAME }}"
+          mkdir -p ~/.ssh && chmod 700 ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/glassmusic_ci && chmod 600 ~/.ssh/glassmusic_ci
+          SSH_OPTS=(-i ~/.ssh/glassmusic_ci -o StrictHostKeyChecking=accept-new -o ConnectTimeout=30)
+          scp "${SSH_OPTS[@]}" "flutter/dist/$APK" flutter/dist/android.json server/publish_android_update.py \
+            "$SSH_USER@$SSH_HOST:/tmp/"
+          ssh "${SSH_OPTS[@]}" "$SSH_USER@$SSH_HOST" "set -e
+            mkdir -p '$SERVER_DIR'
+            mv -f '/tmp/$APK' '$SERVER_DIR/'
+            mv -f /tmp/android.json '$SERVER_DIR/android.json'
+            cp -f /tmp/publish_android_update.py '$SERVER_DIR/publish_android_update.py'
+            chmod 644 '$SERVER_DIR/$APK' '$SERVER_DIR/android.json'
+            cat '$SERVER_DIR/android.json'"
+          echo "=== 公网验证 ==="
+          curl -fsS "$BASE_URL/android.json" | head -20
+
+      - name: Upload APK artifact (best effort)
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: GlassMusicAndroid-${{ github.run_number }}
+          path: flutter/dist/
+          if-no-files-found: warn
+          retention-days: 7

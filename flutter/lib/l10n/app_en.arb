@@ -1,0 +1,13 @@
+{
+  "@@locale": "en",
+  "appTitle": "Glass Music",
+  "tabDiscover": "Home",
+  "tabSearch": "Search",
+  "tabLibrary": "Library",
+  "tabProfile": "Me",
+  "mvpWip": "This page is under construction in the Android MVP.",
+  "discoverPlaceholder": "Discover · platform charts, recommendations and daily songs",
+  "searchPlaceholder": "Search songs and playlists across NetEase, QQ Music and Kugou",
+  "libraryPlaceholder": "Library · local playlists, favorites and history",
+  "profilePlaceholder": "Me · accounts, listening stats and settings"
+}

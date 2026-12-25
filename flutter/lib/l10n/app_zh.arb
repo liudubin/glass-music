@@ -1,0 +1,13 @@
+{
+  "@@locale": "zh",
+  "appTitle": "Glass Music",
+  "tabDiscover": "主页",
+  "tabSearch": "搜索",
+  "tabLibrary": "音乐库",
+  "tabProfile": "我的",
+  "mvpWip": "该页面正在 Android MVP 建设中。",
+  "discoverPlaceholder": "主页 · 平台榜单、推荐歌单与每日推荐",
+  "searchPlaceholder": "搜索网易云 / QQ 音乐 / 酷狗的歌曲与歌单",
+  "libraryPlaceholder": "音乐库 · 本地歌单、收藏与播放历史",
+  "profilePlaceholder": "我的 · 账号、听歌统计与设置"
+}
