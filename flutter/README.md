@@ -3,6 +3,7 @@
 这是 Glass Music 的 Android 客户端，位于仓库根目录的 `flutter/` 下。现有 iOS（SwiftUI）客户端保持不变；两端共享版本号、更新服务器约定与 MIT 许可。
 
 - Flutter 版本：**3.50.4**（Dart 3.14.4），见 `.fvmrc`
+- JDK：**21**（AGP 9.3 的 release lint 需要 JDK 21；CI 使用 Temurin 21）
 - Android applicationId / namespace：`com.liudubin.glassmusic`
 - minSdk：24（Android 7.0）；targetSdk：36（Flutter 默认）；**compileSdk：37**（`permission_handler_android` 14.2.1 要求；本地 / CI 需要 `platforms;android-37.0`）
 - UI：Material 3（`package:material_ui`，Flutter 3.50 的新 Material 库）+ Glass 品牌配色
@@ -17,9 +18,12 @@ flutter gen-l10n
 flutter analyze
 flutter test
 
-# debug 包（本机需要 Android SDK / JDK 17）
+# debug / release 包（本机需要 Android SDK / JDK 21）
 flutter build apk --debug
+flutter build apk --release
 ```
+
+> Windows 本机如果遇到 Kotlin 增量缓存关闭失败（`Could not close incremental caches ... .tab`），在 `flutter/android/gradle.properties` 临时加一行 `kotlin.incremental=false` 再构建即可；CI（Linux）不需要。JDK 17 在 release lint 阶段会因 `List.removeLast()` 报 `NoSuchMethodError`，请用 JDK 21。
 
 CI（`Flutter CI`）会在 ubuntu-latest 上运行 format / analyze / test / debug APK，不占用 macOS runner。
 
@@ -123,7 +127,8 @@ tool/                       手动 API 冒烟脚本（不参与 CI）
 - `test/netease_crypto_test.dart`：MD5 / AES-CBC / AES-ECB / raw RSA / weapi & eapi 输出形态。
 - `test/models_test.dart`：歌词解析、翻译合并、Cookie 解析、QQ / 酷狗歌曲解析、JSON round-trip、稳定哈希。
 - `test/app_shell_test.dart`：四标签切换、主题 / 语言 / 音质 / 开关持久化（使用假 API 与假播放器状态，不访问网络）。
-- 手动 API 冒烟：`dart run tool/api_smoke.dart`、`tool/collection_smoke.dart`（需要外网，不纳入 CI）。
+- `test/update_service_test.dart`：`android.json` 解析、同版本 build 比较、GitHub Release 回退、双源失败。
+- 手动 API 冒烟：`dart run tool/api_smoke.dart`、`tool/collection_smoke.dart`、`tool/qr_debug.dart`（需要外网，不纳入 CI）。
 
 ## 计划与对齐进度
 
