@@ -3446,11 +3446,11 @@ struct SettingsView: View {
                     .transition(.opacity)
             }
         }
-        #if DEBUG
     }
 
     @ViewBuilder
     private var aboutRowsBottom_p3: some View {
+        #if DEBUG
         if showFPSRow {
             if showRuntimeRow || showDisclaimerRow || showCacheRow || showDiagnosticsRow || showDonateRow || showFeedbackRow || showUpdateRow || showChangelogRow || showVersionRow {
                 SettingsRowDivider()
