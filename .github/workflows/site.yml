@@ -133,8 +133,18 @@ jobs:
           mkdir -p ~/.ssh && chmod 700 ~/.ssh
           printf '%s\n' "$SSH_KEY" > ~/.ssh/glassmusic_ci && chmod 600 ~/.ssh/glassmusic_ci
           SSH_OPTS=(-i ~/.ssh/glassmusic_ci -o StrictHostKeyChecking=accept-new -o ConnectTimeout=30)
-          # 本地临时密钥文件无论成功失败都清掉（远端由下面的 trap 清理）。
-          trap 'rm -f /tmp/ali-creds' EXIT
+          # 本地临时密钥文件无论成功失败都清掉；若本次上传过远端密钥文件，
+          # 退出时也兜底 SSH 删除一次（远端脚本自身还有 EXIT trap）。
+          ALI_CREDS_UPLOADED=0
+          cleanup() {
+            local rc=$?
+            rm -f /tmp/ali-creds
+            if [ "$ALI_CREDS_UPLOADED" = "1" ]; then
+              ssh "${SSH_OPTS[@]}" "$SSH_USER@$SSH_HOST" "rm -f /root/.acme.sh/ali-creds" >/dev/null 2>&1 || true
+            fi
+            exit "$rc"
+          }
+          trap cleanup EXIT
 
           # 1) 官网文件：服务器上没有 rsync，用 tar 走 SSH 管道（两端都自带，不用装包）。
           #    只传官网自己的文件；glassmusic/（update.json + IPA）不碰。
@@ -179,6 +189,7 @@ jobs:
           if [ "$CERT_NEEDS_ISSUE" = "1" ]; then
             umask 077
             printf 'Ali_Key=%s\nAli_Secret=%s\n' "$ALIYUN_AK_ID" "$ALIYUN_AK_SECRET" > /tmp/ali-creds
+            ALI_CREDS_UPLOADED=1
             scp -p "${SSH_OPTS[@]}" /tmp/ali-creds "$SSH_USER@$SSH_HOST:/root/.acme.sh/ali-creds"
             rm -f /tmp/ali-creds
             # scp -p 保留本地 0600；这里再显式收紧一次，避免远端权限受远端 umask 影响。
