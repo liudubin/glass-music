@@ -1731,8 +1731,18 @@ struct QQPlaylistSongsSheet: View {
                                     GlassHaptics.tap()
                                     player.play(songs: filteredTracks, startAt: index)
                                 }
-                                .padding(.horizontal, 16)
-                                .padding(.vertical, 2)
+                                .padding(.horizontal, 12)
+                                .background {
+                                    RoundedRectangle(cornerRadius: 18, style: .continuous)
+                                        .fill(Color.white.opacity(0.10))
+                                }
+                                .overlay {
+                                    RoundedRectangle(cornerRadius: 18, style: .continuous)
+                                        .strokeBorder(.white.opacity(0.12), lineWidth: 0.6)
+                                }
+                                .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+                                .padding(.horizontal, 12)
+                                .padding(.vertical, GlassListSpacing.cardGap / 2)
                             }
                         }
                         .padding(.bottom, 120)
@@ -1819,8 +1829,18 @@ struct DailySongsSheet: View {
                                     GlassHaptics.tap()
                                     player.play(songs: filteredSongs, startAt: index)
                                 }
-                                .padding(.horizontal, 16)
-                                .padding(.vertical, 2)
+                                .padding(.horizontal, 12)
+                                .background {
+                                    RoundedRectangle(cornerRadius: 18, style: .continuous)
+                                        .fill(Color.white.opacity(0.10))
+                                }
+                                .overlay {
+                                    RoundedRectangle(cornerRadius: 18, style: .continuous)
+                                        .strokeBorder(.white.opacity(0.12), lineWidth: 0.6)
+                                }
+                                .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+                                .padding(.horizontal, 12)
+                                .padding(.vertical, GlassListSpacing.cardGap / 2)
                             }
                         }
                         .padding(.bottom, 120)
