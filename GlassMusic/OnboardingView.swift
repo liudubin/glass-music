@@ -173,8 +173,8 @@ struct OnboardingView: View {
     private var welcomePage: some View {
         VStack(spacing: 24) {
             Spacer()
-            // 真实 App 图标
-            Image("OnboardingLogo")
+            // 圣诞版 App 图标（玻璃球 + 白音符 + 圣诞帽 + 雪花）
+            Image("OnboardingLogoXmas")
                 .resizable()
                 .scaledToFill()
                 .frame(width: 132, height: 132)
