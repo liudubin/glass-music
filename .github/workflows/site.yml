@@ -128,11 +128,13 @@ jobs:
           ALIYUN_AK_ID: ${{ secrets.ALIYUN_AK_ID }}
           ALIYUN_AK_SECRET: ${{ secrets.ALIYUN_AK_SECRET }}
         run: |
-          set -e
+          set -euo pipefail
           test -n "$SSH_KEY"
           mkdir -p ~/.ssh && chmod 700 ~/.ssh
           printf '%s\n' "$SSH_KEY" > ~/.ssh/glassmusic_ci && chmod 600 ~/.ssh/glassmusic_ci
           SSH_OPTS=(-i ~/.ssh/glassmusic_ci -o StrictHostKeyChecking=accept-new -o ConnectTimeout=30)
+          # 本地临时密钥文件无论成功失败都清掉（远端由下面的 trap 清理）。
+          trap 'rm -f /tmp/ali-creds' EXIT
 
           # 1) 官网文件：服务器上没有 rsync，用 tar 走 SSH 管道（两端都自带，不用装包）。
           #    只传官网自己的文件；glassmusic/（update.json + IPA）不碰。
@@ -155,14 +157,38 @@ jobs:
           scp "${SSH_OPTS[@]}" /tmp/dnsapi/dns_ali.sh "$SSH_USER@$SSH_HOST:/tmp/dns_ali.sh"
 
           # 阿里云密钥走文件而不是命令行参数：命令行会出现在 ps 和日志里。
-          # 服务器端 acme.sh 用完后这个文件会被删掉（见下面 "清掉密钥"）。
-          umask 077
-          printf 'Ali_Key=%s\nAli_Secret=%s\n' "$ALIYUN_AK_ID" "$ALIYUN_AK_SECRET" > /tmp/ali-creds
-          scp "${SSH_OPTS[@]}" /tmp/ali-creds "$SSH_USER@$SSH_HOST:/root/.acme.sh/ali-creds"
-          rm -f /tmp/ali-creds
+          # 先建好远端 .acme.sh 目录（首次部署时不存在，直接 scp 会失败）并收紧权限，
+          # 同时清掉上次部署可能遗留的密钥文件。
+          ssh "${SSH_OPTS[@]}" "$SSH_USER@$SSH_HOST" "set -e
+            mkdir -p /root/.acme.sh && chmod 700 /root/.acme.sh
+            rm -f /root/.acme.sh/ali-creds"
+
+          # 先判断远端证书是否真的需要签发/续期（与下面远端脚本的判定一致），
+          # 只在需要时才上传密钥；不需要时服务器上不会出现密钥文件。
+          CERT_NEEDS_ISSUE=$(ssh "${SSH_OPTS[@]}" "$SSH_USER@$SSH_HOST" '
+            if [ -f /etc/nginx/ssl/letsencrypt/fullchain.pem ] && openssl x509 -in /etc/nginx/ssl/letsencrypt/fullchain.pem -noout -checkend 2592000 >/dev/null 2>&1; then
+              echo "CERT_NEEDS_ISSUE=0"
+            else
+              echo "CERT_NEEDS_ISSUE=1"
+            fi' | sed -n 's/^CERT_NEEDS_ISSUE=//p' | tail -n 1)
+          case "$CERT_NEEDS_ISSUE" in
+            0) echo "cert: Lets Encrypt（LE） 证书仍有效（>30 天），不上传阿里云密钥" ;;
+            1) echo "cert: 需要签发/续期 Lets Encrypt（LE） 证书，上传阿里云密钥" ;;
+            *) echo "cert: ✗ 无法判断远端证书状态（CERT_NEEDS_ISSUE=${CERT_NEEDS_ISSUE:-<empty>}）" >&2; exit 1 ;;
+          esac
+          if [ "$CERT_NEEDS_ISSUE" = "1" ]; then
+            umask 077
+            printf 'Ali_Key=%s\nAli_Secret=%s\n' "$ALIYUN_AK_ID" "$ALIYUN_AK_SECRET" > /tmp/ali-creds
+            scp -p "${SSH_OPTS[@]}" /tmp/ali-creds "$SSH_USER@$SSH_HOST:/root/.acme.sh/ali-creds"
+            rm -f /tmp/ali-creds
+            # scp -p 保留本地 0600；这里再显式收紧一次，避免远端权限受远端 umask 影响。
+            ssh "${SSH_OPTS[@]}" "$SSH_USER@$SSH_HOST" "chmod 600 /root/.acme.sh/ali-creds"
+          fi
 
           # 3) 服务器上：自签证书（没有才生成）→ 装配置 → 校验 → 重载。nginx -t 不过就不 reload，老服务不受影响。
           ssh "${SSH_OPTS[@]}" "$SSH_USER@$SSH_HOST" 'set -e
+            # 阿里云密钥文件（仅在需要签发/续期时由 runner 上传）：无论后续成功失败，退出时都删掉。
+            trap "rm -f /root/.acme.sh/ali-creds" EXIT
             mkdir -p /etc/nginx/ssl
             if [ ! -f /etc/nginx/ssl/glassmusic.xin.crt ]; then
               openssl req -x509 -newkey rsa:2048 -nodes -days 825 \
@@ -187,7 +213,7 @@ jobs:
             # ---- Lets Encrypt（LE） 证书（DNS-01，不经 80 端口）----
             # 服务器是 Alibaba Cloud Linux 3 / Python 3.6，装不了 certbot，用纯 shell 的 acme.sh。
             # 已有有效证书就跳过（部署会跑很多次）；签失败不影响现有服务（自签证书继续顶着）。
-            # 阿里云密钥只在这一步用，用完立刻从 acme.sh 配置里清掉，不留在服务器上。
+            # 阿里云密钥只在需要签发/续期时由 runner 上传，用完立刻清掉（文件由顶部的 trap 兜底删除）。
             LE_DIR=/etc/nginx/ssl/letsencrypt
             if [ -f "$LE_DIR/fullchain.pem" ] && openssl x509 -in "$LE_DIR/fullchain.pem" -noout -checkend 2592000 >/dev/null 2>&1; then
               echo "cert: Lets Encrypt（LE） 证书仍有效（>30 天），跳过"
@@ -195,6 +221,7 @@ jobs:
               echo "cert: 申请 Lets Encrypt（LE） 证书（DNS-01 via Aliyun）"
               # 从 runner 传上来的文件读密钥（服务器端没有 runner 的环境变量）
               if [ -f /root/.acme.sh/ali-creds ]; then
+                chmod 600 /root/.acme.sh/ali-creds
                 . /root/.acme.sh/ali-creds
                 export Ali_Key Ali_Secret
                 echo "aliyun creds: 已加载（key 长度 ${#Ali_Key}）"
@@ -220,12 +247,12 @@ jobs:
                 else
                   echo "cert: ✗ 签发失败（继续用自签）"; tail -8 /tmp/acme-issue.log
                 fi
-                # 清掉密钥：acme.sh 把它写在 account.conf；续期时由 CI 重新传入
-                sed -i "/^Ali_Key=/d; /^Ali_Secret=/d" /root/.acme.sh/account.conf 2>/dev/null || true
-                rm -f /root/.acme.sh/ali-creds
-                unset Ali_Key Ali_Secret
-                echo "aliyun creds: 已从服务器清除"
               fi
+              # 清掉密钥：acme.sh 把它写在 account.conf；续期时由 CI 重新传入
+              sed -i "/^Ali_Key=/d; /^Ali_Secret=/d" /root/.acme.sh/account.conf 2>/dev/null || true
+              rm -f /root/.acme.sh/ali-creds
+              unset Ali_Key Ali_Secret
+              echo "aliyun creds: 已从服务器清除"
             fi
             # nginx 配置指向固定路径 live.crt/live.key，这里软链到实际要用的那份
             if [ -f "$LE_DIR/fullchain.pem" ]; then
