@@ -78,88 +78,113 @@ struct QQQRLoginPanel: View {
     @State private var loading = true
     @State private var pollTask: Task<Void, Never>?
 
-    private var statusText: String {
-        switch state {
-        case .waiting: return "请使用手机 QQ 扫码登录 QQ 音乐"
-        case .scanned: return "已扫码，请在手机上确认登录"
-        case .success: return "登录成功"
-        case .expired: return "二维码已过期，点击二维码刷新"
-        case .error(let message): return message
-        }
-    }
-
-    private var statusColor: Color {
-        switch state {
-        case .scanned, .success: return Color.glassSage
-        case .error: return Color.red.opacity(0.85)
-        default: return Color.glassComment
-        }
-    }
-
     var body: some View {
-        VStack(spacing: 16) {
-            Spacer(minLength: 0)
+        VStack(spacing: 22) {
+            Spacer()
+            Image(systemName: "beats.headphones")
+                .font(.system(size: 54, weight: .light))
+                .foregroundStyle(LinearGradient.glassAccent)
+            Text("Glass Music")
+                .font(GlassFont.appFont(34, .bold))
+                .foregroundStyle(Color.glassLabel)
+            Text("登录 QQ 音乐，同步你的歌单")
+                .font(GlassFont.appFont(14))
+                .foregroundStyle(Color.glassComment)
 
-            ZStack {
-                RoundedRectangle(cornerRadius: 22, style: .continuous)
-                    .fill(Color.white)
-                    .frame(width: 230, height: 230)
-                    .shadow(color: .black.opacity(0.12), radius: 12, y: 4)
+            qrArea
+                .frame(width: 250, height: 250)
+                .padding(18)
+                .background { GlassSurface(shape: RoundedRectangle(cornerRadius: 30, style: .continuous)) }
+                .clipShape(RoundedRectangle(cornerRadius: 30, style: .continuous))
+                .shadow(color: .black.opacity(0.2), radius: 20, y: 10)
 
-                if let qrImage {
-                    Image(uiImage: qrImage)
-                        .interpolation(.none)
-                        .resizable()
-                        .scaledToFit()
-                        .frame(width: 200, height: 200)
-                        .opacity(isExpired ? 0.25 : 1)
-                } else if loading {
-                    ProgressView().tint(Color.glassAmber)
-                } else {
-                    VStack(spacing: 8) {
-                        Image(systemName: "wifi.exclamationmark")
-                            .font(.system(size: 26))
-                        Text("获取二维码失败")
-                            .font(GlassFont.appFont(12))
-                    }
-                    .foregroundStyle(Color.glassComment)
-                }
+            statusView
 
-                if isExpired || (!loading && qrImage == nil) {
-                    Button {
-                        start()
-                    } label: {
-                        VStack(spacing: 6) {
-                            Image(systemName: "arrow.clockwise")
-                                .font(.system(size: 20, weight: .semibold))
-                            Text("点击刷新")
-                                .font(GlassFont.appFont(12, .semibold))
-                        }
-                        .foregroundStyle(Color.glassLabel)
-                        .padding(12)
-                        .background(.ultraThinMaterial, in: Capsule())
-                    }
-                    .buttonStyle(.plain)
-                }
-            }
-            .onTapGesture { if isExpired { start() } }
-
-            Text(statusText)
-                .font(GlassFont.appFont(13, .medium))
-                .foregroundStyle(statusColor)
-                .multilineTextAlignment(.center)
-                .padding(.horizontal, 24)
-
-            Spacer(minLength: 0)
+            Spacer()
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .padding(.horizontal, 28)
         .onAppear { start() }
         .onDisappear { pollTask?.cancel() }
+    }
+
+    @ViewBuilder
+    private var qrArea: some View {
+        ZStack {
+            if let qrImage {
+                Image(uiImage: qrImage)
+                    .interpolation(.none)
+                    .resizable()
+                    .scaledToFit()
+                    .frame(width: 220, height: 220)
+            } else {
+                GlassLoader(size: .compact)
+            }
+            if isExpired || isError {
+                VStack(spacing: 10) {
+                    Image(systemName: "arrow.clockwise.circle.fill")
+                        .font(.system(size: 34))
+                    Text(isError ? errorText : "二维码已过期")
+                        .font(GlassFont.appFont(13))
+                    GlassButton(title: "刷新", systemName: "arrow.clockwise", prominent: true) {
+                        start()
+                    }
+                }
+                .foregroundStyle(Color.glassLabel)
+                .frame(width: 210, height: 210)
+                .background(.black.opacity(0.55))
+                .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+            }
+        }
+    }
+
+    private var statusView: some View {
+        Group {
+            if loading {
+                Text("正在生成二维码…")
+                    .font(GlassFont.appFont(13))
+                    .foregroundStyle(Color.glassComment)
+            } else {
+                switch state {
+                case .waiting:
+                    Label("请使用 QQ 音乐 App 扫码", systemImage: "qrcode.viewfinder")
+                        .font(GlassFont.appFont(13))
+                        .foregroundStyle(Color.glassComment)
+                case .scanned:
+                    Label("已扫码，请在手机上确认登录", systemImage: "checkmark.circle")
+                        .font(GlassFont.appFont(13))
+                        .foregroundStyle(Color.glassSage)
+                case .success:
+                    Label("登录成功，正在同步歌单…", systemImage: "checkmark.seal.fill")
+                        .font(GlassFont.appFont(13))
+                        .foregroundStyle(Color.glassSage)
+                case .expired:
+                    Text("二维码已过期")
+                        .font(GlassFont.appFont(13))
+                        .foregroundStyle(Color.glassComment)
+                case .error(let message):
+                    Text(message)
+                        .font(GlassFont.appFont(13))
+                        .foregroundStyle(Color.red.opacity(0.85))
+                        .multilineTextAlignment(.center)
+                }
+            }
+        }
+        .frame(height: 44)
     }
 
     private var isExpired: Bool {
         if case .expired = state { return true }
         return false
+    }
+
+    private var isError: Bool {
+        if case .error = state { return true }
+        return false
+    }
+
+    private var errorText: String {
+        if case .error(let message) = state { return message }
+        return ""
     }
 
     private func start() {
