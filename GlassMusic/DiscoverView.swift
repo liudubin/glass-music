@@ -640,18 +640,6 @@ struct DiscoverView: View {
                 .frame(width: 150, height: 150)
                 .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
 
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(name)
-                        .font(GlassFont.appFont(14, .bold))
-                        .foregroundStyle(.white)
-                        .lineLimit(1)
-                    Text(subtitle)
-                        .font(GlassFont.appFont(10))
-                        .foregroundStyle(.white.opacity(0.82))
-                        .lineLimit(1)
-                }
-                .padding(10)
-                .frame(width: 150, alignment: .leading)
             }
             .frame(width: 150, height: 150)
             .contentShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
