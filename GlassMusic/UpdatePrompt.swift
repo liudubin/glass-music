@@ -9,6 +9,14 @@ enum UpdatePackageStore {
             .appendingPathComponent("Updates", isDirectory: true)
     }
 
+    /// 取资源名的最后一段路径，阻止服务端 JSON 中的 `../` 等路径成分逃出更新包目录。
+    static func safeAssetName(_ raw: String?, fallback: String) -> String {
+        let trimmed = raw?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        let last = (trimmed as NSString).lastPathComponent
+        if last.isEmpty || last == "." || last == ".." { return fallback }
+        return last
+    }
+
     /// 删除目录里的全部安装包（目录空了也一并删掉），顺带清掉旧版本可能落在 Documents 根目录的更新包
     static func removeAll() {
         let fm = FileManager.default
@@ -256,7 +264,8 @@ final class UpdatePromptCenter: ObservableObject {
                 let fm = FileManager.default
                 let dir = UpdatePackageStore.directory
                 try fm.createDirectory(at: dir, withIntermediateDirectories: true)
-                let name = info.assetName ?? "GlassMusic-\(info.version)-unsigned.ipa"
+                let fallbackName = "GlassMusic-\(info.buildNumber ?? UpdateChecker.currentBuild)-v\(info.version)-unsigned.ipa"
+                let name = UpdatePackageStore.safeAssetName(info.assetName, fallback: fallbackName)
                 let dest = dir.appendingPathComponent(name)
                 if fm.fileExists(atPath: dest.path) { try fm.removeItem(at: dest) }
                 try fm.moveItem(at: tempURL, to: dest)
