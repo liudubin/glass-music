@@ -238,9 +238,11 @@ final class PlayerManager: NSObject, ObservableObject {
     func play(songs: [Song], startAt index: Int = 0) {
         guard !songs.isEmpty else { return }
         guard ensurePlaybackAllowed() else { return }
+        let targetIndex = min(max(index, 0), songs.count - 1)
         queue = songs
+        currentIndex = targetIndex
         buildPlayOrder()
-        jumpToOrderPosition(min(max(index, 0), songs.count - 1))
+        jumpToOrderPosition(targetIndex)
     }
 
     func playSong(_ song: Song, in context: [Song]) {
@@ -297,13 +299,11 @@ final class PlayerManager: NSObject, ObservableObject {
         updateNowPlaying()
     }
 
-    func next(manual: Bool = true) {
+    func next() {
         guard ensurePlaybackAllowed() else { return }
         guard !queue.isEmpty else { return }
-        if playMode == .repeatOne && manual {
-            restartCurrent()
-            return
-        }
+        // Manual next always advances, including repeat-one; natural track end
+        // handles repeat-one by restarting the current song in the end observer.
         advance()
         loadCurrent()
     }
@@ -313,8 +313,12 @@ final class PlayerManager: NSObject, ObservableObject {
         guard !queue.isEmpty else { return }
         // 直接切换到上一首（不再做“播放超过 3 秒先重头播放”的判断）
         if playMode == .shuffle {
-            orderPosition = (orderPosition - 1 + playOrder.count) % playOrder.count
-            currentIndex = playOrder[orderPosition]
+            if playOrder.isEmpty { buildPlayOrder() }
+            guard let position = PlaybackOrder.previousPosition(before: orderPosition, count: playOrder.count) else { return }
+            let index = playOrder[position]
+            guard queue.indices.contains(index) else { return }
+            orderPosition = position
+            currentIndex = index
         } else {
             currentIndex = (currentIndex - 1 + queue.count) % queue.count
         }
@@ -400,15 +404,19 @@ final class PlayerManager: NSObject, ObservableObject {
 
     func removeFromQueue(at index: Int) {
         guard queue.indices.contains(index), queue.count > 1 else { return }
-        let removedID = queue[index].id
+        let wasCurrent = index == currentIndex
         queue.remove(at: index)
-        if index < currentIndex {
-            currentIndex -= 1
-        } else if index == currentIndex {
-            currentIndex = min(currentIndex, queue.count - 1)
+        if let adjustedIndex = PlaybackOrder.currentIndexAfterRemoving(
+            index: index,
+            currentIndex: currentIndex,
+            remainingCount: queue.count
+        ) {
+            currentIndex = adjustedIndex
+        }
+        buildPlayOrder()
+        if wasCurrent {
             loadCurrent()
         }
-        buildPlayOrder(avoiding: removedID)
         savePersistedPlaybackState()
     }
 
@@ -489,12 +497,10 @@ final class PlayerManager: NSObject, ObservableObject {
 
     // MARK: - 播放顺序
 
-    private func buildPlayOrder(avoiding removedID: Int? = nil) {
+    private func buildPlayOrder() {
         switch playMode {
         case .shuffle:
-            var indices = Array(queue.indices).filter { $0 != removedID }
-            indices.shuffle()
-            playOrder = indices
+            playOrder = PlaybackOrder.shuffled(count: queue.count, currentIndex: currentIndex)
             orderPosition = 0
         default:
             playOrder = Array(queue.indices)
@@ -503,24 +509,25 @@ final class PlayerManager: NSObject, ObservableObject {
     }
 
     private func advance() {
-        switch playMode {
-        case .shuffle:
-            guard !playOrder.isEmpty else { return }
-            orderPosition = (orderPosition + 1) % playOrder.count
-            currentIndex = playOrder[orderPosition]
-        default:
-            currentIndex = (currentIndex + 1) % queue.count
-            orderPosition = currentIndex
+        if playMode == .shuffle, playOrder.isEmpty {
+            buildPlayOrder()
         }
+        guard let step = PlaybackOrder.nextStep(
+            currentIndex: currentIndex,
+            count: queue.count,
+            playMode: playMode,
+            playOrder: playOrder,
+            orderPosition: orderPosition
+        ) else { return }
+        currentIndex = step.index
+        orderPosition = step.orderPosition
     }
 
     private func jumpToOrderPosition(_ index: Int) {
         currentIndex = index
         if playMode == .shuffle {
-            orderPosition = 0
-            if let pos = playOrder.firstIndex(of: index) {
-                orderPosition = pos
-            }
+            if playOrder.isEmpty { buildPlayOrder() }
+            orderPosition = playOrder.firstIndex(of: index) ?? 0
         } else {
             orderPosition = index
         }
@@ -556,6 +563,7 @@ final class PlayerManager: NSObject, ObservableObject {
         attemptedQQOfficialBRsBySong.removeValue(forKey: song.identityKey)
         activeThirdPartyQuality = nil
         activeQQOfficialBR = nil
+        pluginPlaybackHeaders = [:]
         playbackRecoveryInFlightSongKey = nil
         finalizedFailureSongKey = nil
         failureAutoSkipWorkItem?.cancel()
@@ -747,8 +755,10 @@ final class PlayerManager: NSObject, ObservableObject {
             await self?.ensureNowPlayingArtwork(song: song)
             await MainActor.run { self?.refreshNowPlayingInfoIfCurrent(song) }
         }
-        if song.source == .plugin, !pluginHeaders.isEmpty {
+        if song.source == .plugin {
             pluginPlaybackHeaders = pluginHeaders
+        } else {
+            pluginPlaybackHeaders = [:]
         }
         if let resolved = resolvedThirdParty {
             let notice = thirdPartyVIPNotice(for: song, sourceTitle: resolved.sourceTitle)
@@ -1692,7 +1702,7 @@ final class PlayerManager: NSObject, ObservableObject {
                 return
             }
             self.failureAutoSkipWorkItem = nil
-            self.next(manual: false)
+            self.next()
         }
         failureAutoSkipWorkItem?.cancel()
         failureAutoSkipWorkItem = workItem

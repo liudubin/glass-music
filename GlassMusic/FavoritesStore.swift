@@ -17,14 +17,26 @@ final class FavoritesStore: ObservableObject {
     private let defaults = UserDefaults.standard
     private let neteaseKey = "glass.fav.netease.v1"
     private let qqKey = "glass.fav.qq.v1"
+    private let qqAccountKey = "glass.fav.qq.account.v1"
     private let kugouKey = "glass.fav.kugou.v1"
     private let pluginKey = "glass.fav.plugin.v1"
+    /// 当前 qqFavoriteSongs 所属的 QQ 账号标识，用于切换账号时丢弃旧账号红心
+    private var qqFavoritesAccountID: String
 
     private init() {
+        qqFavoritesAccountID = UserDefaults.standard.string(forKey: "glass.fav.qq.account.v1") ?? ""
         qqFavoriteSongs = Self.loadSongs(qqKey)
         neteaseFavoriteSongs = Self.loadSongs(neteaseKey)
         kugouFavoriteSongs = Self.loadSongs(kugouKey)
         pluginFavoriteSongs = Self.loadSongs(pluginKey)
+    }
+
+    private var currentQQAccountID: String {
+        let auth = QQMusicAuth.shared
+        let normalized = auth.uin
+        if !normalized.isEmpty, normalized != "0" { return normalized }
+        let raw = auth.rawUin
+        return raw.isEmpty ? auth.playlistUin : raw
     }
 
     /// 该歌曲是否已收藏
@@ -93,11 +105,28 @@ final class FavoritesStore: ObservableObject {
     }
 
     /// 登录 QQ / 微信后从 QQ 音乐云端同步“我的喜欢”。
-    /// 只有云端明确返回歌曲时才覆盖本地，避免接口空响应误清空收藏。
+    /// 切换到不同 QQ 账号时先清空旧账号收藏；同一账号的空响应仍视为接口异常，避免误清空本地。
     @MainActor
     func syncQQFromCloud() async {
         guard QQMusicAuth.shared.isLoggedIn else { return }
-        guard let songs = try? await QQMusicAPI.shared.favoriteSongs(), !songs.isEmpty else { return }
+        let accountID = currentQQAccountID
+        guard !accountID.isEmpty else { return }
+        let accountChanged = !qqFavoritesAccountID.isEmpty && qqFavoritesAccountID != accountID
+        if accountChanged {
+            qqFavoriteSongs = []
+            saveSongs(qqFavoriteSongs, key: qqKey)
+        }
+        qqFavoritesAccountID = accountID
+        defaults.set(accountID, forKey: qqAccountKey)
+        guard let songs = try? await QQMusicAPI.shared.favoriteSongs() else { return }
+        guard currentQQAccountID == accountID else { return }
+        if songs.isEmpty {
+            if accountChanged {
+                qqFavoriteSongs = []
+                saveSongs(qqFavoriteSongs, key: qqKey)
+            }
+            return
+        }
         qqFavoriteSongs = songs
         saveSongs(qqFavoriteSongs, key: qqKey)
     }
@@ -126,6 +155,11 @@ final class FavoritesStore: ObservableObject {
             }
         }
         saveSongs(qqFavoriteSongs, key: qqKey)
+        let accountID = currentQQAccountID
+        if !accountID.isEmpty, accountID != "0" {
+            qqFavoritesAccountID = accountID
+            defaults.set(accountID, forKey: qqAccountKey)
+        }
     }
 
     private func updateKugou(_ song: Song, liked: Bool) {
@@ -160,9 +194,23 @@ final class FavoritesStore: ObservableObject {
         }
     }
 
-    /// 退出网易云登录时清空本地网易云收藏缓存（保留 QQ 收藏）
+    /// 退出网易云登录 / 切换账号时清空本地网易云收藏缓存（保留其它平台收藏）
     func resetNetease() {
         neteaseFavoriteSongs = []
         defaults.removeObject(forKey: neteaseKey)
+    }
+
+    /// 退出 QQ 登录 / 切换 QQ 账号时清空本地 QQ 收藏缓存
+    func resetQQ() {
+        qqFavoriteSongs = []
+        qqFavoritesAccountID = ""
+        defaults.removeObject(forKey: qqKey)
+        defaults.removeObject(forKey: qqAccountKey)
+    }
+
+    /// 退出酷狗登录 / 切换酷狗账号时清空本地酷狗收藏缓存
+    func resetKugou() {
+        kugouFavoriteSongs = []
+        defaults.removeObject(forKey: kugouKey)
     }
 }

@@ -1032,11 +1032,17 @@ final class QQMusicAPI {
         let commentTotal = ((json["comment"] as? [String: Any])?["commenttotal"] as? Int) ?? 0
         var seen = Set<String>()
         var result: [SongComment] = []
-        for item in hot + normal {
+        var combined: [(item: [String: Any], isHot: Bool)] = []
+        combined.reserveCapacity(hot.count + normal.count)
+        for item in hot { combined.append((item: item, isHot: true)) }
+        for item in normal { combined.append((item: item, isHot: false)) }
+        for entry in combined {
+            let item = entry.item
             let rootID = item["rootcommentid"] as? String ?? ""
             let commentID = item["commentid"] as? String ?? ""
+            guard !rootID.isEmpty || !commentID.isEmpty else { continue }
             let key = rootID + "_" + commentID
-            guard !key.isEmpty, !seen.contains(key) else { continue }
+            guard !seen.contains(key) else { continue }
             seen.insert(key)
             var content = Self.decodeCommentEmoji(item["rootcommentcontent"] as? String ?? "")
             content = content.replacingOccurrences(of: "\\n", with: "\n")
@@ -1047,13 +1053,13 @@ final class QQMusicAPI {
             let avatar = item["avatarurl"] as? String ?? ""
             let time = item["time"] as? TimeInterval ?? 0
             result.append(SongComment(
-                id: key.hashValue,
+                id: Song.stableHash(key),
                 content: content,
                 nickname: nick,
                 avatarURL: avatar.isEmpty ? nil : URL(string: avatar),
                 time: time > 0 ? Date(timeIntervalSince1970: time) : Date(),
                 likedCount: item["praisenum"] as? Int ?? 0,
-                isHot: true
+                isHot: entry.isHot
             ))
         }
         return QQCommentPage(comments: result, total: commentTotal)
@@ -1770,7 +1776,17 @@ final class QQMusicAPI {
     /// 通用 QQ 歌曲解析（各接口字段略有差异，此处统一容错）
     private func song(from item: [String: Any]) -> Song? {
         let mid = item["songmid"] as? String ?? (item["mid"] as? String ?? "")
-        let sid = item["songid"] as? Int ?? (item["id"] as? Int ?? 0)
+        let rawSID = item["songid"] as? Int ?? (item["id"] as? Int ?? 0)
+        let sid: Int
+        if rawSID > 0 {
+            sid = rawSID
+        } else if !mid.isEmpty {
+            let value = Song.stableHash("qq-\(mid)")
+            let positive = value == Int.min ? Int.max : abs(value)
+            sid = max(1, positive)
+        } else {
+            sid = rawSID
+        }
         guard !mid.isEmpty || sid > 0 else { return nil }
         let singers = (item["singer"] as? [[String: Any]]) ?? (item["songer"] as? [[String: Any]]) ?? []
         let artists = singers.compactMap { $0["name"] as? String }.joined(separator: " / ")

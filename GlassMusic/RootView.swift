@@ -34,6 +34,7 @@ struct RootView: View {
     @EnvironmentObject private var favorites: FavoritesStore
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @ObservedObject private var platformPrefs = PlatformPreferenceStore.shared
     @AppStorage("glass.themeMode") private var themeModeRaw = GlassThemeMode.system.rawValue
     @StateObject private var tabOrderStore = TabOrderStore.shared
@@ -87,7 +88,7 @@ struct RootView: View {
     }
 
     private var usesSystemPlayerDismissal: Bool {
-        if #available(iOS 18.0, *) { return true }
+        if #available(iOS 18.0, *) { return !reduceMotion }
         return false
     }
 
@@ -150,7 +151,7 @@ struct RootView: View {
             platformSelectionMenu
         }
         .fullScreenCover(isPresented: $showPlayer) {
-            if #available(iOS 18.0, *) {
+            if #available(iOS 18.0, *), !reduceMotion {
                 playerPresentation
                     .navigationTransition(
                         .zoom(
@@ -164,8 +165,8 @@ struct RootView: View {
                 playerPresentation
             }
         }
-        .animation(.spring(response: 0.4, dampingFraction: 0.86), value: player.currentSong?.id)
-        .animation(.easeInOut(duration: 0.22), value: selection)
+        .animation(reduceMotion ? nil : .spring(response: 0.4, dampingFraction: 0.86), value: player.currentSong?.identityKey)
+        .animation(reduceMotion ? nil : .easeInOut(duration: 0.22), value: selection)
         .overlay(alignment: .topTrailing) {
             DebugFPSOverlay()
                 .padding(.top, 60)
@@ -276,6 +277,7 @@ private enum GlassNowPlayingPresentationMetrics {
 }
 
 struct GlassNowPlayingPresentation<Content: View>: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Binding var isPresented: Bool
     let usesSystemInteractiveDismissal: Bool
     let content: Content
@@ -351,11 +353,11 @@ struct GlassNowPlayingPresentation<Content: View>: View {
                 if translation > GlassNowPlayingPresentationMetrics.dismissDistance
                     || prediction > GlassNowPlayingPresentationMetrics.dismissPrediction {
                     GlassHaptics.medium()
-                    withAnimation(GlassNowPlayingPresentationMetrics.dismissAnimation) {
+                    withAnimation(reduceMotion ? nil : GlassNowPlayingPresentationMetrics.dismissAnimation) {
                         isPresented = false
                     }
                 } else {
-                    withAnimation(.spring(response: 0.32, dampingFraction: 0.82)) {
+                    withAnimation(reduceMotion ? nil : .spring(response: 0.32, dampingFraction: 0.82)) {
                         dragOffset = 0
                     }
                 }

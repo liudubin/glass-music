@@ -802,6 +802,7 @@ struct AccountHubSheet: View {
         switch platform {
         case .netease:
             auth.logout()
+            FavoritesStore.shared.resetNetease()
             WebLoginDataCleaner.clearNetEase()
             ToastCenter.shared.show("已退出网易云账号")
         case .qq:
@@ -810,6 +811,7 @@ struct AccountHubSheet: View {
             ToastCenter.shared.show("已退出 QQ 音乐")
         case .kugou:
             kugouAuth.logout()
+            FavoritesStore.shared.resetKugou()
             WebLoginDataCleaner.clearKugou()
             ToastCenter.shared.show("已退出酷狗音乐")
         }
@@ -2549,6 +2551,9 @@ struct SettingsView: View {
             || key.hasPrefix("glass.netease.")
             || key.hasPrefix("glass.qqmusic.")
             || key.hasPrefix("glass.kugou.")
+            || key == "glass.accounts.v1"
+            || key.hasPrefix("glass.accounts.active.")
+            || key == "glass.unblock.presets"
     }
 
     private static func isPrivacyBackupKey(_ key: String) -> Bool {
@@ -2584,7 +2589,7 @@ struct SettingsView: View {
         key.hasPrefix("glass.") && !isSystemBackupKey(key)
     }
 
-    private static func isExcludedBackupKey(_ key: String, includeAccounts: Bool = false, includeWallpapers: Bool = true) -> Bool {
+    static func isExcludedBackupKey(_ key: String, includeAccounts: Bool = false, includeWallpapers: Bool = true) -> Bool {
         (!includeAccounts && isAccountBackupKey(key))
             || (!includeWallpapers && isWallpaperBackupKey(key))
             || isPrivacyBackupKey(key)
@@ -2615,6 +2620,7 @@ struct SettingsView: View {
             payload["glass.font.restore"] = [
                 "name": font.name,
                 "data": font.data.base64EncodedString(),
+                "fileExtension": font.fileExtension,
             ] as [String: Any]
         }
         let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.0"
@@ -2695,7 +2701,8 @@ struct SettingsView: View {
            let name = fontPayload["name"] as? String,
            let b64 = fontPayload["data"] as? String,
            let fontData = Data(base64Encoded: b64) {
-            if FontManager.restoreFont(name: name, data: fontData) {
+            let fileExtension = fontPayload["fileExtension"] as? String ?? "ttf"
+            if FontManager.restoreFont(name: name, data: fontData, fileExtension: fileExtension) {
                 count += 1
             }
         }

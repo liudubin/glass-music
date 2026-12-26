@@ -77,9 +77,11 @@ struct LibraryView: View {
     @State private var qqPlaylists: [Playlist] = []
     @State private var qqLoading = false
     @State private var qqSavedAt = Date.distantPast
+    @State private var qqPlaylistsAccountID = ""
     @State private var kugouPlaylists: [Playlist] = []
     @State private var kugouLoading = false
     @State private var kugouSavedAt = Date.distantPast
+    @State private var kugouPlaylistsAccountID = ""
     @AppStorage("glass.uiStyle") private var uiStyleRaw = GlassUIStyle.liquid.rawValue
     private var libraryProviders: [LibraryProvider] { platformPrefs.enabledLibraryProviders }
 
@@ -769,11 +771,20 @@ struct LibraryView: View {
         guard qqAuth.isLoggedIn else {
             qqPlaylists = []
             qqLoading = false
+            qqSavedAt = .distantPast
+            qqPlaylistsAccountID = ""
             return
+        }
+        let accountID = qqCacheAccountID
+        if qqPlaylistsAccountID != accountID {
+            // 账号已切换：先清掉上一个账号的歌单，避免把旧列表缓存到新账号名下
+            qqPlaylists = []
+            qqSavedAt = .distantPast
+            qqPlaylistsAccountID = accountID
         }
         let cache = SyncedPlaylistCache.shared
         if qqPlaylists.isEmpty,
-           let cached = cache.cachedPlaylists(source: .qq, accountID: qqCacheAccountID) {
+           let cached = cache.cachedPlaylists(source: .qq, accountID: accountID) {
             qqPlaylists = cached.playlists
             qqSavedAt = cached.savedAt
         }
@@ -781,17 +792,23 @@ struct LibraryView: View {
         if !force, !qqPlaylists.isEmpty, Date().timeIntervalSince(qqSavedAt) < cache.playlistTTL { return }
         qqLoading = qqPlaylists.isEmpty
         let list = (try? await QQMusicAPI.shared.userPlaylists(uin: qqAuth.uin)) ?? []
+        guard qqCacheAccountID == accountID, qqPlaylistsAccountID == accountID else {
+            if qqPlaylistsAccountID == accountID { qqLoading = false }
+            return
+        }
         if !list.isEmpty {
             qqPlaylists = list
-            cache.savePlaylists(list, source: .qq, accountID: qqCacheAccountID)
+            cache.savePlaylists(list, source: .qq, accountID: accountID)
         }
         await favorites.syncQQFromCloud()
+        guard qqCacheAccountID == accountID, qqPlaylistsAccountID == accountID else { return }
         if !list.isEmpty { qqSavedAt = Date() }
         qqLoading = false
         // 封面兜底：歌单封面缺失时默认取第一首歌曲封面（列表先展示，封面后台补齐）
-        if !list.isEmpty { await fillQQPlaylistCovers(list) }
-        if !qqPlaylists.isEmpty {
-            cache.savePlaylists(qqPlaylists, source: .qq, accountID: qqCacheAccountID)
+        if !list.isEmpty { await fillQQPlaylistCovers(list, accountID: accountID) }
+        guard qqCacheAccountID == accountID, qqPlaylistsAccountID == accountID else { return }
+        if !list.isEmpty {
+            cache.savePlaylists(qqPlaylists, source: .qq, accountID: accountID)
         }
     }
 
@@ -799,11 +816,20 @@ struct LibraryView: View {
         guard kugouAuth.isLoggedIn else {
             kugouPlaylists = []
             kugouLoading = false
+            kugouSavedAt = .distantPast
+            kugouPlaylistsAccountID = ""
             return
+        }
+        let accountID = kugouCacheAccountID
+        if kugouPlaylistsAccountID != accountID {
+            // 账号已切换：先清掉上一个账号的歌单，再按新账号恢复缓存
+            kugouPlaylists = []
+            kugouSavedAt = .distantPast
+            kugouPlaylistsAccountID = accountID
         }
         let cache = SyncedPlaylistCache.shared
         if kugouPlaylists.isEmpty,
-           let cached = cache.cachedPlaylists(source: .kugou, accountID: kugouCacheAccountID) {
+           let cached = cache.cachedPlaylists(source: .kugou, accountID: accountID) {
             kugouPlaylists = cached.playlists
             kugouSavedAt = cached.savedAt
         }
@@ -811,19 +837,20 @@ struct LibraryView: View {
         kugouLoading = kugouPlaylists.isEmpty
         do {
             let list = try await KugouMusicAPI.shared.userPlaylists()
+            guard kugouCacheAccountID == accountID, kugouPlaylistsAccountID == accountID else { return }
             if !list.isEmpty {
                 kugouPlaylists = list
                 kugouSavedAt = Date()
-                cache.savePlaylists(list, source: .kugou, accountID: kugouCacheAccountID)
+                cache.savePlaylists(list, source: .kugou, accountID: accountID)
             }
         } catch {
             GlassLogger.shared.log("酷狗歌单同步失败：\(error.localizedDescription)", level: .error)
-            if kugouPlaylists.isEmpty { kugouPlaylists = [] }
         }
+        guard kugouCacheAccountID == accountID, kugouPlaylistsAccountID == accountID else { return }
         kugouLoading = false
     }
 
-    private func fillQQPlaylistCovers(_ list: [Playlist]) async {
+    private func fillQQPlaylistCovers(_ list: [Playlist], accountID: String) async {
         let missing = list.filter { $0.coverURL == nil }
         guard !missing.isEmpty else { return }
         var covers: [Int: URL] = [:]
@@ -838,6 +865,7 @@ struct LibraryView: View {
                 if let url { covers[id] = url }
             }
         }
+        guard qqCacheAccountID == accountID, qqPlaylistsAccountID == accountID else { return }
         for i in qqPlaylists.indices where qqPlaylists[i].coverURL == nil {
             if let url = covers[qqPlaylists[i].id] { qqPlaylists[i].coverURL = url }
         }

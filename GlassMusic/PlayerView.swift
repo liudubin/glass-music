@@ -11,6 +11,7 @@ struct PlayerView: View {
     @EnvironmentObject private var favorites: FavoritesStore
     @ObservedObject private var localLibrary = LocalLibraryStore.shared
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Binding var isPresented: Bool
 
     @State private var lyrics: [LyricLine] = []
@@ -126,6 +127,8 @@ struct PlayerView: View {
     @State private var coverDrag: CGSize = .zero
     @State private var coverSwitchPulse = false
     @State private var animatedSongKey = ""
+    @State private var swipeTask: Task<Void, Never>?
+    @State private var coverPulseTask: Task<Void, Never>?
 
     private var song: Song? { player.currentSong }
     private let rateOptions: [Double] = [0.5, 0.75, 1.0, 1.25, 1.5, 1.75, 2.0]
@@ -558,11 +561,14 @@ struct PlayerView: View {
                 vinylLyricsViewportHeight = 0
                 vinylLyricsResumeTask?.cancel()
                 vinylLyricsResumeTask = nil
-                let shouldPulse = !animatedSongKey.isEmpty && animatedSongKey != songKey
+                coverPulseTask?.cancel()
+                let shouldPulse = !reduceMotion && !animatedSongKey.isEmpty && animatedSongKey != songKey
                 animatedSongKey = songKey
                 coverSwitchPulse = shouldPulse
                 if shouldPulse {
-                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.18) {
+                    coverPulseTask = Task { @MainActor in
+                        do { try await Task.sleep(nanoseconds: 180_000_000) } catch { return }
+                        guard !Task.isCancelled else { return }
                         withAnimation(.easeOut(duration: 0.20)) {
                             coverSwitchPulse = false
                         }
@@ -570,6 +576,7 @@ struct PlayerView: View {
                 }
             }
             await loadLyrics()
+            guard !Task.isCancelled else { return }
             await extractCoverPalette()
         }
         .onChange(of: layoutData) { newValue in
@@ -582,6 +589,21 @@ struct PlayerView: View {
         .onDisappear {
             // 播放页被移除时兜底恢复进度发布，避免设置面板还开着时进度一直不刷新
             player.suppressProgressPublishing = false
+            resetSwipe()
+            coverPulseTask?.cancel()
+            coverPulseTask = nil
+            coverSwitchPulse = false
+        }
+        .transaction { transaction in
+            if reduceMotion { transaction.disablesAnimations = true }
+        }
+        .onChange(of: scenePhase) { phase in
+            if phase != .active {
+                resetSwipe()
+                coverPulseTask?.cancel()
+                coverPulseTask = nil
+                coverSwitchPulse = false
+            }
         }
         // 诊断：设置页改动是否传到播放页（用户反馈「播放器设置全部失效」时看这条日志）
         .onChange(of: lyricFontSize) { value in GlassLogger.shared.log("播放页收到设置：歌词字体=\(value)", level: .info) }
@@ -998,7 +1020,7 @@ struct PlayerView: View {
                 coverURL: song?.coverURL,
                 isPlaying: playerVisualsActive,
                 frameInterval: rotationFrameInterval,
-                trackId: song?.id,
+                trackId: song?.identityKey,
                 size: size,
                 onTap: { toggleLyrics() },
                 onNextTrack: { player.next() },
@@ -1497,7 +1519,7 @@ struct PlayerView: View {
                 .gesture(
                     DragGesture(minimumDistance: 15)
                         .onChanged { value in
-                            guard swipeSwitchSong, !isSwipeFromScreenEdge(value) else { return }
+                            guard swipeSwitchSong, swipeTask == nil, !isSwipeFromScreenEdge(value) else { return }
                             coverDrag = value.translation
                             let x = value.translation.width
                             if abs(x) > abs(value.translation.height) {
@@ -1561,7 +1583,7 @@ struct PlayerView: View {
         .gesture(
             DragGesture(minimumDistance: 15)
                 .onChanged { value in
-                    guard swipeSwitchSong, !isSwipeFromScreenEdge(value) else { return }
+                    guard swipeSwitchSong, swipeTask == nil, !isSwipeFromScreenEdge(value) else { return }
                     coverDrag = value.translation
                     let x = value.translation.width
                     if abs(x) > abs(value.translation.height) {
@@ -1637,7 +1659,7 @@ struct PlayerView: View {
                 .gesture(
                     DragGesture(minimumDistance: 15)
                         .onChanged { value in
-                            guard swipeSwitchSong, !isSwipeFromScreenEdge(value) else { return }
+                            guard swipeSwitchSong, swipeTask == nil, !isSwipeFromScreenEdge(value) else { return }
                             coverDrag = value.translation
                             let x = value.translation.width
                             if abs(x) > abs(value.translation.height) {
@@ -1715,7 +1737,7 @@ struct PlayerView: View {
         .gesture(
             DragGesture(minimumDistance: 15)
                 .onChanged { value in
-                    guard swipeSwitchSong, !isSwipeFromScreenEdge(value) else { return }
+                    guard swipeSwitchSong, swipeTask == nil, !isSwipeFromScreenEdge(value) else { return }
                     coverDrag = value.translation
                     let x = value.translation.width
                     if abs(x) > abs(value.translation.height) {
@@ -2897,7 +2919,7 @@ struct PlayerView: View {
 
     /// 左右切歌：松手后旧封面沿手势方向飞出，新封面从对侧滑入（左滑下一首，右滑上一首）。
     private func handleSwipeEnd(horizontal: CGFloat) {
-        guard swipeSwitchSong else { return }
+        guard swipeSwitchSong, swipeTask == nil else { return }
         let x = horizontal
         if x < -70 {
             GlassHaptics.tap()
@@ -2916,27 +2938,50 @@ struct PlayerView: View {
     }
 
     private func flySwipe(direction: CGFloat) {
+        guard !reduceMotion else {
+            if direction < 0 { player.next() } else { player.previous() }
+            resetSwipe()
+            return
+        }
+        guard let startSongKey = song?.identityKey else {
+            resetSwipe()
+            return
+        }
         let flyOut: CGFloat = direction * 560
         let flyIn: CGFloat = -direction * 560
+        swipeTask?.cancel()
         // 1) 当前封面继续向滑动方向飞出
         withAnimation(.easeIn(duration: 0.17)) { swipeOffset = flyOut }
         // 2) 飞出后立即切歌，并把新封面放到对侧屏幕外，再滑回中央
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.17) {
+        swipeTask = Task { @MainActor in
+            do { try await Task.sleep(nanoseconds: 170_000_000) } catch { return }
             // 动画期间开关被关闭：面板直接复位，避免卡在屏幕外
             guard swipeSwitchSong else {
-                withAnimation(.easeOut(duration: 0.2)) {
-                    swipeOffset = 0
-                    coverDrag = .zero
-                }
+                resetSwipe()
+                return
+            }
+            // 延迟期间歌曲已经变化（外部切歌/自然播完）：丢弃这次过期的滑动切歌
+            guard song?.identityKey == startSongKey else {
+                resetSwipe()
                 return
             }
             if direction < 0 { player.next() } else { player.previous() }
-            swipeOffset = flyIn
+            var transaction = Transaction()
+            transaction.disablesAnimations = true
+            withTransaction(transaction) { swipeOffset = flyIn }
             // 等下一帧先渲染出新封面在屏幕外的位置，再动画滑回中央（否则动画会从旧位置开始，方向不对）
-            DispatchQueue.main.async {
-                withAnimation(.easeOut(duration: 0.26)) { swipeOffset = 0 }
-            }
+            do { try await Task.sleep(nanoseconds: 16_000_000) } catch { return }
+            withAnimation(.easeOut(duration: 0.26)) { swipeOffset = 0 }
+            do { try await Task.sleep(nanoseconds: 260_000_000) } catch { return }
+            swipeTask = nil
         }
+    }
+
+    private func resetSwipe() {
+        swipeTask?.cancel()
+        swipeTask = nil
+        swipeOffset = 0
+        coverDrag = .zero
     }
 
     private func loadLyrics() async {
@@ -2944,7 +2989,7 @@ struct PlayerView: View {
         guard let song else { return }
         let identity = song.identityKey
         func apply(_ parsed: [LyricLine]) {
-            guard self.song?.identityKey == identity else { return }
+            guard !Task.isCancelled, self.song?.identityKey == identity else { return }
             self.lyrics = parsed
         }
         if DemoMode.isEnabled, DemoMode.isDemoSong(song) {
@@ -2973,12 +3018,14 @@ struct PlayerView: View {
 
     /// 一次性提取当前封面主色，带动整个播放器配色动态变化（失败时保持主题回退色，不影响任何功能）
     private func extractCoverPalette() async {
-        guard let url = song?.coverURL else { return }
+        guard !Task.isCancelled, let song, let url = song.coverURL else { return }
+        let identity = song.identityKey
         do {
             let (data, _) = try await URLSession.shared.data(from: url)
-            guard let image = UIImage(data: data),
+            guard !Task.isCancelled, self.song?.identityKey == identity,
+                  let image = UIImage(data: data),
                   let dominant = PaletteExtractor.dominantColor(in: image) else { return }
-            withAnimation(.easeInOut(duration: 0.45)) {
+            withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.45)) {
                 dominantColor = dominant
             }
         } catch {

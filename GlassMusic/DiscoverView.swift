@@ -748,7 +748,7 @@ struct DiscoverView: View {
             [Color(red: 0.62, green: 0.45, blue: 0.90), Color(red: 0.40, green: 0.25, blue: 0.68)],
             [Color(red: 0.30, green: 0.70, blue: 0.85), Color(red: 0.16, green: 0.45, blue: 0.65)]
         ]
-        let seed = abs(name.hashValue) % palettes.count
+        let seed = Int(Song.stableHash(name).magnitude % UInt(palettes.count))
         return LinearGradient(colors: palettes[seed], startPoint: .topLeading, endPoint: .bottomTrailing)
     }
 

@@ -26,4 +26,18 @@ final class LyricParserTests: XCTestCase {
         let lines = LyricParser.parse("[ti:Song]\nplain text without time\n[00:05.20]Ok")
         XCTAssertEqual(lines.map(\.text), ["Ok"])
     }
+
+    func testStripsAllTimestampFormatsAcceptedByParser() {
+        let lines = LyricParser.parse(
+            "[1:02.00]One-digit minute\n[00:01:50]Colon fraction\n[100:00.00]Three-digit minute\n[00:03.25]Normal"
+        )
+        XCTAssertEqual(lines.map(\.text), ["Colon fraction", "Normal", "One-digit minute", "Three-digit minute"])
+        XCTAssertEqual(lines.map(\.time), [1.5, 3.25, 62.0, 6000.0])
+    }
+
+    func testTranslationMatchesSameTimeAcrossTimestampFormats() {
+        let lines = LyricParser.parse("[1:02.00]Hello", translationRaw: "[01:02.00]你好")
+        XCTAssertEqual(lines.first?.text, "Hello")
+        XCTAssertEqual(lines.first?.translation, "你好")
+    }
 }

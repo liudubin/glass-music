@@ -117,18 +117,34 @@ final class AccountStore: ObservableObject {
 
     func remove(_ account: StoredAccount) {
         perform {
+            let wasActive = self.activeAccountID(for: account.platform) == account.id
             self.accounts.removeAll { $0.id == account.id }
-            if self.activeAccountID(for: account.platform) == account.id {
+            if wasActive {
                 self.defaults.removeObject(forKey: self.activeKeyPrefix + account.platform.rawValue)
+                switch account.platform {
+                case .netease: FavoritesStore.shared.resetNetease()
+                case .qq: FavoritesStore.shared.resetQQ()
+                case .kugou: FavoritesStore.shared.resetKugou()
+                }
             }
         }
     }
 
     func updateProfile(platform: SearchProvider, accountKey: String?, nickname: String, avatarURL: URL?, vipBadge: String?) {
         perform {
-            guard let index = self.accounts.firstIndex(where: {
-                $0.platform == platform && (accountKey == nil || $0.accountKey == accountKey)
-            }) else { return }
+            let targetIndex: Int?
+            if let accountKey = accountKey {
+                targetIndex = self.accounts.firstIndex {
+                    $0.platform == platform && $0.accountKey == accountKey
+                }
+            } else if let activeID = self.activeAccountID(for: platform) {
+                targetIndex = self.accounts.firstIndex {
+                    $0.platform == platform && $0.id == activeID
+                }
+            } else {
+                targetIndex = nil
+            }
+            guard let index = targetIndex else { return }
             self.accounts[index].nickname = nickname
             self.accounts[index].avatarURL = avatarURL ?? self.accounts[index].avatarURL
             self.accounts[index].vipBadge = vipBadge ?? self.accounts[index].vipBadge
@@ -143,39 +159,56 @@ final class AccountStore: ObservableObject {
     // MARK: - 登录成功后的采集
 
     func captureNetEase(user: NetEaseUser) {
+        let accountKey = "uid:\(user.uid)"
+        if let active = activeAccount(for: .netease), active.accountKey != accountKey {
+            FavoritesStore.shared.resetNetease()
+        }
         upsert(StoredAccount(
             platform: .netease,
             nickname: user.nickname,
             avatarURL: user.avatarURL,
             vipBadge: user.vipBadge,
-            accountKey: "uid:\(user.uid)",
+            accountKey: accountKey,
             credentials: NetEaseAPI.shared.currentCookies()
         ))
     }
 
-    func captureQQ(credentials: [String: String], nickname: String) {
-        let uin = QQMusicAuth.shared.uin
+    /// QQ 账号在 AccountStore 中的唯一键（与 captureQQ / fetchProfile 的写入保持一致）。
+    static func qqAccountKey(uin: String, credentials: [String: String], nickname: String) -> String {
         let key = uin.isEmpty || uin == "0"
             ? (credentials["uin"] ?? credentials["wxuin"] ?? nickname)
             : uin
+        return "uin:\(key)"
+    }
+
+    func captureQQ(credentials: [String: String], nickname: String) {
+        let uin = QQMusicAuth.shared.uin
+        let accountKey = Self.qqAccountKey(uin: uin, credentials: credentials, nickname: nickname)
+        if let active = activeAccount(for: .qq), active.accountKey != accountKey {
+            FavoritesStore.shared.resetQQ()
+        }
         upsert(StoredAccount(
             platform: .qq,
             nickname: nickname,
             avatarURL: nil,
             vipBadge: QQMusicAuth.shared.vipBadge,
-            accountKey: "uin:\(key)",
+            accountKey: accountKey,
             credentials: credentials
         ))
     }
 
     func captureKugou(credentials: [String: String], nickname: String, avatar: String, vipType: Int) {
         let userID = (credentials["userid"] ?? credentials["user_id"] ?? "").filter(\.isNumber)
+        let accountKey = "userid:\(userID.isEmpty ? nickname : userID)"
+        if let active = activeAccount(for: .kugou), active.accountKey != accountKey {
+            FavoritesStore.shared.resetKugou()
+        }
         upsert(StoredAccount(
             platform: .kugou,
             nickname: nickname,
             avatarURL: URL(string: avatar),
             vipBadge: vipType > 0 ? "VIP" : nil,
-            accountKey: "userid:\(userID.isEmpty ? nickname : userID)",
+            accountKey: accountKey,
             credentials: credentials
         ))
     }
@@ -185,6 +218,14 @@ final class AccountStore: ObservableObject {
     /// 把已保存账号的凭据写回对应平台单例并刷新资料；成功后标记为当前账号。
     @MainActor
     func switchTo(_ account: StoredAccount, auth: AuthStore) async throws {
+        let switchedAccount = activeAccount(for: account.platform)?.id != account.id
+        if switchedAccount {
+            switch account.platform {
+            case .netease: FavoritesStore.shared.resetNetease()
+            case .qq: FavoritesStore.shared.resetQQ()
+            case .kugou: FavoritesStore.shared.resetKugou()
+            }
+        }
         switch account.platform {
         case .netease:
             NetEaseAPI.shared.clearCookies()
@@ -194,6 +235,7 @@ final class AccountStore: ObservableObject {
             QQMusicAuth.shared.importCookies(account.credentials, nickname: account.nickname)
             await QQMusicAuth.shared.fetchProfile()
             await QQMusicAuth.shared.fetchVIPStatus()
+            await FavoritesStore.shared.syncQQFromCloud()
         case .kugou:
             KugouMusicAuth.shared.restore(account.credentials)
         }

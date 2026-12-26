@@ -475,6 +475,9 @@ struct LyricLine: Identifiable, Hashable {
 }
 
 enum LyricParser {
+    /// 与 parseTimes 共用的时间戳格式：1-3 位分钟、小数点或冒号分隔 1-3 位小数。
+    private static let timestampPattern = #"\[(\d{1,3}):(\d{2})(?:[.:](\d{1,3}))?\]"#
+
     /// 解析歌词；可选传入翻译歌词（网易云 tlyric），按时间戳合并到对应行
     static func parse(_ raw: String, translationRaw: String? = nil) -> [LyricLine] {
         var lines = parseCore(raw, offset: declaredOffsetSeconds(in: raw))
@@ -497,7 +500,7 @@ enum LyricParser {
         var lines: [LyricLine] = []
         for line in raw.components(separatedBy: .newlines) {
             parseTimes(in: line).forEach { time in
-                let text = line.replacingOccurrences(of: #"\[\d{2}:\d{2}(\.\d{1,3})?\]"#, with: "", options: .regularExpression)
+                let text = line.replacingOccurrences(of: Self.timestampPattern, with: "", options: .regularExpression)
                     .trimmingCharacters(in: .whitespacesAndNewlines)
                 lines.append(LyricLine(time: max(0, time + offset), text: text))
             }
@@ -518,8 +521,7 @@ enum LyricParser {
 
     private static func parseTimes(in line: String) -> [Double] {
         var times: [Double] = []
-        let pattern = #"\[(\d{1,3}):(\d{2})(?:[.:](\d{1,3}))?\]"#
-        let regex = try? NSRegularExpression(pattern: pattern)
+        let regex = try? NSRegularExpression(pattern: Self.timestampPattern)
         let range = NSRange(line.startIndex..., in: line)
         regex?.enumerateMatches(in: line, options: [], range: range) { match, _, _ in
             guard let match else { return }
