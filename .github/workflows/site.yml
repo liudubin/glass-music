@@ -315,6 +315,20 @@ jobs:
             echo "--- site dir ---"; ls -la /var/www/glassmusic | head -12
           '
 
+      - name: Ensure ECS security group allows TCP 443
+        env:
+          ALIYUN_AK_ID: ${{ secrets.ALIYUN_AK_ID }}
+          ALIYUN_AK_SECRET: ${{ secrets.ALIYUN_AK_SECRET }}
+        run: |
+          set -e
+          test -f ~/.ssh/glassmusic_ci
+          META=$(ssh -i ~/.ssh/glassmusic_ci -o StrictHostKeyChecking=accept-new -o ConnectTimeout=30 root@8.163.69.242 \
+            'curl -fsS http://100.100.100.200/latest/meta-data/region-id; echo; curl -fsS http://100.100.100.200/latest/meta-data/instance-id')
+          REGION=$(printf '%s\n' "$META" | sed -n '1p' | tr -d '\r')
+          INSTANCE=$(printf '%s\n' "$META" | sed -n '2p' | tr -d '\r')
+          echo "ECS: region=$REGION instance=$INSTANCE"
+          python3 server/ensure_ecs_https.py "$REGION" "$INSTANCE"
+
       - name: Verify HTTPS, certificate and legacy IP path
         run: |
           set -e
