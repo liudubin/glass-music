@@ -237,6 +237,7 @@ class Song {
     this.qqAlbumMid,
     this.kugouSingerId,
     this.kugouAudioId,
+    this.localPath,
   });
 
   final int id;
@@ -283,6 +284,11 @@ class Song {
   /// （album_audio_id / MixSongID，用于播放地址）不是同一个 id 空间。
   final String? kugouAudioId;
 
+  /// 本地导入音频文件的绝对路径（Phase 2 本地音乐）；null 表示在线歌曲。
+  final String? localPath;
+
+  bool get isLocal => localPath != null && localPath!.isNotEmpty;
+
   String get identityKey => '${source.name}-$id';
 
   bool get isVip {
@@ -316,6 +322,7 @@ class Song {
     String? qqAlbumMid,
     String? kugouSingerId,
     String? kugouAudioId,
+    String? localPath,
   }) {
     return Song(
       id: id,
@@ -341,6 +348,7 @@ class Song {
       qqAlbumMid: qqAlbumMid ?? this.qqAlbumMid,
       kugouSingerId: kugouSingerId ?? this.kugouSingerId,
       kugouAudioId: kugouAudioId ?? this.kugouAudioId,
+      localPath: localPath ?? this.localPath,
     );
   }
 
@@ -368,6 +376,7 @@ class Song {
     if (qqAlbumMid != null) 'qqAlbumMid': qqAlbumMid,
     if (kugouSingerId != null) 'kugouSingerId': kugouSingerId,
     if (kugouAudioId != null) 'kugouAudioId': kugouAudioId,
+    if (localPath != null) 'localPath': localPath,
   };
 
   factory Song.fromJson(Map<String, dynamic> json) {
@@ -400,6 +409,7 @@ class Song {
       qqAlbumMid: jsonTextOrNull(json['qqAlbumMid']),
       kugouSingerId: jsonTextOrNull(json['kugouSingerId']),
       kugouAudioId: jsonTextOrNull(json['kugouAudioId']),
+      localPath: jsonTextOrNull(json['localPath']),
     );
   }
 

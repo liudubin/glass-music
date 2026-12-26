@@ -1060,4 +1060,468 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get unknownArtist => '未知歌手';
+
+  @override
+  String get wallpaper => '壁纸';
+
+  @override
+  String get wallpaperNone => '无壁纸';
+
+  @override
+  String get wallpaperChoose => '选择壁纸';
+
+  @override
+  String get wallpaperBlur => '壁纸模糊';
+
+  @override
+  String get background => '背景';
+
+  @override
+  String get backgroundColor => '背景色';
+
+  @override
+  String get font => '字体';
+
+  @override
+  String get customFont => '自定义字体';
+
+  @override
+  String get currentFont => '当前字体';
+
+  @override
+  String get installedFonts => '已安装字体';
+
+  @override
+  String get deleteFont => '删除字体';
+
+  @override
+  String get importFont => '导入字体文件';
+
+  @override
+  String get noFontsImported => '还没有导入字体，点击下方按钮导入 ttf / otf / ttc 字体文件。';
+
+  @override
+  String get restoreDefault => '恢复默认';
+
+  @override
+  String get fontSize => '字体大小';
+
+  @override
+  String get customAvatar => '自定义头像';
+
+  @override
+  String get chooseAvatar => '选择头像';
+
+  @override
+  String get resetAvatar => '恢复默认头像';
+
+  @override
+  String get tabOrder => '底部标签排序';
+
+  @override
+  String get tabOrderHint => '使用上下箭头调整底部标签顺序';
+
+  @override
+  String get moveUp => '上移';
+
+  @override
+  String get moveDown => '下移';
+
+  @override
+  String get resetTabOrder => '恢复默认顺序';
+
+  @override
+  String get customAccent => '自定义强调色';
+
+  @override
+  String get accentColor => '强调色';
+
+  @override
+  String get iconStyleKtClay => '贴纸（ktClay）';
+
+  @override
+  String get iconStyleChristmas => '圣诞';
+
+  @override
+  String get christmasTheme => '圣诞主题';
+
+  @override
+  String get snowfall => '圣诞飘雪';
+
+  @override
+  String get playerStyle => '播放器风格';
+
+  @override
+  String get playerStyleClassic => '经典封面';
+
+  @override
+  String get vinylDesc => '黑胶唱片、唱臂和旋转唱盘';
+
+  @override
+  String get circularCover => '圆形封面模式';
+
+  @override
+  String get circularCoverSpin => '圆形封面旋转';
+
+  @override
+  String get progressStyle => '进度条样式';
+
+  @override
+  String get progressColor => '进度条颜色';
+
+  @override
+  String get followCoverColor => '跟随';
+
+  @override
+  String get buttonStyle => '播放器按钮样式';
+
+  @override
+  String get buttonStyleHint => '只换按钮外观，不改变播放逻辑';
+
+  @override
+  String get controlsFollowCover => '控件跟随封面取色';
+
+  @override
+  String get resetControlColors => '恢复播放页控件颜色默认';
+
+  @override
+  String get lyricPreview => '显示封面页歌词预览';
+
+  @override
+  String get lyricTranslation => '显示歌词翻译';
+
+  @override
+  String get lyricAlignment => '歌词对齐样式';
+
+  @override
+  String get lyricAlignCenter => '居中';
+
+  @override
+  String get lyricAlignLeft => '全部居左';
+
+  @override
+  String get lyricOffset => '歌词与音频不同步时手动校正（正数提前、负数延后）';
+
+  @override
+  String get lyricBackground => '歌词界面背景';
+
+  @override
+  String get lyricDefaultColors => '恢复默认颜色';
+
+  @override
+  String get lyricDefaultGradient => '恢复默认渐变';
+
+  @override
+  String get lyricDefaults => '恢复歌词默认';
+
+  @override
+  String get lyricStyle => '歌词样式';
+
+  @override
+  String get coverTextColor => '封面页文字颜色';
+
+  @override
+  String get textGradient => '文字渐变';
+
+  @override
+  String get textHighlight => '文字高光';
+
+  @override
+  String get coverTextDefaults => '恢复封面页文字默认';
+
+  @override
+  String get ambienceDust => '背景浮尘';
+
+  @override
+  String get ambienceDustHint => '关闭可隐藏播放页小白点，动态轻雪只在播放时运动';
+
+  @override
+  String get djGlow => 'DJ 节奏脉冲光效';
+
+  @override
+  String get swipeToSwitch => '左右滑动切歌';
+
+  @override
+  String get preloadNext => '预解析下一首';
+
+  @override
+  String get preloadNextHint => '当前歌稳定出声后在后台解析下一首地址';
+
+  @override
+  String get volumeBar => '显示音量条';
+
+  @override
+  String get appleMusicAppearance => 'Apple Music 外观';
+
+  @override
+  String get customLayout => '自定义布局';
+
+  @override
+  String get customLayoutHint => '编辑模式：顶部、经典封面、歌词和底部控件都可调';
+
+  @override
+  String get appleMusicLiveLayout => 'Apple Music 实时布局';
+
+  @override
+  String get restoreCurrent => '恢复当前';
+
+  @override
+  String get restoreAll => '恢复全部';
+
+  @override
+  String get layoutLiveHint => 'X / Y / 大小和 Apple Music 外观会立即同步到当前播放页';
+
+  @override
+  String get appleMusicFloatDebug => '进入 Apple Music 悬浮调试';
+
+  @override
+  String get appleMusicFloatHint =>
+      'Apple Music 的显示、颜色、背景和每个组件的 X / Y / 大小，请在播放页顶部的悬浮调试中调整。';
+
+  @override
+  String get keepCustomColors => '保持自定义配色';
+
+  @override
+  String get colorsClear => '清除';
+
+  @override
+  String get syncToCoverBackground => '同步到封面页背景';
+
+  @override
+  String get showBottomIndicator => '显示底部指示线';
+
+  @override
+  String get otherAudio => '与其他音频同时播放';
+
+  @override
+  String get backgroundPlay => '后台播放';
+
+  @override
+  String get backgroundKeepAlive => '后台保活';
+
+  @override
+  String get playerCustomLayout => '播放器自定义布局';
+
+  @override
+  String get playerSettingsTitle => '播放器设置';
+
+  @override
+  String get noContentTitle => '暂无播放内容';
+
+  @override
+  String get noContentHint => '返回选择一首歌曲即可开始播放';
+
+  @override
+  String get tapTitleHint => '点击顶部中间正在播放的标题，可打开更多设置';
+
+  @override
+  String get tapVinylForLyrics => '暂无歌词，点击唱盘查看完整歌词';
+
+  @override
+  String get tapCoverForLyrics => '暂无歌词，点击封面查看完整歌词';
+
+  @override
+  String get tapCoverToReturn => '点击左上角封面返回专辑视图';
+
+  @override
+  String get pullDownToClose => '下拉关闭播放页';
+
+  @override
+  String get logs => '日志';
+
+  @override
+  String get viewLogs => '查看日志';
+
+  @override
+  String get exportLogs => '导出日志';
+
+  @override
+  String get copyAll => '复制全部';
+
+  @override
+  String get logAll => '全部';
+
+  @override
+  String get environmentInfo => '运行环境信息';
+
+  @override
+  String get cacheStats => '分类缓存统计';
+
+  @override
+  String get logsCleared => '日志已清空';
+
+  @override
+  String get logsEmpty => '暂无日志';
+
+  @override
+  String get buildNumber => '构建号';
+
+  @override
+  String get deviceModel => '设备';
+
+  @override
+  String get osVersion => '系统';
+
+  @override
+  String get runtimeInfo => '运行时';
+
+  @override
+  String get supportedAbis => 'ABI';
+
+  @override
+  String get storagePath => '存储路径';
+
+  @override
+  String get cacheImages => '图片缓存';
+
+  @override
+  String get cacheTemp => '临时文件';
+
+  @override
+  String get cacheNetwork => '网络缓存';
+
+  @override
+  String get cacheDownloads => '下载文件';
+
+  @override
+  String get clearAllCaches => '清理全部';
+
+  @override
+  String get copied => '已复制';
+
+  @override
+  String get neteaseWebLogin => '网易云网页登录';
+
+  @override
+  String get neteaseWebLoginHint =>
+      '在下方电脑版网页中登录网易云音乐（扫码 / 手机号 / 邮箱均可），登录成功后自动同步；也可手动点击「同步登录状态」';
+
+  @override
+  String get qqWebLoginHint2 => '在下方网页右上角点「登录」，完成后手动点击下方「同步登录状态」';
+
+  @override
+  String get qqLoginTitle => '登录 QQ 音乐';
+
+  @override
+  String get kugouLoginTitle => '登录酷狗音乐';
+
+  @override
+  String get kugouQrHint =>
+      '请使用酷狗音乐 App 扫码。登录成功后会保存移动端 token、设备 mid 和 dfid，用于同步云端歌单。';
+
+  @override
+  String get kugouQrGenerating => '正在生成酷狗二维码...';
+
+  @override
+  String get kugouQrScan => '请使用酷狗音乐 App 扫码';
+
+  @override
+  String get kugouQrScanned => '已扫码，请在手机上确认登录';
+
+  @override
+  String get kugouQrSuccess => '登录成功，正在同步歌单...';
+
+  @override
+  String get kugouQrExpired => '二维码已过期';
+
+  @override
+  String get kugouWebLoginHint => '在下方电脑版网页中登录酷狗音乐（扫码 / 手机号 / 微信均可），登录成功后自动同步';
+
+  @override
+  String get loginNeteaseQrHint => '请使用网易云音乐 App 扫码';
+
+  @override
+  String get qrGenerating => '正在生成二维码…';
+
+  @override
+  String get loginQrSuccess => '登录成功，正在同步歌单…';
+
+  @override
+  String get neteaseLoginSubtitle => '登录网易云音乐，同步你的歌单';
+
+  @override
+  String get localMusicImport => '导入本地音乐';
+
+  @override
+  String get importFromFile => '从文件导入';
+
+  @override
+  String get importMusicHint => '选择本机的音频文件，加入本地音乐库';
+
+  @override
+  String importedSongs(int count) {
+    return '已导入 $count 首';
+  }
+
+  @override
+  String get noLocalMusic => '还没有本地音乐';
+
+  @override
+  String get removeSong => '移除歌曲';
+
+  @override
+  String get syncPlaylists => '同步平台歌单';
+
+  @override
+  String get oneClickSync => '一键同步歌单';
+
+  @override
+  String get startSync => '开始同步';
+
+  @override
+  String get moveToFront => '移到前面';
+
+  @override
+  String get moveToBack => '移到后面';
+
+  @override
+  String get playlistSort => '歌单排序';
+
+  @override
+  String get selectedSongsHint => '已选歌曲会复制到目标歌单，当前歌单中的歌曲不会被移除。';
+
+  @override
+  String get searchToAddSong => '搜索添加歌曲';
+
+  @override
+  String get addCurrentSong => '添加当前播放歌曲';
+
+  @override
+  String get addToLocalPlaylist => '加入本地歌单';
+
+  @override
+  String get pickLocalPlaylist => '选择本地歌单';
+
+  @override
+  String get createAndJoin => '创建并加入';
+
+  @override
+  String get newPlaylistAndAdd => '新建歌单并加入';
+
+  @override
+  String get addToOtherPlaylist => '添加到其他本地歌单';
+
+  @override
+  String get cloudFavorites => '云端红心同步';
+
+  @override
+  String get cloudFavoritesHint => '登录后自动同步云端喜欢';
+
+  @override
+  String get likesSynced => '红心已同步';
+
+  @override
+  String get likesSyncFailed => '红心同步失败';
+
+  @override
+  String get logInfo => '信息';
+
+  @override
+  String get logWarn => '警告';
+
+  @override
+  String get logError => '错误';
+
+  @override
+  String get logDebug => '调试';
 }

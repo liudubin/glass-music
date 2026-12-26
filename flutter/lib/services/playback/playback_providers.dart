@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/api/api_exception.dart';
@@ -122,6 +124,15 @@ final audioUrlResolverProvider = Provider<AudioUrlResolver>(
 final playbackServiceHooksProvider = Provider<void>((ref) {
   final handler = ref.watch(audioHandlerProvider);
   handler.localFileResolver = (Song song) async {
+    // 本地导入的音乐优先于下载缓存（两者都走离线播放路径）。
+    final local = song.localPath;
+    if (local != null && local.isNotEmpty) {
+      try {
+        if (await File(local).exists()) return local;
+      } catch (_) {
+        // 文件不可用时回退到联网解析
+      }
+    }
     try {
       final file = await ref
           .read(downloadManagerProvider.notifier)

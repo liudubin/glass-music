@@ -34,6 +34,9 @@ dependencies:
   cupertino_icons: ^2.0.0
   # 第三方 JS 音源（MusicFree / LX 脚本）运行时：Android 走 QuickJS（dart:ffi，minSdk ≥ 21）
   flutter_js: ^0.8.7
+  image_picker: ^1.2.4
+  file_picker: ^13.6.3
+  device_info_plus: ^13.3.0
 
 dev_dependencies:
   flutter_test:
@@ -51,3 +54,5 @@ flutter:
     # 内置第三方音源脚本（与 iOS BuiltInSources 一致）+ MusicFree 插件可 require 的内置 JS 库
     - assets/js/
     - assets/js/modules/
+    - assets/fonts/
+    - assets/wallpapers/

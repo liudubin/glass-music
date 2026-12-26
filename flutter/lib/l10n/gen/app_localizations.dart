@@ -2086,6 +2086,924 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Unknown artist'**
   String get unknownArtist;
+
+  /// No description provided for @wallpaper.
+  ///
+  /// In en, this message translates to:
+  /// **'Wallpaper'**
+  String get wallpaper;
+
+  /// No description provided for @wallpaperNone.
+  ///
+  /// In en, this message translates to:
+  /// **'None'**
+  String get wallpaperNone;
+
+  /// No description provided for @wallpaperChoose.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose wallpaper'**
+  String get wallpaperChoose;
+
+  /// No description provided for @wallpaperBlur.
+  ///
+  /// In en, this message translates to:
+  /// **'Wallpaper blur'**
+  String get wallpaperBlur;
+
+  /// No description provided for @background.
+  ///
+  /// In en, this message translates to:
+  /// **'Background'**
+  String get background;
+
+  /// No description provided for @backgroundColor.
+  ///
+  /// In en, this message translates to:
+  /// **'Background colour'**
+  String get backgroundColor;
+
+  /// No description provided for @font.
+  ///
+  /// In en, this message translates to:
+  /// **'Font'**
+  String get font;
+
+  /// No description provided for @customFont.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom Font'**
+  String get customFont;
+
+  /// No description provided for @currentFont.
+  ///
+  /// In en, this message translates to:
+  /// **'Current font'**
+  String get currentFont;
+
+  /// No description provided for @installedFonts.
+  ///
+  /// In en, this message translates to:
+  /// **'Installed fonts'**
+  String get installedFonts;
+
+  /// No description provided for @deleteFont.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete font'**
+  String get deleteFont;
+
+  /// No description provided for @importFont.
+  ///
+  /// In en, this message translates to:
+  /// **'Import font file'**
+  String get importFont;
+
+  /// No description provided for @noFontsImported.
+  ///
+  /// In en, this message translates to:
+  /// **'No fonts imported yet — import a ttf / otf / ttc file below.'**
+  String get noFontsImported;
+
+  /// No description provided for @restoreDefault.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore default'**
+  String get restoreDefault;
+
+  /// No description provided for @fontSize.
+  ///
+  /// In en, this message translates to:
+  /// **'Font size'**
+  String get fontSize;
+
+  /// No description provided for @customAvatar.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom avatar'**
+  String get customAvatar;
+
+  /// No description provided for @chooseAvatar.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose avatar'**
+  String get chooseAvatar;
+
+  /// No description provided for @resetAvatar.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset avatar'**
+  String get resetAvatar;
+
+  /// No description provided for @tabOrder.
+  ///
+  /// In en, this message translates to:
+  /// **'Tab order'**
+  String get tabOrder;
+
+  /// No description provided for @tabOrderHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Use the arrows to reorder the tabs'**
+  String get tabOrderHint;
+
+  /// No description provided for @moveUp.
+  ///
+  /// In en, this message translates to:
+  /// **'Move up'**
+  String get moveUp;
+
+  /// No description provided for @moveDown.
+  ///
+  /// In en, this message translates to:
+  /// **'Move down'**
+  String get moveDown;
+
+  /// No description provided for @resetTabOrder.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset order'**
+  String get resetTabOrder;
+
+  /// No description provided for @customAccent.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom accent'**
+  String get customAccent;
+
+  /// No description provided for @accentColor.
+  ///
+  /// In en, this message translates to:
+  /// **'Accent colour'**
+  String get accentColor;
+
+  /// No description provided for @iconStyleKtClay.
+  ///
+  /// In en, this message translates to:
+  /// **'ktClay stickers'**
+  String get iconStyleKtClay;
+
+  /// No description provided for @iconStyleChristmas.
+  ///
+  /// In en, this message translates to:
+  /// **'Christmas'**
+  String get iconStyleChristmas;
+
+  /// No description provided for @christmasTheme.
+  ///
+  /// In en, this message translates to:
+  /// **'Christmas theme'**
+  String get christmasTheme;
+
+  /// No description provided for @snowfall.
+  ///
+  /// In en, this message translates to:
+  /// **'Snowfall'**
+  String get snowfall;
+
+  /// No description provided for @playerStyle.
+  ///
+  /// In en, this message translates to:
+  /// **'Player style'**
+  String get playerStyle;
+
+  /// No description provided for @playerStyleClassic.
+  ///
+  /// In en, this message translates to:
+  /// **'Classic cover'**
+  String get playerStyleClassic;
+
+  /// No description provided for @vinylDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Vinyl record, tonearm, and spinning turntable'**
+  String get vinylDesc;
+
+  /// No description provided for @circularCover.
+  ///
+  /// In en, this message translates to:
+  /// **'Circular cover'**
+  String get circularCover;
+
+  /// No description provided for @circularCoverSpin.
+  ///
+  /// In en, this message translates to:
+  /// **'Circular cover spin'**
+  String get circularCoverSpin;
+
+  /// No description provided for @progressStyle.
+  ///
+  /// In en, this message translates to:
+  /// **'Progress bar style'**
+  String get progressStyle;
+
+  /// No description provided for @progressColor.
+  ///
+  /// In en, this message translates to:
+  /// **'Progress bar colour'**
+  String get progressColor;
+
+  /// No description provided for @followCoverColor.
+  ///
+  /// In en, this message translates to:
+  /// **'Follow'**
+  String get followCoverColor;
+
+  /// No description provided for @buttonStyle.
+  ///
+  /// In en, this message translates to:
+  /// **'Player button style'**
+  String get buttonStyle;
+
+  /// No description provided for @buttonStyleHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Changes the button look only'**
+  String get buttonStyleHint;
+
+  /// No description provided for @controlsFollowCover.
+  ///
+  /// In en, this message translates to:
+  /// **'Controls follow cover colour'**
+  String get controlsFollowCover;
+
+  /// No description provided for @resetControlColors.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset control colours'**
+  String get resetControlColors;
+
+  /// No description provided for @lyricPreview.
+  ///
+  /// In en, this message translates to:
+  /// **'Show lyric preview on cover page'**
+  String get lyricPreview;
+
+  /// No description provided for @lyricTranslation.
+  ///
+  /// In en, this message translates to:
+  /// **'Show lyric translation'**
+  String get lyricTranslation;
+
+  /// No description provided for @lyricAlignment.
+  ///
+  /// In en, this message translates to:
+  /// **'Lyric alignment'**
+  String get lyricAlignment;
+
+  /// No description provided for @lyricAlignCenter.
+  ///
+  /// In en, this message translates to:
+  /// **'Centre'**
+  String get lyricAlignCenter;
+
+  /// No description provided for @lyricAlignLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'All left'**
+  String get lyricAlignLeft;
+
+  /// No description provided for @lyricOffset.
+  ///
+  /// In en, this message translates to:
+  /// **'Manual lyric offset (positive = earlier, negative = later)'**
+  String get lyricOffset;
+
+  /// No description provided for @lyricBackground.
+  ///
+  /// In en, this message translates to:
+  /// **'Lyrics background'**
+  String get lyricBackground;
+
+  /// No description provided for @lyricDefaultColors.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore default colours'**
+  String get lyricDefaultColors;
+
+  /// No description provided for @lyricDefaultGradient.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore default gradient'**
+  String get lyricDefaultGradient;
+
+  /// No description provided for @lyricDefaults.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore lyric defaults'**
+  String get lyricDefaults;
+
+  /// No description provided for @lyricStyle.
+  ///
+  /// In en, this message translates to:
+  /// **'Lyric style'**
+  String get lyricStyle;
+
+  /// No description provided for @coverTextColor.
+  ///
+  /// In en, this message translates to:
+  /// **'Cover page text colour'**
+  String get coverTextColor;
+
+  /// No description provided for @textGradient.
+  ///
+  /// In en, this message translates to:
+  /// **'Text gradient'**
+  String get textGradient;
+
+  /// No description provided for @textHighlight.
+  ///
+  /// In en, this message translates to:
+  /// **'Text highlight'**
+  String get textHighlight;
+
+  /// No description provided for @coverTextDefaults.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore cover text defaults'**
+  String get coverTextDefaults;
+
+  /// No description provided for @ambienceDust.
+  ///
+  /// In en, this message translates to:
+  /// **'Background dust'**
+  String get ambienceDust;
+
+  /// No description provided for @ambienceDustHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Toggle the drifting dots; light snow moves only while playing'**
+  String get ambienceDustHint;
+
+  /// No description provided for @djGlow.
+  ///
+  /// In en, this message translates to:
+  /// **'DJ pulse glow'**
+  String get djGlow;
+
+  /// No description provided for @swipeToSwitch.
+  ///
+  /// In en, this message translates to:
+  /// **'Swipe to change songs'**
+  String get swipeToSwitch;
+
+  /// No description provided for @preloadNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Preload next song'**
+  String get preloadNext;
+
+  /// No description provided for @preloadNextHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Resolve the next song in the background once playback settles'**
+  String get preloadNextHint;
+
+  /// No description provided for @volumeBar.
+  ///
+  /// In en, this message translates to:
+  /// **'Show volume bar'**
+  String get volumeBar;
+
+  /// No description provided for @appleMusicAppearance.
+  ///
+  /// In en, this message translates to:
+  /// **'Apple Music appearance'**
+  String get appleMusicAppearance;
+
+  /// No description provided for @customLayout.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom layout'**
+  String get customLayout;
+
+  /// No description provided for @customLayoutHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit the top bar, cover, lyrics and controls'**
+  String get customLayoutHint;
+
+  /// No description provided for @appleMusicLiveLayout.
+  ///
+  /// In en, this message translates to:
+  /// **'Apple Music live layout'**
+  String get appleMusicLiveLayout;
+
+  /// No description provided for @restoreCurrent.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore current'**
+  String get restoreCurrent;
+
+  /// No description provided for @restoreAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore all'**
+  String get restoreAll;
+
+  /// No description provided for @layoutLiveHint.
+  ///
+  /// In en, this message translates to:
+  /// **'X / Y / size and appearance apply to the player immediately'**
+  String get layoutLiveHint;
+
+  /// No description provided for @appleMusicFloatDebug.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Apple Music floating editor'**
+  String get appleMusicFloatDebug;
+
+  /// No description provided for @appleMusicFloatHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Adjust Apple Music visibility, colours, background and per-component X / Y / size in the floating editor on the player.'**
+  String get appleMusicFloatHint;
+
+  /// No description provided for @keepCustomColors.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep custom colours'**
+  String get keepCustomColors;
+
+  /// No description provided for @colorsClear.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear'**
+  String get colorsClear;
+
+  /// No description provided for @syncToCoverBackground.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync to cover background'**
+  String get syncToCoverBackground;
+
+  /// No description provided for @showBottomIndicator.
+  ///
+  /// In en, this message translates to:
+  /// **'Show bottom indicator'**
+  String get showBottomIndicator;
+
+  /// No description provided for @otherAudio.
+  ///
+  /// In en, this message translates to:
+  /// **'Play along with other audio'**
+  String get otherAudio;
+
+  /// No description provided for @backgroundPlay.
+  ///
+  /// In en, this message translates to:
+  /// **'Background playback'**
+  String get backgroundPlay;
+
+  /// No description provided for @backgroundKeepAlive.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep alive in background'**
+  String get backgroundKeepAlive;
+
+  /// No description provided for @playerCustomLayout.
+  ///
+  /// In en, this message translates to:
+  /// **'Player custom layout'**
+  String get playerCustomLayout;
+
+  /// No description provided for @playerSettingsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Player settings'**
+  String get playerSettingsTitle;
+
+  /// No description provided for @noContentTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing playing'**
+  String get noContentTitle;
+
+  /// No description provided for @noContentHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Go back and pick a song to start'**
+  String get noContentHint;
+
+  /// No description provided for @tapTitleHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap the playing title at the top for more settings'**
+  String get tapTitleHint;
+
+  /// No description provided for @tapVinylForLyrics.
+  ///
+  /// In en, this message translates to:
+  /// **'No lyrics — tap the turntable for full lyrics'**
+  String get tapVinylForLyrics;
+
+  /// No description provided for @tapCoverForLyrics.
+  ///
+  /// In en, this message translates to:
+  /// **'No lyrics — tap the cover for full lyrics'**
+  String get tapCoverForLyrics;
+
+  /// No description provided for @tapCoverToReturn.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap the top-left cover to go back'**
+  String get tapCoverToReturn;
+
+  /// No description provided for @pullDownToClose.
+  ///
+  /// In en, this message translates to:
+  /// **'Pull down to close the player'**
+  String get pullDownToClose;
+
+  /// No description provided for @logs.
+  ///
+  /// In en, this message translates to:
+  /// **'Logs'**
+  String get logs;
+
+  /// No description provided for @viewLogs.
+  ///
+  /// In en, this message translates to:
+  /// **'View logs'**
+  String get viewLogs;
+
+  /// No description provided for @exportLogs.
+  ///
+  /// In en, this message translates to:
+  /// **'Export logs'**
+  String get exportLogs;
+
+  /// No description provided for @copyAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy all'**
+  String get copyAll;
+
+  /// No description provided for @logAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get logAll;
+
+  /// No description provided for @environmentInfo.
+  ///
+  /// In en, this message translates to:
+  /// **'Environment info'**
+  String get environmentInfo;
+
+  /// No description provided for @cacheStats.
+  ///
+  /// In en, this message translates to:
+  /// **'Cache breakdown'**
+  String get cacheStats;
+
+  /// No description provided for @logsCleared.
+  ///
+  /// In en, this message translates to:
+  /// **'Logs cleared'**
+  String get logsCleared;
+
+  /// No description provided for @logsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No logs yet'**
+  String get logsEmpty;
+
+  /// No description provided for @buildNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'Build'**
+  String get buildNumber;
+
+  /// No description provided for @deviceModel.
+  ///
+  /// In en, this message translates to:
+  /// **'Device'**
+  String get deviceModel;
+
+  /// No description provided for @osVersion.
+  ///
+  /// In en, this message translates to:
+  /// **'OS'**
+  String get osVersion;
+
+  /// No description provided for @runtimeInfo.
+  ///
+  /// In en, this message translates to:
+  /// **'Runtime'**
+  String get runtimeInfo;
+
+  /// No description provided for @supportedAbis.
+  ///
+  /// In en, this message translates to:
+  /// **'ABIs'**
+  String get supportedAbis;
+
+  /// No description provided for @storagePath.
+  ///
+  /// In en, this message translates to:
+  /// **'Storage path'**
+  String get storagePath;
+
+  /// No description provided for @cacheImages.
+  ///
+  /// In en, this message translates to:
+  /// **'Image cache'**
+  String get cacheImages;
+
+  /// No description provided for @cacheTemp.
+  ///
+  /// In en, this message translates to:
+  /// **'Temp files'**
+  String get cacheTemp;
+
+  /// No description provided for @cacheNetwork.
+  ///
+  /// In en, this message translates to:
+  /// **'Network cache'**
+  String get cacheNetwork;
+
+  /// No description provided for @cacheDownloads.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloads'**
+  String get cacheDownloads;
+
+  /// No description provided for @clearAllCaches.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear all'**
+  String get clearAllCaches;
+
+  /// No description provided for @copied.
+  ///
+  /// In en, this message translates to:
+  /// **'Copied'**
+  String get copied;
+
+  /// No description provided for @neteaseWebLogin.
+  ///
+  /// In en, this message translates to:
+  /// **'NetEase web login'**
+  String get neteaseWebLogin;
+
+  /// No description provided for @neteaseWebLoginHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in to NetEase Cloud Music in the desktop page below (QR, phone or email); it syncs automatically, or tap “Sync login”.'**
+  String get neteaseWebLoginHint;
+
+  /// No description provided for @qqWebLoginHint2.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap “Log in” at the top right of the page below, then tap “Sync login”.'**
+  String get qqWebLoginHint2;
+
+  /// No description provided for @qqLoginTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in to QQ Music'**
+  String get qqLoginTitle;
+
+  /// No description provided for @kugouLoginTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in to Kugou Music'**
+  String get kugouLoginTitle;
+
+  /// No description provided for @kugouQrHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan with the Kugou Music app. The mobile token, device mid and dfid are saved for cloud playlists.'**
+  String get kugouQrHint;
+
+  /// No description provided for @kugouQrGenerating.
+  ///
+  /// In en, this message translates to:
+  /// **'Generating Kugou QR code…'**
+  String get kugouQrGenerating;
+
+  /// No description provided for @kugouQrScan.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan with the Kugou Music app'**
+  String get kugouQrScan;
+
+  /// No description provided for @kugouQrScanned.
+  ///
+  /// In en, this message translates to:
+  /// **'Scanned — confirm on your phone'**
+  String get kugouQrScanned;
+
+  /// No description provided for @kugouQrSuccess.
+  ///
+  /// In en, this message translates to:
+  /// **'Signed in — syncing playlists…'**
+  String get kugouQrSuccess;
+
+  /// No description provided for @kugouQrExpired.
+  ///
+  /// In en, this message translates to:
+  /// **'QR code expired'**
+  String get kugouQrExpired;
+
+  /// No description provided for @kugouWebLoginHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in to Kugou Music in the desktop page below (QR, phone or WeChat); it syncs automatically.'**
+  String get kugouWebLoginHint;
+
+  /// No description provided for @loginNeteaseQrHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan with the NetEase Cloud Music app'**
+  String get loginNeteaseQrHint;
+
+  /// No description provided for @qrGenerating.
+  ///
+  /// In en, this message translates to:
+  /// **'Generating QR code…'**
+  String get qrGenerating;
+
+  /// No description provided for @loginQrSuccess.
+  ///
+  /// In en, this message translates to:
+  /// **'Signed in — syncing playlists…'**
+  String get loginQrSuccess;
+
+  /// No description provided for @neteaseLoginSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in to NetEase Cloud Music to sync your playlists'**
+  String get neteaseLoginSubtitle;
+
+  /// No description provided for @localMusicImport.
+  ///
+  /// In en, this message translates to:
+  /// **'Import local music'**
+  String get localMusicImport;
+
+  /// No description provided for @importFromFile.
+  ///
+  /// In en, this message translates to:
+  /// **'Import from files'**
+  String get importFromFile;
+
+  /// No description provided for @importMusicHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick audio files from this device'**
+  String get importMusicHint;
+
+  /// No description provided for @importedSongs.
+  ///
+  /// In en, this message translates to:
+  /// **'Imported {count} songs'**
+  String importedSongs(int count);
+
+  /// No description provided for @noLocalMusic.
+  ///
+  /// In en, this message translates to:
+  /// **'No local music yet'**
+  String get noLocalMusic;
+
+  /// No description provided for @removeSong.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove song'**
+  String get removeSong;
+
+  /// No description provided for @syncPlaylists.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync platform playlists'**
+  String get syncPlaylists;
+
+  /// No description provided for @oneClickSync.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync playlists'**
+  String get oneClickSync;
+
+  /// No description provided for @startSync.
+  ///
+  /// In en, this message translates to:
+  /// **'Start syncing'**
+  String get startSync;
+
+  /// No description provided for @moveToFront.
+  ///
+  /// In en, this message translates to:
+  /// **'Move to front'**
+  String get moveToFront;
+
+  /// No description provided for @moveToBack.
+  ///
+  /// In en, this message translates to:
+  /// **'Move to back'**
+  String get moveToBack;
+
+  /// No description provided for @playlistSort.
+  ///
+  /// In en, this message translates to:
+  /// **'Playlist order'**
+  String get playlistSort;
+
+  /// No description provided for @selectedSongsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Selected songs are copied; songs in the current playlist stay.'**
+  String get selectedSongsHint;
+
+  /// No description provided for @searchToAddSong.
+  ///
+  /// In en, this message translates to:
+  /// **'Search songs to add'**
+  String get searchToAddSong;
+
+  /// No description provided for @addCurrentSong.
+  ///
+  /// In en, this message translates to:
+  /// **'Add the song now playing'**
+  String get addCurrentSong;
+
+  /// No description provided for @addToLocalPlaylist.
+  ///
+  /// In en, this message translates to:
+  /// **'Add to local playlist'**
+  String get addToLocalPlaylist;
+
+  /// No description provided for @pickLocalPlaylist.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose local playlist'**
+  String get pickLocalPlaylist;
+
+  /// No description provided for @createAndJoin.
+  ///
+  /// In en, this message translates to:
+  /// **'Create and add'**
+  String get createAndJoin;
+
+  /// No description provided for @newPlaylistAndAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'New playlist and add'**
+  String get newPlaylistAndAdd;
+
+  /// No description provided for @addToOtherPlaylist.
+  ///
+  /// In en, this message translates to:
+  /// **'Add to another local playlist'**
+  String get addToOtherPlaylist;
+
+  /// No description provided for @cloudFavorites.
+  ///
+  /// In en, this message translates to:
+  /// **'Cloud favourites sync'**
+  String get cloudFavorites;
+
+  /// No description provided for @cloudFavoritesHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Syncs liked songs after sign-in'**
+  String get cloudFavoritesHint;
+
+  /// No description provided for @likesSynced.
+  ///
+  /// In en, this message translates to:
+  /// **'Favourites synced'**
+  String get likesSynced;
+
+  /// No description provided for @likesSyncFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Favourites sync failed'**
+  String get likesSyncFailed;
+
+  /// No description provided for @logInfo.
+  ///
+  /// In en, this message translates to:
+  /// **'Info'**
+  String get logInfo;
+
+  /// No description provided for @logWarn.
+  ///
+  /// In en, this message translates to:
+  /// **'Warning'**
+  String get logWarn;
+
+  /// No description provided for @logError.
+  ///
+  /// In en, this message translates to:
+  /// **'Error'**
+  String get logError;
+
+  /// No description provided for @logDebug.
+  ///
+  /// In en, this message translates to:
+  /// **'Debug'**
+  String get logDebug;
 }
 
 class _AppLocalizationsDelegate

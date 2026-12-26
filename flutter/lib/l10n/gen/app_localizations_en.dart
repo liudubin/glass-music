@@ -1075,4 +1075,479 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get unknownArtist => 'Unknown artist';
+
+  @override
+  String get wallpaper => 'Wallpaper';
+
+  @override
+  String get wallpaperNone => 'None';
+
+  @override
+  String get wallpaperChoose => 'Choose wallpaper';
+
+  @override
+  String get wallpaperBlur => 'Wallpaper blur';
+
+  @override
+  String get background => 'Background';
+
+  @override
+  String get backgroundColor => 'Background colour';
+
+  @override
+  String get font => 'Font';
+
+  @override
+  String get customFont => 'Custom Font';
+
+  @override
+  String get currentFont => 'Current font';
+
+  @override
+  String get installedFonts => 'Installed fonts';
+
+  @override
+  String get deleteFont => 'Delete font';
+
+  @override
+  String get importFont => 'Import font file';
+
+  @override
+  String get noFontsImported =>
+      'No fonts imported yet — import a ttf / otf / ttc file below.';
+
+  @override
+  String get restoreDefault => 'Restore default';
+
+  @override
+  String get fontSize => 'Font size';
+
+  @override
+  String get customAvatar => 'Custom avatar';
+
+  @override
+  String get chooseAvatar => 'Choose avatar';
+
+  @override
+  String get resetAvatar => 'Reset avatar';
+
+  @override
+  String get tabOrder => 'Tab order';
+
+  @override
+  String get tabOrderHint => 'Use the arrows to reorder the tabs';
+
+  @override
+  String get moveUp => 'Move up';
+
+  @override
+  String get moveDown => 'Move down';
+
+  @override
+  String get resetTabOrder => 'Reset order';
+
+  @override
+  String get customAccent => 'Custom accent';
+
+  @override
+  String get accentColor => 'Accent colour';
+
+  @override
+  String get iconStyleKtClay => 'ktClay stickers';
+
+  @override
+  String get iconStyleChristmas => 'Christmas';
+
+  @override
+  String get christmasTheme => 'Christmas theme';
+
+  @override
+  String get snowfall => 'Snowfall';
+
+  @override
+  String get playerStyle => 'Player style';
+
+  @override
+  String get playerStyleClassic => 'Classic cover';
+
+  @override
+  String get vinylDesc => 'Vinyl record, tonearm, and spinning turntable';
+
+  @override
+  String get circularCover => 'Circular cover';
+
+  @override
+  String get circularCoverSpin => 'Circular cover spin';
+
+  @override
+  String get progressStyle => 'Progress bar style';
+
+  @override
+  String get progressColor => 'Progress bar colour';
+
+  @override
+  String get followCoverColor => 'Follow';
+
+  @override
+  String get buttonStyle => 'Player button style';
+
+  @override
+  String get buttonStyleHint => 'Changes the button look only';
+
+  @override
+  String get controlsFollowCover => 'Controls follow cover colour';
+
+  @override
+  String get resetControlColors => 'Reset control colours';
+
+  @override
+  String get lyricPreview => 'Show lyric preview on cover page';
+
+  @override
+  String get lyricTranslation => 'Show lyric translation';
+
+  @override
+  String get lyricAlignment => 'Lyric alignment';
+
+  @override
+  String get lyricAlignCenter => 'Centre';
+
+  @override
+  String get lyricAlignLeft => 'All left';
+
+  @override
+  String get lyricOffset =>
+      'Manual lyric offset (positive = earlier, negative = later)';
+
+  @override
+  String get lyricBackground => 'Lyrics background';
+
+  @override
+  String get lyricDefaultColors => 'Restore default colours';
+
+  @override
+  String get lyricDefaultGradient => 'Restore default gradient';
+
+  @override
+  String get lyricDefaults => 'Restore lyric defaults';
+
+  @override
+  String get lyricStyle => 'Lyric style';
+
+  @override
+  String get coverTextColor => 'Cover page text colour';
+
+  @override
+  String get textGradient => 'Text gradient';
+
+  @override
+  String get textHighlight => 'Text highlight';
+
+  @override
+  String get coverTextDefaults => 'Restore cover text defaults';
+
+  @override
+  String get ambienceDust => 'Background dust';
+
+  @override
+  String get ambienceDustHint =>
+      'Toggle the drifting dots; light snow moves only while playing';
+
+  @override
+  String get djGlow => 'DJ pulse glow';
+
+  @override
+  String get swipeToSwitch => 'Swipe to change songs';
+
+  @override
+  String get preloadNext => 'Preload next song';
+
+  @override
+  String get preloadNextHint =>
+      'Resolve the next song in the background once playback settles';
+
+  @override
+  String get volumeBar => 'Show volume bar';
+
+  @override
+  String get appleMusicAppearance => 'Apple Music appearance';
+
+  @override
+  String get customLayout => 'Custom layout';
+
+  @override
+  String get customLayoutHint => 'Edit the top bar, cover, lyrics and controls';
+
+  @override
+  String get appleMusicLiveLayout => 'Apple Music live layout';
+
+  @override
+  String get restoreCurrent => 'Restore current';
+
+  @override
+  String get restoreAll => 'Restore all';
+
+  @override
+  String get layoutLiveHint =>
+      'X / Y / size and appearance apply to the player immediately';
+
+  @override
+  String get appleMusicFloatDebug => 'Open Apple Music floating editor';
+
+  @override
+  String get appleMusicFloatHint =>
+      'Adjust Apple Music visibility, colours, background and per-component X / Y / size in the floating editor on the player.';
+
+  @override
+  String get keepCustomColors => 'Keep custom colours';
+
+  @override
+  String get colorsClear => 'Clear';
+
+  @override
+  String get syncToCoverBackground => 'Sync to cover background';
+
+  @override
+  String get showBottomIndicator => 'Show bottom indicator';
+
+  @override
+  String get otherAudio => 'Play along with other audio';
+
+  @override
+  String get backgroundPlay => 'Background playback';
+
+  @override
+  String get backgroundKeepAlive => 'Keep alive in background';
+
+  @override
+  String get playerCustomLayout => 'Player custom layout';
+
+  @override
+  String get playerSettingsTitle => 'Player settings';
+
+  @override
+  String get noContentTitle => 'Nothing playing';
+
+  @override
+  String get noContentHint => 'Go back and pick a song to start';
+
+  @override
+  String get tapTitleHint =>
+      'Tap the playing title at the top for more settings';
+
+  @override
+  String get tapVinylForLyrics =>
+      'No lyrics — tap the turntable for full lyrics';
+
+  @override
+  String get tapCoverForLyrics => 'No lyrics — tap the cover for full lyrics';
+
+  @override
+  String get tapCoverToReturn => 'Tap the top-left cover to go back';
+
+  @override
+  String get pullDownToClose => 'Pull down to close the player';
+
+  @override
+  String get logs => 'Logs';
+
+  @override
+  String get viewLogs => 'View logs';
+
+  @override
+  String get exportLogs => 'Export logs';
+
+  @override
+  String get copyAll => 'Copy all';
+
+  @override
+  String get logAll => 'All';
+
+  @override
+  String get environmentInfo => 'Environment info';
+
+  @override
+  String get cacheStats => 'Cache breakdown';
+
+  @override
+  String get logsCleared => 'Logs cleared';
+
+  @override
+  String get logsEmpty => 'No logs yet';
+
+  @override
+  String get buildNumber => 'Build';
+
+  @override
+  String get deviceModel => 'Device';
+
+  @override
+  String get osVersion => 'OS';
+
+  @override
+  String get runtimeInfo => 'Runtime';
+
+  @override
+  String get supportedAbis => 'ABIs';
+
+  @override
+  String get storagePath => 'Storage path';
+
+  @override
+  String get cacheImages => 'Image cache';
+
+  @override
+  String get cacheTemp => 'Temp files';
+
+  @override
+  String get cacheNetwork => 'Network cache';
+
+  @override
+  String get cacheDownloads => 'Downloads';
+
+  @override
+  String get clearAllCaches => 'Clear all';
+
+  @override
+  String get copied => 'Copied';
+
+  @override
+  String get neteaseWebLogin => 'NetEase web login';
+
+  @override
+  String get neteaseWebLoginHint =>
+      'Sign in to NetEase Cloud Music in the desktop page below (QR, phone or email); it syncs automatically, or tap “Sync login”.';
+
+  @override
+  String get qqWebLoginHint2 =>
+      'Tap “Log in” at the top right of the page below, then tap “Sync login”.';
+
+  @override
+  String get qqLoginTitle => 'Sign in to QQ Music';
+
+  @override
+  String get kugouLoginTitle => 'Sign in to Kugou Music';
+
+  @override
+  String get kugouQrHint =>
+      'Scan with the Kugou Music app. The mobile token, device mid and dfid are saved for cloud playlists.';
+
+  @override
+  String get kugouQrGenerating => 'Generating Kugou QR code…';
+
+  @override
+  String get kugouQrScan => 'Scan with the Kugou Music app';
+
+  @override
+  String get kugouQrScanned => 'Scanned — confirm on your phone';
+
+  @override
+  String get kugouQrSuccess => 'Signed in — syncing playlists…';
+
+  @override
+  String get kugouQrExpired => 'QR code expired';
+
+  @override
+  String get kugouWebLoginHint =>
+      'Sign in to Kugou Music in the desktop page below (QR, phone or WeChat); it syncs automatically.';
+
+  @override
+  String get loginNeteaseQrHint => 'Scan with the NetEase Cloud Music app';
+
+  @override
+  String get qrGenerating => 'Generating QR code…';
+
+  @override
+  String get loginQrSuccess => 'Signed in — syncing playlists…';
+
+  @override
+  String get neteaseLoginSubtitle =>
+      'Sign in to NetEase Cloud Music to sync your playlists';
+
+  @override
+  String get localMusicImport => 'Import local music';
+
+  @override
+  String get importFromFile => 'Import from files';
+
+  @override
+  String get importMusicHint => 'Pick audio files from this device';
+
+  @override
+  String importedSongs(int count) {
+    return 'Imported $count songs';
+  }
+
+  @override
+  String get noLocalMusic => 'No local music yet';
+
+  @override
+  String get removeSong => 'Remove song';
+
+  @override
+  String get syncPlaylists => 'Sync platform playlists';
+
+  @override
+  String get oneClickSync => 'Sync playlists';
+
+  @override
+  String get startSync => 'Start syncing';
+
+  @override
+  String get moveToFront => 'Move to front';
+
+  @override
+  String get moveToBack => 'Move to back';
+
+  @override
+  String get playlistSort => 'Playlist order';
+
+  @override
+  String get selectedSongsHint =>
+      'Selected songs are copied; songs in the current playlist stay.';
+
+  @override
+  String get searchToAddSong => 'Search songs to add';
+
+  @override
+  String get addCurrentSong => 'Add the song now playing';
+
+  @override
+  String get addToLocalPlaylist => 'Add to local playlist';
+
+  @override
+  String get pickLocalPlaylist => 'Choose local playlist';
+
+  @override
+  String get createAndJoin => 'Create and add';
+
+  @override
+  String get newPlaylistAndAdd => 'New playlist and add';
+
+  @override
+  String get addToOtherPlaylist => 'Add to another local playlist';
+
+  @override
+  String get cloudFavorites => 'Cloud favourites sync';
+
+  @override
+  String get cloudFavoritesHint => 'Syncs liked songs after sign-in';
+
+  @override
+  String get likesSynced => 'Favourites synced';
+
+  @override
+  String get likesSyncFailed => 'Favourites sync failed';
+
+  @override
+  String get logInfo => 'Info';
+
+  @override
+  String get logWarn => 'Warning';
+
+  @override
+  String get logError => 'Error';
+
+  @override
+  String get logDebug => 'Debug';
 }
