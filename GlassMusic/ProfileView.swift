@@ -281,11 +281,6 @@ struct ProfileView: View {
                                     VIPBadgeView(text: badge)
                                 }
                             }
-                            Text(accountStatusLine)
-                                .font(GlassFont.appFont(11.5))
-                                .foregroundStyle(Color.glassComment)
-                                .lineLimit(1)
-                                .minimumScaleFactor(0.8)
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .contentShape(Rectangle())
