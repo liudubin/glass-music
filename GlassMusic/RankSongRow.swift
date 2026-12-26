@@ -78,7 +78,7 @@ struct RankSongRow: View {
                 .font(GlassFont.appFont(13, .bold, .rounded))
                 .foregroundStyle(index < 3 ? Color(red: 1.0, green: 0.78, blue: 0.35) : Color.white.opacity(0.52))
                 .frame(width: 22, alignment: .trailing)
-            SongCell(song: song, forceLightText: true, onTap: onTap)
+            SongCell(song: song, suppressNativeCleanRowGlass: true, forceLightText: true, onTap: onTap)
         }
         // 内部的 SongCell 已经带了 rowVertical 的垂直留白，这一层只补水平方向，避免留白叠两份
         .padding(.horizontal, GlassListSpacing.row)
