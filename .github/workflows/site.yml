@@ -2,7 +2,7 @@ name: Site
 
 # 官网（site/）的视觉验收与部署：
 #   1) 用 Playwright Chromium 按 iPhone / iPad / 桌面 × 亮 / 暗 六种组合截图，输出横向溢出与控制台错误报告，上传 artifact 供人工核对；
-#   2) 可选：把 site/ 同步到更新服务器，并以 8443 端口上线（备案前的过渡方案，见 server/nginx-site-8443.conf）。
+#   2) 可选：把 site/ 同步到更新服务器，并以 443 端口提供 HTTPS（server/nginx-site-8443.conf）。
 # 手动触发，不随 push 自动跑，避免占用 runner。
 #
 # 为什么不跑在 macOS 上：macOS arm64 runner 排队经常 15 分钟以上，连续三次没排上。
@@ -12,7 +12,7 @@ on:
   workflow_dispatch:
     inputs:
       deploy:
-        description: "同时部署到更新服务器（8443 端口）"
+        description: "同时部署到更新服务器（443 端口，启用 HTTPS）"
         type: boolean
         default: false
 
@@ -117,6 +117,24 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Ensure DNS A records for glassmusic.xin
+        env:
+          ALIYUN_AK_ID: ${{ secrets.ALIYUN_AK_ID }}
+          ALIYUN_AK_SECRET: ${{ secrets.ALIYUN_AK_SECRET }}
+          GLASSMUSIC_DOMAIN: glassmusic.xin
+          GLASSMUSIC_IP: 8.163.69.242
+        run: |
+          python3 server/ensure_dns_a.py
+          # DNS 传播通常几十秒；最多等 60 秒，不让部署因缓存失败。
+          for i in $(seq 1 12); do
+            if curl -fsS -m 10 'https://dns.google/resolve?name=glassmusic.xin&type=A' | grep -q '8.163.69.242'; then
+              echo "DNS: public resolver sees glassmusic.xin -> 8.163.69.242"
+              break
+            fi
+            echo "DNS: waiting for propagation ($i/12)"
+            sleep 5
+          done
+
       - name: Push site/ + nginx config to update server
         env:
           SSH_KEY: ${{ secrets.GLASSMUSIC_SSH_KEY }}
@@ -143,7 +161,7 @@ jobs:
                 rm -f '$SITE_DIR/index.html' '$SITE_DIR/manifest.webmanifest'
                 tar -C '$SITE_DIR' -xzf -"
 
-          # 2) nginx 配置：只新增 8443 的 server 块，不动 80 和老 App 路径
+          # 2) nginx 配置：新增域名 80 跳转和 443 HTTPS site；旧 IP:80 的 /glassmusic/ 由现有配置继续提供
           scp "${SSH_OPTS[@]}" server/nginx-site-8443.conf "$SSH_USER@$SSH_HOST:/tmp/glassmusic-site-8443.conf"
 
           # 2b) acme.sh 在 runner 上下载再传上去：阿里云国内服务器连不上 raw.githubusercontent.com
@@ -174,14 +192,14 @@ jobs:
             # 服务器本机的 firewalld 默认只放行少数端口，未列出的端口会被 REJECT（errno=113）。
             # 阿里云安全组放行了不够，这一层也要开。permanent + reload 保证重启后仍生效；已放行则跳过。
             if systemctl is-active firewalld >/dev/null 2>&1; then
-              if firewall-cmd --query-port=8443/tcp >/dev/null 2>&1; then
-                echo "firewalld: 8443/tcp already open"
+              if firewall-cmd --query-port=443/tcp >/dev/null 2>&1; then
+                echo "firewalld: 443/tcp already open"
               else
                 # 先加运行时规则（立即生效、不中断现有连接），再写永久配置（重启后仍生效）。
                 # 不用 --reload：它会重建整个规则表，可能瞬断正在进行的连接（老 App 的更新检查正走 80）。
-                firewall-cmd --add-port=8443/tcp >/dev/null
-                firewall-cmd --permanent --add-port=8443/tcp >/dev/null
-                echo "firewalld: 8443/tcp opened (runtime + permanent)"
+                firewall-cmd --add-port=443/tcp >/dev/null
+                firewall-cmd --permanent --add-port=443/tcp >/dev/null
+                echo "firewalld: 443/tcp opened (runtime + permanent)"
               fi
             fi
             # ---- Lets Encrypt（LE） 证书（DNS-01，不经 80 端口）----
@@ -242,6 +260,35 @@ jobs:
             nginx -t
             systemctl reload nginx && echo "reload ok" || echo "reload FAILED"
             sleep 1
-            echo "--- listening ---"; ss -ltnp | grep -E ":(80|8443) " || true
+            echo "--- listening ---"; ss -ltnp | grep -E ":(80|443) " || true
             echo "--- site dir ---"; ls -la /var/www/glassmusic | head -12
           '
+
+      - name: Verify HTTPS, certificate and legacy IP path
+        run: |
+          set -e
+          sleep 2
+
+          for host in glassmusic.xin www.glassmusic.xin; do
+            echo "== HTTPS $host"
+            curl -fsS --max-time 20 --resolve "$host:443:8.163.69.242" \
+              -o /dev/null -w 'https=%{http_code} ssl_verify=%{ssl_verify_result} redirects=%{num_redirects}\n' \
+              "https://$host/"
+          done
+
+          echo "== Certificate"
+          echo | openssl s_client -servername glassmusic.xin -connect 8.163.69.242:443 2>/dev/null \
+            | openssl x509 -noout -subject -issuer -dates
+
+          echo "== HTTP -> HTTPS"
+          curl -sS --max-time 20 --resolve "glassmusic.xin:80:8.163.69.242" \
+            -o /dev/null -w 'http=%{http_code} location=%{redirect_url}\n' http://glassmusic.xin/
+
+          echo "== update.json"
+          curl -fsS --max-time 20 --resolve "glassmusic.xin:443:8.163.69.242" \
+            https://glassmusic.xin/glassmusic/update.json | head -c 400
+          echo
+
+          echo "== legacy IP path"
+          curl -fsS --max-time 20 -o /dev/null -w 'http_ip=%{http_code}\n' \
+            http://8.163.69.242/glassmusic/update.json
