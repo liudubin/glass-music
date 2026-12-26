@@ -150,7 +150,9 @@ final class QQMusicAuth: ObservableObject {
             self.isLoggedIn = false
             self.nickname = ""
             self.vipBadge = nil
+            NotificationCenter.default.post(name: .glassQQLoginDidUpdate, object: nil)
         }
+        FavoritesStore.shared.resetQQ()
     }
 
     // MARK: - 网页登录 / Cookie 导入

@@ -802,6 +802,7 @@ struct AccountHubSheet: View {
         switch platform {
         case .netease:
             auth.logout()
+            FavoritesStore.shared.resetNetease()
             WebLoginDataCleaner.clearNetEase()
             ToastCenter.shared.show("已退出网易云账号")
         case .qq:
@@ -810,6 +811,7 @@ struct AccountHubSheet: View {
             ToastCenter.shared.show("已退出 QQ 音乐")
         case .kugou:
             kugouAuth.logout()
+            FavoritesStore.shared.resetKugou()
             WebLoginDataCleaner.clearKugou()
             ToastCenter.shared.show("已退出酷狗音乐")
         }
