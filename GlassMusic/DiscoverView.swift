@@ -1256,9 +1256,10 @@ struct DiscoverView: View {
                                     .font(GlassFont.appFont(12, .medium))
                                     .foregroundStyle(Color.glassLabel)
                                     .lineLimit(2)
-                                    .multilineTextAlignment(.leading)
-                                    // 固定两行高度：同一行里 1 行标题和 2 行标题的卡片才一样高
-                                    .frame(height: 30, alignment: .topLeading)
+                                    .multilineTextAlignment(.center)
+                                    // 固定两行高度：同一行里 1 行标题和 2 行标题的卡片才一样高；文字居中
+                                    .frame(maxWidth: .infinity)
+                                    .frame(height: 30, alignment: .center)
                             }
                             .padding(8)
                             .frame(maxWidth: .infinity, alignment: .leading)
