@@ -24,7 +24,7 @@ final class FavoritesStore: ObservableObject {
     private var qqFavoritesAccountID: String
 
     private init() {
-        qqFavoritesAccountID = UserDefaults.standard.string(forKey: qqAccountKey) ?? ""
+        qqFavoritesAccountID = UserDefaults.standard.string(forKey: "glass.fav.qq.account.v1") ?? ""
         qqFavoriteSongs = Self.loadSongs(qqKey)
         neteaseFavoriteSongs = Self.loadSongs(neteaseKey)
         kugouFavoriteSongs = Self.loadSongs(kugouKey)
