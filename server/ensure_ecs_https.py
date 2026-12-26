@@ -134,7 +134,16 @@ def main():
         raise SystemExit("usage: ensure_ecs_https.py <region-id> <instance-id>")
     region, instance_id = sys.argv[1], sys.argv[2]
     print("ECS: region=%s instance=%s" % (region, instance_id))
-    groups = security_group_ids(region, instance_id)
+    try:
+        groups = security_group_ids(region, instance_id)
+    except ApiError as error:
+        if error.code == "Forbidden.RAM":
+            print(
+                "ECS: AccessKey lacks ECS permission; open inbound tcp/443 "
+                "manually in the Aliyun console"
+            )
+            return
+        raise
     if not groups:
         raise SystemExit("ECS: no security group found on instance")
     print("ECS: security groups=%s" % ", ".join(groups))
