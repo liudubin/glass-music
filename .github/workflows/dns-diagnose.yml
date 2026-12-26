@@ -1,0 +1,54 @@
+name: DNS diagnose
+
+on:
+  workflow_dispatch:
+
+jobs:
+  diagnose:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Show Aliyun DNS records and resolution
+        env:
+          ALIYUN_AK_ID: ${{ secrets.ALIYUN_AK_ID }}
+          ALIYUN_AK_SECRET: ${{ secrets.ALIYUN_AK_SECRET }}
+          GLASSMUSIC_DOMAIN: glassmusic.xin
+        run: |
+          python3 - <<'PY'
+          import json, os, sys
+          sys.path.insert(0, "server")
+          from ensure_dns_a import call, DOMAIN
+
+          data = call("DescribeDomainRecords", DomainName=DOMAIN, PageSize=100, PageNumber=1)
+          print("TotalCount:", data.get("TotalCount"))
+          for record in (data.get("DomainRecords") or {}).get("Record", []):
+              print(json.dumps({
+                  "RR": record.get("RR"),
+                  "Type": record.get("Type"),
+                  "Value": record.get("Value"),
+                  "TTL": record.get("TTL"),
+                  "Status": record.get("Status"),
+                  "Locked": record.get("Locked"),
+                  "Line": record.get("Line"),
+              }, ensure_ascii=False))
+
+          try:
+              info = call("DescribeDomainInfo", DomainName=DOMAIN)
+              domain = info.get("Domain") or {}
+              print("DomainInfo:", json.dumps({
+                  "DomainName": domain.get("DomainName"),
+                  "DomainStatus": domain.get("DomainStatus"),
+                  "RecordCount": domain.get("RecordCount"),
+                  "DnsServers": domain.get("DnsServers"),
+                  "MinTtl": domain.get("MinTtl"),
+              }, ensure_ascii=False))
+          except SystemExit as error:
+              print("DescribeDomainInfo unavailable:", error)
+          PY
+          echo '--- public DNS ---'
+          curl -fsS -m 15 'https://dns.google/resolve?name=glassmusic.xin&type=A' || true
+          echo
+          curl -fsS -m 15 'https://dns.google/resolve?name=glassmusic.xin&type=NS' || true
+          echo
