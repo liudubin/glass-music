@@ -35,8 +35,6 @@ struct RootView: View {
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.scenePhase) private var scenePhase
     @ObservedObject private var platformPrefs = PlatformPreferenceStore.shared
-    /// 系统 TabBar 的窗口 frame（iOS 26 悬浮底栏）——给「底栏上沿积雪」定位
-    @ObservedObject private var tabBarFrameStore = TabBarFrameStore.shared
     @AppStorage("glass.themeMode") private var themeModeRaw = GlassThemeMode.system.rawValue
     @StateObject private var tabOrderStore = TabOrderStore.shared
 
@@ -172,12 +170,6 @@ struct RootView: View {
             DebugFPSOverlay()
                 .padding(.top, 60)
                 .padding(.trailing, 12)
-        }
-        // 圣诞氛围：底部 Tab 栏上沿的积雪堆积（随「圣诞飘雪」开关）
-        .overlay(alignment: .topLeading) {
-            if #available(iOS 26.0, *), SnowfallPreference.isEnabled, tabBarFrameStore.capsule.height > 0 {
-                TabBarSnowPile(frame: tabBarFrameStore.capsule)
-            }
         }
         .onAppear {
             // 启动已完成：标记本次启动正常（供下次启动检测闪退）
@@ -676,8 +668,6 @@ struct TabBarAppearanceConfigurator: UIViewControllerRepresentable {
         installHomeLongPress(on: tabBar, coordinator: coordinator)
         if #available(iOS 26, *) {
             tabBar.isHidden = false
-            // 挂上系统悬浮底栏，定时跟踪它在窗口里的位置（滚动收起 / 迷你播放器进出都会变），给「底栏上沿积雪」贴位置用
-            TabBarFrameStore.shared.attach(tabBar)
         } else if hidesSystemTabBarOnLegacy {
             tabBar.isHidden = true
             tabBar.isTranslucent = true
