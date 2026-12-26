@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Glass Music — iOS 多平台音乐播放器</title>
 <meta name="description" content="Glass Music 是一款开源的 iOS 音乐播放器：网易云、QQ 音乐、酷狗三家聚合，iOS 26 液态玻璃界面，支持多账号、第三方音源与深度自定义播放器。">
-<meta name="theme-color" content="#0A0A0C">
+<meta name="theme-color" content="#050506">
 <meta property="og:title" content="Glass Music — iOS 多平台音乐播放器">
 <meta property="og:description" content="网易云、QQ 音乐、酷狗三家聚合，iOS 26 液态玻璃界面。开源，免费。">
 <meta property="og:type" content="website">
@@ -14,383 +14,263 @@
 <link rel="icon" type="image/png" sizes="192x192" href="assets/icon-192.png">
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="preload" as="image" href="assets/appicon-256.png">
 <style>
-/* ---------- 设计令牌：取自 App 的 Theme.swift ---------- */
-:root {
-  --bg: #0A0A0C;
-  --bg-elev: #1C1C1E;
-  --label: #FFFFFF;
-  --secondary: #98989F;
-  --tertiary: #6C6C70;
-  --hairline: rgba(255,255,255,.10);
-
-  /* 琥珀暖金：渐变首色 #F2A33C，暗色文字色 #F5B259，深色 #C07A0A */
-  --accent: #F5B259;
-  --accent-strong: #F2A33C;
-  --accent-deep: #C07A0A;
-  --accent-ink: #1A0F00;
-
-  /* 三平台真实品牌色（取自 App 内置品牌图标） */
-  --netease: #FF2501;
-  --qq: #FFDC04;
-  --kugou: #1C82FE;
-
-  --radius-lg: 28px;
-  --radius-md: 20px;
-  --radius-pill: 999px;
-  --max: 1120px;
-  --gutter: clamp(20px, 5vw, 40px);
-  --ease: cubic-bezier(.22,1,.36,1);
-  color-scheme: dark;
+:root{
+  --bg:#050506; --panel:rgba(255,255,255,.045); --panel2:rgba(255,255,255,.07);
+  --label:#f5f5f7; --sec:#a1a1a6; --ter:#8e8e93;
+  --line:rgba(255,255,255,.09); --line2:rgba(255,255,255,.16);
+  --amber:#f5b259; --amber2:#f2a33c; --grad:linear-gradient(100deg,#ffe3b0,#ffb259 36%,#ff8a4c 66%,#ff8a70);
+  --wrap:1120px; --r:26px; --sp-1:8px; --sp-2:16px; --sp-3:24px; --sp-4:44px; --sp-5:112px;
 }
-
-*, *::before, *::after { box-sizing: border-box; }
-html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; overflow-x: clip; }
-@media (prefers-reduced-motion: reduce) {
-  html { scroll-behavior: auto; }
-  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+*{box-sizing:border-box}
+html{color-scheme:dark; scroll-behavior:smooth}
+body{
+  margin:0; background:var(--bg); color:var(--label);
+  font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","SF Pro Text","PingFang SC","Helvetica Neue",Arial,sans-serif;
+  -webkit-font-smoothing:antialiased; line-height:1.6; overflow-x:hidden;
 }
-body {
-  margin: 0;
-  background: var(--bg);
-  color: var(--label);
-  font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Helvetica Neue", Arial, sans-serif;
-  font-size: 17px;
-  line-height: 1.65;
-  -webkit-font-smoothing: antialiased;
-  overflow-x: clip;
-}
-img { max-width: 100%; display: block; }
-a { color: var(--accent); text-decoration: none; }
-a:hover { text-decoration: underline; text-underline-offset: .2em; }
-:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 6px; }
-.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
-.skip { position: absolute; left: -999px; top: 8px; background: var(--accent); color: var(--accent-ink); padding: 8px 14px; border-radius: var(--radius-pill); font-weight: 600; z-index: 100; }
-.skip:focus { left: 8px; }
+a{color:inherit}
+.brand,.nav-links a,.gh,.btn,.foot ul a,.cl-more a{text-decoration:none}
+img{display:block; max-width:100%}
+.wrap{max-width:var(--wrap); margin:0 auto; padding:0 var(--sp-3); position:relative}
+.eyebrow{display:inline-flex; align-items:center; gap:8px; font-size:13px; font-weight:600; letter-spacing:.08em; color:var(--amber); text-transform:uppercase}
+.eyebrow::before{content:""; width:16px; height:1px; background:var(--amber)}
+h1,h2,h3{margin:0; letter-spacing:-.03em; line-height:1.08; font-weight:700}
+h2{font-size:clamp(30px,4.4vw,52px)}
+p{margin:0}
+.sec-head{max-width:660px; margin-bottom:var(--sp-4)}
+.sec-head h2{margin-top:14px}
+.sec-head p{margin-top:14px; color:var(--sec); font-size:16px; line-height:1.65}
+.center{text-align:center}
+.center .sec-head{margin-left:auto; margin-right:auto}
 
-.wrap { max-width: var(--max); margin: 0 auto; padding: 0 var(--gutter); }
+/* ---------- nav ---------- */
+.nav{position:fixed; inset:0 0 auto 0; z-index:50; height:58px; display:flex; align-items:center;
+  background:rgba(5,5,6,.62); backdrop-filter:saturate(180%) blur(22px); -webkit-backdrop-filter:saturate(180%) blur(22px);
+  border-bottom:1px solid var(--line)}
+.nav .wrap{display:flex; align-items:center; gap:28px; width:100%}
+.brand{display:flex; align-items:center; gap:9px; font-weight:700; font-size:16px; letter-spacing:-.01em}
+.brand img{width:26px; height:26px; border-radius:8px}
+.nav-links{display:flex; gap:26px; margin:0 0 0 14px; padding:0; list-style:none; font-size:14px; color:var(--sec)}
+.nav-links a{transition:color .2s cubic-bezier(.2,.7,.2,1)}
+.nav-links a:hover{color:var(--label)}
+.nav .gh{margin-left:auto; height:34px; display:inline-flex; align-items:center; gap:7px; padding:0 14px;
+  border-radius:999px; font-size:13px; font-weight:600; border:1px solid var(--line2); background:#15161a; color:var(--label)}
+.nav .gh:hover{background:#232428}
+@media(max-width:760px){.nav-links{display:none}}
 
-/* ---------- 可点色只有一种：琥珀。按钮 = 实底，链接 = 文字 ---------- */
-.btn {
-  display: inline-flex; align-items: center; justify-content: center; gap: 10px;
-  padding: 14px 26px; border-radius: var(--radius-pill);
-  font-size: 17px; font-weight: 600; line-height: 1.2; cursor: pointer;
-  border: 0; transition: transform .2s var(--ease), box-shadow .2s var(--ease), background .2s var(--ease);
-  text-decoration: none;
-}
-.btn:hover { text-decoration: none; }
-.btn-primary {
-  color: var(--accent-ink);
-  background: linear-gradient(180deg, var(--accent-strong), var(--accent-deep));
-  box-shadow: 0 10px 30px -10px rgba(242,163,60,.55), inset 0 1px 0 rgba(255,255,255,.35);
-}
-.btn-primary:hover { transform: translateY(-1px); box-shadow: 0 14px 36px -10px rgba(242,163,60,.65), inset 0 1px 0 rgba(255,255,255,.4); }
-.btn-primary:active { transform: translateY(0) scale(.98); }
-.btn-ghost {
-  color: var(--label);
-  background: rgba(255,255,255,.06);
-  box-shadow: inset 0 0 0 1px var(--hairline);
-}
-.btn-ghost:hover { background: rgba(255,255,255,.10); }
-.btn svg { width: 20px; height: 20px; flex: none; }
+/* ---------- buttons ---------- */
+.btn{display:inline-flex; align-items:center; justify-content:center; gap:8px; height:50px; padding:0 24px;
+  border-radius:999px; font-size:15px; font-weight:600; transition:transform .2s cubic-bezier(.2,.7,.2,1), box-shadow .2s cubic-bezier(.2,.7,.2,1), background .2s cubic-bezier(.2,.7,.2,1)}
+.btn svg{width:17px; height:17px}
+.btn-primary{color:#1c1204; background:linear-gradient(180deg,#ffd89a,#f7a53e);
+  box-shadow:0 10px 34px -10px rgba(247,165,62,.6), inset 0 1px 0 rgba(255,255,255,.55)}
+.btn-primary:hover{transform:translateY(-2px); box-shadow:0 16px 44px -10px rgba(247,165,62,.75)}
+.btn-ghost{color:var(--label); background:#17181c; border:1px solid var(--line2)}
+.btn-ghost:hover{background:#202126}
+.cta-row{display:flex; gap:12px; flex-wrap:wrap; justify-content:center; margin-top:30px}
 
-/* ---------- 液态玻璃：对应 App 里的 GlassPane ---------- */
-.glass {
-  position: relative;
-  background: rgba(255,255,255,.06);
-  -webkit-backdrop-filter: blur(24px) saturate(160%);
-  backdrop-filter: blur(24px) saturate(160%);
-  box-shadow:
-    inset 0 1px 0 rgba(255,255,255,.22),
-    inset 0 -1px 0 rgba(255,255,255,.04),
-    inset 1px 0 0 rgba(255,255,255,.08),
-    inset -1px 0 0 rgba(255,255,255,.08),
-    0 20px 50px -20px rgba(0,0,0,.6);
-  isolation: isolate;
-}
-.glass::before {
-  content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; z-index: -1;
-  background:
-    radial-gradient(120% 80% at 20% 0%, rgba(255,255,255,.14), transparent 55%),
-    radial-gradient(80% 60% at 90% 100%, rgba(242,163,60,.10), transparent 60%);
-}
-@media (prefers-reduced-transparency: reduce) {
-  .glass { background: var(--bg-elev); -webkit-backdrop-filter: none; backdrop-filter: none; }
-  .glass::before { display: none; }
-}
+/* ---------- hero ---------- */
+.hero{position:relative; padding:158px 0 30px; text-align:center; overflow:hidden}
+.glow{position:absolute; border-radius:50%; filter:blur(90px); opacity:.55; pointer-events:none}
+.g1{width:620px; height:620px; left:50%; top:-380px; margin-left:-560px; background:radial-gradient(circle,#f2a33c 0%,transparent 65%)}
+.g2{width:520px; height:520px; right:-180px; top:-220px; background:radial-gradient(circle,#7c5cff 0%,transparent 65%); opacity:.4}
+.g3{width:560px; height:560px; left:-220px; top:60px; background:radial-gradient(circle,#19c2a0 0%,transparent 65%); opacity:.3}
+.hero .wrap{position:relative; z-index:1}
+.hero h1{font-size:clamp(40px,7.2vw,84px); margin-top:20px}
+.grad{background:var(--grad); -webkit-background-clip:text; background-clip:text; color:transparent}
+.lede{margin:22px auto 0; max-width:600px; color:var(--sec); font-size:clamp(16px,1.8vw,19px); line-height:1.6}
+.meta-row{display:flex; gap:22px; justify-content:center; flex-wrap:wrap; margin-top:26px; font-size:13.5px; color:var(--sec)}
+.meta-row span{display:inline-flex; align-items:center; gap:6px}
+.meta-row svg{width:14px; height:14px; color:var(--amber)}
 
-/* ---------- 导航 ---------- */
-.nav {
-  position: sticky; top: 0; z-index: 50;
-  padding: 10px var(--gutter);
-  background: rgba(10,10,12,.72);
-  -webkit-backdrop-filter: blur(20px) saturate(160%);
-  backdrop-filter: blur(20px) saturate(160%);
-  border-bottom: 1px solid var(--hairline);
-}
-.nav-inner { max-width: var(--max); margin: 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
-.brand { display: flex; align-items: center; gap: 10px; color: var(--label); font-weight: 800; font-size: 17px; letter-spacing: -.01em; }
-.brand:hover { text-decoration: none; }
-.brand img { width: 28px; height: 28px; border-radius: 7px; }
-.nav-links ul { list-style: none; margin: 0; padding: 0; display: flex; align-items: center; gap: 4px; }
-.nav-links a { color: var(--secondary); font-size: 15px; font-weight: 600; padding: 8px 12px; border-radius: var(--radius-pill); transition: color .2s var(--ease), background .2s var(--ease); }
-.nav-links a:hover { color: var(--label); background: rgba(255,255,255,.08); text-decoration: none; }
-.nav .btn { padding: 9px 18px; font-size: 15px; }
-@media (max-width: 640px) { .nav-links { display: none; } .nav .btn { padding: 8px 14px; font-size: 14px; } }
+.hero-shot{position:relative; z-index:1; margin-top:66px; display:flex; justify-content:center; align-items:flex-end; gap:26px; perspective:1400px}
+.phone{border-radius:44px; padding:9px; background:linear-gradient(160deg,rgba(255,255,255,.2),rgba(255,255,255,.04));
+  border:1px solid rgba(255,255,255,.18); box-shadow:0 40px 120px -30px rgba(0,0,0,.9), 0 0 0 1px rgba(0,0,0,.6) inset;
+  width:300px; transition:transform .5s cubic-bezier(.2,.7,.2,1)}
+.phone img{border-radius:36px; width:100%; height:auto; display:block}
+.phone.main{transform:translateY(0) rotate(0); z-index:2}
+.phone.side{width:250px; opacity:.92}
+.phone.side.l{transform:translateY(26px) rotate(-5deg) translateX(20px)}
+.phone.side.r{transform:translateY(26px) rotate(5deg) translateX(-20px)}
+@media(max-width:900px){.phone.side{display:none}.phone{width:min(78vw,320px)}}
 
-/* ---------- Hero：一块真正的玻璃 ---------- */
-.hero { position: relative; padding: clamp(48px, 8vh, 88px) 0 clamp(40px, 6vh, 64px); overflow: clip; }
-/* 背景光：9 套主题色的真实色值，被 hero 的 overflow: clip 裁住，不再撑出横向滚动 */
-.hero-glow {
-  position: absolute; inset: 0; pointer-events: none; z-index: 0;
-  background:
-    radial-gradient(38% 32% at 30% 18%, rgba(242,163,60,.26), transparent 70%),
-    radial-gradient(30% 26% at 72% 12%, rgba(107,199,158,.14), transparent 70%),
-    radial-gradient(34% 30% at 18% 68%, rgba(255,143,179,.12), transparent 70%),
-    radial-gradient(40% 34% at 78% 64%, rgba(100,181,245,.14), transparent 70%);
-  filter: blur(30px);
-  animation: drift 16s ease-in-out infinite alternate;
-}
-@keyframes drift { from { transform: translate3d(-1.5%, -1%, 0) scale(1); } to { transform: translate3d(1.5%, 1.5%, 0) scale(1.03); } }
+/* ---------- sections ---------- */
+section{position:relative; padding:var(--sp-5) 0}
+section::before{content:""; position:absolute; left:50%; top:0; width:min(1120px,92vw); height:1px; margin-left:calc(min(1120px,92vw) / -2);
+  background:linear-gradient(90deg,transparent,rgba(255,255,255,.14),transparent)}
 
-.hero-grid { position: relative; z-index: 1; display: grid; grid-template-columns: 1fr 1fr; gap: clamp(32px, 5vw, 64px); align-items: center; }
-@media (max-width: 860px) { .hero-grid { grid-template-columns: 1fr; } }
+/* ---------- platforms ---------- */
+.platforms{display:grid; grid-template-columns:repeat(3,1fr); gap:18px}
+.platform{border-radius:var(--r); padding:28px; background:linear-gradient(180deg,rgba(255,255,255,.07),rgba(255,255,255,.025));
+  border:1px solid var(--line); transition:border-color .25s cubic-bezier(.2,.7,.2,1), transform .25s cubic-bezier(.2,.7,.2,1)}
+.platform:hover{border-color:var(--line2); transform:translateY(-3px)}
+.platform .logo{width:54px; height:54px; border-radius:15px; margin-bottom:18px}
+.platform h3{font-size:20px; letter-spacing:-.01em}
+.platform p{margin-top:10px; color:var(--sec); font-size:14.5px; line-height:1.65}
+.platform ul{list-style:none; padding:0; margin:18px 0 0; display:flex; flex-wrap:wrap; gap:7px}
+.platform li{font-size:12px; padding:5px 11px; border-radius:999px; background:rgba(255,255,255,.06); border:1px solid var(--line); color:var(--sec)}
+@media(max-width:860px){.platforms{grid-template-columns:1fr}}
 
-.eyebrow { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; color: var(--accent); letter-spacing: .02em; padding: 6px 12px; border-radius: var(--radius-pill); background: rgba(242,163,60,.10); box-shadow: inset 0 0 0 1px rgba(242,163,60,.25); }
-.eyebrow .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 10px var(--accent); }
-h1 { font-size: clamp(38px, 5.8vw, 68px); line-height: 1.05; letter-spacing: -.035em; font-weight: 800; margin: 18px 0 16px; }
-h1 .grad { background: linear-gradient(135deg, var(--accent-strong), var(--accent-deep)); -webkit-background-clip: text; background-clip: text; color: transparent; }
-.lede { font-size: clamp(17px, 2vw, 20px); color: var(--secondary); line-height: 1.55; margin: 0 0 28px; max-width: 28em; }
-.cta-row { display: flex; flex-wrap: wrap; gap: 12px; }
-.cta-row .btn-primary { padding: 16px 30px; font-size: 18px; }
-.meta-row { display: flex; flex-wrap: wrap; gap: 8px 20px; margin-top: 18px; color: var(--tertiary); font-size: 14px; }
-.meta-row span { display: inline-flex; align-items: center; gap: 6px; }
-.meta-row svg { width: 16px; height: 16px; }
+/* ---------- bento features ---------- */
+.bento{display:grid; grid-template-columns:repeat(6,1fr); gap:16px}
+.card{position:relative; border-radius:var(--r); padding:var(--sp-3); overflow:hidden;
+  background:linear-gradient(180deg,rgba(255,255,255,.065),rgba(255,255,255,.028)); border:1px solid var(--line);
+  transition:border-color .25s cubic-bezier(.2,.7,.2,1), transform .25s cubic-bezier(.2,.7,.2,1)}
+.card:hover{border-color:var(--line2); transform:translateY(-3px)}
+.card::after{content:""; position:absolute; inset:0; border-radius:inherit; pointer-events:none;
+  background:radial-gradient(120% 80% at 20% 0%,rgba(255,255,255,.09),transparent 60%)}
+.card .ic{width:38px; height:38px; border-radius:12px; display:grid; place-items:center; margin-bottom:16px;
+  background:rgba(255,255,255,.07); border:1px solid var(--line); color:var(--amber)}
+.card .ic svg{width:19px; height:19px}
+.card h3{font-size:20px; letter-spacing:-.015em}
+.card p{margin-top:8px; color:var(--sec); font-size:14px; line-height:1.65}
+.card.big{grid-column:span 3}
+.card.small{grid-column:span 2}
+.card.wide{grid-column:span 4}
+.card.tall{grid-column:span 2}
+@media(max-width:960px){.bento{grid-template-columns:repeat(2,1fr)}.card.big,.card.small,.card.wide,.card.tall{grid-column:span 2}}
+.card .hl{color:var(--label); font-weight:600}
 
-/* 玻璃本体：一块大玻璃，中间是 App 图标，玻璃折射背后的彩色光 */
-/* 图标本体：App 原图自带底色和边框，直接展示，不再套玻璃卡（之前边框叠边框显得乱）。
-   用 iOS 的连续圆角比例 22.37%，看起来就像放在主屏幕上。 */
-.tile {
-  position: relative; width: min(72%, 300px); aspect-ratio: 1; margin: 0 auto;
-  border-radius: 22.37%;
-  display: grid; place-items: center;
-  animation: float 7s ease-in-out infinite;
-  box-shadow: 0 30px 70px -20px rgba(0,0,0,.85), 0 0 0 1px rgba(255,255,255,.06);
-}
-@keyframes float { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
-.tile-icon { width: 100%; height: 100%; border-radius: 22.37%; display: block; }
-/* 右上角一道很淡的高光，模拟玻璃反光；不盖住图标内容 */
-.tile::after {
-  content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
-  background: linear-gradient(160deg, rgba(255,255,255,.14) 0%, transparent 32%);
-}
-/* 主题色色点：真实 9 套 */
-.dots { position: absolute; inset: 0; pointer-events: none; }
-.dots { inset: -14%; }
-.dots i { position: absolute; width: 8px; height: 8px; border-radius: 50%; box-shadow: 0 0 12px currentColor; opacity: .8; }
-.dots i:nth-child(1) { left: 14%; top: 22%; color: #F2A33C; background: currentColor; }
-.dots i:nth-child(2) { left: 78%; top: 18%; color: #6BC79E; background: currentColor; }
-.dots i:nth-child(3) { left: 10%; top: 64%; color: #F58FB3; background: currentColor; }
-.dots i:nth-child(4) { left: 84%; top: 58%; color: #64B5F5; background: currentColor; }
-.dots i:nth-child(5) { left: 48%; top: 6%; color: #B39EDB; background: currentColor; }
-.dots i:nth-child(6) { left: 46%; top: 92%; color: #40E6D9; background: currentColor; }
+/* ---------- screens ---------- */
+.shots{display:grid; grid-template-columns:repeat(3,1fr); gap:22px}
+.shot{text-align:center}
+.shot .device{border-radius:34px; padding:7px; background:linear-gradient(160deg,rgba(255,255,255,.14),rgba(255,255,255,.03));
+  border:1px solid var(--line); box-shadow:0 30px 80px -30px rgba(0,0,0,.8)}
+.shot .device img{border-radius:28px; width:100%; height:auto}
+.shot figcaption{margin-top:16px; font-size:14px; color:var(--sec)}
+.shot figcaption b{display:block; color:var(--label); font-size:16px; margin-bottom:4px; letter-spacing:-.01em}
+@media(max-width:860px){.shots{grid-template-columns:1fr; max-width:360px; margin:0 auto}}
 
-/* ---------- 通用区块 ---------- */
-section { padding: clamp(56px, 9vh, 104px) 0; position: relative; }
-.sec-head { max-width: 640px; margin-bottom: clamp(28px, 5vw, 48px); }
-.sec-head h2 { font-size: clamp(28px, 4vw, 42px); line-height: 1.1; letter-spacing: -.03em; font-weight: 800; margin: 0 0 12px; }
-.sec-head p { color: var(--secondary); font-size: 17px; margin: 0; }
-.sec-head .eyebrow { margin-bottom: 14px; }
+/* ---------- download ---------- */
+.dl{display:grid; grid-template-columns:1.25fr .95fr; gap:44px; border-radius:32px; padding:44px;
+  background:linear-gradient(180deg,rgba(255,255,255,.075),rgba(255,255,255,.03)); border:1px solid var(--line); position:relative; overflow:hidden}
+.dl::before{content:""; position:absolute; right:-160px; top:-160px; width:420px; height:420px; border-radius:50%;
+  background:radial-gradient(circle,rgba(242,163,60,.4),transparent 65%); filter:blur(40px); pointer-events:none}
+.dl h2{margin-top:14px; font-size:clamp(26px,3.4vw,40px)}
+.ver{margin-top:18px; font-size:14px; color:var(--sec)}
+.ver code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:12.5px; color:var(--label);
+  background:rgba(255,255,255,.07); border:1px solid var(--line); border-radius:8px; padding:3px 8px}
+.dl > div > p{margin-top:14px; color:var(--sec); font-size:14.5px; line-height:1.65}
+.steps{list-style:none; padding:0; margin:22px 0 0; display:grid; gap:12px; counter-reset:s}
+.steps li{counter-increment:s; position:relative; padding-left:36px; font-size:14.5px; font-weight:600}
+.steps li::before{content:counter(s); position:absolute; left:0; top:-1px; width:24px; height:24px; border-radius:50%;
+  display:grid; place-items:center; font-size:12px; font-weight:700; color:#1c1204; background:linear-gradient(180deg,#ffd89a,#f7a53e)}
+.steps small{display:block; font-weight:400; color:var(--ter); font-size:12.5px; margin-top:2px}
+.steps a, .cl-item a{text-decoration:underline; text-underline-offset:3px}
+.dl-cta{display:flex; flex-direction:column; gap:12px; position:relative; z-index:1}
+.dl-cta .btn{width:100%}
+.btn-primary#dl-ipa{height:58px; font-size:15.5px; flex-direction:column; gap:2px; line-height:1.25; padding:0 16px; word-break:break-all}
+.btn-primary#dl-ipa small{font-size:12px; font-weight:500; opacity:.75}
+.dl-note{font-size:12.5px; color:var(--ter); text-align:center}
+.note{font-size:12.5px; color:var(--sec); line-height:1.6; border-radius:14px; padding:12px 14px;
+  background:rgba(242,163,60,.08); border:1px solid rgba(242,163,60,.24)}
+.note b{color:var(--amber)}
+@media(max-width:900px){.dl{grid-template-columns:1fr; padding:30px 22px}}
 
-/* ---------- 平台聚合：真实品牌图标 + 品牌色 ---------- */
-.platforms { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
-@media (max-width: 760px) { .platforms { grid-template-columns: 1fr; } }
-.platform { padding: 26px; border-radius: var(--radius-lg); display: flex; flex-direction: column; gap: 14px; }
-.platform .logo { width: 48px; height: 48px; border-radius: 12px; overflow: hidden; box-shadow: 0 8px 20px -8px rgba(0,0,0,.7); }
-.platform h3 { margin: 0; font-size: 18px; letter-spacing: -.02em; display: flex; align-items: center; gap: 10px; }
-.platform h3 i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; }
-.platform:nth-child(1) h3 i { background: var(--netease); box-shadow: 0 0 10px var(--netease); }
-.platform:nth-child(2) h3 i { background: var(--qq); box-shadow: 0 0 10px var(--qq); }
-.platform:nth-child(3) h3 i { background: var(--kugou); box-shadow: 0 0 10px var(--kugou); }
-.platform p { margin: 0; color: var(--secondary); font-size: 15px; line-height: 1.6; }
-.platform ul { margin: 4px 0 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 6px; }
-.platform li { font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: var(--radius-pill); background: rgba(255,255,255,.07); color: var(--secondary); }
+/* ---------- changelog ---------- */
+.cl{display:grid; gap:16px}
+.cl-item{border-radius:22px; padding:26px 28px; display:grid; grid-template-columns:180px 1fr; gap:26px;
+  background:linear-gradient(180deg,rgba(255,255,255,.06),rgba(255,255,255,.025)); border:1px solid var(--line)}
+.cl-item .v{font-size:24px; font-weight:700; letter-spacing:-.02em}
+.cl-item .v small{display:block; margin-top:4px; font-size:12px; font-weight:500; color:var(--ter)}
+.cl-item h3{font-size:16px}
+.cl-item ul{margin:10px 0 0; padding-left:18px; color:var(--sec); font-size:14px; line-height:1.75}
+.cl-more{margin-top:22px; font-size:15px; color:var(--amber)}
+@media(max-width:760px){.cl-item{grid-template-columns:1fr; gap:10px}}
 
-/* ---------- 界面预览：手机上横向滑动，桌面上并排 ---------- */
-.shots { display: grid; grid-template-columns: repeat(3, 1fr); gap: clamp(14px, 2.5vw, 28px); }
-@media (max-width: 760px) {
-  .shots {
-    display: flex; gap: 14px; overflow-x: auto; scroll-snap-type: x mandatory;
-    margin: 0 calc(-1 * var(--gutter)); padding: 4px var(--gutter) 16px;
-    -webkit-overflow-scrolling: touch; scrollbar-width: none;
-  }
-  .shots::-webkit-scrollbar { display: none; }
-  .shot { flex: 0 0 68vw; max-width: 300px; scroll-snap-align: center; }
-}
-.shot { margin: 0; }
-.device {
-  border-radius: 44px; padding: 8px;
-  background: linear-gradient(160deg, #3a3a40, #151518 60%, #2a2a2f);
-  box-shadow: 0 40px 80px -30px rgba(0,0,0,.8), inset 0 1px 0 rgba(255,255,255,.25), inset 0 -1px 0 rgba(0,0,0,.6);
-}
-/* 截图已裁到内容区（720×1220），设备框按这个比例显示；顶部多留一点给状态栏 */
-.device { padding: 8px 8px 0; overflow: hidden; }
-.device img { border-radius: 37px 37px 0 0; width: 100%; height: auto; background: var(--bg-elev); }
-.shot { display: flex; flex-direction: column; }
-.shot .device { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; }
-.shot figcaption { margin: 14px 6px 0; font-size: 14px; color: var(--secondary); text-align: center; }
-.shot figcaption b { display: block; color: var(--label); font-size: 15px; font-weight: 600; margin-bottom: 2px; }
-.shots-hint { display: none; margin-top: 8px; font-size: 13px; color: var(--tertiary); text-align: center; }
-@media (max-width: 760px) { .shots-hint { display: block; } }
-
-/* ---------- 功能 ---------- */
-.features { display: grid; grid-template-columns: repeat(12, 1fr); gap: 16px; }
-.feat { padding: 28px; border-radius: var(--radius-lg); grid-column: span 4; display: flex; flex-direction: column; gap: 12px; }
-.feat.wide { grid-column: span 6; }
-.feat.full { grid-column: span 12; flex-direction: column; align-items: stretch; gap: 24px; }
-@media (max-width: 900px) { .feat, .feat.wide { grid-column: span 6; } }
-@media (max-width: 600px) { .feat, .feat.wide { grid-column: span 12; } }
-.feat .ico { width: 42px; height: 42px; border-radius: 12px; display: grid; place-items: center; background: rgba(242,163,60,.14); color: var(--accent); flex: none; }
-.feat.full .ico { margin-bottom: 12px; }
-.feat.full h3 { margin-bottom: 8px; }
-.feat.full p { max-width: 46em; }
-.feat .ico svg { width: 22px; height: 22px; }
-.feat h3 { margin: 0; font-size: 18px; letter-spacing: -.02em; }
-.feat p { margin: 0; color: var(--secondary); font-size: 15px; line-height: 1.65; }
-.feat .list { display: flex; flex-wrap: wrap; gap: 6px 8px; margin-top: 2px; }
-.feat .list span { font-size: 12px; padding: 5px 10px; border-radius: var(--radius-pill); background: rgba(255,255,255,.07); color: var(--secondary); }
-
-.swatches { display: grid; grid-template-columns: repeat(9, 1fr); gap: clamp(6px, 1.4vw, 14px); width: 100%; max-width: 640px; }
-@media (max-width: 600px) { .swatches { grid-template-columns: repeat(9, 1fr); gap: 6px; } }
-.swatch { aspect-ratio: 1; border-radius: 50%; position: relative; box-shadow: inset 0 1px 0 rgba(255,255,255,.35), 0 4px 12px -4px rgba(0,0,0,.6); }
-.swatch::after { content: attr(data-name); position: absolute; left: 50%; top: calc(100% + 6px); transform: translateX(-50%); font-size: 11px; color: var(--tertiary); white-space: nowrap; }
-.swatches { margin-bottom: 22px; }
-
-/* ---------- 下载 ---------- */
-.dl { padding: clamp(28px, 5vw, 48px); border-radius: var(--radius-lg); display: grid; grid-template-columns: 1fr 1fr; gap: clamp(24px, 4vw, 48px); align-items: center; }
-@media (max-width: 860px) { .dl { grid-template-columns: 1fr; } }
-.dl h2 { font-size: clamp(26px, 3.6vw, 38px); letter-spacing: -.03em; line-height: 1.1; margin: 0 0 12px; }
-.dl .ver { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 14px; color: var(--secondary); margin-bottom: 16px; }
-.dl .ver code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13px; padding: 3px 8px; border-radius: 6px; background: rgba(255,255,255,.08); color: var(--label); }
-.dl p { color: var(--secondary); margin: 0 0 18px; font-size: 15px; }
-.steps { list-style: none; margin: 0; padding: 0; counter-reset: s; }
-.steps li { counter-increment: s; position: relative; padding: 0 0 18px 44px; font-size: 15px; color: var(--label); line-height: 1.55; }
-.steps li:last-child { padding-bottom: 0; }
-.steps li::before { content: counter(s); position: absolute; left: 0; top: 0; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; font-size: 13px; font-weight: 800; color: var(--accent-ink); background: linear-gradient(180deg, var(--accent-strong), var(--accent-deep)); }
-.steps li::after { content: ""; position: absolute; left: 13.5px; top: 30px; bottom: 4px; width: 1px; background: var(--hairline); }
-.steps li:last-child::after { display: none; }
-.steps small { display: block; color: var(--secondary); font-size: 13px; margin-top: 2px; }
-.steps a { font-size: inherit; }
-.dl-cta { display: flex; flex-direction: column; gap: 12px; }
-.dl-cta .btn { justify-content: center; }
-.dl-note { font-size: 13px; color: var(--tertiary); line-height: 1.6; margin: 6px 0 0; }
-.note { margin-top: 22px; padding: 16px 18px; border-radius: var(--radius-md); font-size: 14px; line-height: 1.6; color: var(--label); background: rgba(242,163,60,.10); box-shadow: inset 0 0 0 1px rgba(242,163,60,.28); }
-.note b { color: var(--accent); }
-
-/* ---------- 更新日志 ---------- */
-.changelog { padding: 8px 28px; border-radius: var(--radius-lg); }
-.cl-item { display: grid; grid-template-columns: 120px 1fr; gap: 20px; padding: 22px 0; border-top: 1px solid var(--hairline); }
-.cl-item:first-child { border-top: 0; }
-.cl-item .v { font-weight: 800; font-size: 17px; letter-spacing: -.01em; }
-.cl-item .v small { display: block; font-weight: 400; font-size: 12px; color: var(--tertiary); margin-top: 2px; }
-.cl-item h3 { margin: 0 0 8px; font-size: 17px; }
-.cl-item ul { margin: 0; padding-left: 18px; color: var(--secondary); font-size: 14px; line-height: 1.65; }
-.cl-item li + li { margin-top: 4px; }
-.cl-item li::marker { color: var(--accent); }
-@media (max-width: 600px) { .cl-item { grid-template-columns: 1fr; gap: 6px; } }
-
-/* ---------- 页脚 ---------- */
-footer { border-top: 1px solid var(--hairline); padding: 48px 0 40px; margin-top: 20px; }
-.foot { display: grid; grid-template-columns: 1.2fr 1fr 1fr; gap: 32px; }
-@media (max-width: 760px) { .foot { grid-template-columns: 1fr; } }
-.foot h4 { margin: 0 0 12px; font-size: 13px; font-weight: 600; color: var(--tertiary); letter-spacing: .04em; text-transform: uppercase; }
-.foot ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
-.foot a { color: var(--secondary); font-size: 15px; }
-.foot a:hover { color: var(--accent); }
-.foot .brand { margin-bottom: 10px; }
-.foot p { color: var(--tertiary); font-size: 14px; margin: 0; line-height: 1.6; }
-.legal { margin-top: 36px; padding-top: 24px; border-top: 1px solid var(--hairline); color: var(--tertiary); font-size: 13px; line-height: 1.7; }
-.legal p { margin: 0 0 8px; }
-.legal p:last-child { margin: 0; }
+/* ---------- footer ---------- */
+footer{border-top:1px solid var(--line); padding:56px 0 40px; color:var(--sec)}
+.foot{display:grid; grid-template-columns:1.4fr 1fr 1fr; gap:34px}
+.foot .brand{font-size:16px; color:var(--label)}
+.foot .brand img{width:34px; height:34px; border-radius:9px}
+.foot p{margin-top:14px; font-size:13.5px; line-height:1.7; color:var(--ter)}
+.foot h4{margin:0 0 12px; font-size:13px; letter-spacing:.06em; text-transform:uppercase; color:var(--label)}
+.foot ul{list-style:none; margin:0; padding:0; display:grid; gap:9px; font-size:14px}
+.foot ul a:hover{color:var(--label)}
+.legal{margin-top:40px; padding-top:22px; border-top:1px solid var(--line); font-size:12px; color:var(--ter); line-height:1.75}
+@media(max-width:760px){.foot{grid-template-columns:1fr 1fr}}
 </style>
 </head>
 <body>
-<a class="skip" href="#main">跳到正文</a>
+<!-- frontend-atlas: RU-CL-05 WEB-01 FLUENT-24 -->
 
-<nav class="nav" aria-label="主导航">
-  <div class="nav-inner">
-    <a class="brand" href="#"><img src="assets/icon-64.png" alt="" width="64" height="64">Glass Music</a>
-    <div class="nav-links">
-      <ul>
-        <li><a href="#platforms">平台</a></li>
-        <li><a href="#features">功能</a></li>
-        <li><a href="#screens">界面</a></li>
-        <li><a href="https://github.com/liudubin/glass-music" target="_blank" rel="noopener">GitHub</a></li>
-      </ul>
-    </div>
-    <a class="btn btn-primary" href="#download">下载安装包</a>
+<nav class="nav">
+  <div class="wrap">
+    <a class="brand" href="#"><img src="assets/appicon-256.png" alt="" width="26" height="26">Glass Music</a>
+    <ul class="nav-links">
+      <li><a href="#platforms">三平台</a></li>
+      <li><a href="#features">特性</a></li>
+      <li><a href="#screens">界面</a></li>
+      <li><a href="#download">下载</a></li>
+      <li><a href="#changelog">更新日志</a></li>
+    </ul>
+    <a class="gh" href="https://github.com/liudubin/glass-music" target="_blank" rel="noopener">
+      <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-3.16 19.49c.5.09.68-.22.68-.48v-1.7c-2.78.6-3.37-1.34-3.37-1.34-.45-1.16-1.11-1.47-1.11-1.47-.9-.62.07-.6.07-.6 1 .07 1.53 1.03 1.53 1.03.87 1.52 2.34 1.07 2.91.83.09-.65.35-1.09.63-1.34-2.22-.25-4.55-1.11-4.55-4.94 0-1.09.39-1.98 1.03-2.68-.1-.25-.45-1.27.1-2.64 0 0 .84-.27 2.75 1.02a9.58 9.58 0 0 1 5 0c1.91-1.29 2.75-1.02 2.75-1.02.55 1.37.2 2.39.1 2.64.64.7 1.03 1.59 1.03 2.68 0 3.84-2.34 4.69-4.57 4.94.36.31.68.92.68 1.85V21c0 .27.18.58.69.48A10 10 0 0 0 12 2Z"/></svg>
+      GitHub
+    </a>
   </div>
 </nav>
 
-<main id="main">
+<main>
 
-<!-- ================= Hero：一块玻璃，一个图标 ================= -->
+<!-- ================= Hero ================= -->
 <header class="hero">
-  <div class="hero-glow" aria-hidden="true"></div>
-  <div class="wrap hero-grid">
-    <div>
-      <span class="eyebrow"><span class="dot" aria-hidden="true"></span>开源 · 免费 · iOS 15+</span>
-      <h1>三个平台的音乐，<br><span class="grad">一块玻璃</span>里听。</h1>
-      <p class="lede">网易云、QQ 音乐、酷狗聚到一个播放器里。界面是 iOS 26 的液态玻璃，播放器外观可以改到每一个按钮。</p>
-      <div class="cta-row">
-        <a class="btn btn-primary" href="#download">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M4 19h16"/></svg>
-          下载安装包
-        </a>
-        <a class="btn btn-ghost" href="https://github.com/liudubin/glass-music" target="_blank" rel="noopener">
-          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-3.16 19.49c.5.09.68-.22.68-.48v-1.7c-2.78.6-3.37-1.34-3.37-1.34-.45-1.16-1.11-1.47-1.11-1.47-.9-.62.07-.61.07-.61 1 .07 1.53 1.03 1.53 1.03.9 1.52 2.34 1.08 2.91.83.09-.65.35-1.09.63-1.34-2.22-.25-4.55-1.11-4.55-4.94 0-1.09.39-1.98 1.03-2.68-.1-.25-.45-1.27.1-2.64 0 0 .84-.27 2.75 1.02a9.58 9.58 0 0 1 5 0c1.91-1.29 2.75-1.02 2.75-1.02.55 1.37.2 2.39.1 2.64.64.7 1.03 1.59 1.03 2.68 0 3.84-2.34 4.68-4.57 4.93.36.31.68.92.68 1.85v2.75c0 .27.18.58.69.48A10 10 0 0 0 12 2z"/></svg>
-          查看源码
-        </a>
-      </div>
-      <div class="meta-row">
-        <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>无需越狱</span>
-        <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>不收集数据</span>
-        <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>MIT 开源</span>
-      </div>
+  <div class="glow g1" aria-hidden="true"></div>
+  <div class="glow g2" aria-hidden="true"></div>
+  <div class="glow g3" aria-hidden="true"></div>
+  <div class="wrap">
+    <span class="eyebrow">开源 · 免费 · iOS 15+</span>
+    <h1>三个平台的音乐，<br><span class="grad">一块玻璃</span>里听。</h1>
+    <p class="lede">网易云、QQ 音乐、酷狗聚到一个播放器里。界面是 iOS 26 的液态玻璃，播放器外观可以改到每一个按钮。</p>
+    <div class="cta-row">
+      <a class="btn btn-primary" href="#download">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M4 19h16"/></svg>
+        下载安装包
+      </a>
+      <a class="btn btn-ghost" href="https://github.com/liudubin/glass-music" target="_blank" rel="noopener">
+        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-3.16 19.49c.5.09.68-.22.68-.48v-1.7c-2.78.6-3.37-1.34-3.37-1.34-.45-1.16-1.11-1.47-1.11-1.47-.9-.62.07-.6.07-.6 1 .07 1.53 1.03 1.53 1.03.87 1.52 2.34 1.07 2.91.83.09-.65.35-1.09.63-1.34-2.22-.25-4.55-1.11-4.55-4.94 0-1.09.39-1.98 1.03-2.68-.1-.25-.45-1.27.1-2.64 0 0 .84-.27 2.75 1.02a9.58 9.58 0 0 1 5 0c1.91-1.29 2.75-1.02 2.75-1.02.55 1.37.2 2.39.1 2.64.64.7 1.03 1.59 1.03 2.68 0 3.84-2.34 4.69-4.57 4.94.36.31.68.92.68 1.85V21c0 .27.18.58.69.48A10 10 0 0 0 12 2Z"/></svg>
+        查看源码
+      </a>
     </div>
+    <div class="meta-row">
+      <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>无需越狱</span>
+      <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>不收集数据</span>
+      <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>MIT 开源</span>
+    </div>
+  </div>
 
-    <div class="tile" role="img" aria-label="Glass Music 图标浮在一块液态玻璃上，背景是九套主题色的光晕">
-      <img class="tile-icon" src="assets/appicon-256.png" alt="" width="256" height="256">
-      <div class="dots" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
-    </div>
+  <div class="hero-shot">
+    <div class="phone side l"><img src="assets/real-search.webp" width="720" height="1283" alt="搜索页" loading="lazy"></div>
+    <div class="phone main"><img src="assets/real-player.webp" width="720" height="1283" alt="播放页：黑胶封面、滚动歌词、波形进度条"></div>
+    <div class="phone side r"><img src="assets/real-playlist.webp" width="720" height="1283" alt="歌单页" loading="lazy"></div>
   </div>
 </header>
 
 <!-- ================= 平台 ================= -->
 <section id="platforms">
   <div class="wrap">
-    <div class="sec-head">
+    <div class="sec-head center">
       <span class="eyebrow">三平台聚合</span>
       <h2>一个 App，登三个账号。</h2>
       <p>每个平台可以保存多个账号，在「我的」里一键切换。搜索、歌单、排行榜、每日推荐、歌词和评论都在同一个界面里。</p>
     </div>
     <div class="platforms">
-      <article class="platform glass">
+      <article class="platform">
         <img class="logo" src="assets/brand-netease.png" alt="" width="96" height="96">
-        <h3><i aria-hidden="true"></i>网易云音乐</h3>
+        <h3>网易云音乐</h3>
         <p>每日推荐、私人漫游、心动模式、排行榜与歌单。歌词带翻译。</p>
         <ul><li>扫码登录</li><li>Cookie 导入</li><li>每日推荐</li><li>翻译歌词</li></ul>
       </article>
-      <article class="platform glass">
+      <article class="platform">
         <img class="logo" src="assets/brand-qq.png" alt="" width="96" height="96">
-        <h3><i aria-hidden="true"></i>QQ 音乐</h3>
+        <h3>QQ 音乐</h3>
         <p>热搜榜、排行榜、歌单与歌手页。支持多档音质切换。</p>
-        <ul><li>QQ 登录</li><li>微信登录</li><li>热搜榜</li><li>多档音质</li></ul>
+        <ul><li>扫码登录</li><li>QQ 登录</li><li>热搜榜</li><li>多档音质</li></ul>
       </article>
-      <article class="platform glass">
+      <article class="platform">
         <img class="logo" src="assets/brand-kugou.png" alt="" width="96" height="96">
-        <h3><i aria-hidden="true"></i>酷狗音乐</h3>
+        <h3>酷狗音乐</h3>
         <p>搜索、排行榜、歌单与歌词。</p>
         <ul><li>手机号登录</li><li>排行榜</li><li>歌单</li><li>歌词</li></ul>
       </article>
@@ -398,15 +278,58 @@ footer { border-top: 1px solid var(--hairline); padding: 48px 0 40px; margin-top
   </div>
 </section>
 
-<!-- ================= 界面预览 ================= -->
+<!-- ================= 特性（bento） ================= -->
+<section id="features">
+  <div class="wrap">
+    <div class="sec-head center">
+      <span class="eyebrow">特性</span>
+      <h2>为 iOS 做的一块玻璃。</h2>
+      <p>该有的都有，不想要的一个都没有。没有广告，没有推送，没有账号系统，所有数据只留在本机。</p>
+    </div>
+    <div class="bento">
+      <article class="card big">
+        <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4 7v6c0 4.4 3.4 7.3 8 8 4.6-.7 8-3.6 8-8V7l-8-4Z"/><path d="m9 12 2 2 4-4"/></svg></div>
+        <h3>iOS 26 原生液态玻璃</h3>
+        <p>底部标签栏、迷你播放器、弹层都跑在系统最新的 <span class="hl">Liquid Glass</span> 材质上：会折射背后的壁纸与光。你还可以选择 9 套强调色、自定义强调色、自定义壁纸，或者关掉折射换回轻量磨砂。</p>
+      </article>
+      <article class="card small">
+        <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9S14.5 18.4 12 21c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3Z"/></svg></div>
+        <h3>三平台搜索</h3>
+        <p>一次搜索，网易云、QQ、酷狗的结果并列呈现；歌曲、歌手、专辑都在同一页。</p>
+      </article>
+      <article class="card small">
+        <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v14H4z"/><path d="M8 9h8M8 13h5"/></svg></div>
+        <h3>滚动歌词</h3>
+        <p>逐行滚动、带翻译，支持自定义字体与字号；播放页可以换成黑胶或封面。</p>
+      </article>
+      <article class="card small">
+        <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18M5 8v8M19 8v8M8.5 6v12M15.5 6v12"/></svg></div>
+        <h3>均衡器 + 音质</h3>
+        <p>10 段均衡器，多档音质随时切换；第三方 LX 脚本音源可以导入，支持 MusicFree 订阅。</p>
+      </article>
+      <article class="card wide">
+        <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="3" width="12" height="18" rx="3"/><path d="M10 7h4"/><path d="M12 17h.01"/></svg></div>
+        <h3>后台播放 · 灵动岛 · 锁屏控制</h3>
+        <p>锁屏与灵动岛显示封面、歌词与进度；支持与其他 App 同时出声（抖音、B 站不会被抢喇叭），也可以在「设置」里让 Glass 独占。</p>
+      </article>
+      <article class="card small">
+        <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 5 6v6c0 4 3 6.6 7 7.5 4-.9 7-3.5 7-7.5V6l-7-3Z"/></svg></div>
+        <h3>数据只在本地</h3>
+        <p>歌单、收藏、设置都保存在本机；没有账号系统，没有埋点，连日志也是写在本地。</p>
+      </article>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 界面 ================= -->
 <section id="screens">
   <div class="wrap">
-    <div class="sec-head">
+    <div class="sec-head center">
       <span class="eyebrow">界面</span>
       <h2>亮色、暗色，都是玻璃。</h2>
       <p>液态玻璃会实时折射背后的壁纸和光。关掉折射就换回轻量磨砂，滑动更稳。</p>
     </div>
-    <div class="shots" tabindex="0" aria-label="界面截图，可左右滑动">
+    <div class="shots">
       <figure class="shot">
         <div class="device"><img src="assets/real-player.webp" width="720" height="1283" loading="lazy" alt="播放页：黑胶封面、滚动歌词、波形进度条，背景从封面取色"></div>
         <figcaption><b>播放页</b>黑胶、歌词、玻璃控件，背景跟封面变色</figcaption>
@@ -420,90 +343,27 @@ footer { border-top: 1px solid var(--hairline); padding: 48px 0 40px; margin-top
         <figcaption><b>歌单</b>三个平台的歌放进同一个歌单</figcaption>
       </figure>
     </div>
-    <p class="shots-hint" aria-hidden="true">← 左右滑动查看 →</p>
-  </div>
-</section>
-
-<!-- ================= 功能 ================= -->
-<section id="features">
-  <div class="wrap">
-    <div class="sec-head">
-      <span class="eyebrow">功能</span>
-      <h2>播放器，按你的样子来。</h2>
-      <p>从整体风格到每个按钮的位置，几乎都能改。</p>
-    </div>
-    <div class="features">
-      <article class="feat glass">
-        <div class="ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 3v18"/><path d="M3 12h18"/></svg></div>
-        <h3>三种播放器风格</h3>
-        <p>经典封面、Apple Music、黑胶唱盘。每种都能单独调整组件的位置和大小。</p>
-        <div class="list"><span>拖动布局</span><span>缩放</span><span>封面旋转</span></div>
-      </article>
-      <article class="feat glass">
-        <div class="ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7V4h16v3"/><path d="M9 20h6"/><path d="M12 4v16"/></svg></div>
-        <h3>歌词，改到满意</h3>
-        <p>字号、行距、对齐、偏移、翻译、发光、模糊、3D 倾斜，还能给歌词加背景图。</p>
-        <div class="list"><span>翻译</span><span>发光</span><span>3D 倾斜</span><span>自定义字体</span></div>
-      </article>
-      <article class="feat glass">
-        <div class="ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 10v4"/><path d="M8 6v12"/><path d="M12 3v18"/><path d="M16 8v8"/><path d="M20 10v4"/></svg></div>
-        <h3>均衡器与音效</h3>
-        <p>多段均衡器，自定义预设，前置增益。还有倍速和睡眠定时。</p>
-        <div class="list"><span>自定义预设</span><span>前置增益</span><span>倍速</span><span>睡眠定时</span></div>
-      </article>
-      <article class="feat wide glass">
-        <div class="ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 3 7v10l9 5 9-5V7z"/><path d="M12 22V12"/><path d="m3 7 9 5 9-5"/></svg></div>
-        <h3>导入第三方音源</h3>
-        <p>粘贴链接、选文件或粘贴文本，自动识别三种格式：MusicFree 插件、LX 脚本、HTTP 订阅。脚本在独立线程的 JavaScriptCore 里运行，带超时保护。</p>
-        <div class="list"><span>MusicFree 插件</span><span>LX 脚本</span><span>订阅链接</span><span>内置长青 SVIP</span></div>
-      </article>
-      <article class="feat wide glass">
-        <div class="ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a10 10 0 1 0 10 10"/><path d="M12 6v6l4 2"/></svg></div>
-        <h3>锁屏、控制中心、灵动岛</h3>
-        <p>后台播放时，锁屏和控制中心显示封面与歌词，灵动岛直接控制。切歌前预取封面，首次展示就是真图。</p>
-        <div class="list"><span>后台播放</span><span>封面预取</span><span>远程控制</span></div>
-      </article>
-      <article class="feat full glass">
-        <div>
-          <div class="ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="13.5" cy="6.5" r="2.5"/><circle cx="17.5" cy="10.5" r="2.5"/><circle cx="8.5" cy="7.5" r="2.5"/><circle cx="6.5" cy="12.5" r="2.5"/><path d="M12 2a10 10 0 1 0 10 10c0-1-1.5-1.5-2.5-.5"/></svg></div>
-          <h3>9 套主题色，还能自己调</h3>
-          <p>全局统一生效：播放键、进度条、玻璃光晕都会跟着换。也可以用取色器选一个自己的强调色。</p>
-        </div>
-        <div class="swatches" aria-label="9 套预设主题色">
-          <div class="swatch" data-name="琥珀" style="background:linear-gradient(135deg,#F2A33C,#C07A0A)"></div>
-          <div class="swatch" data-name="青碧" style="background:linear-gradient(135deg,#6BC79E,#298C6B)"></div>
-          <div class="swatch" data-name="樱粉" style="background:linear-gradient(135deg,#F58FB3,#D15E8E)"></div>
-          <div class="swatch" data-name="星蓝" style="background:linear-gradient(135deg,#64B5F5,#3B7AD6)"></div>
-          <div class="swatch" data-name="罗兰" style="background:linear-gradient(135deg,#B39EDB,#7D57C2)"></div>
-          <div class="swatch" data-name="赛博" style="background:linear-gradient(135deg,#40E6D9,#0D8CA6)"></div>
-          <div class="swatch" data-name="蜜桃" style="background:linear-gradient(135deg,#FF9E85,#F2618C)"></div>
-          <div class="swatch" data-name="鎏金" style="background:linear-gradient(135deg,#EBBF59,#73541A)"></div>
-          <div class="swatch" data-name="翡翠" style="background:linear-gradient(135deg,#4DD98C,#0D8059)"></div>
-        </div>
-      </article>
-    </div>
   </div>
 </section>
 
 <!-- ================= 下载 ================= -->
 <section id="download">
   <div class="wrap">
-    <div class="dl glass">
+    <div class="dl">
       <div>
         <span class="eyebrow">下载</span>
-        <h2 style="margin-top:14px">装到 iPhone 上。</h2>
-        <div class="ver">当前版本 <code id="dl-version">v0.1.11</code> <span>·</span> <code id="dl-build">Build 280</code> <span>·</span> 约 13 MB</div>
+        <h2>装到 iPhone 上。</h2>
+        <div class="ver">当前版本 <code id="dl-version">v0.1.11</code> <span>·</span> <code id="dl-build">Build 136</code> <span>·</span> 约 13 MB</div>
         <p>安装包没有签名，需要用签名工具重签后安装。整个过程不需要电脑，也不需要越狱。</p>
         <ol class="steps">
           <li>下载安装包<small>点右侧按钮，IPA 会保存到「文件」App</small></li>
-          <li>用签名工具打开<small>轻松签、全能签或 <a href="https://sideloadly.io/" target="_blank" rel="noopener">Sideloadly</a> 都可以</small></li>
+          <li>用签名工具打开<small>轻松签、全能签或 <a href="https://sideloadly.io/" target="_blank" rel="noopener" style="color:var(--amber)">Sideloadly</a> 都可以</small></li>
           <li>签名并安装<small>在签名工具里选 IPA，导入证书，点安装</small></li>
           <li>信任开发者<small>设置 → 通用 → VPN 与设备管理 → 信任</small></li>
         </ol>
       </div>
       <div class="dl-cta">
         <a class="btn btn-primary" id="dl-ipa" href="glassmusic/GlassMusicv0.1.11.ipa" download>
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M4 19h16"/></svg>
           下载 <span id="dl-ipa-name">GlassMusicv0.1.11.ipa</span>
         </a>
         <a class="btn btn-ghost" href="https://github.com/liudubin/glass-music/releases" target="_blank" rel="noopener">
@@ -522,25 +382,22 @@ footer { border-top: 1px solid var(--hairline); padding: 48px 0 40px; margin-top
 <!-- ================= 更新日志 ================= -->
 <section id="changelog">
   <div class="wrap">
-    <div class="sec-head">
+    <div class="sec-head center">
       <span class="eyebrow">更新日志</span>
       <h2>最近改了什么。</h2>
       <p>完整记录在 App 的「我的 → 设置 → 更新日志」里。</p>
     </div>
-    <div class="changelog glass">
+    <div class="cl">
       <article class="cl-item">
-        <div class="v">0.1.11<small>Build 282</small></div>
+        <div class="v">0.1.11<small>Build 136</small></div>
         <div>
-          <h3>性能优化 + 设置页重设计</h3>
+          <h3>性能优化 + 引导页改版</h3>
           <ul>
-            <li>切歌更快：提前在后台解析下一首的播放地址，播到时直接起播</li>
-            <li>修复部分第三方音源只给试听片段、歌播几分钟就切下一首：现在会验文件大小，是片段就换下一个来源</li>
-            <li>统一列表间距：歌曲 / 榜单 / 搜索 / 歌单 / 队列的行间距一致</li>
-            <li>设置页重新设计：返回键、标题和搜索框固定在顶部磨砂头部；分组标题加中性灰图标；行尾状态文字改成胶囊</li>
-            <li>设置页默认不用琥珀色，设了自定义强调色后选中态、滑块和开关跟随自定义色</li>
-            <li>封面图改用自建加载器：内存缓存 + 按显示尺寸下采样 + 并发请求合并，列表滚动不再反复下载</li>
-            <li>日志改为后台队列批量写盘；隐藏的加载动画不再常驻；背景柔光从高斯模糊改成径向渐变</li>
-            <li>下载过的更新安装包自动清理</li>
+            <li>引导页改版：磨砂渐变背景、渐变徽章页头、新的高音谱号图标</li>
+            <li>QQ 音乐支持原生扫码登录；没歌时底栏不再有空胶囊占位</li>
+            <li>榜单行修复首行内框残影、推荐歌单卡片等高、排行榜卡片去数字</li>
+            <li>设置页滑动优化、日志查看器改版并支持清空日志</li>
+            <li>切歌更快：提前解析下一首地址；试听片段会被识别并换源</li>
           </ul>
         </div>
       </article>
@@ -550,7 +407,7 @@ footer { border-top: 1px solid var(--hairline); padding: 48px 0 40px; margin-top
           <h3>内置长青 SVIP 音源</h3>
           <ul>
             <li>长青 SVIP 音源 v1.2.0 作为内置 LX 脚本音源，开箱即用</li>
-            <li>支持导入 MusicFree 插件订阅（<code>{"plugins":[…]}</code> 格式），链接、粘贴、文件都行</li>
+            <li>支持导入 MusicFree 插件订阅（<code>{“plugins”:[…]}</code> 格式），链接、粘贴、文件都行</li>
           </ul>
         </div>
       </article>
@@ -564,18 +421,17 @@ footer { border-top: 1px solid var(--hairline); padding: 48px 0 40px; margin-top
         </div>
       </article>
     </div>
-    <p style="margin-top:20px;font-size:15px"><a href="https://github.com/liudubin/glass-music/releases" target="_blank" rel="noopener">查看全部版本 →</a></p>
+    <p class="cl-more"><a href="https://github.com/liudubin/glass-music/releases" target="_blank" rel="noopener">查看全部版本 →</a></p>
   </div>
 </section>
 
 </main>
 
-<!-- ================= 页脚 ================= -->
 <footer>
   <div class="wrap">
     <div class="foot">
       <div>
-        <a class="brand" href="#"><img src="assets/icon-64.png" alt="" width="64" height="64">Glass Music</a>
+        <a class="brand" href="#"><img src="assets/appicon-256.png" alt="" width="34" height="34">Glass Music</a>
         <p>开源的 iOS 多平台音乐播放器。<br>基于 MIT 协议发布，仅供个人学习与研究。</p>
       </div>
       <div>
@@ -624,7 +480,6 @@ footer { border-top: 1px solid var(--hairline); padding: 48px 0 40px; margin-top
       var name = typeof data.ipa_name === 'string' ? data.ipa_name.trim() : '';
       var url = typeof data.ipa_url === 'string' ? data.ipa_url.trim() : '';
       if (name) {
-        // 用同源相对路径：HTTP IP 和 HTTPS 域名都能下载，也不会被混合内容拦截。
         linkEl.href = 'glassmusic/' + encodeURIComponent(name);
         nameEl.textContent = name;
       } else if (url) {
@@ -636,6 +491,5 @@ footer { border-top: 1px solid var(--hairline); padding: 48px 0 40px; margin-top
     .catch(function () { /* 网络/解析失败时保留静态兜底 */ });
 })();
 </script>
-
 </body>
 </html>
