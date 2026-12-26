@@ -106,3 +106,10 @@
 2. 歌词逐行点击 / 3D 倾斜 / 模糊 UI；Apple 顶部组件编辑可见性完善；DJ 光效接节拍。
 3. 本地音乐内嵌封面 / 时长 / ID3 读取；本地音乐库与平台歌单同步。
 4. 群组：iOS 的「首页与详情数据」缓存分类、QQ VIP / 个人资料刷新、WebLoginDataCleaner、酷狗设备注册与会员状态刷新。
+
+## 自动化测试
+
+- `flutter test --concurrency=4`：351 个单元 / widget 测试（第一阶段 188 + 第二阶段 163）。
+- `flutter test integration_test/parity_flow_test.dart -d <device>`：第一阶段端到端（模拟器 + 外网）：首页、搜索、歌曲操作、评论、歌手 / 专辑、下载管理、音乐库、我的、设置、第三方音源、均衡器。
+- `flutter test integration_test/phase2_flow_test.dart -d <device>`：第二阶段端到端（已通过，1m59s）：设置新入口、标签排序真实改序（`discover,search,... → search,discover,...`）、飘雪 / 背景色 / 自定义强调色 / 圣诞图标 / 字号生效并截图、日志页（含启动日志）、运行环境、分类缓存、登录弹层、搜索播放后 经典 → 黑胶 → Apple Music → 经典 皮肤切换并截图。
+- 两个端到端流程都要求外网与 Android 设备 / 模拟器；系统图片 / 文件选择器、WebView 登录与扫码登录需要人工在设备上点验。
