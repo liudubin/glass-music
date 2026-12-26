@@ -1,0 +1,12 @@
+scripts:
+  setup: bash ./scripts/orca-vm/setup.sh
+
+environmentRecipes:
+  - id: glassmusic-ssh
+    name: Glass Music SSH Host
+    description: Use the existing Glass Music SSH host as a persistent per-workspace environment.
+    create: .\scripts\orca-vm\ssh-create.cmd
+    destroy: none
+    timeoutSeconds:
+      create: 300
+    passEnv: []

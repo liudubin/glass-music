@@ -1,0 +1,10 @@
+{
+  "label": "glassmusic-ssh",
+  "host": "8.163.69.242",
+  "port": 22,
+  "username": "root",
+  "identityFile": "~/.ssh/glassmusic_stats_ed25519",
+  "projectRoot": "/root/workspace/glass-music",
+  "repoUrl": "https://github.com/liudubin/glass-music.git",
+  "repoRef": "main"
+}
