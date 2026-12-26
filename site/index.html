@@ -492,7 +492,7 @@ footer { border-top: 1px solid var(--hairline); padding: 48px 0 40px; margin-top
       <div>
         <span class="eyebrow">下载</span>
         <h2 style="margin-top:14px">装到 iPhone 上。</h2>
-        <div class="ver">当前版本 <code>v0.1.10</code> <span>·</span> <code>Build 109</code> <span>·</span> 约 13 MB</div>
+        <div class="ver">当前版本 <code id="dl-version">v0.1.10</code> <span>·</span> <code id="dl-build">Build 280</code> <span>·</span> 约 13 MB</div>
         <p>安装包没有签名，需要用签名工具重签后安装。整个过程不需要电脑，也不需要越狱。</p>
         <ol class="steps">
           <li>下载安装包<small>点右侧按钮，IPA 会保存到「文件」App</small></li>
@@ -502,9 +502,9 @@ footer { border-top: 1px solid var(--hairline); padding: 48px 0 40px; margin-top
         </ol>
       </div>
       <div class="dl-cta">
-        <a class="btn btn-primary" href="http://8.163.69.242/glassmusic/GlassMusicv0.1.10.ipa" download>
+        <a class="btn btn-primary" id="dl-ipa" href="glassmusic/GlassMusicv0.1.10.ipa" download>
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M4 19h16"/></svg>
-          下载 GlassMusicv0.1.10.ipa
+          下载 <span id="dl-ipa-name">GlassMusicv0.1.10.ipa</span>
         </a>
         <a class="btn btn-ghost" href="https://github.com/liudubin/glass-music/releases" target="_blank" rel="noopener">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7h10v10"/><path d="M7 17 17 7"/></svg>
@@ -601,6 +601,41 @@ footer { border-top: 1px solid var(--hairline); padding: 48px 0 40px; margin-top
     </div>
   </div>
 </footer>
+
+<script>
+// 版本/构建号与安装包链接以同源的 glassmusic/update.json 为准；请求失败时保留下面的静态兜底值。
+(function () {
+  var versionEl = document.getElementById('dl-version');
+  var buildEl = document.getElementById('dl-build');
+  var linkEl = document.getElementById('dl-ipa');
+  var nameEl = document.getElementById('dl-ipa-name');
+  if (!versionEl || !buildEl || !linkEl || !nameEl) return;
+  fetch('glassmusic/update.json', { cache: 'no-store' })
+    .then(function (res) {
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      return res.json();
+    })
+    .then(function (data) {
+      if (!data || typeof data !== 'object') return;
+      if (data.version) versionEl.textContent = 'v' + data.version;
+      if (data.build !== undefined && data.build !== null && data.build !== '') {
+        buildEl.textContent = 'Build ' + data.build;
+      }
+      var name = typeof data.ipa_name === 'string' ? data.ipa_name.trim() : '';
+      var url = typeof data.ipa_url === 'string' ? data.ipa_url.trim() : '';
+      if (name) {
+        // 用同源相对路径：HTTP IP 和 HTTPS 域名都能下载，也不会被混合内容拦截。
+        linkEl.href = 'glassmusic/' + encodeURIComponent(name);
+        nameEl.textContent = name;
+      } else if (url) {
+        linkEl.href = url;
+        var part = url.split('/').pop();
+        try { nameEl.textContent = decodeURIComponent(part); } catch (e) { nameEl.textContent = part; }
+      }
+    })
+    .catch(function () { /* 网络/解析失败时保留静态兜底 */ });
+})();
+</script>
 
 </body>
 </html>
