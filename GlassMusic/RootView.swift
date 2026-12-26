@@ -452,18 +452,17 @@ private struct MiniPlayerAccessoryModifier: ViewModifier {
     let transitionNamespace: Namespace.ID
 
     func body(content: Content) -> some View {
-        // 始终附加 accessory，仅在内容里按是否有歌切换，避免 TabView 子树因分支切换被重建
-        content.tabViewBottomAccessory {
-            if isActive {
-                MiniPlayerView(
-                    showPlayer: $showPlayer,
-                    presentation: .accessory,
-                    transitionNamespace: transitionNamespace
-                )
-                    .padding(.horizontal, 12)
-                    .environmentObject(clock)
-                    .environment(\.colorScheme, colorScheme)
-            }
+        // 始终附加 accessory（避免 TabView 子树因分支切换被重建），
+        // 但没歌时用 isEnabled: false 关掉槽位 —— 否则 iOS 26 会画一个空玻璃胶囊占位
+        content.tabViewBottomAccessory(isEnabled: isActive) {
+            MiniPlayerView(
+                showPlayer: $showPlayer,
+                presentation: .accessory,
+                transitionNamespace: transitionNamespace
+            )
+                .padding(.horizontal, 12)
+                .environmentObject(clock)
+                .environment(\.colorScheme, colorScheme)
         }
     }
 }
