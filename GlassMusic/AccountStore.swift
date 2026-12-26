@@ -121,6 +121,11 @@ final class AccountStore: ObservableObject {
             self.accounts.removeAll { $0.id == account.id }
             if wasActive {
                 self.defaults.removeObject(forKey: self.activeKeyPrefix + account.platform.rawValue)
+                switch account.platform {
+                case .netease: FavoritesStore.shared.resetNetease()
+                case .qq: FavoritesStore.shared.resetQQ()
+                case .kugou: FavoritesStore.shared.resetKugou()
+                }
             }
         }
     }
@@ -230,6 +235,7 @@ final class AccountStore: ObservableObject {
             QQMusicAuth.shared.importCookies(account.credentials, nickname: account.nickname)
             await QQMusicAuth.shared.fetchProfile()
             await QQMusicAuth.shared.fetchVIPStatus()
+            await FavoritesStore.shared.syncQQFromCloud()
         case .kugou:
             KugouMusicAuth.shared.restore(account.credentials)
         }
