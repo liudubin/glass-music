@@ -10,6 +10,9 @@ import UIKit
 final class TabBarFrameStore: ObservableObject {
     static let shared = TabBarFrameStore()
     @Published private(set) var frame: CGRect = .zero
+    /// 真正可见的悬浮胶囊（窗口坐标）：取底部 tab 按钮的并集再外扩一点。
+    /// 雪堆要贴在这个胶囊的上沿，而不是整个 UITabBar（那会把迷你播放器区域也算进来）。
+    @Published private(set) var capsule: CGRect = .zero
 
     private weak var tabBar: UITabBar?
     private var timer: Timer?
@@ -33,7 +36,35 @@ final class TabBarFrameStore: ObservableObject {
 
     private func refresh() {
         guard let tabBar, tabBar.window != nil else { return }
-        update(tabBar.convert(tabBar.bounds, to: nil))
+        let full = tabBar.convert(tabBar.bounds, to: nil)
+        update(full)
+        updateCapsule(Self.capsuleFrame(of: tabBar, fallback: full))
+    }
+
+    /// 悬浮胶囊的窗口 frame：取 tab 按钮（UIControl，且位于栏的下半部）的并集，外扩 14/10。
+    private static func capsuleFrame(of tabBar: UITabBar, fallback: CGRect) -> CGRect {
+        var union: CGRect = .null
+        func walk(_ v: UIView) {
+            for sub in v.subviews {
+                if let c = sub as? UIControl, !c.isHidden, c.alpha > 0 {
+                    let f = c.convert(c.bounds, to: nil)
+                    if f.width > 20, f.height > 20, f.width < 140,
+                       f.midY > fallback.midY {        // 只看下半部的 tab 按钮，排除迷你播放器上的按钮
+                        union = union.isNull ? f : union.union(f)
+                    }
+                }
+                walk(sub)
+            }
+        }
+        walk(tabBar)
+        guard !union.isNull, union.width > 80 else { return fallback }
+        return union.insetBy(dx: -14, dy: -10)
+    }
+
+    private func updateCapsule(_ r: CGRect) {
+        guard abs(r.minX - capsule.minX) > 0.5 || abs(r.minY - capsule.minY) > 0.5
+            || abs(r.width - capsule.width) > 0.5 || abs(r.height - capsule.height) > 0.5 else { return }
+        capsule = r
     }
 
     /// 只在真的变了才发布，避免 updateUIViewController → 发布 → 再 update 的循环。
@@ -41,6 +72,23 @@ final class TabBarFrameStore: ObservableObject {
         guard abs(r.minX - frame.minX) > 0.5 || abs(r.minY - frame.minY) > 0.5
             || abs(r.width - frame.width) > 0.5 || abs(r.height - frame.height) > 0.5 else { return }
         frame = r
+    }
+}
+
+/// 胶囊顶部裁切：上边两角按胶囊圆角向下收，底边平。让雪带两端贴着胶囊的圆角。
+struct PillTopClip: Shape {
+    var radius: CGFloat
+    func path(in rect: CGRect) -> Path {
+        let r = min(radius, rect.height, rect.width / 2)
+        var p = Path()
+        p.move(to: CGPoint(x: 0, y: rect.maxY))
+        p.addLine(to: CGPoint(x: 0, y: r))
+        p.addArc(center: CGPoint(x: r, y: r), radius: r, startAngle: .degrees(180), endAngle: .degrees(270), clockwise: false)
+        p.addLine(to: CGPoint(x: rect.maxX - r, y: 0))
+        p.addArc(center: CGPoint(x: rect.maxX - r, y: r), radius: r, startAngle: .degrees(270), endAngle: .degrees(0), clockwise: false)
+        p.addLine(to: CGPoint(x: rect.maxX, y: rect.maxY))
+        p.closeSubpath()
+        return p
     }
 }
 
@@ -106,7 +154,9 @@ struct TabBarSnowPile: View {
                         .frame(height: 5)
                 }
                 .frame(width: w, height: h)
-                // 雪堆底边贴着 TabBar 上沿并略微压上去 4pt
+                // 上边两角按胶囊圆角向下收（雪带两端贴着胶囊的圆角）
+                .clipShape(PillTopClip(radius: frame.height / 2))
+                // 雪堆底边贴着胶囊上沿并略微压上去 4pt
                 .position(x: frame.midX - origin.x, y: frame.minY - origin.y + 4 - h / 2)
                 .shadow(color: .black.opacity(0.10), radius: 3, y: 1)
                 .animation(.easeInOut(duration: 1.2), value: accum)

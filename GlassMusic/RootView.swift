@@ -175,8 +175,8 @@ struct RootView: View {
         }
         // 圣诞氛围：底部 Tab 栏上沿的积雪堆积（随「圣诞飘雪」开关）
         .overlay(alignment: .topLeading) {
-            if #available(iOS 26.0, *), SnowfallPreference.isEnabled, tabBarFrameStore.frame.height > 0 {
-                TabBarSnowPile(frame: tabBarFrameStore.frame)
+            if #available(iOS 26.0, *), SnowfallPreference.isEnabled, tabBarFrameStore.capsule.height > 0 {
+                TabBarSnowPile(frame: tabBarFrameStore.capsule)
             }
         }
         .onAppear {
