@@ -75,8 +75,11 @@ class PluginStore {
     required Future<String?> Function(String assetPath) loadAsset,
   }) async {
     var sources = List<PluginSource>.from(current);
+    // 列表被清空或文件丢失时（安装标记仍在），重新安装内置音源做自愈。
+    final heal = sources.isEmpty;
     sources = await _installBuiltIn(
       sources,
+      force: heal,
       sourceId: builtInLinglanId,
       installedKey: builtInLinglanInstalledKey,
       assetPath: builtInLinglanAsset,
@@ -86,6 +89,7 @@ class PluginStore {
     );
     sources = await _installBuiltIn(
       sources,
+      force: sources.isEmpty,
       sourceId: builtInChangqingId,
       installedKey: builtInChangqingInstalledKey,
       assetPath: builtInChangqingAsset,
@@ -98,6 +102,7 @@ class PluginStore {
 
   Future<List<PluginSource>> _installBuiltIn(
     List<PluginSource> sources, {
+    bool force = false,
     required String sourceId,
     required String installedKey,
     required String assetPath,
@@ -105,7 +110,7 @@ class PluginStore {
     required Map<String, String> fallbackHeaders,
     required Future<String?> Function(String assetPath) loadAsset,
   }) async {
-    if (prefs.getBool(installedKey) ?? false) return sources;
+    if (!force && (prefs.getBool(installedKey) ?? false)) return sources;
     final text = (await loadAsset(assetPath))?.trim() ?? '';
     if (text.isEmpty) return sources;
     // 已经手动导入过同一份脚本时不重复添加

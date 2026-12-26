@@ -110,6 +110,8 @@ class PluginManager extends AsyncNotifier<PluginManagerState>
 
   @override
   Future<PluginManagerState> build() async {
+    // 播放（bootstrap 容器）与界面（App 容器）各有一个管理器实例，常驻避免被回收后重新读盘。
+    ref.keepAlive();
     final prefs = ref.watch(sharedPreferencesProvider);
     final directory = await ref.watch(appSupportDirectoryProvider);
     final store = PluginStore(supportDirectory: directory, prefs: prefs);
@@ -127,6 +129,8 @@ class PluginManager extends AsyncNotifier<PluginManagerState>
     }
     var sources = <PluginSource>[];
     try {
+      // 读取必须放在锁内：两个容器若各自在锁外读到旧文件，后写入的一方会把内置音源覆盖掉
+      // （首次安装后「设置里已启用 2 个」而音源列表为空就是这个竞争）。
       sources = await store.load();
       sources = await store.installBuiltIns(sources, loadAsset: _loadAsset);
       await store.save(sources);

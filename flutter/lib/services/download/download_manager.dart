@@ -266,31 +266,18 @@ final downloadsDirectoryProvider = Provider<Future<Directory>>((ref) async {
 });
 
 /// 下载地址解析器（测试可 override 以避免真实网络请求）。
+///
+/// 与播放共用同一套优先级（iOS `PlayerManager` + `UnblockService`）：
+/// - 第三方音源：官方地址失败（或源模式为「优先第三方」）时按名称 + 歌手匹配解锁；
+/// - 官方音源：默认先解析官方地址，失败且解锁开启时再尝试第三方。
+/// 之前这里无条件先走 `unblock`，导致普通免费歌曲也被第三方慢速地址接管而超时。
 final downloadUrlResolverProvider = Provider<DownloadUrlResolver>((ref) {
   final pluginManager = ref.read(pluginManagerProvider.notifier);
-  return (Song song, ThirdPartyAudioQuality quality) async {
-    // 下载优先复用已配置的第三方音源，避免播放能用第三方而下载仍走官方地址。
-    final resolved = await pluginManager.unblock(song, quality);
-    if (resolved != null) {
-      return ResolvedDownloadUrl(
-        url: resolved.url,
-        actualQuality: resolved.quality,
-        sourceName: resolved.source,
-        headers: resolved.headers,
-      );
-    }
-    if (song.source == SongSource.plugin) {
-      final audio = await pluginManager.mediaSource(song, quality.glassQuality);
-      if (audio == null) return null;
-      final url = Uri.tryParse(audio.url);
-      if (url == null) return null;
-      return ResolvedDownloadUrl(
-        url: url,
-        actualQuality: quality,
-        sourceName: audio.sourceName,
-        headers: audio.headers,
-      );
-    }
+
+  Future<ResolvedDownloadUrl?> official(
+    Song song,
+    ThirdPartyAudioQuality quality,
+  ) async {
     final ResolvedAudio audio;
     switch (song.source) {
       case SongSource.qq:
@@ -302,10 +289,11 @@ final downloadUrlResolverProvider = Provider<DownloadUrlResolver>((ref) {
             .read(kugouMusicApiProvider)
             .resolveSongUrl(song, quality.glassQuality);
       case SongSource.netease:
-      case SongSource.plugin:
         audio = await ref
             .read(netEaseApiProvider)
             .resolveSongUrl(song, quality.glassQuality);
+      case SongSource.plugin:
+        return null;
     }
     final url = Uri.tryParse(audio.url);
     if (url == null || url.host.isEmpty) return null;
@@ -314,6 +302,70 @@ final downloadUrlResolverProvider = Provider<DownloadUrlResolver>((ref) {
       actual = ThirdPartyAudioQuality.fromAudioQuality(audio.quality!);
     }
     return ResolvedDownloadUrl(url: url, actualQuality: actual);
+  }
+
+  Future<ResolvedDownloadUrl?> thirdParty(
+    Song song,
+    ThirdPartyAudioQuality quality, {
+    Set<String> excludedHosts = const {},
+  }) async {
+    if (song.source == SongSource.plugin) {
+      final audio = await pluginManager.mediaSource(song, quality.glassQuality);
+      if (audio == null) return null;
+      final url = Uri.tryParse(audio.url);
+      if (url == null || url.host.isEmpty) return null;
+      return ResolvedDownloadUrl(
+        url: url,
+        actualQuality: quality,
+        sourceName: audio.sourceName,
+        headers: audio.headers,
+      );
+    }
+    final resolved = await pluginManager.unblock(
+      song,
+      quality,
+      excludedHosts: excludedHosts,
+    );
+    if (resolved == null) return null;
+    final url = Uri.tryParse(resolved.url.toString());
+    if (url == null || url.host.isEmpty) return null;
+    return ResolvedDownloadUrl(
+      url: url,
+      actualQuality: resolved.quality,
+      sourceName: resolved.source,
+      headers: resolved.headers,
+    );
+  }
+
+  return (Song song, ThirdPartyAudioQuality quality) async {
+    final status = ref.read(unblockStatusProvider);
+    final hasSources = status.runtimeAvailable && status.hasEnabledSources;
+
+    if (song.source == SongSource.plugin) {
+      return thirdParty(song, quality);
+    }
+    if (hasSources && status.preferThirdParty) {
+      try {
+        final resolved = await thirdParty(song, quality);
+        if (resolved != null) return resolved;
+      } catch (_) {
+        // 第三方不可用时回退官方地址
+      }
+    }
+    try {
+      final resolved = await official(song, quality);
+      if (resolved != null) return resolved;
+    } catch (_) {
+      if (!hasSources || !status.unblockEnabled) rethrow;
+    }
+    if (hasSources && status.unblockEnabled) {
+      try {
+        return await thirdParty(song, quality);
+      } catch (_) {
+        return null;
+      }
+    }
+    return null;
   };
 });
 
@@ -776,6 +828,23 @@ class DownloadManager extends Notifier<DownloadState> {
       );
       _persistSoon();
       _finishBatchOne();
+    } catch (error) {
+      // 解析地址时抛错（VIP / 无版权 / 音源异常）也必须落到失败态，否则条目会卡在「下载中」。
+      if (token.isCancelled) {
+        await _markPaused(initial);
+      } else {
+        final message = error is ApiException ? error.message : '下载失败：$error';
+        _update(
+          id,
+          (item) => item.copyWith(
+            status: DownloadStatus.failed,
+            error: message,
+            clearPartial: true,
+          ),
+        );
+        _persistSoon();
+        _finishBatchOne();
+      }
     } finally {
       _tokens.remove(id);
     }
