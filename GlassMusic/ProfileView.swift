@@ -2620,6 +2620,7 @@ struct SettingsView: View {
             payload["glass.font.restore"] = [
                 "name": font.name,
                 "data": font.data.base64EncodedString(),
+                "fileExtension": font.fileExtension,
             ] as [String: Any]
         }
         let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.0"
@@ -2700,7 +2701,8 @@ struct SettingsView: View {
            let name = fontPayload["name"] as? String,
            let b64 = fontPayload["data"] as? String,
            let fontData = Data(base64Encoded: b64) {
-            if FontManager.restoreFont(name: name, data: fontData) {
+            let fileExtension = fontPayload["fileExtension"] as? String ?? "ttf"
+            if FontManager.restoreFont(name: name, data: fontData, fileExtension: fileExtension) {
                 count += 1
             }
         }
