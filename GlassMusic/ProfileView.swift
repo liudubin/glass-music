@@ -2549,6 +2549,9 @@ struct SettingsView: View {
             || key.hasPrefix("glass.netease.")
             || key.hasPrefix("glass.qqmusic.")
             || key.hasPrefix("glass.kugou.")
+            || key == "glass.accounts.v1"
+            || key.hasPrefix("glass.accounts.active.")
+            || key == "glass.unblock.presets"
     }
 
     private static func isPrivacyBackupKey(_ key: String) -> Bool {
@@ -2584,7 +2587,7 @@ struct SettingsView: View {
         key.hasPrefix("glass.") && !isSystemBackupKey(key)
     }
 
-    private static func isExcludedBackupKey(_ key: String, includeAccounts: Bool = false, includeWallpapers: Bool = true) -> Bool {
+    static func isExcludedBackupKey(_ key: String, includeAccounts: Bool = false, includeWallpapers: Bool = true) -> Bool {
         (!includeAccounts && isAccountBackupKey(key))
             || (!includeWallpapers && isWallpaperBackupKey(key))
             || isPrivacyBackupKey(key)
