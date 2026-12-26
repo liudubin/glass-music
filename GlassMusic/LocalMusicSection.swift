@@ -88,7 +88,7 @@ struct LocalMusicSection: View {
                 )
             } else {
                 VStack(spacing: 0) {
-                    ForEach(store.playlists) { playlist in
+                    ForEach(Array(store.playlists.enumerated()), id: \.element.id) { idx, playlist in
                         Button {
                             selected = playlist
                         } label: {
@@ -139,7 +139,9 @@ struct LocalMusicSection: View {
                                 Label("删除歌单", systemImage: "trash")
                             }
                         }
-                        Divider().overlay(Color.glassComment.opacity(0.12))
+                        if idx < store.playlists.count - 1 {
+                            Divider().overlay(Color.glassComment.opacity(0.12))
+                        }
                     }
                 }
                 .padding(.vertical, 6)
@@ -434,6 +436,7 @@ struct LocalPlaylistDetailSheet: View {
                                 EmptyStateView(icon: "magnifyingglass", text: "没有找到匹配歌曲")
                                     .listRowBackground(Color.clear)
                                     .listRowSeparator(.hidden)
+                                    .listRowInsets(GlassListSpacing.listRowInsets)
                             } else {
                                 ForEach(visibleSongs, id: \.element.identityKey) { index, song in
                                     if multiSelectMode {
@@ -451,12 +454,14 @@ struct LocalPlaylistDetailSheet: View {
                                         }
                                         .listRowBackground(Color.clear)
                                         .listRowSeparator(.hidden)
+                                        .listRowInsets(GlassListSpacing.listRowInsets)
                                     } else {
                                         SongCell(song: song, glassRow: true, playbackContext: playlist.songs, playbackIndex: index) {
                                             player.play(songs: playlist.songs, startAt: index)
                                         }
                                         .listRowBackground(Color.clear)
                                         .listRowSeparator(.hidden)
+                                        .listRowInsets(GlassListSpacing.listRowInsets)
                                         .swipeActions(edge: .trailing) {
                                             Button(role: .destructive) {
                                                 GlassHaptics.tap()
@@ -673,6 +678,7 @@ struct LocalSearchAddSheet: View {
                             }
                             .listRowBackground(Color.clear)
                             .listRowSeparator(.hidden)
+                            .listRowInsets(GlassListSpacing.listRowInsets)
                         }
                     }
                     .listStyle(.plain)
