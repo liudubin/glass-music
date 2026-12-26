@@ -117,8 +117,9 @@ final class AccountStore: ObservableObject {
 
     func remove(_ account: StoredAccount) {
         perform {
+            let wasActive = self.activeAccountID(for: account.platform) == account.id
             self.accounts.removeAll { $0.id == account.id }
-            if self.activeAccountID(for: account.platform) == account.id {
+            if wasActive {
                 self.defaults.removeObject(forKey: self.activeKeyPrefix + account.platform.rawValue)
             }
         }
@@ -126,9 +127,19 @@ final class AccountStore: ObservableObject {
 
     func updateProfile(platform: SearchProvider, accountKey: String?, nickname: String, avatarURL: URL?, vipBadge: String?) {
         perform {
-            guard let index = self.accounts.firstIndex(where: {
-                $0.platform == platform && (accountKey == nil || $0.accountKey == accountKey)
-            }) else { return }
+            let targetIndex: Int?
+            if let accountKey = accountKey {
+                targetIndex = self.accounts.firstIndex {
+                    $0.platform == platform && $0.accountKey == accountKey
+                }
+            } else if let activeID = self.activeAccountID(for: platform) {
+                targetIndex = self.accounts.firstIndex {
+                    $0.platform == platform && $0.id == activeID
+                }
+            } else {
+                targetIndex = nil
+            }
+            guard let index = targetIndex else { return }
             self.accounts[index].nickname = nickname
             self.accounts[index].avatarURL = avatarURL ?? self.accounts[index].avatarURL
             self.accounts[index].vipBadge = vipBadge ?? self.accounts[index].vipBadge
@@ -153,17 +164,22 @@ final class AccountStore: ObservableObject {
         ))
     }
 
-    func captureQQ(credentials: [String: String], nickname: String) {
-        let uin = QQMusicAuth.shared.uin
+    /// QQ 账号在 AccountStore 中的唯一键（与 captureQQ / fetchProfile 的写入保持一致）。
+    static func qqAccountKey(uin: String, credentials: [String: String], nickname: String) -> String {
         let key = uin.isEmpty || uin == "0"
             ? (credentials["uin"] ?? credentials["wxuin"] ?? nickname)
             : uin
+        return "uin:\(key)"
+    }
+
+    func captureQQ(credentials: [String: String], nickname: String) {
+        let uin = QQMusicAuth.shared.uin
         upsert(StoredAccount(
             platform: .qq,
             nickname: nickname,
             avatarURL: nil,
             vipBadge: QQMusicAuth.shared.vipBadge,
-            accountKey: "uin:\(key)",
+            accountKey: Self.qqAccountKey(uin: uin, credentials: credentials, nickname: nickname),
             credentials: credentials
         ))
     }

@@ -513,6 +513,7 @@ final class QQMusicAuth: ObservableObject {
     @MainActor
     func fetchProfile() async {
         guard isLoggedIn, !uin.isEmpty, uin != "0" else { return }
+        let accountKey = AccountStore.qqAccountKey(uin: uin, credentials: cookies, nickname: nickname)
         do {
             let urlString = "https://c.y.qq.com/rsc/fcgi-bin/fcg_get_profile_homepage.fcg?cid=205360838&userid=\(uin)&reqfrom=1&g_tk=5381&loginUin=\(uin)&hostUin=0&format=json&inCharset=utf8&outCharset=utf-8&notice=0&platform=yqq.json&needNewCode=0"
             guard let url = URL(string: urlString) else { return }
@@ -529,7 +530,7 @@ final class QQMusicAuth: ObservableObject {
             if let nick = Self.extractNickname(obj), !nick.isEmpty, nick != nickname {
                 nickname = nick
                 defaults.set(nick, forKey: nickKey)
-                AccountStore.shared.updateProfile(platform: .qq, accountKey: nil, nickname: nick, avatarURL: nil, vipBadge: vipBadge)
+                AccountStore.shared.updateProfile(platform: .qq, accountKey: accountKey, nickname: nick, avatarURL: nil, vipBadge: vipBadge)
                 return
             }
             // 资料接口拿不到昵称时，用 ptlogin 下发的 ptnick_* Cookie 兜底
@@ -539,7 +540,7 @@ final class QQMusicAuth: ObservableObject {
                 if nick != nickname {
                     nickname = nick
                     defaults.set(nick, forKey: nickKey)
-                    AccountStore.shared.updateProfile(platform: .qq, accountKey: nil, nickname: nick, avatarURL: nil, vipBadge: vipBadge)
+                    AccountStore.shared.updateProfile(platform: .qq, accountKey: accountKey, nickname: nick, avatarURL: nil, vipBadge: vipBadge)
                 }
             }
         } catch {
