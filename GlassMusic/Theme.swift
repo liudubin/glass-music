@@ -137,12 +137,8 @@ enum GlassAccent: String, CaseIterable, Identifiable {
     case peach = "蜜桃粉"
     case gold = "鎏金黑"
     case emerald = "翡翠绿"
-    case christmas = "圣诞"
 
     var id: String { rawValue }
-
-    /// 季节性主题：选择器里带「限时」角标
-    var isSeasonal: Bool { self == .christmas }
 
     /// 渐变强调色（播放键 / 进度条 / 玻璃光晕）
     var gradientColors: [Color] {
@@ -165,15 +161,12 @@ enum GlassAccent: String, CaseIterable, Identifiable {
             return [Color(red: 0.92, green: 0.75, blue: 0.35), Color(red: 0.45, green: 0.33, blue: 0.10)]
         case .emerald:
             return [Color(red: 0.30, green: 0.85, blue: 0.55), Color(red: 0.05, green: 0.50, blue: 0.35)]
-        case .christmas:
-            // 松绿 → 莓红：圣诞的主色对；金色单独走 highlight
-            return [Color(red: 0.13, green: 0.55, blue: 0.36), Color(red: 0.80, green: 0.13, blue: 0.22)]
         }
     }
 
     /// 高亮色（渐变首色，用于光斑 / 进度点 / 歌词高亮）
     var highlight: Color {
-        self == .christmas ? Color(red: 1.00, green: 0.80, blue: 0.36) : gradientColors[0]
+        gradientColors[0]
     }
 
     /// 常规着色（图标 / 文字）浅色模式版本：深色调保证浅色背景对比度
@@ -188,7 +181,6 @@ enum GlassAccent: String, CaseIterable, Identifiable {
         case .peach: return UIColor(red: 0.82, green: 0.32, blue: 0.45, alpha: 1)     // 深蜜桃
         case .gold: return UIColor(red: 0.55, green: 0.40, blue: 0.08, alpha: 1)      // 深鎏金
         case .emerald: return UIColor(red: 0.08, green: 0.45, blue: 0.30, alpha: 1)   // 深翡翠
-        case .christmas: return UIColor(red: 0.06, green: 0.42, blue: 0.27, alpha: 1)  // 深松绿（浅底上保证对比度）
         }
     }
 
@@ -204,7 +196,6 @@ enum GlassAccent: String, CaseIterable, Identifiable {
         case .peach: return UIColor(red: 1.00, green: 0.68, blue: 0.58, alpha: 1)
         case .gold: return UIColor(red: 0.94, green: 0.80, blue: 0.45, alpha: 1)
         case .emerald: return UIColor(red: 0.42, green: 0.92, blue: 0.62, alpha: 1)
-        case .christmas: return UIColor(red: 0.98, green: 0.42, blue: 0.46, alpha: 1)  // 莓红（深底上够亮）
         }
     }
 }

@@ -22,13 +22,9 @@ struct OnboardingView: View {
 
     var body: some View {
         ZStack {
-            // 和主界面同一套磨砂渐变背景 + 飘雪（圣诞氛围）
+            // 和主界面同一套磨砂渐变背景
             GlassBackdrop(frosted: true)
                 .ignoresSafeArea()
-            if SnowfallPreference.isEnabled {
-                SnowfallView()
-                    .ignoresSafeArea()
-            }
 
             VStack(spacing: 0) {
                 TabView(selection: $page) {

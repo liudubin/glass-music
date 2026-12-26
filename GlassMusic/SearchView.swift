@@ -132,7 +132,7 @@ struct SearchView: View {
         let _ = theme.accent
         ZStack(alignment: .top) {
             // 页面背景：同步开启时显示壁纸/背景色，否则默认氛围渐变
-            GlassBackdrop(customColor: theme.backgroundSyncAll ? theme.customBackground : nil, snowfall: true)
+            GlassBackdrop(customColor: theme.backgroundSyncAll ? theme.customBackground : nil)
             // 实例级 UITabBar 清透风格（固定全透明，无需调节）
             TabBarAppearanceConfigurator()
             VStack(spacing: 0) {

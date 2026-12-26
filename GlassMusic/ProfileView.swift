@@ -151,7 +151,7 @@ struct ProfileView: View {
     var body: some View {
         let _ = theme.accent
         ZStack {
-            GlassBackdrop(customColor: theme.backgroundSyncAll ? theme.customBackground : nil, snowfall: true)
+            GlassBackdrop(customColor: theme.backgroundSyncAll ? theme.customBackground : nil)
             TabBarAppearanceConfigurator()
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 16) {
@@ -1002,8 +1002,6 @@ struct SettingsView: View {
     @AppStorage("glass.audio.mixothers.v1") private var mixesWithOthers = false
     @AppStorage("glass.audioQuality") private var playbackAudioQualityRaw = GlassAudioQuality.hires.rawValue
     @AppStorage(GlassHaptics.enabledKey) private var hapticsEnabled = true
-    /// 圣诞氛围：全屏飘雪（仅四个主页面，弹层不挂）
-    @AppStorage(SnowfallPreference.key) private var snowfallEnabled = true
     @AppStorage("glass.playback.autoResumeLast") private var autoResumeLastPlayback = false
     @AppStorage("glass.labelColorHex") private var labelColorHex = ""
     @AppStorage("glass.homeGreetingText") private var homeGreetingText = ""
@@ -1454,7 +1452,7 @@ struct SettingsView: View {
     // 设置页各分组/行的可见性（按搜索词过滤）；原来是 body 里的局部 let，拆出子卡片后改成计算属性
     private var showAccountRow: Bool { settingsMatches("账号登录", "账号", "登录", "网易云", "QQ", "酷狗") }
     private var showPlatformRow: Bool { settingsMatches("平台显示", "平台", "显示") }
-    private var showThemeRow: Bool { settingsMatches("主题模式", "主题", "界面", "语言", "UI 样式", "样式", "强调色", "主题色", "底栏", "VIP 图标", "飘雪", "圣诞", "下雪", "雪花") }
+    private var showThemeRow: Bool { settingsMatches("主题模式", "主题", "界面", "语言", "UI 样式", "样式", "强调色", "主题色", "底栏", "VIP 图标") }
     private var showWallpaperRow: Bool { settingsMatches("动态壁纸", "壁纸", "背景", "字体", "问候", "文字颜色", "主文字", "注释", "字号", "模糊", "渐变", "逐行", "上传字体") }
     private var showRefreshRow: Bool { settingsMatches("封面高刷新率", "旋转", "刷新率", "自适应", "120", "60", "30", "Hz", "帧率") }
     private var showTabOrderRow: Bool { settingsMatches("标签栏", "tab", "底部", "导航", "排序", "顺序") }
