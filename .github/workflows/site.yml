@@ -72,6 +72,27 @@ jobs:
           curl -fsS -m 15 'https://dns.google/resolve?name=glassmusic.xin&type=NS' || true
           echo
 
+      - name: Check server-side TLS and instance role
+        env:
+          SSH_KEY: ${{ secrets.GLASSMUSIC_SSH_KEY }}
+        run: |
+          set -e
+          mkdir -p ~/.ssh && chmod 700 ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/glassmusic_ci && chmod 600 ~/.ssh/glassmusic_ci
+          ssh -i ~/.ssh/glassmusic_ci -o StrictHostKeyChecking=accept-new -o ConnectTimeout=30 root@8.163.69.242 'set -e
+            echo "== server-side HTTPS glassmusic.xin"
+            curl -fsS --max-time 10 --resolve glassmusic.xin:443:127.0.0.1 -o /dev/null -w "https=%{http_code} ssl_verify=%{ssl_verify_result}\n" https://glassmusic.xin/
+            echo "== server-side HTTPS www.glassmusic.xin"
+            curl -fsS --max-time 10 --resolve www.glassmusic.xin:443:127.0.0.1 -o /dev/null -w "https=%{http_code} ssl_verify=%{ssl_verify_result}\n" https://www.glassmusic.xin/
+            echo "== server-side update.json"
+            curl -fsS --max-time 10 --resolve glassmusic.xin:443:127.0.0.1 https://glassmusic.xin/glassmusic/update.json | head -c 300
+            echo
+            echo "== certificate"
+            echo | openssl s_client -servername glassmusic.xin -connect 127.0.0.1:443 2>/dev/null | openssl x509 -noout -subject -issuer -dates
+            echo "== instance role"
+            curl -fsS --max-time 3 http://100.100.100.200/latest/meta-data/ram/security-credentials/ || echo "no instance role"
+          '
+
   screenshots:
     name: Site screenshots
     runs-on: ubuntu-latest
