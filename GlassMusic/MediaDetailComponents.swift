@@ -62,7 +62,10 @@ struct MediaHeroHeader: View {
         if let coverURL {
             AsyncImage(url: coverURL) { phase in
                 if case .success(let image) = phase {
+                    // 有些专辑封面自带画框/留白（如《流星花园》OST 的金边），scaleToFill 后四周会露出一圈边
+                    // —— 轻微放大裁掉边，让封面真正铺满 header
                     image.resizable().scaledToFill()
+                        .scaleEffect(1.06)
                 } else {
                     placeholder
                 }
