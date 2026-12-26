@@ -43,20 +43,24 @@ final class TabBarFrameStore: ObservableObject {
 
     /// 悬浮胶囊的窗口 frame：取 tab 按钮（UIControl，且位于栏的下半部）的并集，外扩 14/10。
     private static func capsuleFrame(of tabBar: UITabBar, fallback: CGRect) -> CGRect {
-        var union: CGRect = .null
+        var all: [CGRect] = []
         func walk(_ v: UIView) {
             for sub in v.subviews {
                 if let c = sub as? UIControl, !c.isHidden, c.alpha > 0 {
                     let f = c.convert(c.bounds, to: nil)
-                    if f.width > 20, f.height > 20, f.width < 140,
-                       f.midY > fallback.midY {        // 只看下半部的 tab 按钮，排除迷你播放器上的按钮
-                        union = union.isNull ? f : union.union(f)
-                    }
+                    if f.width > 20, f.height > 20, f.width < 140 { all.append(f) }
                 }
                 walk(sub)
             }
         }
         walk(tabBar)
+        // 只取最靠下的一簇控件 = tab 胶囊里的按钮；
+        // 迷你播放器（tabViewBottomAccessory）那行在上方，midY 更小，会被排除
+        let maxMidY = all.map { $0.midY }.max() ?? 0
+        var union: CGRect = .null
+        for f in all where f.midY > maxMidY - 30 {
+            union = union.isNull ? f : union.union(f)
+        }
         let screenW = tabBar.window?.bounds.width ?? UIScreen.main.bounds.width
         if union.isNull || union.width < 80 || union.width > screenW * 0.9 {
             // 量不准（比如滚动时 tab bar 收成小胶囊、按钮不在了）→ 用居中的胶囊兜底
