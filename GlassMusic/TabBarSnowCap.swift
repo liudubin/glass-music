@@ -57,7 +57,12 @@ final class TabBarFrameStore: ObservableObject {
             }
         }
         walk(tabBar)
-        guard !union.isNull, union.width > 80 else { return fallback }
+        let screenW = tabBar.window?.bounds.width ?? UIScreen.main.bounds.width
+        if union.isNull || union.width < 80 || union.width > screenW * 0.9 {
+            // 量不准（比如滚动时 tab bar 收成小胶囊、按钮不在了）→ 用居中的胶囊兜底
+            let w = min(screenW - 44, 372)
+            return CGRect(x: (screenW - w) / 2, y: fallback.maxY - 96, width: w, height: 62)
+        }
         return union.insetBy(dx: -14, dy: -10)
     }
 
@@ -144,7 +149,8 @@ struct TabBarSnowPile: View {
             let origin = geo.frame(in: .global).origin
             let w = frame.width
             let progress = min(1, max(0, accum))
-            let h = 5 + (maxHeight - 5) * CGFloat(progress)
+            // 起步也有 9pt，不会是一根细线
+            let h = 9 + (maxHeight - 9) * CGFloat(progress)
             SnowMoundShape(progress: progress)
                 .fill(LinearGradient(colors: [Color.white.opacity(0.98), Color.white.opacity(0.86)],
                                      startPoint: .top, endPoint: .bottom))
@@ -169,7 +175,7 @@ struct TabBarSnowPile: View {
                 if !SnowfallPreference.isEnabled {
                     if accum != 0 { accum = 0 }          // 关掉飘雪 → 雪化掉
                 } else if accum < 1 {
-                    accum = min(1, accum + 1.0 / 240.0)  // 4 分钟慢慢堆满
+                    accum = min(1, max(accum, 0.12) + 1.0 / 240.0)  // 4 分钟慢慢堆满；起步至少 0.12
                 }
             }
         }
