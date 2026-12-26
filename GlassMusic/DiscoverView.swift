@@ -652,15 +652,6 @@ struct DiscoverView: View {
                 }
                 .padding(10)
                 .frame(width: 150, alignment: .leading)
-
-                Text("\(index + 1)")
-                    .font(GlassFont.appFont(11, .bold, .rounded))
-                    .foregroundStyle(.white)
-                    .padding(.horizontal, 7)
-                    .padding(.vertical, 3)
-                    .background(Capsule().fill(index < 3 ? Color.glassAmber : Color.black.opacity(0.45)))
-                    .padding(6)
-                    .frame(width: 150, height: 150, alignment: .topLeading)
             }
             .frame(width: 150, height: 150)
             .contentShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
