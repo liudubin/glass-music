@@ -1570,7 +1570,7 @@ final class KugouMusicAPI {
                 raw["addtime"] ?? raw["add_time"] ?? raw["time"] ?? raw["timestamp"] ?? raw["created_at"]
             )
             let seconds = timestamp > 10_000_000_000 ? timestamp / 1000 : timestamp
-            let id = rawID.isEmpty ? abs(content.hashValue) : abs(rawID.hashValue)
+            let id = Song.stableHash(rawID.isEmpty ? content : rawID)
             guard seen.insert(id).inserted else { return nil }
             return SongComment(
                 id: id,
@@ -1945,7 +1945,9 @@ final class KugouMusicAPI {
         let qualityHashes = qualityHashes(raw: raw, trans: trans)
         let hash = string(raw["hash"] ?? raw["Hash"] ?? raw["file_hash"] ?? raw["FileHash"] ?? raw["audio_hash"] ?? qualityHashes["exhigh"] ?? qualityHashes["standard"] ?? qualityHashes["lossless"])
         let albumAudioId = string(raw["album_audio_id"] ?? raw["albumAudioId"] ?? raw["audio_id"] ?? raw["audioid"] ?? raw["mixsongid"] ?? raw["songid"] ?? raw["id"])
-        let stable = abs((hash.isEmpty ? albumAudioId : hash).hashValue)
+        let stableSource = hash.isEmpty ? albumAudioId : hash
+        let stableHashValue = Song.stableHash(stableSource)
+        let stable = stableHashValue == Int.min ? Int.max : max(1, abs(stableHashValue))
         var title = clean(string(raw["songname"] ?? raw["song_name"] ?? raw["name"] ?? raw["title"]))
         var artist = clean(string(raw["singername"] ?? raw["singer_name"] ?? raw["author_name"] ?? raw["singer"] ?? raw["artist"]))
         let filename = clean(string(raw["filename"] ?? raw["FileName"]))
