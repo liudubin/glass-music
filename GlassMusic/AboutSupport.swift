@@ -648,13 +648,25 @@ struct UpdateChecker {
     static let releasePageURL = URL(string: "https://github.com/\(repoPath)/releases")!
     private static let releasesAPI = URL(string: "https://api.github.com/repos/\(repoPath)/releases?per_page=20")!
 
-    /// 内置默认更新服务器（HTTPS 域名，兼容旧版仍使用 HTTP IP 的客户端）。
+    /// 内置默认更新服务器（优先 HTTPS 域名；域名 DNS / 证书未就绪时回退到 HTTP IP 地址）。
     /// 2.1.9 起不再提供「更新服务器」设置项：
-    /// 检查更新与本地下载 IPA 固定走这台服务器，失败时自动回退 GitHub 官方 Releases。
+    /// 检查更新与本地下载 IPA 按顺序尝试候选服务器，失败时自动回退 GitHub 官方 Releases。
     /// 旧版本写入的 glass.update.serverURL 一律忽略。
     static let builtInServerURLString = "https://glassmusic.xin/glassmusic/update.json"
+    /// 域名 DNS / 证书尚未就绪时的 HTTP IP 回退地址（也是旧版客户端一直使用的地址）
+    static let fallbackServerURLString = "http://8.163.69.242/glassmusic/update.json"
 
+    /// 默认更新服务器候选列表，按顺序尝试
+    static var defaultServerURLStrings: [String] {
+        [builtInServerURLString, fallbackServerURLString]
+    }
+
+    /// 首选默认更新服务器（保留给已有调用方 / 测试）
     static var defaultServerURL: URL? { URL(string: builtInServerURLString) }
+
+    static var defaultServerURLs: [URL] {
+        defaultServerURLStrings.compactMap(URL.init(string:))
+    }
 
     struct ReleaseInfo {
         let version: String
@@ -696,27 +708,27 @@ struct UpdateChecker {
     }
 
     static func checkNow() async -> CheckResult {
-        // 固定先请求默认服务器；不可用时回退 GitHub 官方 Releases
-        if let server = defaultServerURL {
+        // 按顺序尝试默认更新服务器候选（HTTPS 域名 → HTTP IP）；全部不可用时回退 GitHub 官方 Releases
+        var serverErrors: [String] = []
+        for server in defaultServerURLs {
             do {
                 let release = try await fetchCustomServerRelease(from: server)
                 return evaluate(release)
             } catch {
-                let serverError = error
-                GlassLogger.shared.log("默认更新服务器失败：\(serverError.localizedDescription)，尝试回退 GitHub", level: .error)
-                do {
-                    let release = try await fetchLatestVersionedRelease()
-                    return evaluate(release)
-                } catch {
-                    return .failed("默认更新服务器：\(serverError.localizedDescription)\nGitHub：\(error.localizedDescription)")
-                }
+                serverErrors.append("\(server.absoluteString)：\(error.localizedDescription)")
+                GlassLogger.shared.log("默认更新服务器失败（\(server.absoluteString)）：\(error.localizedDescription)，尝试下一个候选", level: .error)
             }
         }
         do {
-            return evaluate(try await fetchLatestVersionedRelease())
+            let release = try await fetchLatestVersionedRelease()
+            return evaluate(release)
         } catch {
-            GlassLogger.shared.log("检查更新失败：\(error.localizedDescription)", level: .error)
-            return .failed(error.localizedDescription)
+            if serverErrors.isEmpty {
+                GlassLogger.shared.log("检查更新失败：\(error.localizedDescription)", level: .error)
+                return .failed(error.localizedDescription)
+            }
+            let serversText = serverErrors.joined(separator: "\n")
+            return .failed("默认更新服务器：\n\(serversText)\nGitHub：\(error.localizedDescription)")
         }
     }
 

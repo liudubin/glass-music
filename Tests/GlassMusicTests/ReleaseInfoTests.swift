@@ -33,6 +33,15 @@ final class ReleaseInfoTests: XCTestCase {
         XCTAssertEqual(UpdateChecker.defaultServerURL?.scheme, "https")
     }
 
+    func testDefaultUpdateServerFallsBackToHTTPIP() {
+        XCTAssertEqual(UpdateChecker.fallbackServerURLString, "http://8.163.69.242/glassmusic/update.json")
+        XCTAssertEqual(UpdateChecker.defaultServerURLStrings, [
+            "https://glassmusic.xin/glassmusic/update.json",
+            "http://8.163.69.242/glassmusic/update.json",
+        ])
+        XCTAssertEqual(UpdateChecker.defaultServerURLs.map(\.absoluteString), UpdateChecker.defaultServerURLStrings)
+    }
+
     func testUpdateAssetNameSanitization() {
         let fallback = "GlassMusic-280-v0.1.10-unsigned.ipa"
         XCTAssertEqual(UpdatePackageStore.safeAssetName("GlassMusic-280-v0.1.10-unsigned.ipa", fallback: fallback), fallback)

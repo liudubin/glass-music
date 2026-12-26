@@ -2,8 +2,8 @@
 
 用你自己的服务器（阿里云 ECS 等）给 Glass Music 提供「检查更新 + 本地下载 IPA」。App 内置了默认服务器地址，部署好下面这套后，检查更新与下载都走你的服务器，不再依赖 GitHub。
 
-> 当前 App（2.1.7+）内置默认更新服务器：`http://8.163.69.242/glassmusic/update.json`。需要在服务器上完成下面的部署并放行 80 端口；2.1.9 起设置里不再提供地址修改，App 固定请求这台服务器，不可用时自动回退 GitHub Releases。打 `v*` 标签后 IPA 工作流会自动把安装包上传到这里并刷新 `update.json`（需要仓库 Secret `GLASSMUSIC_SSH_KEY`，见根目录 README）。
-> 域名 HTTPS 部署（见 `server/nginx-glassmusic-domain.conf`）的更新地址为 `https://glassmusic.xin/glassmusic/update.json`，旧的 HTTP IP 地址继续保留给老版本 App。
+> 当前 App 内置的默认更新服务器候选按顺序为：`https://glassmusic.xin/glassmusic/update.json`（优先）、`http://8.163.69.242/glassmusic/update.json`（回退）；两个都不可用时再回退 GitHub Releases。域名 DNS / 证书未就绪前实际可用的是 HTTP IP 地址，因此当前默认更新的仍是 `http://8.163.69.242/glassmusic/update.json`。需要在服务器上完成下面的部署并放行 80 端口；2.1.9 起设置里不再提供地址修改。打 `v*` 标签后 IPA 工作流会自动把安装包上传到这里并刷新 `update.json`（需要仓库 Secret `GLASSMUSIC_SSH_KEY`，见根目录 README）。
+> 域名 HTTPS 部署（见 `server/nginx-glassmusic-domain.conf`）的更新地址 `https://glassmusic.xin/glassmusic/update.json` 在 DNS + 证书配置完成并上线后即可使用；当前 `update.json` 仍通过 HTTP IP 地址提供，旧的 HTTP IP 地址继续保留给老版本 App。
 
 ## 文件
 
@@ -93,7 +93,7 @@
 
 - 直接用 `http://<公网IP>` 访问通常不需要域名；
 - 如果使用域名并且服务器在中国大陆，80/443 端口对外提供网页服务需要 ICP 备案；未备案可先用 IP，或在安全组放行一个非 80 端口（例如 8080）并把地址写成 `http://<公网IP>:8080/glassmusic/update.json`；
-- 需要 HTTPS 时，备案域名可用 `sudo apt install -y certbot python3-certbot-nginx && sudo certbot --nginx -d 你的域名`，之后 App 里改用 `https://` 地址；本站域名部署（见 `server/nginx-glassmusic-domain.conf`）的更新地址是 `https://glassmusic.xin/glassmusic/update.json`（旧 HTTP IP 地址继续保留给老版本 App）。
+- 需要 HTTPS 时，备案域名可用 `sudo apt install -y certbot python3-certbot-nginx && sudo certbot --nginx -d 你的域名`，之后 App 里改用 `https://` 地址；本站域名部署（见 `server/nginx-glassmusic-domain.conf`）的更新地址 `https://glassmusic.xin/glassmusic/update.json` 在 DNS + 证书配置完成并上线后生效（当前默认仍走 HTTP IP 地址，旧 HTTP IP 地址继续保留给老版本 App）。
 
 ## App 端 JSON 格式（脚本自动生成）
 
@@ -102,7 +102,7 @@
   "version": "0.1.10",
   "build": 280,
   "name": "GlassMusicv0.1.10",
-  "ipa_url": "https://glassmusic.xin/glassmusic/GlassMusic-280-v0.1.10-unsigned.ipa",
+  "ipa_url": "http://8.163.69.242/glassmusic/GlassMusic-280-v0.1.10-unsigned.ipa",
   "ipa_name": "GlassMusic-280-v0.1.10-unsigned.ipa",
   "notes": "修复若干问题"
 }

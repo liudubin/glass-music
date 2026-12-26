@@ -22,9 +22,9 @@ final class SearchGatewayTests: XCTestCase {
         XCTAssertFalse(SearchGateway.isEnabled)
     }
 
-    func testRelayURLUsesHTTPS() {
-        XCTAssertEqual(SearchGateway.relayURL.scheme, "https")
-        XCTAssertEqual(SearchGateway.relayURL.host, "glassmusic.xin")
+    func testRelayURLPointsAtExistingIPEndpoint() {
+        XCTAssertEqual(SearchGateway.relayURL.scheme, "http")
+        XCTAssertEqual(SearchGateway.relayURL.host, "8.163.69.242")
         XCTAssertEqual(SearchGateway.relayURL.path, "/glassmusic/api/relay")
     }
 }
