@@ -197,5 +197,219 @@
   "choosePlatform": "选择平台",
   "songCountShort": "首",
   "minuteUnit": "分钟",
-  "searchInPlaylist": "搜索歌单歌曲"
+  "searchInPlaylist": "搜索歌单歌曲",
+  "homePlatform": "主页平台",
+  "qqHotPlaylists": "QQ音乐热门歌单",
+  "songCount": "{count} 首",
+  "@songCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "listCount": "{count} 个",
+  "@listCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "showAllPlaylists": "展开全部（{count}）",
+  "@showAllPlaylists": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "collapsePlaylistSquare": "收起歌单广场",
+  "localSongCount": "{count} 首 · 本机",
+  "@localSongCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "emptyLocalPlaylists": "还没有本地歌单\n新建一个歌单，把喜欢的歌曲收藏到本机",
+  "noLocalPlaylistsHint": "还没有本地歌单，先创建一个吧",
+  "createPlaylistAndAdd": "新建歌单并加入",
+  "createdAndAdded": "已创建「{name}」并加入",
+  "@createdAndAdded": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "addedToPlaylistName": "已加入「{name}」",
+  "@addedToPlaylistName": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "playlistCreated": "已新建「{name}」",
+  "@playlistCreated": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "playlistDeleted": "已删除本地歌单",
+  "deletePlaylist": "删除歌单",
+  "librarySubtitleNetease": "网易云音乐歌单",
+  "librarySubtitleQQ": "QQ 音乐收藏与歌单",
+  "librarySubtitleKugou": "酷狗云端歌单",
+  "searchHistoryCleared": "已清空搜索历史",
+  "foundSongs": "找到 {count} 首 · {platform}",
+  "@foundSongs": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "platform": {
+        "type": "String"
+      }
+    }
+  },
+  "loadMore": "加载更多",
+  "themeModeToast": "主题：{mode}",
+  "@themeModeToast": {
+    "placeholders": {
+      "mode": {
+        "type": "String"
+      }
+    }
+  },
+  "notLoggedInHint": "未登录 · 扫码登录同步歌单",
+  "accountHubFooter": "登录后可同步歌单并提升可播成功率",
+  "settingsAccountPlatform": "账号与平台",
+  "accountLogin": "账号登录",
+  "settingsPlaybackSound": "播放与音效",
+  "sourceAndQuality": "音源与音质",
+  "thirdPartySources": "第三方音源",
+  "featureComingSoon": "该功能将在后续版本加入",
+  "equalizer": "均衡器",
+  "featureOff": "已关闭",
+  "downloadManager": "下载管理",
+  "ok": "好",
+  "searchSettings": "搜索设置",
+  "iconStyle": "图标风格",
+  "iconStyleSystem": "系统符号",
+  "languageChanged": "语言已切换",
+  "webLoginNoCookie": "未读取到 Cookie，请确认已在页面中完成登录",
+  "moreActions": "更多操作",
+  "waitForPlayback": "等待开始播放…",
+  "noLyricsTapCover": "暂无歌词，点击封面查看完整歌词",
+  "hourUnit": "小时",
+  "dayUnit": "天",
+  "comments": "评论",
+  "hotComments": "精彩评论",
+  "latestComments": "最新评论",
+  "hotCommentBadge": "热评",
+  "commentsLoadFailed": "评论加载失败",
+  "noComments": "暂无评论",
+  "repliesCount": "{count} 条回复",
+  "commentsUnsupported": "该歌曲暂不支持查看评论",
+  "artistHome": "歌手主页",
+  "hotSongs": "热门歌曲",
+  "hotSongsAlbumsCount": "热门歌曲 {songs} 首 · 专辑 {albums} 张",
+  "searchArtistSongs": "搜索歌手歌曲",
+  "noSongs": "暂无歌曲",
+  "albums": "专辑",
+  "noAlbums": "暂无专辑",
+  "playNow": "立即播放",
+  "viewArtist": "查看歌手主页",
+  "viewAlbum": "查看专辑",
+  "searchSongs": "搜索歌曲",
+  "viewComments": "查看评论",
+  "downloadSong": "下载歌曲",
+  "downloadQuality": "下载音质",
+  "downloadStarted": "已开始下载",
+  "downloadDone": "下载完成",
+  "downloadPaused": "已暂停",
+  "alreadyDownloading": "已在下载列表中",
+  "downloadsEmpty": "还没有下载的歌曲",
+  "deleteDownload": "删除下载",
+  "pauseDownload": "暂停下载",
+  "resumeDownload": "继续下载",
+  "localFile": "本地文件",
+  "downloadedCount": "{count} 首已下载",
+  "downloadAll": "下载全部",
+  "downloadQueued": "等待中",
+  "customSources": "自定义音源",
+  "importAndManage": "导入与管理",
+  "importSources": "导入音源",
+  "pasteSourceContent": "粘贴 JSON / 配置 / 脚本内容",
+  "sourceUrlHint": "输入远程音源地址",
+  "recognizeAndImport": "识别并导入",
+  "sourceList": "音源列表",
+  "noSources": "还没有音源，先导入一个吧。",
+  "sourceDeleted": "已删除音源：{name}",
+  "importedSources": "已导入 {count} 个音源",
+  "importFailed": "导入失败",
+  "untitledSource": "未命名音源",
+  "allPlatforms": "全部平台",
+  "editSource": "编辑音源",
+  "save": "保存",
+  "sourceName": "音源名称",
+  "sourceType": "类型",
+  "sourcePlatform": "适用平台",
+  "sourceQuality": "音质",
+  "urlTemplate": "URL 模板",
+  "scriptContent": "脚本内容",
+  "valuePath": "字段路径",
+  "sourceHeaders": "请求头",
+  "headersHint": "每行一个 key: value",
+  "enable": "启用",
+  "lastError": "最近错误：{error}",
+  "testSource": "测试",
+  "sourceMode": "音源模式",
+  "sourceModeAuto": "自动（官方优先，失败后第三方）",
+  "sourceModeOfficial": "仅官方",
+  "sourceModeThirdParty": "优先第三方",
+  "thirdPartyQuality": "第三方音质",
+  "importFromClipboard": "从剪贴板导入",
+  "pasteImport": "粘贴导入",
+  "updateSource": "更新音源",
+  "sourceTestOk": "测试成功",
+  "clipboardEmpty": "剪贴板为空",
+  "sourcesEnabledCount": "已启用 {count} 个",
+  "unblockUnavailableSongs": "灰色 / 无版权歌曲自动尝试第三方音源",
+  "sourceKindText": "文本",
+  "sourceKindUrl": "链接",
+  "sourceKindScript": "脚本",
+  "sourcesImportHint": "支持 MusicFree 插件、LX / BakaMusic 脚本与 HTTP 订阅；可粘贴文本或输入链接。",
+  "searchThirdParty": "第三方音源",
+  "thirdPartyNoSources": "还没有可用的第三方音源，请先在设置中导入",
+  "eqUnsupported": "当前设备不支持均衡器",
+  "preamp": "前置增益",
+  "customPresets": "自定义预设",
+  "saveCustomPreset": "保存为自定义预设",
+  "presetName": "预设名称",
+  "presetNameExists": "已有同名预设",
+  "resetEq": "重置",
+  "deletePreset": "删除预设",
+  "flatPreset": "默认",
+  "myCloudPlaylists": "我的歌单",
+  "loginToViewPlaylists": "登录{platform}后即可查看你的歌单",
+  "createShort": "新建",
+  "cloudCreateHint": "输入歌单名称，创建后同步到{platform}",
+  "deletePlaylistConfirm": "确定删除歌单「{name}」吗？",
+  "privatePlaylist": "隐私歌单",
+  "likedPlaylist": "我喜欢的音乐",
+  "syncing": "同步中…",
+  "createPlaylistFailed": "新建歌单失败",
+  "deletePlaylistFailed": "删除歌单失败",
+  "artists": "歌手",
+  "foundArtists": "找到 {count} 位 · {platform}",
+  "foundAlbums": "找到 {count} 张 · {platform}",
+  "noArtistResults": "{platform}未找到相关歌手",
+  "noAlbumResults": "{platform}未找到相关专辑",
+  "unknownArtist": "未知歌手"
 }

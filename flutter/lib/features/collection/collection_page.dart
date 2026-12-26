@@ -59,46 +59,34 @@ class _CollectionPageState extends ConsumerState<CollectionPage> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final theme = Theme.of(context);
+    final title = widget.reference.name;
     return FutureBuilder<List<Song>>(
       future: _future,
       builder: (context, snapshot) {
         if (snapshot.connectionState == ConnectionState.waiting) {
           return GlassPageScaffold(
-            title: widget.reference.name,
-            coverUrl: widget.reference.coverUrl,
-            body: Center(
-              child: CircularProgressIndicator(
-                color: theme.colorScheme.primary,
-              ),
-            ),
+            title: title,
+            loading: true,
+            loadingLabel: l10n.loading,
+            body: const SizedBox.shrink(),
           );
         }
         if (snapshot.hasError) {
           return GlassPageScaffold(
-            title: widget.reference.name,
-            coverUrl: widget.reference.coverUrl,
+            title: title,
             actions: [
               GlassIconButton(
                 tooltip: l10n.refresh,
                 icon: Icons.refresh_rounded,
-                size: 36,
-                iconSize: 18,
+                iconSize: 16,
+                liquid: true,
                 onPressed: _reload,
               ),
             ],
             body: Center(
-              child: Padding(
-                padding: const EdgeInsets.all(20),
-                child: GlassNotice(
-                  icon: Icons.cloud_off_rounded,
-                  title: l10n.loadFailed,
-                  message: snapshot.error.toString(),
-                  action: FilledButton(
-                    onPressed: _reload,
-                    child: Text(l10n.retry),
-                  ),
-                ),
+              child: GlassErrorState(
+                message: snapshot.error.toString(),
+                onRetry: _reload,
               ),
             ),
           );
@@ -106,33 +94,41 @@ class _CollectionPageState extends ConsumerState<CollectionPage> {
         final songs = snapshot.data ?? const <Song>[];
         if (songs.isEmpty) {
           return GlassPageScaffold(
-            title: widget.reference.name,
-            coverUrl: widget.reference.coverUrl,
+            title: title,
             actions: [
               GlassIconButton(
                 tooltip: l10n.refresh,
                 icon: Icons.refresh_rounded,
-                size: 36,
-                iconSize: 18,
+                iconSize: 16,
+                liquid: true,
                 onPressed: _reload,
               ),
             ],
             body: Center(
-              child: Padding(
-                padding: const EdgeInsets.all(20),
-                child: GlassNotice(
-                  icon: Icons.music_off_rounded,
-                  message: l10n.searchNotFound,
-                ),
+              child: GlassEmptyState(
+                icon: Icons.music_off_rounded,
+                text: l10n.searchNotFound,
               ),
             ),
           );
         }
-        return IosPlaylistScaffold(
-          title: widget.reference.name,
-          songs: songs,
-          coverUrl: widget.reference.coverUrl,
-          onRefresh: _reload,
+        return GlassPageScaffold(
+          title: title,
+          actions: [
+            GlassIconButton(
+              tooltip: l10n.refresh,
+              icon: Icons.refresh_rounded,
+              iconSize: 16,
+              liquid: true,
+              onPressed: _reload,
+            ),
+          ],
+          body: IosPlaylistScaffold(
+            title: title,
+            songs: songs,
+            coverUrl: widget.reference.coverUrl,
+            onRefresh: _reload,
+          ),
         );
       },
     );

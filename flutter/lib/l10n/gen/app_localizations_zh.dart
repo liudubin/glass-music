@@ -569,4 +569,495 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get searchInPlaylist => '搜索歌单歌曲';
+
+  @override
+  String get homePlatform => '主页平台';
+
+  @override
+  String get qqHotPlaylists => 'QQ音乐热门歌单';
+
+  @override
+  String songCount(int count) {
+    return '$count 首';
+  }
+
+  @override
+  String listCount(int count) {
+    return '$count 个';
+  }
+
+  @override
+  String showAllPlaylists(int count) {
+    return '展开全部（$count）';
+  }
+
+  @override
+  String get collapsePlaylistSquare => '收起歌单广场';
+
+  @override
+  String localSongCount(int count) {
+    return '$count 首 · 本机';
+  }
+
+  @override
+  String get emptyLocalPlaylists => '还没有本地歌单\n新建一个歌单，把喜欢的歌曲收藏到本机';
+
+  @override
+  String get noLocalPlaylistsHint => '还没有本地歌单，先创建一个吧';
+
+  @override
+  String get createPlaylistAndAdd => '新建歌单并加入';
+
+  @override
+  String createdAndAdded(String name) {
+    return '已创建「$name」并加入';
+  }
+
+  @override
+  String addedToPlaylistName(String name) {
+    return '已加入「$name」';
+  }
+
+  @override
+  String playlistCreated(String name) {
+    return '已新建「$name」';
+  }
+
+  @override
+  String get playlistDeleted => '已删除本地歌单';
+
+  @override
+  String get deletePlaylist => '删除歌单';
+
+  @override
+  String get librarySubtitleNetease => '网易云音乐歌单';
+
+  @override
+  String get librarySubtitleQQ => 'QQ 音乐收藏与歌单';
+
+  @override
+  String get librarySubtitleKugou => '酷狗云端歌单';
+
+  @override
+  String get searchHistoryCleared => '已清空搜索历史';
+
+  @override
+  String foundSongs(int count, String platform) {
+    return '找到 $count 首 · $platform';
+  }
+
+  @override
+  String get loadMore => '加载更多';
+
+  @override
+  String themeModeToast(String mode) {
+    return '主题：$mode';
+  }
+
+  @override
+  String get notLoggedInHint => '未登录 · 扫码登录同步歌单';
+
+  @override
+  String get accountHubFooter => '登录后可同步歌单并提升可播成功率';
+
+  @override
+  String get settingsAccountPlatform => '账号与平台';
+
+  @override
+  String get accountLogin => '账号登录';
+
+  @override
+  String get settingsPlaybackSound => '播放与音效';
+
+  @override
+  String get sourceAndQuality => '音源与音质';
+
+  @override
+  String get thirdPartySources => '第三方音源';
+
+  @override
+  String get featureComingSoon => '该功能将在后续版本加入';
+
+  @override
+  String get equalizer => '均衡器';
+
+  @override
+  String get featureOff => '已关闭';
+
+  @override
+  String get downloadManager => '下载管理';
+
+  @override
+  String get ok => '好';
+
+  @override
+  String get searchSettings => '搜索设置';
+
+  @override
+  String get iconStyle => '图标风格';
+
+  @override
+  String get iconStyleSystem => '系统符号';
+
+  @override
+  String get languageChanged => '语言已切换';
+
+  @override
+  String get webLoginNoCookie => '未读取到 Cookie，请确认已在页面中完成登录';
+
+  @override
+  String get moreActions => '更多操作';
+
+  @override
+  String get waitForPlayback => '等待开始播放…';
+
+  @override
+  String get noLyricsTapCover => '暂无歌词，点击封面查看完整歌词';
+
+  @override
+  String get hourUnit => '小时';
+
+  @override
+  String get dayUnit => '天';
+
+  @override
+  String get comments => '评论';
+
+  @override
+  String get hotComments => '精彩评论';
+
+  @override
+  String get latestComments => '最新评论';
+
+  @override
+  String get hotCommentBadge => '热评';
+
+  @override
+  String get commentsLoadFailed => '评论加载失败';
+
+  @override
+  String get noComments => '暂无评论';
+
+  @override
+  String repliesCount(int count) {
+    return '$count 条回复';
+  }
+
+  @override
+  String get commentsUnsupported => '该歌曲暂不支持查看评论';
+
+  @override
+  String get artistHome => '歌手主页';
+
+  @override
+  String get hotSongs => '热门歌曲';
+
+  @override
+  String hotSongsAlbumsCount(int songs, int albums) {
+    return '热门歌曲 $songs 首 · 专辑 $albums 张';
+  }
+
+  @override
+  String get searchArtistSongs => '搜索歌手歌曲';
+
+  @override
+  String get noSongs => '暂无歌曲';
+
+  @override
+  String get albums => '专辑';
+
+  @override
+  String get noAlbums => '暂无专辑';
+
+  @override
+  String get playNow => '立即播放';
+
+  @override
+  String get viewArtist => '查看歌手主页';
+
+  @override
+  String get viewAlbum => '查看专辑';
+
+  @override
+  String get searchSongs => '搜索歌曲';
+
+  @override
+  String get viewComments => '查看评论';
+
+  @override
+  String get downloadSong => '下载歌曲';
+
+  @override
+  String get downloadQuality => '下载音质';
+
+  @override
+  String get downloadStarted => '已开始下载';
+
+  @override
+  String get downloadDone => '下载完成';
+
+  @override
+  String get downloadPaused => '已暂停';
+
+  @override
+  String get alreadyDownloading => '已在下载列表中';
+
+  @override
+  String get downloadsEmpty => '还没有下载的歌曲';
+
+  @override
+  String get deleteDownload => '删除下载';
+
+  @override
+  String get pauseDownload => '暂停下载';
+
+  @override
+  String get resumeDownload => '继续下载';
+
+  @override
+  String get localFile => '本地文件';
+
+  @override
+  String downloadedCount(int count) {
+    return '$count 首已下载';
+  }
+
+  @override
+  String get downloadAll => '下载全部';
+
+  @override
+  String get downloadQueued => '等待中';
+
+  @override
+  String get customSources => '自定义音源';
+
+  @override
+  String get importAndManage => '导入与管理';
+
+  @override
+  String get importSources => '导入音源';
+
+  @override
+  String get pasteSourceContent => '粘贴 JSON / 配置 / 脚本内容';
+
+  @override
+  String get sourceUrlHint => '输入远程音源地址';
+
+  @override
+  String get recognizeAndImport => '识别并导入';
+
+  @override
+  String get sourceList => '音源列表';
+
+  @override
+  String get noSources => '还没有音源，先导入一个吧。';
+
+  @override
+  String sourceDeleted(String name) {
+    return '已删除音源：$name';
+  }
+
+  @override
+  String importedSources(int count) {
+    return '已导入 $count 个音源';
+  }
+
+  @override
+  String get importFailed => '导入失败';
+
+  @override
+  String get untitledSource => '未命名音源';
+
+  @override
+  String get allPlatforms => '全部平台';
+
+  @override
+  String get editSource => '编辑音源';
+
+  @override
+  String get save => '保存';
+
+  @override
+  String get sourceName => '音源名称';
+
+  @override
+  String get sourceType => '类型';
+
+  @override
+  String get sourcePlatform => '适用平台';
+
+  @override
+  String get sourceQuality => '音质';
+
+  @override
+  String get urlTemplate => 'URL 模板';
+
+  @override
+  String get scriptContent => '脚本内容';
+
+  @override
+  String get valuePath => '字段路径';
+
+  @override
+  String get sourceHeaders => '请求头';
+
+  @override
+  String get headersHint => '每行一个 key: value';
+
+  @override
+  String get enable => '启用';
+
+  @override
+  String lastError(String error) {
+    return '最近错误：$error';
+  }
+
+  @override
+  String get testSource => '测试';
+
+  @override
+  String get sourceMode => '音源模式';
+
+  @override
+  String get sourceModeAuto => '自动（官方优先，失败后第三方）';
+
+  @override
+  String get sourceModeOfficial => '仅官方';
+
+  @override
+  String get sourceModeThirdParty => '优先第三方';
+
+  @override
+  String get thirdPartyQuality => '第三方音质';
+
+  @override
+  String get importFromClipboard => '从剪贴板导入';
+
+  @override
+  String get pasteImport => '粘贴导入';
+
+  @override
+  String get updateSource => '更新音源';
+
+  @override
+  String get sourceTestOk => '测试成功';
+
+  @override
+  String get clipboardEmpty => '剪贴板为空';
+
+  @override
+  String sourcesEnabledCount(int count) {
+    return '已启用 $count 个';
+  }
+
+  @override
+  String get unblockUnavailableSongs => '灰色 / 无版权歌曲自动尝试第三方音源';
+
+  @override
+  String get sourceKindText => '文本';
+
+  @override
+  String get sourceKindUrl => '链接';
+
+  @override
+  String get sourceKindScript => '脚本';
+
+  @override
+  String get sourcesImportHint =>
+      '支持 MusicFree 插件、LX / BakaMusic 脚本与 HTTP 订阅；可粘贴文本或输入链接。';
+
+  @override
+  String get searchThirdParty => '第三方音源';
+
+  @override
+  String get thirdPartyNoSources => '还没有可用的第三方音源，请先在设置中导入';
+
+  @override
+  String get eqUnsupported => '当前设备不支持均衡器';
+
+  @override
+  String get preamp => '前置增益';
+
+  @override
+  String get customPresets => '自定义预设';
+
+  @override
+  String get saveCustomPreset => '保存为自定义预设';
+
+  @override
+  String get presetName => '预设名称';
+
+  @override
+  String get presetNameExists => '已有同名预设';
+
+  @override
+  String get resetEq => '重置';
+
+  @override
+  String get deletePreset => '删除预设';
+
+  @override
+  String get flatPreset => '默认';
+
+  @override
+  String get myCloudPlaylists => '我的歌单';
+
+  @override
+  String loginToViewPlaylists(String platform) {
+    return '登录$platform后即可查看你的歌单';
+  }
+
+  @override
+  String get createShort => '新建';
+
+  @override
+  String cloudCreateHint(String platform) {
+    return '输入歌单名称，创建后同步到$platform';
+  }
+
+  @override
+  String deletePlaylistConfirm(String name) {
+    return '确定删除歌单「$name」吗？';
+  }
+
+  @override
+  String get privatePlaylist => '隐私歌单';
+
+  @override
+  String get likedPlaylist => '我喜欢的音乐';
+
+  @override
+  String get syncing => '同步中…';
+
+  @override
+  String get createPlaylistFailed => '新建歌单失败';
+
+  @override
+  String get deletePlaylistFailed => '删除歌单失败';
+
+  @override
+  String get artists => '歌手';
+
+  @override
+  String foundArtists(int count, String platform) {
+    return '找到 $count 位 · $platform';
+  }
+
+  @override
+  String foundAlbums(int count, String platform) {
+    return '找到 $count 张 · $platform';
+  }
+
+  @override
+  String noArtistResults(String platform) {
+    return '$platform未找到相关歌手';
+  }
+
+  @override
+  String noAlbumResults(String platform) {
+    return '$platform未找到相关专辑';
+  }
+
+  @override
+  String get unknownArtist => '未知歌手';
 }

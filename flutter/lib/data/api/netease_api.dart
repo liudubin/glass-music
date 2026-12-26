@@ -478,4 +478,448 @@ class NetEaseApi {
     final tlyric = jsonTextOrNull(asJsonMap(json['tlyric'])['lyric']);
     return LyricData(lrc: lrc, translationLrc: tlyric);
   }
+
+  // MARK: - 评论（iOS songComments：热门评论 + 最新评论，offset 分页）
+
+  /// 歌曲评论分页：热评只在 offset == 0 时返回（与 iOS 一致），`comments` 为最新评论。
+  /// [limit] 单页条数（iOS 30），[offset] 偏移量。
+  Future<SongCommentPage> commentPage(
+    Song song, {
+    int limit = 20,
+    int offset = 0,
+  }) async {
+    final page = max(limit, 1);
+    final json = await _request('/api/v1/resource/comments/R_SO_4_${song.id}', {
+      'rid': song.id,
+      'limit': page,
+      'offset': max(offset, 0),
+      'beforeTime': 0,
+    }, crypto: 'weapi');
+    final hot = offset > 0
+        ? const <SongComment>[]
+        : asJsonMapList(json['hotComments'])
+              .map((item) => SongComment.fromNetease(item, isHot: true))
+              .where((comment) => comment.content.isNotEmpty)
+              .toList();
+    final comments = asJsonMapList(json['comments'])
+        .map(SongComment.fromNetease)
+        .where((comment) => comment.content.isNotEmpty)
+        .toList();
+    return SongCommentPage(
+      total: jsonInt(json['total']),
+      hot: hot,
+      comments: comments,
+      hasMore: comments.length >= page,
+    );
+  }
+
+  /// 歌曲评论平铺列表：首页热评在前（`isHot == true`），随后是最新评论；之后页只有最新评论。
+  Future<List<SongComment>> comments(
+    Song song, {
+    int limit = 20,
+    int offset = 0,
+  }) async {
+    final page = await commentPage(song, limit: limit, offset: offset);
+    return page.all;
+  }
+
+  // MARK: - 歌手 / 专辑（iOS searchArtists / artistHotSongs / artistAlbums / albumSongs）
+
+  /// 搜索歌手（cloudsearch type=100），用于歌曲缺少 neteaseArtistId 时按名字定位歌手。
+  Future<List<ArtistBrief>> searchArtists(
+    String keyword, {
+    int limit = 30,
+  }) async {
+    final json = await _request('/api/cloudsearch/pc', {
+      's': keyword,
+      'type': 100,
+      'limit': limit,
+      'offset': 0,
+      'total': true,
+    }, crypto: 'weapi');
+    final result = asJsonMap(json['result']);
+    return asJsonMapList(result['artists'])
+        .map(ArtistBrief.fromNetease)
+        .whereType<ArtistBrief>()
+        .toList();
+  }
+
+  /// 搜索专辑（cloudsearch type=10）。
+  Future<List<AlbumBrief>> searchAlbums(
+    String keyword, {
+    int limit = 30,
+  }) async {
+    final json = await _request('/api/cloudsearch/pc', {
+      's': keyword,
+      'type': 10,
+      'limit': limit,
+      'offset': 0,
+      'total': true,
+    }, crypto: 'weapi');
+    return asJsonMapList(asJsonMap(json['result'])['albums'])
+        .map(AlbumBrief.fromNetease)
+        .whereType<AlbumBrief>()
+        .toList();
+  }
+
+  /// 歌手详情：`/api/v1/artist/{id}`（头像 / 别名 / 专辑数 / 歌曲数 / MV 数 / 简介；weapi 失败退 eapi，
+  /// 再退 `/api/artist/head`）。需要网易云歌手 id（[Song.neteaseArtistId] 或 [searchArtists]）。
+  Future<ArtistDetail> artistInfo(int artistId) async {
+    Map<String, dynamic> artist = const {};
+    Map<String, dynamic>? lastJson;
+    final attempts =
+        <({String uri, Map<String, dynamic> payload, String crypto})>[
+          (uri: '/api/v1/artist/$artistId', payload: const {}, crypto: 'weapi'),
+          (uri: '/api/v1/artist/$artistId', payload: const {}, crypto: 'eapi'),
+          (uri: '/api/artist/head', payload: {'id': artistId}, crypto: 'weapi'),
+        ];
+    for (final attempt in attempts) {
+      try {
+        final json = await _request(
+          attempt.uri,
+          attempt.payload,
+          crypto: attempt.crypto,
+        );
+        lastJson = json;
+        final data = asJsonMap(json['data']);
+        artist = asJsonMap(json['artist'] ?? data['artist']);
+        if (jsonText(artist['name']).isNotEmpty) break;
+      } on ApiException {
+        // try next endpoint
+      }
+    }
+    if (artist.isEmpty || jsonText(artist['name']).isEmpty) {
+      throw ApiException(
+        lastJson == null ? '获取歌手信息失败' : apiMessage(lastJson, '获取歌手信息失败'),
+      );
+    }
+    return ArtistDetail(
+      id: (jsonInt(artist['id']) > 0 ? jsonInt(artist['id']) : artistId)
+          .toString(),
+      name: jsonText(artist['name']),
+      avatarUrl: jsonTextOrNull(
+        normalizeUrl(
+          artist['cover'] ??
+              artist['picUrl'] ??
+              artist['img1v1Url'] ??
+              artist['avatar'],
+        ),
+      ),
+      source: SongSource.netease,
+      backgroundUrl: jsonTextOrNull(normalizeUrl(artist['background'])),
+      songCount: jsonInt(artist['musicSize'] ?? artist['songCount']),
+      albumCount: jsonInt(artist['albumSize'] ?? artist['albumCount']),
+      mvCount: jsonInt(artist['mvSize'] ?? artist['mvCount']),
+      description: jsonText(artist['briefDesc'] ?? artist['description']),
+      alias: asJsonList(artist['alias'] ?? artist['aliases'])
+          .map(jsonText)
+          .where((item) => item.isNotEmpty)
+          .toList(),
+    );
+  }
+
+  /// 歌手热门歌曲（按顺序尝试，直到有结果）：
+  /// 1) iOS 接口 `/api/artist/songs`（order=hot，自动翻页到 [limit]，单页最多 30；weapi → eapi）；
+  /// 2) `/api/v1/artist/{id}` 的 `hotSongs`（约 50 首，按热度；2025 年起 1) 对未登录常返回空）；
+  /// 3) 传入 [name] 时按歌手名分页搜索（iOS ArtistHomeSheet 兜底）。
+  Future<List<Song>> artistSongs(
+    int artistId, {
+    int limit = 120,
+    String? name,
+  }) async {
+    final targetCount = max(limit, 1);
+    final pageSize = min(targetCount, 30);
+    final songs = <Song>[];
+    final seen = <String>{};
+
+    for (final crypto in const ['weapi', 'eapi']) {
+      var offset = 0;
+      while (songs.length < targetCount) {
+        final Map<String, dynamic> json;
+        try {
+          json = await _request('/api/artist/songs', {
+            'id': artistId,
+            'private_cloud': true,
+            'work_type': 1,
+            'order': 'hot',
+            'offset': offset,
+            'limit': pageSize,
+          }, crypto: crypto);
+        } on ApiException {
+          break;
+        }
+        final list = asJsonMapList(json['songs']);
+        if (list.isEmpty) break;
+        var added = 0;
+        for (final item in list) {
+          final song = Song.fromNetease(item);
+          if (song == null || !seen.add(song.identityKey)) continue;
+          songs.add(song);
+          added += 1;
+          if (songs.length >= targetCount) break;
+        }
+        // 某些接口异常时会重复返回同一页，避免陷入无限请求。
+        if (added == 0) break;
+        offset += list.length;
+        if (list.length < pageSize) break;
+      }
+      if (songs.isNotEmpty) return songs.take(targetCount).toList();
+    }
+
+    for (final crypto in const ['weapi', 'eapi']) {
+      try {
+        final json = await _request(
+          '/api/v1/artist/$artistId',
+          const {},
+          crypto: crypto,
+        );
+        final data = asJsonMap(json['data']);
+        for (final item in asJsonMapList(
+          data['hotSongs'] ?? json['hotSongs'],
+        )) {
+          final song = Song.fromNetease(item);
+          if (song == null || !seen.add(song.identityKey)) continue;
+          songs.add(song);
+          if (songs.length >= targetCount) break;
+        }
+        if (songs.isNotEmpty) return songs.take(targetCount).toList();
+      } on ApiException {
+        // try next crypto
+      }
+    }
+
+    final keyword = cleanTitle(name ?? '');
+    if (keyword.isEmpty) return const [];
+    for (
+      var offset = 0;
+      offset < 300 && songs.length < targetCount;
+      offset += 30
+    ) {
+      final List<Song> page;
+      try {
+        page = await searchSongs(keyword, limit: 30, offset: offset);
+      } on ApiException {
+        break;
+      }
+      if (page.isEmpty) break;
+      for (final song in page) {
+        if (seen.add(song.identityKey)) songs.add(song);
+        if (songs.length >= targetCount) break;
+      }
+      if (page.length < 30) break;
+    }
+    return songs.take(targetCount).toList();
+  }
+
+  /// 歌手专辑：`/api/artist/albums`（weapi，iOS 接口）→ `/api/artist/albums/{id}`（eapi），均取 `hotAlbums`。
+  Future<List<AlbumBrief>> artistAlbums(int artistId, {int limit = 50}) async {
+    final attempts =
+        <({String uri, Map<String, dynamic> payload, String crypto})>[
+          (
+            uri: '/api/artist/albums',
+            payload: {'id': artistId, 'limit': max(limit, 1), 'offset': 0},
+            crypto: 'weapi',
+          ),
+          (
+            uri: '/api/artist/albums/$artistId',
+            payload: {
+              'id': artistId,
+              'limit': max(limit, 1),
+              'offset': 0,
+              'total': true,
+            },
+            crypto: 'eapi',
+          ),
+        ];
+    Map<String, dynamic>? lastJson;
+    ApiException? lastError;
+    for (final attempt in attempts) {
+      try {
+        final json = await _request(
+          attempt.uri,
+          attempt.payload,
+          crypto: attempt.crypto,
+        );
+        lastJson = json;
+        final albums = asJsonMapList(json['hotAlbums'])
+            .map(AlbumBrief.fromNetease)
+            .whereType<AlbumBrief>()
+            .toList();
+        if (albums.isNotEmpty) return albums.take(max(limit, 1)).toList();
+      } on ApiException catch (error) {
+        lastError = error;
+      }
+    }
+    if (lastJson != null && jsonInt(lastJson['code'], 200) != 200) {
+      throw ApiException(apiMessage(lastJson, '歌手专辑加载失败'));
+    }
+    if (lastJson == null && lastError != null) throw lastError;
+    return const [];
+  }
+
+  /// 专辑详情（`album` + `songs`），包含简介 / 发行时间 / 公司。
+  /// 依次尝试 `/api/v1/album/{id}`（eapi → weapi）与 iOS 的 `/api/album`（weapi，2025 年起多返回 404）。
+  Future<AlbumDetail> albumDetail(int albumId) async {
+    final attempts =
+        <({String uri, Map<String, dynamic> payload, String crypto})>[
+          (
+            uri: '/api/v1/album/$albumId',
+            payload: {'id': albumId, 'total': true},
+            crypto: 'eapi',
+          ),
+          (
+            uri: '/api/v1/album/$albumId',
+            payload: {'id': albumId, 'total': true},
+            crypto: 'weapi',
+          ),
+          (uri: '/api/album', payload: {'id': albumId}, crypto: 'weapi'),
+        ];
+    Map<String, dynamic>? lastJson;
+    ApiException? lastError;
+    for (final attempt in attempts) {
+      try {
+        final json = await _request(
+          attempt.uri,
+          attempt.payload,
+          crypto: attempt.crypto,
+        );
+        lastJson = json;
+        final album = asJsonMap(json['album']);
+        final songs = asJsonMapList(json['songs'])
+            .map(Song.fromNetease)
+            .whereType<Song>()
+            .toList();
+        final name = jsonText(album['name']);
+        if (name.isEmpty && songs.isEmpty) continue;
+        final artist = asJsonMap(album['artist']);
+        return AlbumDetail(
+          id: (jsonInt(album['id']) > 0 ? jsonInt(album['id']) : albumId)
+              .toString(),
+          name: name,
+          coverUrl: jsonTextOrNull(
+            normalizeUrl(album['picUrl'] ?? album['blurPicUrl']),
+          ),
+          artistName: jsonText(artist['name']),
+          artistId: jsonIntOrNull(artist['id'])?.toString(),
+          publishTime: jsonIntOrNull(album['publishTime']),
+          company: jsonText(album['company']),
+          trackCount:
+              jsonIntOrNull(album['size']) ??
+              (songs.isEmpty ? null : songs.length),
+          source: SongSource.netease,
+          description: jsonText(album['description']),
+          songs: songs,
+        );
+      } on ApiException catch (error) {
+        lastError = error;
+      }
+    }
+    throw lastJson == null
+        ? (lastError ?? ApiException('专辑信息加载失败'))
+        : ApiException(apiMessage(lastJson, '专辑信息加载失败'));
+  }
+
+  // MARK: - 音乐库（云歌单；未登录抛出 ApiException.unauthorized）
+
+  /// 当前登录用户的歌单列表（iOS AuthStore.loadLibrary）；[uid] 缺省时通过 [account] 获取。
+  /// 结果含「我喜欢的音乐」（specialType == 5），UI 自行决定是否过滤。
+  /// 返回 [PlaylistDetail]（含描述 / 标签 / 播放数等），可直接当 [Playlist] 使用。
+  Future<List<PlaylistDetail>> userPlaylists({int? uid}) async {
+    _requireLogin();
+    final int resolvedUid;
+    if (uid != null && uid > 0) {
+      resolvedUid = uid;
+    } else {
+      final profile = await account();
+      if (profile == null || profile.userId.isEmpty) {
+        throw ApiException.unauthorized('请先登录网易云');
+      }
+      resolvedUid = int.tryParse(profile.userId) ?? 0;
+    }
+    if (resolvedUid <= 0) throw ApiException.unauthorized('请先登录网易云');
+    final json = await _request('/api/user/playlist', {
+      'uid': resolvedUid,
+      'limit': 1000,
+      'offset': 0,
+      'includeVideo': true,
+    }, crypto: 'weapi');
+    _raiseIfUnauthorized(json);
+    return asJsonMapList(json['playlist'])
+        .map(PlaylistDetail.fromNetease)
+        .whereType<PlaylistDetail>()
+        .toList();
+  }
+
+  /// 歌单详情（描述 / 标签 / 播放数 / 收藏数 / 创建者 + 全部歌曲，一次请求）。
+  Future<PlaylistDetail> playlistDetail(int id) async {
+    final json = await _request('/api/v6/playlist/detail', {
+      'id': id,
+      'n': 100000,
+      's': 8,
+    }, crypto: 'eapi');
+    final playlist = json['playlist'];
+    final detail = PlaylistDetail.fromNetease(playlist);
+    if (detail == null) {
+      throw ApiException(apiMessage(json, '歌单信息加载失败'));
+    }
+    final songs = asJsonMapList(asJsonMap(playlist)['tracks'])
+        .map(Song.fromNetease)
+        .whereType<Song>()
+        .toList();
+    return detail.copyWith(songs: songs);
+  }
+
+  /// 创建歌单（iOS createPlaylist，`privacy` 为 true 时设为隐私歌单），返回新歌单 id。
+  /// 未登录 / Cookie 失效时抛出 [ApiException.unauthorized]。
+  Future<int> createPlaylist(String name, {bool privacy = false}) async {
+    _requireLogin();
+    final json = await _request('/api/playlist/create', {
+      'name': name,
+      'privacy': privacy ? 10 : 0,
+    }, crypto: 'weapi');
+    _raiseIfUnauthorized(json);
+    final id = jsonInt(json['id'] ?? json['playlistId']);
+    if (id <= 0) {
+      throw ApiException(apiMessage(json, '创建歌单失败'));
+    }
+    return id;
+  }
+
+  /// 删除歌单（iOS deletePlaylist，`/api/playlist/remove`）。
+  Future<bool> deletePlaylist(int id) async {
+    _requireLogin();
+    final json = await _request('/api/playlist/remove', {
+      'ids': '[$id]',
+    }, crypto: 'weapi');
+    _raiseIfUnauthorized(json);
+    return jsonInt(json['code']) == 200;
+  }
+
+  /// 加入/移出歌单曲目（iOS addToPlaylist / removeFromPlaylist 的底层）。
+  Future<bool> manipulatePlaylistTracks(
+    int playlistId,
+    List<int> songIds, {
+    required bool add,
+  }) async {
+    _requireLogin();
+    final json = await _request('/api/playlist/manipulate/tracks', {
+      'op': add ? 'add' : 'del',
+      'pid': playlistId,
+      'tracks': '[${songIds.join(',')}]',
+    }, crypto: 'weapi');
+    _raiseIfUnauthorized(json);
+    return jsonInt(json['code']) == 200;
+  }
+
+  void _requireLogin() {
+    if (!isLoggedIn) throw ApiException.unauthorized('请先登录网易云');
+  }
+
+  /// 网易云接口 HTTP 200 但 code != 200 时转为异常（301 未登录 → unauthorized）。
+  void _raiseIfUnauthorized(Map<String, dynamic> json) {
+    final code = jsonInt(json['code'], 200);
+    if (code == 301 || code == 302 || code == 401) {
+      throw ApiException.unauthorized('请先登录网易云');
+    }
+  }
 }

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:ui' as ui;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -20,14 +21,17 @@ LyricKey _lyricKeyFor(Song song) => (
   duration: song.duration,
 );
 
-/// iOS 版底栏迷你播放器：封面、歌名 / 当前歌词、上一首 / 播放暂停 / 下一首。
+/// iOS `MiniPlayerView`（dock）：封面 36（圆角 7 + 强调色光晕）、歌名 12 半粗、
+/// 歌词行 10、上一首 13 / 播放 16 / 下一首 13，容器圆角 18。
 class MiniPlayer extends ConsumerWidget {
-  const MiniPlayer({super.key});
+  const MiniPlayer({super.key, this.onOpen});
+
+  /// 自定义打开播放页（默认 push `/player`）。
+  final VoidCallback? onOpen;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    final theme = Theme.of(context);
     final tokens = context.glass;
     final state = ref.watch(playerStateProvider).asData?.value;
     final song = state?.currentSong;
@@ -35,7 +39,7 @@ class MiniPlayer extends ConsumerWidget {
     final handler = ref.read(audioHandlerProvider);
     final lyricAsync = ref.watch(lyricProvider(_lyricKeyFor(song)));
     final position = ref.watch(playerPositionProvider).asData?.value;
-    String secondary = song.artists;
+    var secondary = song.artists;
     final lyric = lyricAsync.asData?.value;
     if (lyric != null) {
       final lines = LyricParser.parse(
@@ -58,161 +62,174 @@ class MiniPlayer extends ConsumerWidget {
     if (secondary.isEmpty) secondary = l10n.nowPlaying;
 
     return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
-      child: GlassSurface(
-        borderRadius: BorderRadius.circular(18),
-        blurSigma: 26,
-        padding: const EdgeInsets.fromLTRB(9, 5, 3, 5),
-        child: Material(
-          color: Colors.transparent,
-          child: InkWell(
-            borderRadius: BorderRadius.circular(14),
-            onTap: () => context.push('/player'),
-            child: Row(
-              children: [
-                Container(
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(8),
-                    boxShadow: [
-                      BoxShadow(
-                        color: theme.colorScheme.primary.withValues(
-                          alpha: 0.32,
+      padding: const EdgeInsets.symmetric(horizontal: 12),
+      child: GlassPressable(
+        onTap: onOpen ?? () => context.push('/player'),
+        semanticsLabel: l10n.nowPlaying,
+        child: GlassPane(
+          borderRadius: BorderRadius.circular(18),
+          blurSigma: 20,
+          sheen: true,
+          fill: tokens.paneFill,
+          strokeGradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [
+              Colors.white.withValues(alpha: 0.45),
+              Colors.white.withValues(alpha: 0.08),
+            ],
+          ),
+          strokeWidth: 0.8,
+          shadows: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.16),
+              blurRadius: 12,
+              offset: const Offset(0, 6),
+            ),
+          ],
+          padding: const EdgeInsets.fromLTRB(10, 4, 6, 4),
+          child: Row(
+            children: [
+              // 封面 36 + 42pt 强调色光晕
+              SizedBox(
+                width: 42,
+                height: 42,
+                child: Stack(
+                  alignment: Alignment.center,
+                  children: [
+                    ImageFiltered(
+                      imageFilter: ui.ImageFilter.blur(sigmaX: 9, sigmaY: 9),
+                      child: Container(
+                        width: 42,
+                        height: 42,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: tokens.highlight.withValues(alpha: 0.32),
                         ),
-                        blurRadius: 10,
                       ),
-                    ],
-                  ),
-                  child: GlassCover(
-                    url: song.coverUrl,
-                    size: 36,
-                    radius: 8,
-                    iconSize: 16,
-                  ),
+                    ),
+                    GlassCover(
+                      url: song.coverUrl,
+                      size: 36,
+                      radius: 7,
+                      iconSize: 16,
+                    ),
+                  ],
                 ),
-                const SizedBox(width: 9),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Row(
-                        children: [
-                          Flexible(
-                            child: Text(
-                              song.name.isEmpty ? '—' : song.name,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: theme.textTheme.titleSmall?.copyWith(
-                                fontSize: 12.5,
-                                fontWeight: FontWeight.w600,
-                                color: tokens.ink,
-                              ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Row(
+                      children: [
+                        Flexible(
+                          child: Text(
+                            song.name.isEmpty ? '—' : song.name,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: GlassFont.of(
+                              context,
+                              12,
+                              GlassFontWeight.semibold,
+                              letterSpacing: 0,
                             ),
                           ),
-                          if (song.isVip) ...[
-                            const SizedBox(width: 5),
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 4,
-                                vertical: 1.5,
-                              ),
-                              decoration: BoxDecoration(
-                                color: const Color(0xFFED4038),
-                                borderRadius: BorderRadius.circular(999),
-                              ),
-                              child: Text(
-                                l10n.vip,
-                                style: const TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 8,
-                                  fontWeight: FontWeight.w700,
-                                  height: 1.2,
-                                ),
-                              ),
-                            ),
-                          ],
+                        ),
+                        if (song.isVip) ...[
+                          const SizedBox(width: 5),
+                          const VipBadge(),
                         ],
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
+                      ],
+                    ),
+                    const SizedBox(height: 2),
+                    AnimatedSwitcher(
+                      duration: const Duration(milliseconds: 250),
+                      child: Text(
                         secondary,
+                        key: ValueKey(secondary),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: theme.textTheme.labelSmall?.copyWith(
-                          fontSize: 10.5,
-                          color: tokens.inkSecondary,
-                          fontWeight: FontWeight.w400,
+                        style: GlassFont.of(
+                          context,
+                          10,
+                          GlassFontWeight.regular,
+                          color: tokens.secondary,
+                          letterSpacing: 0,
                         ),
                       ),
-                    ],
-                  ),
-                ),
-                SizedBox(
-                  width: 32,
-                  height: 36,
-                  child: IconButton(
-                    tooltip: l10n.previous,
-                    padding: EdgeInsets.zero,
-                    visualDensity: VisualDensity.compact,
-                    onPressed: () => unawaited(handler.skipToPrevious()),
-                    icon: Icon(
-                      Icons.skip_previous_rounded,
-                      size: 20,
-                      color: tokens.ink,
                     ),
-                  ),
+                  ],
                 ),
-                SizedBox(
-                  width: 34,
-                  height: 36,
-                  child: IconButton(
-                    tooltip: state.playing ? l10n.pause : l10n.play,
-                    padding: EdgeInsets.zero,
-                    visualDensity: VisualDensity.compact,
-                    onPressed: () {
-                      if (state.playing) {
-                        unawaited(handler.pause());
-                      } else {
-                        unawaited(handler.play());
-                      }
-                    },
-                    icon: state.loading
-                        ? SizedBox(
-                            width: 18,
-                            height: 18,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2,
-                              color: tokens.ink,
-                            ),
-                          )
-                        : Icon(
-                            state.playing
-                                ? Icons.pause_rounded
-                                : Icons.play_arrow_rounded,
-                            size: 24,
-                            color: tokens.ink,
-                          ),
-                  ),
+              ),
+              const SizedBox(width: 8),
+              _MiniControl(
+                tooltip: l10n.previous,
+                onTap: () => unawaited(handler.skipToPrevious()),
+                child: SkipFillIcon(
+                  forward: false,
+                  size: 13,
+                  color: tokens.label,
                 ),
-                SizedBox(
-                  width: 34,
-                  height: 36,
-                  child: IconButton(
-                    tooltip: l10n.next,
-                    padding: EdgeInsets.zero,
-                    visualDensity: VisualDensity.compact,
-                    onPressed: () => unawaited(handler.skipToNext()),
-                    icon: Icon(
-                      Icons.skip_next_rounded,
-                      size: 20,
-                      color: tokens.ink,
-                    ),
-                  ),
+              ),
+              _MiniControl(
+                tooltip: state.playing ? l10n.pause : l10n.play,
+                onTap: () {
+                  if (state.playing) {
+                    unawaited(handler.pause());
+                  } else {
+                    unawaited(handler.play());
+                  }
+                },
+                child: state.loading
+                    ? GlassLoader(
+                        size: GlassLoaderSize.mini,
+                        color: tokens.label,
+                      )
+                    : PlayPauseMorphIcon(
+                        isPlaying: state.playing,
+                        color: tokens.label,
+                        size: 16,
+                      ),
+              ),
+              _MiniControl(
+                tooltip: l10n.next,
+                onTap: () => unawaited(handler.skipToNext()),
+                child: SkipFillIcon(
+                  forward: true,
+                  size: 13,
+                  color: tokens.label,
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+class _MiniControl extends StatelessWidget {
+  const _MiniControl({
+    required this.tooltip,
+    required this.onTap,
+    required this.child,
+  });
+
+  final String tooltip;
+  final VoidCallback onTap;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return Tooltip(
+      message: tooltip,
+      child: GlassPressable(
+        semanticsLabel: tooltip,
+        onTap: onTap,
+        child: SizedBox(width: 32, height: 32, child: Center(child: child)),
       ),
     );
   }

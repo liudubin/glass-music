@@ -32,15 +32,22 @@ dependencies:
   html: ^0.15.8
   webview_flutter: 4.14.1
   cupertino_icons: ^2.0.0
+  # 第三方 JS 音源（MusicFree / LX 脚本）运行时：Android 走 QuickJS（dart:ffi，minSdk ≥ 21）
+  flutter_js: ^0.8.7
 
 dev_dependencies:
   flutter_test:
     sdk: flutter
   flutter_lints: ^6.0.0
   mocktail: ^1.0.5
+  integration_test:
+    sdk: flutter
 
 flutter:
   uses-material-design: true
   generate: true
   assets:
     - assets/icons/
+    # 内置第三方音源脚本（与 iOS BuiltInSources 一致）+ MusicFree 插件可 require 的内置 JS 库
+    - assets/js/
+    - assets/js/modules/

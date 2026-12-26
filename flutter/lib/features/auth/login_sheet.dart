@@ -6,26 +6,23 @@ import 'package:material_ui/material_ui.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
+import '../../core/theme/glass_theme_colors.dart';
+import '../../core/widgets/glass_kit.dart';
 import '../../data/accounts/account_repository.dart';
 import '../../data/api/api_providers.dart';
 import '../../data/models/models.dart';
 import '../../l10n/gen/app_localizations.dart';
+import '../common/brand_icon.dart';
 
+/// iOS `LoginView` 风格登录弹层：登录方式分段控件、已保存账号列表、
+/// 扫码区（54pt 耳机图标 + 34pt 标题 + 250pt 白色圆角二维码卡）。
 Future<void> showLoginSheet(BuildContext context, SongSource platform) {
-  return showModalBottomSheet<void>(
-    context: context,
+  return showGlassSheet<void>(
+    context,
     isScrollControlled: true,
-    showDragHandle: true,
-    builder: (sheetContext) => Padding(
-      padding: EdgeInsets.only(
-        bottom: MediaQuery.viewInsetsOf(sheetContext).bottom,
-      ),
-      child: SafeArea(
-        child: SizedBox(
-          height: MediaQuery.sizeOf(sheetContext).height * 0.84,
-          child: LoginSheet(platform: platform),
-        ),
-      ),
+    builder: (sheetContext) => SizedBox(
+      height: MediaQuery.sizeOf(sheetContext).height * 0.86,
+      child: LoginSheet(platform: platform),
     ),
   );
 }
@@ -48,59 +45,88 @@ class _LoginSheetState extends ConsumerState<LoginSheet> {
     _ => _LoginMode.cookie,
   };
 
+  List<({_LoginMode mode, String label})> get _modes {
+    final l10n = AppLocalizations.of(context);
+    return [
+      if (widget.platform == SongSource.netease)
+        (mode: _LoginMode.qr, label: l10n.loginWithQr),
+      if (widget.platform == SongSource.qq)
+        (mode: _LoginMode.web, label: l10n.loginWithWeb),
+      (mode: _LoginMode.cookie, label: l10n.loginWithCookie),
+    ];
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final theme = Theme.of(context);
+    final tokens = context.glass;
     final accountsAsync = ref.watch(accountRepositoryProvider);
-    final names = switch (widget.platform) {
-      SongSource.netease => l10n.platformNetease,
-      SongSource.qq => l10n.platformQQ,
-      SongSource.kugou => l10n.platformKugou,
-      SongSource.plugin => l10n.platformQQ,
-    };
+    final modes = _modes;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        // 标题行：登录 · 平台
         Padding(
-          padding: const EdgeInsets.fromLTRB(18, 0, 8, 6),
+          padding: const EdgeInsets.fromLTRB(24, 0, 12, 6),
           child: Row(
             children: [
+              BrandIcon(platform: widget.platform, size: 26),
+              const SizedBox(width: 10),
               Expanded(
                 child: Text(
-                  '${l10n.login} · $names',
-                  style: theme.textTheme.titleLarge?.copyWith(
-                    fontWeight: FontWeight.w700,
-                  ),
+                  '${l10n.login} · ${widget.platform.shortName(l10n)}',
+                  style: GlassFont.of(context, 19, GlassFontWeight.bold),
                 ),
               ),
               IconButton(
+                tooltip: l10n.close,
+                visualDensity: VisualDensity.compact,
                 onPressed: () => Navigator.of(context).pop(),
-                icon: const Icon(Icons.close_rounded),
+                icon: Icon(
+                  Icons.close_rounded,
+                  size: 20,
+                  color: tokens.secondary,
+                ),
               ),
             ],
           ),
         ),
+        if (modes.length > 1)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
+            child: GlassSegmentedControl(
+              labels: [for (final mode in modes) mode.label],
+              selectedIndex: modes.indexWhere((mode) => mode.mode == _mode),
+              onChanged: (index) => setState(() => _mode = modes[index].mode),
+            ),
+          ),
         Expanded(
           child: SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(18, 4, 18, 24),
+            padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Text(
                   l10n.accounts,
-                  style: theme.textTheme.titleSmall?.copyWith(
-                    fontWeight: FontWeight.w700,
+                  style: GlassFont.of(
+                    context,
+                    12.5,
+                    GlassFontWeight.semibold,
+                    color: tokens.secondary,
+                    letterSpacing: 0,
                   ),
                 ),
-                const SizedBox(height: 4),
+                const SizedBox(height: 8),
                 accountsAsync.when(
                   loading: () => const Padding(
                     padding: EdgeInsets.all(12),
-                    child: Center(child: CircularProgressIndicator()),
+                    child: Center(child: GlassLoader()),
                   ),
-                  error: (error, stack) => Text('$error'),
+                  error: (error, stack) => GlassErrorState(
+                    message: '$error',
+                    onRetry: () => ref.invalidate(accountRepositoryProvider),
+                  ),
                   data: (accounts) {
                     final items = accounts
                         .where((account) => account.platform == widget.platform)
@@ -108,14 +134,26 @@ class _LoginSheetState extends ConsumerState<LoginSheet> {
                     final repository = ref.read(
                       accountRepositoryProvider.notifier,
                     );
-                    final active = repository.activeAccount(widget.platform);
+                    final active = repository.activeAccount(
+                      widget.platform,
+                      accounts,
+                    );
                     if (items.isEmpty) {
-                      return Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 8),
+                      return GlassPane(
+                        borderRadius: BorderRadius.circular(16),
+                        shadows: const [],
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 12,
+                        ),
                         child: Text(
                           l10n.notLoggedIn,
-                          style: theme.textTheme.bodyMedium?.copyWith(
-                            color: theme.colorScheme.onSurfaceVariant,
+                          style: GlassFont.of(
+                            context,
+                            13,
+                            GlassFontWeight.regular,
+                            color: tokens.secondary,
+                            letterSpacing: 0,
                           ),
                         ),
                       );
@@ -123,97 +161,150 @@ class _LoginSheetState extends ConsumerState<LoginSheet> {
                     return Column(
                       children: [
                         for (final account in items)
-                          ListTile(
-                            contentPadding: EdgeInsets.zero,
-                            leading: Icon(
-                              active?.key == account.key
-                                  ? Icons.radio_button_checked_rounded
-                                  : Icons.radio_button_off_rounded,
-                              color: active?.key == account.key
-                                  ? theme.colorScheme.primary
-                                  : theme.colorScheme.onSurfaceVariant,
-                            ),
-                            title: Text(account.nickname),
-                            subtitle: Text(
-                              [
-                                account.userId,
-                                if ((account.vipBadge ?? '').isNotEmpty)
-                                  account.vipBadge!,
-                              ].join(' · '),
-                            ),
-                            trailing: IconButton(
-                              tooltip: l10n.logout,
-                              onPressed: () => ref
-                                  .read(accountRepositoryProvider.notifier)
-                                  .removeAccount(widget.platform, account.key),
-                              icon: const Icon(Icons.logout_rounded),
-                            ),
-                            onTap: () => unawaited(
-                              ref
-                                  .read(accountRepositoryProvider.notifier)
-                                  .switchAccount(widget.platform, account.key),
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: 8),
+                            child: GlassPressable(
+                              scale: 0.985,
+                              onTap: () => unawaited(
+                                ref
+                                    .read(accountRepositoryProvider.notifier)
+                                    .switchAccount(
+                                      widget.platform,
+                                      account.key,
+                                    ),
+                              ),
+                              child: GlassPane(
+                                borderRadius: BorderRadius.circular(16),
+                                blurSigma: 10,
+                                shadows: const [],
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 12,
+                                  vertical: 10,
+                                ),
+                                child: Row(
+                                  children: [
+                                    Icon(
+                                      active?.key == account.key
+                                          ? Icons.radio_button_checked_rounded
+                                          : Icons.radio_button_off_rounded,
+                                      size: 20,
+                                      color: active?.key == account.key
+                                          ? tokens.accent
+                                          : tokens.secondary,
+                                    ),
+                                    const SizedBox(width: 12),
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          Text(
+                                            account.nickname,
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: GlassFont.of(
+                                              context,
+                                              15,
+                                              GlassFontWeight.medium,
+                                              letterSpacing: -0.2,
+                                            ),
+                                          ),
+                                          const SizedBox(height: 2),
+                                          Text(
+                                            [
+                                              account.userId,
+                                              if ((account.vipBadge ?? '')
+                                                  .isNotEmpty)
+                                                account.vipBadge!,
+                                            ].join(' · '),
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: GlassFont.of(
+                                              context,
+                                              12,
+                                              GlassFontWeight.regular,
+                                              color: tokens.secondary,
+                                              letterSpacing: 0,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                    IconButton(
+                                      tooltip: l10n.logout,
+                                      visualDensity: VisualDensity.compact,
+                                      padding: EdgeInsets.zero,
+                                      constraints: const BoxConstraints(
+                                        minWidth: 32,
+                                        minHeight: 32,
+                                      ),
+                                      onPressed: () => ref
+                                          .read(
+                                            accountRepositoryProvider.notifier,
+                                          )
+                                          .removeAccount(
+                                            widget.platform,
+                                            account.key,
+                                          ),
+                                      icon: Icon(
+                                        Icons.logout_rounded,
+                                        size: 18,
+                                        color: tokens.secondary,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
                             ),
                           ),
                       ],
                     );
                   },
                 ),
-                const SizedBox(height: 10),
+                const SizedBox(height: 18),
                 Text(
                   l10n.addAccount,
-                  style: theme.textTheme.titleSmall?.copyWith(
-                    fontWeight: FontWeight.w700,
+                  style: GlassFont.of(
+                    context,
+                    12.5,
+                    GlassFontWeight.semibold,
+                    color: tokens.secondary,
+                    letterSpacing: 0,
                   ),
                 ),
-                const SizedBox(height: 10),
-                if (widget.platform == SongSource.netease ||
-                    widget.platform == SongSource.qq) ...[
-                  SegmentedButton<_LoginMode>(
-                    segments: [
-                      if (widget.platform == SongSource.netease)
-                        ButtonSegment(
-                          value: _LoginMode.qr,
-                          label: Text(l10n.loginWithQr),
-                          icon: const Icon(Icons.qr_code_rounded),
-                        ),
-                      if (widget.platform == SongSource.qq)
-                        ButtonSegment(
-                          value: _LoginMode.web,
-                          label: Text(l10n.loginWithWeb),
-                          icon: const Icon(Icons.public_rounded),
-                        ),
-                      ButtonSegment(
-                        value: _LoginMode.cookie,
-                        label: Text(l10n.loginWithCookie),
-                        icon: const Icon(Icons.cookie_rounded),
-                      ),
-                    ],
-                    selected: {_mode},
-                    onSelectionChanged: (selection) =>
-                        setState(() => _mode = selection.first),
-                  ),
-                  const SizedBox(height: 16),
-                ] else ...[
+                const SizedBox(height: 12),
+                if (widget.platform == SongSource.kugou &&
+                    _mode == _LoginMode.cookie) ...[
                   Text(
                     l10n.webLoginComingSoon,
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
+                    style: GlassFont.of(
+                      context,
+                      12,
+                      GlassFontWeight.regular,
+                      color: tokens.secondary,
+                      letterSpacing: 0,
+                      height: 1.35,
                     ),
                   ),
                   const SizedBox(height: 12),
                 ],
-                if (_mode == _LoginMode.qr)
-                  _NetEaseQrPanel(onDone: () => _done())
-                else if (_mode == _LoginMode.web)
-                  _WebLoginPanel(
-                    platform: widget.platform,
-                    onDone: () => _done(),
-                  )
-                else
-                  _CookieLoginPanel(
-                    platform: widget.platform,
-                    onDone: () => _done(),
+                AnimatedSwitcher(
+                  duration: const Duration(milliseconds: 220),
+                  child: KeyedSubtree(
+                    key: ValueKey(_mode),
+                    child: switch (_mode) {
+                      _LoginMode.qr => _NetEaseQrPanel(onDone: _done),
+                      _LoginMode.web => _WebLoginPanel(
+                        platform: widget.platform,
+                        onDone: _done,
+                      ),
+                      _LoginMode.cookie => _CookieLoginPanel(
+                        platform: widget.platform,
+                        onDone: _done,
+                      ),
+                    },
                   ),
+                ),
               ],
             ),
           ),
@@ -225,8 +316,7 @@ class _LoginSheetState extends ConsumerState<LoginSheet> {
   void _done() {
     if (!mounted) return;
     final l10n = AppLocalizations.of(context);
-    ScaffoldMessenger.maybeOf(context)
-        ?.showSnackBar(SnackBar(content: Text(l10n.loginSuccess)));
+    showGlassToast(context, l10n.loginSuccess);
     Navigator.of(context).pop();
   }
 }
@@ -281,7 +371,7 @@ class _CookieLoginPanelState extends ConsumerState<_CookieLoginPanel> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final theme = Theme.of(context);
+    final tokens = context.glass;
     final hint = switch (widget.platform) {
       SongSource.netease => l10n.neteaseCookieHint,
       SongSource.qq => l10n.qqCookieHint,
@@ -293,41 +383,67 @@ class _CookieLoginPanelState extends ConsumerState<_CookieLoginPanel> {
       children: [
         Text(
           hint,
-          style: theme.textTheme.bodySmall?.copyWith(
-            color: theme.colorScheme.onSurfaceVariant,
+          style: GlassFont.of(
+            context,
+            12,
+            GlassFontWeight.regular,
+            color: tokens.secondary,
+            letterSpacing: 0,
+            height: 1.35,
           ),
         ),
         const SizedBox(height: 10),
-        TextField(
-          controller: _controller,
-          minLines: 3,
-          maxLines: 5,
-          autocorrect: false,
-          enableSuggestions: false,
-          decoration: InputDecoration(
-            hintText: l10n.pasteCookieHint,
-            border: const OutlineInputBorder(),
+        GlassPane(
+          borderRadius: BorderRadius.circular(16),
+          padding: const EdgeInsets.symmetric(horizontal: 14),
+          child: TextField(
+            controller: _controller,
+            minLines: 3,
+            maxLines: 5,
+            autocorrect: false,
+            enableSuggestions: false,
+            cursorColor: tokens.accent,
+            style: GlassFont.of(
+              context,
+              13,
+              GlassFontWeight.regular,
+              letterSpacing: 0,
+            ),
+            decoration: InputDecoration(
+              hintText: l10n.pasteCookieHint,
+              hintStyle: GlassFont.of(
+                context,
+                13,
+                GlassFontWeight.regular,
+                color: tokens.secondary,
+                letterSpacing: 0,
+              ),
+              contentPadding: const EdgeInsets.symmetric(vertical: 12),
+            ),
           ),
         ),
         if (_error != null) ...[
           const SizedBox(height: 8),
           Text(
             _error!,
-            style: theme.textTheme.bodySmall?.copyWith(
-              color: theme.colorScheme.error,
+            style: GlassFont.of(
+              context,
+              12,
+              GlassFontWeight.regular,
+              color: tokens.danger,
+              letterSpacing: 0,
             ),
           ),
         ],
         const SizedBox(height: 12),
-        FilledButton(
-          onPressed: _busy ? null : _submit,
-          child: _busy
-              ? const SizedBox(
-                  width: 20,
-                  height: 20,
-                  child: CircularProgressIndicator(strokeWidth: 2),
-                )
-              : Text(l10n.submit),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: GlassButton(
+            title: l10n.submit,
+            prominent: true,
+            busy: _busy,
+            onPressed: _submit,
+          ),
         ),
       ],
     );
@@ -363,11 +479,6 @@ class _WebLoginPanelState extends ConsumerState<_WebLoginPanel> {
   @override
   void initState() {
     super.initState();
-    final initialUrl = switch (widget.platform) {
-      SongSource.netease => 'https://music.163.com/',
-      SongSource.qq => 'https://y.qq.com/',
-      _ => 'https://www.kugou.com/',
-    };
     _controller = WebViewController()
       ..setJavaScriptMode(JavaScriptMode.unrestricted)
       ..setNavigationDelegate(
@@ -377,10 +488,11 @@ class _WebLoginPanelState extends ConsumerState<_WebLoginPanel> {
           },
         ),
       )
-      ..loadRequest(Uri.parse(initialUrl));
+      ..loadRequest(Uri.parse(_cookieUrl));
   }
 
   Future<void> _syncLogin() async {
+    final l10n = AppLocalizations.of(context);
     setState(() {
       _busy = true;
       _error = null;
@@ -392,7 +504,7 @@ class _WebLoginPanelState extends ConsumerState<_WebLoginPanel> {
           }) ??
           '';
       if (cookieHeader.trim().isEmpty) {
-        throw Exception('未读取到 Cookie，请确认已在页面中完成登录');
+        throw Exception(l10n.webLoginNoCookie);
       }
       await ref
           .read(accountRepositoryProvider.notifier)
@@ -411,44 +523,60 @@ class _WebLoginPanelState extends ConsumerState<_WebLoginPanel> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final theme = Theme.of(context);
+    final tokens = context.glass;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Text(
           l10n.webLoginHint,
-          style: theme.textTheme.bodySmall?.copyWith(
-            color: theme.colorScheme.onSurfaceVariant,
+          style: GlassFont.of(
+            context,
+            12,
+            GlassFontWeight.regular,
+            color: tokens.secondary,
+            letterSpacing: 0,
+            height: 1.35,
           ),
         ),
         const SizedBox(height: 8),
-        SizedBox(
-          height: 360,
+        GlassPane(
+          borderRadius: BorderRadius.circular(18),
+          blurSigma: 0,
+          fill: Colors.transparent,
+          stroke: tokens.paneStroke,
+          shadows: const [],
+          padding: EdgeInsets.zero,
           child: ClipRRect(
-            borderRadius: BorderRadius.circular(12),
-            child: WebViewWidget(controller: _controller),
+            borderRadius: BorderRadius.circular(18),
+            child: SizedBox(
+              height: 360,
+              child: WebViewWidget(controller: _controller),
+            ),
           ),
         ),
         if (_error != null) ...[
           const SizedBox(height: 8),
           Text(
             _error!,
-            style: theme.textTheme.bodySmall?.copyWith(
-              color: theme.colorScheme.error,
+            style: GlassFont.of(
+              context,
+              12,
+              GlassFontWeight.regular,
+              color: tokens.danger,
+              letterSpacing: 0,
             ),
           ),
         ],
         const SizedBox(height: 12),
-        FilledButton.icon(
-          onPressed: _loaded && !_busy ? _syncLogin : null,
-          icon: const Icon(Icons.sync_rounded),
-          label: _busy
-              ? const SizedBox(
-                  width: 18,
-                  height: 18,
-                  child: CircularProgressIndicator(strokeWidth: 2),
-                )
-              : Text(l10n.syncLogin),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: GlassButton(
+            title: l10n.syncLogin,
+            icon: Icons.sync_rounded,
+            prominent: true,
+            busy: _busy,
+            onPressed: _loaded ? _syncLogin : null,
+          ),
         ),
       ],
     );
@@ -546,55 +674,149 @@ class _NetEaseQrPanelState extends ConsumerState<_NetEaseQrPanel> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final theme = Theme.of(context);
+    final tokens = context.glass;
     final api = ref.read(netEaseApiProvider);
+    final expired = _status == l10n.qrExpired;
+    final isError = _error != null;
+    final statusColor = _status == l10n.qrScanned
+        ? tokens.sage
+        : (isError ? tokens.danger : tokens.secondary);
     return Column(
       children: [
-        Container(
-          width: 240,
-          height: 240,
-          padding: const EdgeInsets.all(12),
-          decoration: BoxDecoration(
+        // 耳机图标（强调色渐变）+ 标题 + 副标题
+        ShaderMask(
+          shaderCallback: (rect) => LinearGradient(
+            colors: tokens.accentGradient,
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+          ).createShader(rect),
+          child: Icon(
+            Icons.headphones_rounded,
+            size: 54,
+            weight: 300,
             color: Colors.white,
-            borderRadius: BorderRadius.circular(18),
           ),
-          alignment: Alignment.center,
-          child: _key == null
-              ? (_error == null
-                    ? const CircularProgressIndicator()
-                    : Icon(
-                        Icons.qr_code_2_rounded,
-                        color: Colors.grey,
-                        size: 64,
-                      ))
-              : QrImageView(
-                  data: api.qrLoginUrl(_key!),
-                  version: QrVersions.auto,
-                  size: 216,
-                  backgroundColor: Colors.white,
-                ),
         ),
         const SizedBox(height: 10),
         Text(
-          _error ?? _status,
-          textAlign: TextAlign.center,
-          style: theme.textTheme.bodySmall?.copyWith(
-            color: _error != null ? theme.colorScheme.error : null,
+          l10n.appTitle,
+          style: GlassFont.of(
+            context,
+            34,
+            GlassFontWeight.bold,
+            letterSpacing: -0.6,
           ),
         ),
         const SizedBox(height: 4),
         Text(
           l10n.qrHint,
           textAlign: TextAlign.center,
-          style: theme.textTheme.bodySmall?.copyWith(
-            color: theme.colorScheme.onSurfaceVariant,
+          style: GlassFont.of(
+            context,
+            14,
+            GlassFontWeight.regular,
+            color: tokens.secondary,
+            letterSpacing: 0,
+          ),
+        ),
+        const SizedBox(height: 16),
+        // 二维码卡：250×250 白底圆角 30 + 阴影
+        Container(
+          width: 250,
+          height: 250,
+          padding: const EdgeInsets.all(18),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(30),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.2),
+                blurRadius: 20,
+                offset: const Offset(0, 10),
+              ),
+            ],
+          ),
+          child: Stack(
+            alignment: Alignment.center,
+            children: [
+              if (_key != null)
+                QrImageView(
+                  data: api.qrLoginUrl(_key!),
+                  version: QrVersions.auto,
+                  size: 214,
+                  backgroundColor: Colors.white,
+                )
+              else
+                const GlassLoader(size: GlassLoaderSize.compact),
+              if (expired || isError)
+                Container(
+                  width: 210,
+                  height: 210,
+                  decoration: BoxDecoration(
+                    color: Colors.black.withValues(alpha: 0.55),
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        Icons.refresh_rounded,
+                        size: 34,
+                        color: Colors.white.withValues(alpha: 0.9),
+                      ),
+                      const SizedBox(height: 10),
+                      Text(
+                        isError ? _error! : l10n.qrExpired,
+                        textAlign: TextAlign.center,
+                        style: GlassFont.of(
+                          context,
+                          13,
+                          GlassFontWeight.regular,
+                          color: Colors.white,
+                          letterSpacing: 0,
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      GlassButton(
+                        title: l10n.qrRefresh,
+                        prominent: true,
+                        onPressed: () => unawaited(_start()),
+                      ),
+                    ],
+                  ),
+                ),
+            ],
           ),
         ),
         const SizedBox(height: 10),
-        OutlinedButton.icon(
-          onPressed: () => unawaited(_start()),
-          icon: const Icon(Icons.refresh_rounded),
-          label: Text(l10n.qrRefresh),
+        SizedBox(
+          height: 44,
+          child: Center(
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (_status == l10n.qrScanned) ...[
+                  Icon(
+                    Icons.check_circle_outline_rounded,
+                    size: 14,
+                    color: statusColor,
+                  ),
+                  const SizedBox(width: 6),
+                ],
+                Text(
+                  _error ?? _status,
+                  textAlign: TextAlign.center,
+                  style: GlassFont.of(
+                    context,
+                    13,
+                    GlassFontWeight.regular,
+                    color: statusColor,
+                    letterSpacing: 0,
+                  ),
+                ),
+              ],
+            ),
+          ),
         ),
       ],
     );

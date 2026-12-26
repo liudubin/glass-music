@@ -577,4 +577,502 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get searchInPlaylist => 'Search in playlist';
+
+  @override
+  String get homePlatform => 'Home platform';
+
+  @override
+  String get qqHotPlaylists => 'QQ Music hot playlists';
+
+  @override
+  String songCount(int count) {
+    return '$count songs';
+  }
+
+  @override
+  String listCount(int count) {
+    return '$count lists';
+  }
+
+  @override
+  String showAllPlaylists(int count) {
+    return 'Show all ($count)';
+  }
+
+  @override
+  String get collapsePlaylistSquare => 'Collapse playlist square';
+
+  @override
+  String localSongCount(int count) {
+    return '$count songs · On device';
+  }
+
+  @override
+  String get emptyLocalPlaylists =>
+      'No local playlists yet\nCreate a playlist and save your favorite songs on this device';
+
+  @override
+  String get noLocalPlaylistsHint =>
+      'No local playlists yet — create one first';
+
+  @override
+  String get createPlaylistAndAdd => 'New playlist & add';
+
+  @override
+  String createdAndAdded(String name) {
+    return 'Created \"$name\" and added';
+  }
+
+  @override
+  String addedToPlaylistName(String name) {
+    return 'Added to \"$name\"';
+  }
+
+  @override
+  String playlistCreated(String name) {
+    return 'Created \"$name\"';
+  }
+
+  @override
+  String get playlistDeleted => 'Local playlist deleted';
+
+  @override
+  String get deletePlaylist => 'Delete playlist';
+
+  @override
+  String get librarySubtitleNetease => 'NetEase Cloud Music playlists';
+
+  @override
+  String get librarySubtitleQQ => 'QQ Music favorites & playlists';
+
+  @override
+  String get librarySubtitleKugou => 'Kugou cloud playlists';
+
+  @override
+  String get searchHistoryCleared => 'Search history cleared';
+
+  @override
+  String foundSongs(int count, String platform) {
+    return 'Found $count songs · $platform';
+  }
+
+  @override
+  String get loadMore => 'Load more';
+
+  @override
+  String themeModeToast(String mode) {
+    return 'Theme: $mode';
+  }
+
+  @override
+  String get notLoggedInHint => 'Not logged in · scan to sync playlists';
+
+  @override
+  String get accountHubFooter =>
+      'Sign in to sync playlists and improve playback availability';
+
+  @override
+  String get settingsAccountPlatform => 'Accounts & platforms';
+
+  @override
+  String get accountLogin => 'Account sign-in';
+
+  @override
+  String get settingsPlaybackSound => 'Playback & sound';
+
+  @override
+  String get sourceAndQuality => 'Source & quality';
+
+  @override
+  String get thirdPartySources => 'Third-party sources';
+
+  @override
+  String get featureComingSoon => 'Coming in a future version';
+
+  @override
+  String get equalizer => 'Equalizer';
+
+  @override
+  String get featureOff => 'Off';
+
+  @override
+  String get downloadManager => 'Download manager';
+
+  @override
+  String get ok => 'OK';
+
+  @override
+  String get searchSettings => 'Search settings';
+
+  @override
+  String get iconStyle => 'Icon style';
+
+  @override
+  String get iconStyleSystem => 'System symbols';
+
+  @override
+  String get languageChanged => 'Language changed';
+
+  @override
+  String get webLoginNoCookie =>
+      'No cookies read — make sure you\'ve signed in on the page';
+
+  @override
+  String get moreActions => 'More actions';
+
+  @override
+  String get waitForPlayback => 'Waiting for playback…';
+
+  @override
+  String get noLyricsTapCover =>
+      'No lyrics — tap the cover for the full lyrics page';
+
+  @override
+  String get hourUnit => 'h';
+
+  @override
+  String get dayUnit => 'd';
+
+  @override
+  String get comments => 'Comments';
+
+  @override
+  String get hotComments => 'Highlights';
+
+  @override
+  String get latestComments => 'Latest';
+
+  @override
+  String get hotCommentBadge => 'Hot';
+
+  @override
+  String get commentsLoadFailed => 'Couldn\'t load comments';
+
+  @override
+  String get noComments => 'No comments yet';
+
+  @override
+  String repliesCount(int count) {
+    return '$count replies';
+  }
+
+  @override
+  String get commentsUnsupported => 'Comments aren\'t available for this song';
+
+  @override
+  String get artistHome => 'Artist';
+
+  @override
+  String get hotSongs => 'Popular songs';
+
+  @override
+  String hotSongsAlbumsCount(int songs, int albums) {
+    return 'Popular songs: $songs · Albums: $albums';
+  }
+
+  @override
+  String get searchArtistSongs => 'Search artist songs';
+
+  @override
+  String get noSongs => 'No songs';
+
+  @override
+  String get albums => 'Albums';
+
+  @override
+  String get noAlbums => 'No albums yet';
+
+  @override
+  String get playNow => 'Play now';
+
+  @override
+  String get viewArtist => 'View artist';
+
+  @override
+  String get viewAlbum => 'View album';
+
+  @override
+  String get searchSongs => 'Search songs';
+
+  @override
+  String get viewComments => 'View comments';
+
+  @override
+  String get downloadSong => 'Download song';
+
+  @override
+  String get downloadQuality => 'Download quality';
+
+  @override
+  String get downloadStarted => 'Download started';
+
+  @override
+  String get downloadDone => 'Download complete';
+
+  @override
+  String get downloadPaused => 'Paused';
+
+  @override
+  String get alreadyDownloading => 'Already in downloads';
+
+  @override
+  String get downloadsEmpty => 'No downloaded songs yet';
+
+  @override
+  String get deleteDownload => 'Delete download';
+
+  @override
+  String get pauseDownload => 'Pause';
+
+  @override
+  String get resumeDownload => 'Resume';
+
+  @override
+  String get localFile => 'Local file';
+
+  @override
+  String downloadedCount(int count) {
+    return '$count downloaded';
+  }
+
+  @override
+  String get downloadAll => 'Download all';
+
+  @override
+  String get downloadQueued => 'Queued';
+
+  @override
+  String get customSources => 'Custom Sources';
+
+  @override
+  String get importAndManage => 'Import & Manage';
+
+  @override
+  String get importSources => 'Import Sources';
+
+  @override
+  String get pasteSourceContent => 'Paste JSON / config / script text';
+
+  @override
+  String get sourceUrlHint => 'Enter remote source URL';
+
+  @override
+  String get recognizeAndImport => 'Recognize & Import';
+
+  @override
+  String get sourceList => 'Source List';
+
+  @override
+  String get noSources => 'No sources yet. Import one first.';
+
+  @override
+  String sourceDeleted(String name) {
+    return 'Deleted source: $name';
+  }
+
+  @override
+  String importedSources(int count) {
+    return 'Imported $count sources';
+  }
+
+  @override
+  String get importFailed => 'Import Failed';
+
+  @override
+  String get untitledSource => 'Untitled source';
+
+  @override
+  String get allPlatforms => 'All Platforms';
+
+  @override
+  String get editSource => 'Edit Source';
+
+  @override
+  String get save => 'Save';
+
+  @override
+  String get sourceName => 'Source Name';
+
+  @override
+  String get sourceType => 'Type';
+
+  @override
+  String get sourcePlatform => 'Platform';
+
+  @override
+  String get sourceQuality => 'Quality';
+
+  @override
+  String get urlTemplate => 'URL Template';
+
+  @override
+  String get scriptContent => 'Script Content';
+
+  @override
+  String get valuePath => 'Value Path';
+
+  @override
+  String get sourceHeaders => 'Headers';
+
+  @override
+  String get headersHint => 'One key: value per line';
+
+  @override
+  String get enable => 'Enabled';
+
+  @override
+  String lastError(String error) {
+    return 'Last error: $error';
+  }
+
+  @override
+  String get testSource => 'Test';
+
+  @override
+  String get sourceMode => 'Source mode';
+
+  @override
+  String get sourceModeAuto => 'Auto (official first, then third-party)';
+
+  @override
+  String get sourceModeOfficial => 'Official only';
+
+  @override
+  String get sourceModeThirdParty => 'Prefer third-party';
+
+  @override
+  String get thirdPartyQuality => 'Third-party quality';
+
+  @override
+  String get importFromClipboard => 'Import from clipboard';
+
+  @override
+  String get pasteImport => 'Pasted Import';
+
+  @override
+  String get updateSource => 'Update source';
+
+  @override
+  String get sourceTestOk => 'Test passed';
+
+  @override
+  String get clipboardEmpty => 'Clipboard is empty';
+
+  @override
+  String sourcesEnabledCount(int count) {
+    return '$count enabled';
+  }
+
+  @override
+  String get unblockUnavailableSongs =>
+      'Try third-party sources for unavailable songs';
+
+  @override
+  String get sourceKindText => 'Text';
+
+  @override
+  String get sourceKindUrl => 'URL';
+
+  @override
+  String get sourceKindScript => 'Script';
+
+  @override
+  String get sourcesImportHint =>
+      'Supports MusicFree plugins, LX / BakaMusic scripts and HTTP subscriptions; paste text or enter a URL.';
+
+  @override
+  String get searchThirdParty => 'Third-party sources';
+
+  @override
+  String get thirdPartyNoSources =>
+      'No third-party sources yet — import one in Settings';
+
+  @override
+  String get eqUnsupported => 'Equalizer isn\'t supported on this device';
+
+  @override
+  String get preamp => 'Pre-amp';
+
+  @override
+  String get customPresets => 'Custom presets';
+
+  @override
+  String get saveCustomPreset => 'Save as custom preset';
+
+  @override
+  String get presetName => 'Preset name';
+
+  @override
+  String get presetNameExists => 'A preset with this name already exists';
+
+  @override
+  String get resetEq => 'Reset';
+
+  @override
+  String get deletePreset => 'Delete preset';
+
+  @override
+  String get flatPreset => 'Default';
+
+  @override
+  String get myCloudPlaylists => 'My playlists';
+
+  @override
+  String loginToViewPlaylists(String platform) {
+    return 'Sign in to $platform to see your playlists';
+  }
+
+  @override
+  String get createShort => 'New';
+
+  @override
+  String cloudCreateHint(String platform) {
+    return 'Enter a name — the playlist syncs to $platform';
+  }
+
+  @override
+  String deletePlaylistConfirm(String name) {
+    return 'Delete playlist “$name”?';
+  }
+
+  @override
+  String get privatePlaylist => 'Private';
+
+  @override
+  String get likedPlaylist => 'My Liked Music';
+
+  @override
+  String get syncing => 'Syncing…';
+
+  @override
+  String get createPlaylistFailed => 'Couldn\'t create playlist';
+
+  @override
+  String get deletePlaylistFailed => 'Couldn\'t delete playlist';
+
+  @override
+  String get artists => 'Artists';
+
+  @override
+  String foundArtists(int count, String platform) {
+    return 'Found $count artists · $platform';
+  }
+
+  @override
+  String foundAlbums(int count, String platform) {
+    return 'Found $count albums · $platform';
+  }
+
+  @override
+  String noArtistResults(String platform) {
+    return '$platform found no matching artists';
+  }
+
+  @override
+  String noAlbumResults(String platform) {
+    return '$platform found no matching albums';
+  }
+
+  @override
+  String get unknownArtist => 'Unknown artist';
 }

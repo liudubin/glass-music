@@ -82,7 +82,7 @@ void main() {
   ) async {
     await _pumpApp(tester);
 
-    expect(find.byType(GlassTabBar), findsOneWidget);
+    expect(find.byType(KumoneGlassTabBar), findsOneWidget);
     expect(find.text('主页'), findsWidgets);
     expect(find.text('搜索'), findsOneWidget);
     expect(find.text('音乐库'), findsOneWidget);

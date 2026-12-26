@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 import 'dart:math';
 
 import 'package:audio_service/audio_service.dart';
@@ -9,6 +10,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../data/api/api_exception.dart';
 import '../../data/models/models.dart';
+import '../plugin/plugin_models.dart';
 
 enum PlayMode { sequential, repeatOne, shuffle }
 
@@ -100,7 +102,10 @@ class GlassAudioHandler extends BaseAudioHandler
     required this.prefs,
     required this.onListening,
     required this.onPlayed,
-  }) {
+  }) : androidEqualizer = Platform.isAndroid ? AndroidEqualizer() : null,
+       _loudnessEnhancer = Platform.isAndroid
+           ? AndroidLoudnessEnhancer()
+           : null {
     _playerStateSub = _player.playerStateStream.listen(_onPlayerState);
     _positionSub = _player.positionStream.listen(_onPlayerPosition);
     _durationSub = _player.durationStream.listen(_onPlayerDuration);
@@ -126,11 +131,30 @@ class GlassAudioHandler extends BaseAudioHandler
   static const _positionKey = 'glass.player.playbackPosition.v1';
   static const _autoSkipKey = 'glass.playback.autoSkipOnFailure';
 
-  final AudioPlayer _player = AudioPlayer();
   final SongUrlResolver resolver;
   final SharedPreferences prefs;
   final ListeningCallback onListening;
   final PlayedCallback onPlayed;
+
+  /// 本地已下载文件解析（由下载服务注入）；返回存在的文件路径时优先离线播放。
+  Future<String?> Function(Song song)? localFileResolver;
+
+  /// 每次新音源交给播放器后触发（均衡器等服务重新下发参数）。
+  final List<Future<void> Function()> onAudioSourceAttached = [];
+
+  /// 设备均衡器（仅 Android；由 just_audio 音频管线挂载）。
+  final AndroidEqualizer? androidEqualizer;
+
+  /// 响度增强（仅 Android；用于近似正前级增益）。
+  final AndroidLoudnessEnhancer? _loudnessEnhancer;
+  AndroidLoudnessEnhancer? get androidLoudnessEnhancer => _loudnessEnhancer;
+
+  /// 播放器；均衡器 / 响度增强通过音频管线挂载（非 Android 平台不挂载）。
+  late final AudioPlayer _player = AudioPlayer(
+    audioPipeline: AudioPipeline(
+      androidAudioEffects: [?androidEqualizer, ?_loudnessEnhancer],
+    ),
+  );
 
   final StreamController<PlaybackSnapshot> _stateController =
       StreamController<PlaybackSnapshot>.broadcast();
@@ -309,10 +333,32 @@ class GlassAudioHandler extends BaseAudioHandler
           currentSong?.identityKey != song.identityKey) {
         return;
       }
-      await _player.setAudioSource(
-        AudioSource.uri(Uri.parse(resolved.url), tag: _mediaItemFor(song)),
-        initialPosition: initialPosition,
-      );
+      // 已下载到本地的文件优先；文件被删则回退网络地址
+      String? localPath;
+      try {
+        localPath = await localFileResolver?.call(song);
+      } catch (_) {
+        localPath = null;
+      }
+      final mediaItem = _mediaItemFor(song);
+      final AudioSource source;
+      if (localPath != null && await File(localPath).exists()) {
+        source = AudioSource.file(localPath, tag: mediaItem);
+      } else {
+        // 第三方音源 / 插件可能要求特定请求头（UA / Referer / Cookie）
+        final headers = resolved is ResolvedAudioWithHeaders
+            ? resolved.headers
+            : null;
+        source = AudioSource.uri(
+          Uri.parse(resolved.url),
+          headers: (headers == null || headers.isEmpty) ? null : headers,
+          tag: mediaItem,
+        );
+      }
+      await _player.setAudioSource(source, initialPosition: initialPosition);
+      for (final hook in onAudioSourceAttached.toList()) {
+        unawaited(hook());
+      }
       await _player.setSpeed(_speed);
       if (generation != _loadGeneration ||
           currentSong?.identityKey != song.identityKey) {
@@ -341,6 +387,7 @@ class GlassAudioHandler extends BaseAudioHandler
   String _friendlyError(Object error) {
     final text = error.toString();
     if (error is ApiException) return error.message;
+    if (error is PluginException) return error.message;
     if (text.contains('SocketException') ||
         text.contains('Failed host lookup')) {
       return '网络连接失败，请检查网络';

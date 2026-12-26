@@ -1,12 +1,13 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'glass_theme_colors.dart';
+import 'glass_type.dart';
 
 Color _rgb(double r, double g, double b) =>
     Color.fromRGBO((r * 255).round(), (g * 255).round(), (b * 255).round(), 1);
 
 /// Glass 品牌主题色。存储值与 iOS 端 `glass.accent` 的 rawValue 保持一致，
-/// 便于未来备份 / 同步时互通。MVP 选择器只展示非季节性主题色。
+/// 便于未来备份 / 同步时互通。
 enum GlassAccent {
   amber('琥珀暖金'),
   mint('青碧湖绿'),
@@ -122,7 +123,7 @@ enum GlassAccent {
       brightness == Brightness.dark ? tintDark : tintLight;
 }
 
-/// 方向 A「浮光 Tidal Glass」：深色玻璃为主，浅色为奶雾玻璃。
+/// iOS 观感主题：systemBackground 底色、黑 / 白主文字、灰色注释、强调色着色。
 class GlassTheme {
   const GlassTheme._();
 
@@ -132,10 +133,9 @@ class GlassTheme {
 
   static ThemeData _build(GlassAccent accent, Brightness brightness) {
     final dark = brightness == Brightness.dark;
-    final tokens = GlassThemeColors.forBrightness(brightness);
-    final primary = accent.tint(brightness);
+    final tokens = GlassThemeColors.forBrightness(brightness, accent: accent);
+    final primary = tokens.accent;
     final onPrimary = dark ? const Color(0xFF1B1409) : Colors.white;
-    final surface = dark ? const Color(0xFF0A1418) : const Color(0xFFF4F7F5);
     final scheme =
         ColorScheme.fromSeed(
           seedColor: accent.highlight,
@@ -144,57 +144,46 @@ class GlassTheme {
           primary: primary,
           onPrimary: onPrimary,
           secondary: accent.gradientColors[1],
-          surface: surface,
-          onSurface: tokens.ink,
-          onSurfaceVariant: tokens.inkSecondary,
+          surface: tokens.background,
+          onSurface: tokens.label,
+          onSurfaceVariant: tokens.secondary,
           surfaceContainer: dark
-              ? const Color(0xFF0D1A1F)
-              : const Color(0xFFECF2F0),
+              ? const Color(0xFF1C1C1E)
+              : const Color(0xFFF2F2F7),
           surfaceContainerHigh: dark
-              ? const Color(0xFF102026)
-              : const Color(0xFFF7FAF8),
+              ? const Color(0xFF2C2C2E)
+              : const Color(0xFFFFFFFF),
           surfaceContainerHighest: dark
-              ? const Color(0xFF14272E)
+              ? const Color(0xFF3A3A3C)
               : const Color(0xFFFFFFFF),
           surfaceTint: Colors.transparent,
-          outline: tokens.inkTertiary,
-          outlineVariant: tokens.glassBorder.withValues(alpha: 0.55),
+          outline: tokens.secondary,
+          outlineVariant: tokens.hairline,
+          error: tokens.danger,
         );
 
     final base = ThemeData(
       useMaterial3: true,
       brightness: brightness,
       colorScheme: scheme,
-      scaffoldBackgroundColor: surface,
+      scaffoldBackgroundColor: tokens.background,
     );
+
     final textTheme = base.textTheme
-        .apply(bodyColor: tokens.ink, displayColor: tokens.ink)
+        .apply(bodyColor: tokens.label, displayColor: tokens.label)
         .copyWith(
-          headlineLarge: base.textTheme.headlineLarge?.copyWith(
-            fontWeight: FontWeight.w700,
-            letterSpacing: -0.8,
-          ),
-          headlineMedium: base.textTheme.headlineMedium?.copyWith(
-            fontWeight: FontWeight.w700,
-            letterSpacing: -0.6,
-          ),
-          headlineSmall: base.textTheme.headlineSmall?.copyWith(
-            fontWeight: FontWeight.w700,
-            letterSpacing: -0.5,
-          ),
-          titleLarge: base.textTheme.titleLarge?.copyWith(
-            fontWeight: FontWeight.w700,
-            letterSpacing: -0.35,
-          ),
-          titleMedium: base.textTheme.titleMedium?.copyWith(
-            fontWeight: FontWeight.w700,
-            letterSpacing: -0.2,
-          ),
-          titleSmall: base.textTheme.titleSmall?.copyWith(
-            fontWeight: FontWeight.w600,
-          ),
-          bodyMedium: base.textTheme.bodyMedium?.copyWith(height: 1.35),
-          bodySmall: base.textTheme.bodySmall?.copyWith(height: 1.35),
+          headlineLarge: GlassFont.style(32, GlassFontWeight.bold),
+          headlineMedium: GlassFont.style(28, GlassFontWeight.bold),
+          headlineSmall: GlassFont.style(26, GlassFontWeight.bold),
+          titleLarge: GlassFont.style(21, GlassFontWeight.bold),
+          titleMedium: GlassFont.style(17, GlassFontWeight.semibold),
+          titleSmall: GlassFont.style(15, GlassFontWeight.semibold),
+          bodyLarge: GlassFont.style(16, GlassFontWeight.regular, height: 1.3),
+          bodyMedium: GlassFont.style(14, GlassFontWeight.regular, height: 1.3),
+          bodySmall: GlassFont.style(12, GlassFontWeight.regular, height: 1.3),
+          labelLarge: GlassFont.style(14, GlassFontWeight.medium),
+          labelMedium: GlassFont.style(12, GlassFontWeight.medium),
+          labelSmall: GlassFont.style(10, GlassFontWeight.semibold),
         );
 
     return base.copyWith(
@@ -202,110 +191,151 @@ class GlassTheme {
       extensions: [tokens],
       appBarTheme: AppBarTheme(
         backgroundColor: Colors.transparent,
-        foregroundColor: tokens.ink,
+        foregroundColor: tokens.label,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
         scrolledUnderElevation: 0,
         centerTitle: false,
-        titleTextStyle: textTheme.titleLarge,
+        titleTextStyle: GlassFont.style(19, GlassFontWeight.bold),
       ),
       dividerTheme: DividerThemeData(
-        color: tokens.glassBorder.withValues(alpha: 0.45),
+        color: tokens.hairline,
         thickness: 0.7,
         space: 1,
       ),
       chipTheme: ChipThemeData(
-        backgroundColor: tokens.chipFill,
+        backgroundColor: tokens.paneFill,
         selectedColor: primary.withValues(alpha: 0.24),
-        disabledColor: tokens.chipFill.withValues(alpha: 0.4),
-        side: BorderSide(color: tokens.chipBorder),
+        disabledColor: tokens.paneFill.withValues(alpha: 0.4),
+        side: BorderSide(color: tokens.paneStroke),
         shape: const StadiumBorder(),
-        labelStyle: TextStyle(
-          color: tokens.ink,
-          fontSize: 12,
-          fontWeight: FontWeight.w500,
-        ),
-        secondaryLabelStyle: TextStyle(
-          color: tokens.inkSecondary,
-          fontSize: 12,
+        labelStyle: GlassFont.style(13, GlassFontWeight.medium),
+        secondaryLabelStyle: GlassFont.style(
+          13,
+          GlassFontWeight.medium,
+          color: tokens.secondary,
         ),
         checkmarkColor: primary,
         showCheckmark: false,
-        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
-        deleteIconColor: tokens.inkSecondary,
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+        deleteIconColor: tokens.secondary,
       ),
       inputDecorationTheme: InputDecorationTheme(
-        filled: true,
-        fillColor: tokens.panelFill,
-        hintStyle: TextStyle(color: tokens.inkTertiary, fontSize: 13.5),
-        labelStyle: TextStyle(color: tokens.inkSecondary),
-        prefixIconColor: tokens.inkSecondary,
-        suffixIconColor: tokens.inkSecondary,
+        filled: false,
+        hintStyle: GlassFont.style(
+          15,
+          GlassFontWeight.regular,
+          color: tokens.secondary,
+        ),
+        labelStyle: GlassFont.style(
+          15,
+          GlassFontWeight.regular,
+          color: tokens.secondary,
+        ),
+        prefixIconColor: tokens.secondary,
+        suffixIconColor: tokens.secondary,
         contentPadding: const EdgeInsets.symmetric(
-          horizontal: 14,
+          horizontal: 12,
           vertical: 12,
         ),
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(16),
-          borderSide: BorderSide(color: tokens.glassBorder),
-        ),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(16),
-          borderSide: BorderSide(color: tokens.glassBorder),
-        ),
-        focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(16),
-          borderSide: BorderSide(color: primary, width: 1.2),
-        ),
+        border: InputBorder.none,
+        enabledBorder: InputBorder.none,
+        focusedBorder: InputBorder.none,
       ),
       sliderTheme: SliderThemeData(
         trackHeight: 4,
         activeTrackColor: primary,
-        inactiveTrackColor: tokens.glassBorder,
-        thumbColor: tokens.ink,
+        inactiveTrackColor: tokens.paneStroke,
+        thumbColor: tokens.label,
         overlayColor: primary.withValues(alpha: 0.16),
         thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 6),
         overlayShape: const RoundSliderOverlayShape(overlayRadius: 16),
         trackShape: const RoundedRectSliderTrackShape(),
       ),
       bottomSheetTheme: BottomSheetThemeData(
-        backgroundColor: scheme.surfaceContainerHigh,
-        modalBackgroundColor: scheme.surfaceContainerHigh,
+        backgroundColor: tokens.card,
+        modalBackgroundColor: tokens.card,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
         modalElevation: 0,
-        dragHandleColor: tokens.inkTertiary,
+        dragHandleColor: tokens.secondary.withValues(alpha: 0.45),
+        dragHandleSize: const Size(36, 5),
         shape: const RoundedRectangleBorder(
-          borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+          borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
         ),
+      ),
+      dialogTheme: DialogThemeData(
+        backgroundColor: tokens.card,
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.all(Radius.circular(24)),
+        ),
+        titleTextStyle: GlassFont.style(17, GlassFontWeight.semibold),
+        contentTextStyle: GlassFont.style(13, GlassFontWeight.regular),
+      ),
+      popupMenuTheme: PopupMenuThemeData(
+        color: tokens.card,
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.all(Radius.circular(18)),
+        ),
+        textStyle: GlassFont.style(15, GlassFontWeight.regular),
       ),
       snackBarTheme: SnackBarThemeData(
         behavior: SnackBarBehavior.floating,
-        backgroundColor: scheme.surfaceContainerHighest,
-        contentTextStyle: TextStyle(color: tokens.ink),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        backgroundColor: tokens.card,
+        contentTextStyle: GlassFont.style(14, GlassFontWeight.medium),
+        shape: const StadiumBorder(),
       ),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
-          minimumSize: const Size(44, 44),
+          minimumSize: const Size(0, 44),
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
           backgroundColor: primary,
           foregroundColor: onPrimary,
           shape: const StadiumBorder(),
-          textStyle: const TextStyle(fontWeight: FontWeight.w700),
+          textStyle: GlassFont.style(15, GlassFontWeight.semibold),
+        ),
+      ),
+      outlinedButtonTheme: OutlinedButtonThemeData(
+        style: OutlinedButton.styleFrom(
+          minimumSize: const Size(0, 44),
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+          foregroundColor: tokens.label,
+          side: BorderSide(color: tokens.paneStroke),
+          shape: const StadiumBorder(),
+          textStyle: GlassFont.style(15, GlassFontWeight.semibold),
         ),
       ),
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
           foregroundColor: primary,
-          textStyle: const TextStyle(fontWeight: FontWeight.w600),
+          textStyle: GlassFont.style(15, GlassFontWeight.medium),
         ),
+      ),
+      switchTheme: SwitchThemeData(
+        thumbColor: WidgetStateProperty.all(tokens.background),
+        trackColor: WidgetStateProperty.resolveWith(
+          (states) => states.contains(WidgetState.selected)
+              ? tokens.label
+              : tokens.secondary.withValues(alpha: 0.24),
+        ),
+        trackOutlineColor: WidgetStateProperty.all(Colors.transparent),
       ),
       tooltipTheme: TooltipThemeData(
         decoration: BoxDecoration(
-          color: scheme.surfaceContainerHighest,
+          color: tokens.card,
           borderRadius: BorderRadius.circular(10),
         ),
-        textStyle: TextStyle(color: tokens.ink, fontSize: 12),
+        textStyle: GlassFont.style(12, GlassFontWeight.regular),
+      ),
+      pageTransitionsTheme: const PageTransitionsTheme(
+        builders: {
+          // 推入 / 返回的 iOS 观感转场由 GlassPageTransition 负责；Material 默认页用预测性返回
+          TargetPlatform.android: PredictiveBackPageTransitionsBuilder(),
+        },
       ),
     );
   }

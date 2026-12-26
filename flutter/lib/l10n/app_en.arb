@@ -197,5 +197,326 @@
   "choosePlatform": "Choose a platform",
   "songCountShort": "songs",
   "minuteUnit": "min",
-  "searchInPlaylist": "Search in playlist"
+  "searchInPlaylist": "Search in playlist",
+  "homePlatform": "Home platform",
+  "qqHotPlaylists": "QQ Music hot playlists",
+  "songCount": "{count} songs",
+  "@songCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "listCount": "{count} lists",
+  "@listCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "showAllPlaylists": "Show all ({count})",
+  "@showAllPlaylists": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "collapsePlaylistSquare": "Collapse playlist square",
+  "localSongCount": "{count} songs · On device",
+  "@localSongCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "emptyLocalPlaylists": "No local playlists yet\nCreate a playlist and save your favorite songs on this device",
+  "noLocalPlaylistsHint": "No local playlists yet — create one first",
+  "createPlaylistAndAdd": "New playlist & add",
+  "createdAndAdded": "Created \"{name}\" and added",
+  "@createdAndAdded": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "addedToPlaylistName": "Added to \"{name}\"",
+  "@addedToPlaylistName": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "playlistCreated": "Created \"{name}\"",
+  "@playlistCreated": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "playlistDeleted": "Local playlist deleted",
+  "deletePlaylist": "Delete playlist",
+  "librarySubtitleNetease": "NetEase Cloud Music playlists",
+  "librarySubtitleQQ": "QQ Music favorites & playlists",
+  "librarySubtitleKugou": "Kugou cloud playlists",
+  "searchHistoryCleared": "Search history cleared",
+  "foundSongs": "Found {count} songs · {platform}",
+  "@foundSongs": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "platform": {
+        "type": "String"
+      }
+    }
+  },
+  "loadMore": "Load more",
+  "themeModeToast": "Theme: {mode}",
+  "@themeModeToast": {
+    "placeholders": {
+      "mode": {
+        "type": "String"
+      }
+    }
+  },
+  "notLoggedInHint": "Not logged in · scan to sync playlists",
+  "accountHubFooter": "Sign in to sync playlists and improve playback availability",
+  "settingsAccountPlatform": "Accounts & platforms",
+  "accountLogin": "Account sign-in",
+  "settingsPlaybackSound": "Playback & sound",
+  "sourceAndQuality": "Source & quality",
+  "thirdPartySources": "Third-party sources",
+  "featureComingSoon": "Coming in a future version",
+  "equalizer": "Equalizer",
+  "featureOff": "Off",
+  "downloadManager": "Download manager",
+  "ok": "OK",
+  "searchSettings": "Search settings",
+  "iconStyle": "Icon style",
+  "iconStyleSystem": "System symbols",
+  "languageChanged": "Language changed",
+  "webLoginNoCookie": "No cookies read — make sure you've signed in on the page",
+  "moreActions": "More actions",
+  "waitForPlayback": "Waiting for playback…",
+  "noLyricsTapCover": "No lyrics — tap the cover for the full lyrics page",
+  "hourUnit": "h",
+  "dayUnit": "d",
+  "comments": "Comments",
+  "hotComments": "Highlights",
+  "latestComments": "Latest",
+  "hotCommentBadge": "Hot",
+  "commentsLoadFailed": "Couldn't load comments",
+  "noComments": "No comments yet",
+  "repliesCount": "{count} replies",
+  "@repliesCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "commentsUnsupported": "Comments aren't available for this song",
+  "artistHome": "Artist",
+  "hotSongs": "Popular songs",
+  "hotSongsAlbumsCount": "Popular songs: {songs} · Albums: {albums}",
+  "@hotSongsAlbumsCount": {
+    "placeholders": {
+      "songs": {
+        "type": "int"
+      },
+      "albums": {
+        "type": "int"
+      }
+    }
+  },
+  "searchArtistSongs": "Search artist songs",
+  "noSongs": "No songs",
+  "albums": "Albums",
+  "noAlbums": "No albums yet",
+  "playNow": "Play now",
+  "viewArtist": "View artist",
+  "viewAlbum": "View album",
+  "searchSongs": "Search songs",
+  "viewComments": "View comments",
+  "downloadSong": "Download song",
+  "downloadQuality": "Download quality",
+  "downloadStarted": "Download started",
+  "downloadDone": "Download complete",
+  "downloadPaused": "Paused",
+  "alreadyDownloading": "Already in downloads",
+  "downloadsEmpty": "No downloaded songs yet",
+  "deleteDownload": "Delete download",
+  "pauseDownload": "Pause",
+  "resumeDownload": "Resume",
+  "localFile": "Local file",
+  "downloadedCount": "{count} downloaded",
+  "@downloadedCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "downloadAll": "Download all",
+  "downloadQueued": "Queued",
+  "customSources": "Custom Sources",
+  "importAndManage": "Import & Manage",
+  "importSources": "Import Sources",
+  "pasteSourceContent": "Paste JSON / config / script text",
+  "sourceUrlHint": "Enter remote source URL",
+  "recognizeAndImport": "Recognize & Import",
+  "sourceList": "Source List",
+  "noSources": "No sources yet. Import one first.",
+  "sourceDeleted": "Deleted source: {name}",
+  "@sourceDeleted": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "importedSources": "Imported {count} sources",
+  "@importedSources": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "importFailed": "Import Failed",
+  "untitledSource": "Untitled source",
+  "allPlatforms": "All Platforms",
+  "editSource": "Edit Source",
+  "save": "Save",
+  "sourceName": "Source Name",
+  "sourceType": "Type",
+  "sourcePlatform": "Platform",
+  "sourceQuality": "Quality",
+  "urlTemplate": "URL Template",
+  "scriptContent": "Script Content",
+  "valuePath": "Value Path",
+  "sourceHeaders": "Headers",
+  "headersHint": "One key: value per line",
+  "enable": "Enabled",
+  "lastError": "Last error: {error}",
+  "@lastError": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "testSource": "Test",
+  "sourceMode": "Source mode",
+  "sourceModeAuto": "Auto (official first, then third-party)",
+  "sourceModeOfficial": "Official only",
+  "sourceModeThirdParty": "Prefer third-party",
+  "thirdPartyQuality": "Third-party quality",
+  "importFromClipboard": "Import from clipboard",
+  "pasteImport": "Pasted Import",
+  "updateSource": "Update source",
+  "sourceTestOk": "Test passed",
+  "clipboardEmpty": "Clipboard is empty",
+  "sourcesEnabledCount": "{count} enabled",
+  "@sourcesEnabledCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "unblockUnavailableSongs": "Try third-party sources for unavailable songs",
+  "sourceKindText": "Text",
+  "sourceKindUrl": "URL",
+  "sourceKindScript": "Script",
+  "sourcesImportHint": "Supports MusicFree plugins, LX / BakaMusic scripts and HTTP subscriptions; paste text or enter a URL.",
+  "searchThirdParty": "Third-party sources",
+  "thirdPartyNoSources": "No third-party sources yet — import one in Settings",
+  "eqUnsupported": "Equalizer isn't supported on this device",
+  "preamp": "Pre-amp",
+  "customPresets": "Custom presets",
+  "saveCustomPreset": "Save as custom preset",
+  "presetName": "Preset name",
+  "presetNameExists": "A preset with this name already exists",
+  "resetEq": "Reset",
+  "deletePreset": "Delete preset",
+  "flatPreset": "Default",
+  "myCloudPlaylists": "My playlists",
+  "loginToViewPlaylists": "Sign in to {platform} to see your playlists",
+  "@loginToViewPlaylists": {
+    "placeholders": {
+      "platform": {
+        "type": "String"
+      }
+    }
+  },
+  "createShort": "New",
+  "cloudCreateHint": "Enter a name — the playlist syncs to {platform}",
+  "@cloudCreateHint": {
+    "placeholders": {
+      "platform": {
+        "type": "String"
+      }
+    }
+  },
+  "deletePlaylistConfirm": "Delete playlist “{name}”?",
+  "@deletePlaylistConfirm": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "privatePlaylist": "Private",
+  "likedPlaylist": "My Liked Music",
+  "syncing": "Syncing…",
+  "createPlaylistFailed": "Couldn't create playlist",
+  "deletePlaylistFailed": "Couldn't delete playlist",
+  "artists": "Artists",
+  "foundArtists": "Found {count} artists · {platform}",
+  "@foundArtists": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "platform": {
+        "type": "String"
+      }
+    }
+  },
+  "foundAlbums": "Found {count} albums · {platform}",
+  "@foundAlbums": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "platform": {
+        "type": "String"
+      }
+    }
+  },
+  "noArtistResults": "{platform} found no matching artists",
+  "@noArtistResults": {
+    "placeholders": {
+      "platform": {
+        "type": "String"
+      }
+    }
+  },
+  "noAlbumResults": "{platform} found no matching albums",
+  "@noAlbumResults": {
+    "placeholders": {
+      "platform": {
+        "type": "String"
+      }
+    }
+  },
+  "unknownArtist": "Unknown artist"
 }

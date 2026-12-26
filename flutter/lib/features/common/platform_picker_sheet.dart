@@ -1,22 +1,25 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../core/l10n/l10n_ext.dart';
+import '../../core/theme/glass_theme_colors.dart';
+import '../../core/widgets/glass_kit.dart';
 import '../../data/models/models.dart';
 import '../../l10n/gen/app_localizations.dart';
 import 'brand_icon.dart';
 
 const kGlassPlatforms = [SongSource.netease, SongSource.qq, SongSource.kugou];
 
-/// 与 iOS 端一致：从顶部平台按钮 / 音乐库标题旁的 chevron 弹出平台选择。
+/// 平台切换面板（iOS `platformSwitcherPanel`：26pt 圆形 Logo + 14pt 半粗名称 + 强调色对勾）。
+/// Android 上以底部弹层呈现。
 Future<SongSource?> showPlatformPickerSheet(
   BuildContext context, {
   required SongSource current,
+  String? title,
 }) {
   final l10n = AppLocalizations.of(context);
-  return showModalBottomSheet<SongSource>(
-    context: context,
-    showDragHandle: true,
+  return showGlassSheet<SongSource>(
+    context,
     builder: (sheetContext) => SafeArea(
+      top: false,
       child: Padding(
         padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
         child: Column(
@@ -24,44 +27,49 @@ Future<SongSource?> showPlatformPickerSheet(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(6, 0, 6, 10),
+              padding: const EdgeInsets.fromLTRB(14, 0, 14, 10),
               child: Text(
-                l10n.choosePlatform,
-                style: Theme.of(sheetContext).textTheme.titleMedium,
+                title ?? l10n.choosePlatform,
+                style: GlassFont.of(sheetContext, 19, GlassFontWeight.bold),
               ),
             ),
             for (final platform in kGlassPlatforms)
               Padding(
-                padding: const EdgeInsets.only(bottom: 6),
-                child: Material(
-                  color: Colors.transparent,
-                  child: InkWell(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: GlassPressable(
+                  scale: 0.985,
+                  onTap: () => Navigator.of(sheetContext).pop(platform),
+                  child: GlassPane(
                     borderRadius: BorderRadius.circular(16),
-                    onTap: () => Navigator.of(sheetContext).pop(platform),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 9,
-                      ),
-                      child: Row(
-                        children: [
-                          BrandIcon(platform: platform, size: 28),
-                          const SizedBox(width: 11),
-                          Expanded(
-                            child: Text(
-                              l10n.platformName(platform),
-                              style: Theme.of(sheetContext).textTheme.titleSmall
-                                  ?.copyWith(fontWeight: FontWeight.w600),
+                    blurSigma: 14,
+                    shadows: const [],
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 9,
+                    ),
+                    child: Row(
+                      children: [
+                        BrandIcon(platform: platform, size: 26),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Text(
+                            platform.shortName(l10n),
+                            style: GlassFont.of(
+                              sheetContext,
+                              14,
+                              GlassFontWeight.semibold,
+                              letterSpacing: 0,
                             ),
                           ),
-                          if (platform == current)
-                            Icon(
-                              Icons.check_rounded,
-                              size: 19,
-                              color: Theme.of(sheetContext).colorScheme.primary,
-                            ),
-                        ],
-                      ),
+                        ),
+                        if (platform == current)
+                          Icon(
+                            Icons.check_rounded,
+                            size: 16,
+                            color: sheetContext.glass.accent,
+                            weight: 700,
+                          ),
+                      ],
                     ),
                   ),
                 ),

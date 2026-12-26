@@ -766,7 +766,993 @@ class QQMusicApi {
     }
     throw ApiException('QQ 音乐没有返回可播放地址（可能是 VIP 歌曲或登录已失效）');
   }
+
+  // MARK: - 表单 POST（fcg 老接口：评论 / 创建删除歌单）
+
+  Future<Map<String, dynamic>> _postForm(
+    String url, {
+    Map<String, dynamic> form = const {},
+    String referer = 'https://y.qq.com/',
+    String? cookie,
+    Duration? timeout,
+  }) {
+    final body = form.entries
+        .map(
+          (entry) =>
+              '${entry.key}=${Uri.encodeQueryComponent('${entry.value}')}',
+        )
+        .join('&');
+    return _requestJson(
+      url,
+      method: 'POST',
+      body: body,
+      timeout: timeout,
+      headers: {
+        'Content-Type': Headers.formUrlEncodedContentType,
+        'User-Agent': _qqUa,
+        'Referer': referer,
+        'Cookie': cookie ?? (isLoggedIn ? cookieHeader : _fallbackCookie),
+      },
+    );
+  }
+
+  static int _extractCode(Map<String, dynamic> json) {
+    for (final key in const ['code', 'ret']) {
+      final value = json[key];
+      if (value is int) return value;
+      if (value is String) return int.tryParse(value.trim()) ?? -1;
+    }
+    return -1;
+  }
+
+  // MARK: - 评论（iOS comments：fcg_global_comment_h5，热评只在第一页）
+
+  /// QQ 音乐歌曲 id 是否为真实数字 songid（smartbox 兜底解析出的歌曲 id 是稳定哈希，无法查评论）。
+  static bool hasRealSongId(Song song) =>
+      song.source == SongSource.qq && song.id < 100000000000;
+
+  /// 歌曲评论分页：[offset] 按页换算（page = offset ~/ limit），热评只在第一页返回。
+  /// 接口单页上限 25，[limit] 超出会被截断。
+  Future<SongCommentPage> commentPage(
+    Song song, {
+    int limit = 20,
+    int offset = 0,
+  }) async {
+    final pageSize = min(max(limit, 1), 25);
+    final page = max(offset, 0) ~/ max(limit, 1);
+    if (!hasRealSongId(song)) {
+      throw ApiException('该歌曲暂不支持查看评论');
+    }
+    final json = await _get(
+      'https://c.y.qq.com/base/fcgi-bin/fcg_global_comment_h5.fcg',
+      referer: 'https://y.qq.com/',
+      query: {
+        'format': 'json',
+        'cid': '205360772',
+        'reqtype': '2',
+        'biztype': '1',
+        'topid': '${song.id}',
+        'LoginUin': '0',
+        'cmd': '8',
+        'pagenum': '$page',
+        'pagesize': '$pageSize',
+      },
+    );
+    final hot = page == 0
+        ? asJsonMapList(asJsonMap(json['hot_comment'])['commentlist'])
+        : const <Map<String, dynamic>>[];
+    final comment = asJsonMap(json['comment']);
+    final normal = asJsonMapList(comment['commentlist']);
+    final total = jsonInt(comment['commenttotal'] ?? json['commenttotal']);
+    final seen = <String>{};
+    final parsed = <SongComment>[];
+    for (final (index, item) in [...hot, ...normal].indexed) {
+      final commentItem = SongComment.fromQQ(item, isHot: index < hot.length);
+      if (commentItem.content.isEmpty || !seen.add(commentItem.id)) continue;
+      parsed.add(commentItem);
+    }
+    return SongCommentPage(
+      total: total,
+      hot: parsed.where((item) => item.isHot).toList(),
+      comments: parsed.where((item) => !item.isHot).toList(),
+      hasMore: total <= 0 || offset + parsed.length < total,
+    );
+  }
+
+  /// 歌曲评论平铺列表：首页热评在前（`isHot == true`），随后是普通评论。
+  Future<List<SongComment>> comments(
+    Song song, {
+    int limit = 20,
+    int offset = 0,
+  }) async {
+    final page = await commentPage(song, limit: limit, offset: offset);
+    return page.all;
+  }
+
+  // MARK: - 歌手 / 专辑
+
+  /// 搜索歌手（iOS searchArtists）：musicu search_type=1 → smartbox_new 联想 → 歌曲结果歌手名去重。
+  Future<List<ArtistBrief>> searchArtists(
+    String keyword, {
+    int limit = 30,
+  }) async {
+    final result = <ArtistBrief>[];
+    final seen = <String>{};
+    void add(ArtistBrief artist) {
+      if (artist.name.isEmpty || !seen.add(artist.id)) return;
+      result.add(artist);
+    }
+
+    try {
+      final json = await _musicu(
+        _musicuSearchPayload(keyword, max(limit, 1), 1),
+      );
+      for (final item in _nestedList(json, [
+        'req_1',
+        'data',
+        'body',
+        'singer',
+        'list',
+      ])) {
+        final name = cleanTitle(
+          jsonText(item['singerName'] ?? item['name'] ?? item['title']),
+        );
+        if (name.isEmpty) continue;
+        final mid = jsonText(item['singerMID'] ?? item['mid']);
+        final numericId = jsonInt(item['singerID'] ?? item['id']);
+        add(
+          ArtistBrief(
+            id: mid.isNotEmpty ? mid : 'qq-$numericId-$name',
+            name: name,
+            avatarUrl: mid.isEmpty ? null : qqSingerPhotoUrl(mid),
+            source: SongSource.qq,
+          ),
+        );
+      }
+      if (result.isNotEmpty) return result.take(limit).toList();
+    } catch (_) {
+      // fall through
+    }
+
+    try {
+      final smartbox = await _get(
+        'https://c.y.qq.com/splcloud/fcgi-bin/smartbox_new.fcg',
+        query: {
+          'format': 'json',
+          's_from': 'pc_header',
+          'type': '1',
+          'key': keyword,
+          'g_tk': '5381',
+          'loginUin': '0',
+          'hostUin': '0',
+          'inCharset': 'utf8',
+          'outCharset': 'utf-8',
+          'notice': '0',
+          'platform': 'yqq.json',
+          'needNewCode': '0',
+        },
+      );
+      for (final item in _nestedList(smartbox, [
+        'data',
+        'singer',
+        'itemlist',
+      ]).take(limit)) {
+        final name = cleanTitle(jsonText(item['name']));
+        if (name.isEmpty) continue;
+        final mid = jsonText(item['mid']);
+        add(
+          ArtistBrief(
+            id: mid.isNotEmpty ? mid : 'qq-${jsonText(item['id'])}-$name',
+            name: name,
+            avatarUrl: normalizeQQImage(item['pic']).isEmpty
+                ? null
+                : normalizeQQImage(item['pic']),
+            source: SongSource.qq,
+          ),
+        );
+      }
+      if (result.isNotEmpty) return result.take(limit).toList();
+    } catch (_) {
+      // fall through
+    }
+
+    try {
+      final songs = await searchSongs(keyword, limit: 40);
+      for (final song in songs) {
+        for (final part in song.artists.split(' / ')) {
+          final name = part.trim();
+          if (name.isEmpty || !seen.add('qq-name-$name')) continue;
+          result.add(
+            ArtistBrief(id: 'qq-name-$name', name: name, source: SongSource.qq),
+          );
+          if (result.length >= limit) return result;
+        }
+      }
+    } catch (_) {
+      // ignore
+    }
+    return result;
+  }
+
+  /// 专辑搜索：musicu search_type=2，空结果时回退 client_search_cp（t=8），与 iOS 一致。
+  Future<List<AlbumBrief>> searchAlbums(
+    String keyword, {
+    int limit = 30,
+  }) async {
+    final result = <AlbumBrief>[];
+    final seen = <String>{};
+    final query = cleanTitle(keyword);
+    if (query.isEmpty) return result;
+    void add(Map<String, dynamic> item) {
+      final name = cleanTitle(
+        jsonText(item['name'] ?? item['albumname'] ?? item['albumName']),
+      );
+      if (name.isEmpty) return;
+      final mid = jsonText(item['mid'] ?? item['albummid'] ?? item['albumMID']);
+      final numeric = jsonInt(item['id'] ?? item['albumID'] ?? item['albumid']);
+      final id = mid.isNotEmpty ? mid : 'qq-album-$numeric-$name';
+      if (!seen.add(id)) return;
+      final singers = asJsonMapList(item['singer'] ?? item['singers']);
+      final artistName = cleanTitle(
+        singers.isEmpty
+            ? jsonText(item['singerName'] ?? item['singername'])
+            : singers
+                  .map((s) => jsonText(s['name'] ?? s['singer_name']))
+                  .join(' / '),
+      );
+      final cover = normalizeQQImage(
+        item['cover'] ?? item['pic'] ?? item['imgurl'],
+      );
+      result.add(
+        AlbumBrief(
+          id: id,
+          name: name,
+          coverUrl: cover.isNotEmpty
+              ? cover
+              : (mid.isEmpty ? null : qqAlbumPhotoUrl(mid)),
+          artistName: artistName,
+          trackCount: jsonIntOrNull(item['total'] ?? item['song_count']),
+          source: SongSource.qq,
+        ),
+      );
+    }
+
+    try {
+      final json = await _musicu(_musicuSearchPayload(query, max(limit, 1), 2));
+      for (final item in _nestedList(json, [
+        'req_1',
+        'data',
+        'body',
+        'album',
+        'list',
+      ])) {
+        add(item);
+      }
+      if (result.isNotEmpty) return result.take(limit).toList();
+    } catch (_) {
+      // fall through
+    }
+    try {
+      final json = await _get(
+        _searchBase,
+        query: {
+          'format': 'json',
+          'w': query,
+          'n': '${max(limit, 1)}',
+          'p': '1',
+          't': '8',
+        },
+      );
+      for (final item in _nestedList(json, ['data', 'album', 'list'])) {
+        add(item);
+      }
+    } catch (_) {
+      // ignore
+    }
+    return result.take(limit).toList();
+  }
+
+  /// 歌手详情：先尝试 musicu GetArtistInfo（部分网络被风控），失败时用歌手专辑接口的
+  /// 歌手信息（名称 / 专辑数）+ T001 头像模板拼出详情。[singerMid] 来自 [Song.qqSingerMid] 或 [searchArtists]。
+  Future<ArtistDetail> artistInfo(String singerMid, {String? name}) async {
+    if (singerMid.isEmpty) {
+      throw ApiException('缺少 QQ 音乐歌手信息');
+    }
+    try {
+      final json = await _musicu({
+        'comm': {
+          'ct': 24,
+          'cv': 0,
+          'uin': isLoggedIn ? int.tryParse(uin) ?? 0 : 0,
+        },
+        'req_1': {
+          'module': 'music.musichallSong.ArtistInfoServer',
+          'method': 'GetArtistInfo',
+          'param': {
+            'singerMid': singerMid,
+            'groupID': 0,
+            'singerID': 0,
+            'utf8': 1,
+          },
+        },
+      }, timeout: const Duration(seconds: 6));
+      final data = asJsonMap(asJsonMap(json['req_1'])['data']);
+      final info = asJsonMap(data['singer_info'] ?? data['singerInfo'] ?? data);
+      if (jsonText(info['name'] ?? info['singerName']).isNotEmpty) {
+        return ArtistDetail(
+          id: singerMid,
+          name: jsonText(info['name'] ?? info['singerName']),
+          avatarUrl:
+              _nonEmpty(
+                normalizeQQImage(
+                  info['pic'] ?? info['avatar'] ?? info['singerPic'],
+                ),
+              ) ??
+              qqSingerPhotoUrl(singerMid),
+          source: SongSource.qq,
+          backgroundUrl: _nonEmpty(
+            normalizeQQImage(
+              info['backpic'] ?? info['background'] ?? info['cover'],
+            ),
+          ),
+          songCount: jsonInt(
+            info['songNum'] ?? info['song_num'] ?? info['musicSize'],
+          ),
+          albumCount: jsonInt(
+            info['albumNum'] ?? info['album_num'] ?? info['albumSize'],
+          ),
+          mvCount: jsonInt(info['mvNum'] ?? info['mv_num'] ?? info['mvSize']),
+          description: jsonText(
+            info['desc'] ?? info['briefDesc'] ?? info['intro'],
+          ),
+          alias: asJsonList(info['alias'])
+              .map(jsonText)
+              .where((item) => item.isNotEmpty)
+              .toList(),
+        );
+      }
+    } catch (_) {
+      // fall back to album endpoint data
+    }
+    var detail = ArtistDetail(
+      id: singerMid,
+      name: cleanTitle(name ?? ''),
+      avatarUrl: qqSingerPhotoUrl(singerMid),
+      source: SongSource.qq,
+    );
+    try {
+      final albumsJson = await _singerAlbumsJson(
+        singerMid,
+        order: 'time',
+        limit: 1,
+      );
+      final data = asJsonMap(albumsJson['data']);
+      final singerName = cleanTitle(
+        jsonText(data['singer_name'] ?? data['singername']),
+      );
+      detail = ArtistDetail(
+        id: singerMid,
+        name: singerName.isNotEmpty ? singerName : detail.name,
+        avatarUrl: detail.avatarUrl,
+        source: SongSource.qq,
+        albumCount: jsonInt(data['total']),
+      );
+    } catch (_) {
+      // keep basic detail
+    }
+    if (detail.name.isEmpty) {
+      throw ApiException('获取 QQ 音乐歌手信息失败');
+    }
+    return detail;
+  }
+
+  /// 歌手热门歌曲。iOS 使用的 fcg_v8_singer_track_cp.fcg 已下线（404），这里按顺序尝试：
+  /// 1) 该接口（兼容仍可用的网络）；2) 热门专辑（order=list）逐张取曲合并，按专辑热度近似“热门歌曲”；
+  /// 3) 按歌手名搜索并过滤。需要 [singerMid]（[Song.qqSingerMid] 或 [searchArtists]）。
+  Future<List<Song>> artistSongs(
+    String singerMid, {
+    String? name,
+    int limit = 120,
+  }) async {
+    if (singerMid.isEmpty) return const [];
+    final target = max(limit, 1);
+    final songs = <Song>[];
+    final seen = <String>{};
+
+    // 1) iOS 原接口（分页）。
+    var begin = 0;
+    final pageSize = min(target, 30);
+    while (songs.length < target) {
+      final Map<String, dynamic> json;
+      try {
+        json = await _get(
+          'https://c.y.qq.com/v8/fcg-bin/fcg_v8_singer_track_cp.fcg',
+          query: {
+            'singer_mid': singerMid,
+            'order': 'listen',
+            'begin': '$begin',
+            'num': '$pageSize',
+            'format': 'json',
+          },
+        );
+      } on ApiException {
+        break;
+      }
+      final list = _nestedList(json, ['data', 'list']);
+      if (list.isEmpty) break;
+      var added = 0;
+      for (final item in list) {
+        final song = Song.fromQQ(item['musicData'] ?? item);
+        if (song == null || !seen.add(song.identityKey)) continue;
+        songs.add(song);
+        added += 1;
+        if (songs.length >= target) break;
+      }
+      if (added == 0) break;
+      begin += list.length;
+      if (list.length < pageSize) break;
+    }
+    if (songs.isNotEmpty) return songs.take(target).toList();
+
+    // 2) 热门专辑逐张取曲（最多取 8 张，避免请求过多）。
+    try {
+      final albumMids = <String>[];
+      final albumsJson = await _singerAlbumsJson(
+        singerMid,
+        order: 'list',
+        limit: 8,
+      );
+      for (final item in _nestedList(albumsJson, ['data', 'list'])) {
+        final mid = jsonText(
+          item['albumMID'] ?? item['albummid'] ?? item['mid'],
+        );
+        if (mid.isNotEmpty) albumMids.add(mid);
+      }
+      for (final albumMid in albumMids) {
+        if (songs.length >= target) break;
+        try {
+          final album = await albumDetail(albumMid);
+          for (final song in album.songs) {
+            if (songs.length >= target) break;
+            if (seen.add(song.identityKey)) songs.add(song);
+          }
+        } catch (_) {
+          // skip album
+        }
+      }
+    } catch (_) {
+      // fall through to search
+    }
+    if (songs.isNotEmpty) return songs.take(target).toList();
+
+    // 3) 按歌手名搜索（iOS 兜底），只保留歌手名匹配的歌曲。
+    final keyword = cleanTitle(name ?? '');
+    if (keyword.isEmpty) return const [];
+    final expected = _artistTokens(keyword);
+    for (var offset = 0; offset < 300 && songs.length < target; offset += 30) {
+      final page = await searchSongs(keyword, limit: 30, offset: offset);
+      if (page.isEmpty) break;
+      for (final song in page) {
+        if (_artistTokens(song.artists).any(expected.contains) &&
+            seen.add(song.identityKey)) {
+          songs.add(song);
+          if (songs.length >= target) break;
+        }
+      }
+      if (page.length < 30) break;
+    }
+    return songs;
+  }
+
+  /// 歌手专辑（fcg_v8_singer_album.fcg；注意参数名是 `singermid`，iOS 使用的 `singer_mid` 已失效）。
+  /// [order] `time` 按发行时间 / `list` 按热度。
+  Future<List<AlbumBrief>> artistAlbums(
+    String singerMid, {
+    String? name,
+    int limit = 30,
+    String order = 'time',
+  }) async {
+    if (singerMid.isEmpty) return const [];
+    final json = await _singerAlbumsJson(singerMid, order: order, limit: limit);
+    final data = asJsonMap(json['data']);
+    final fallbackArtist = cleanTitle(
+      name ?? jsonText(data['singer_name'] ?? data['singername']),
+    );
+    final result = <AlbumBrief>[];
+    for (final item in _nestedList(json, ['data', 'list'])) {
+      final albumName = cleanTitle(
+        jsonText(item['albumName'] ?? item['albumname'] ?? item['name']),
+      );
+      if (albumName.isEmpty) continue;
+      final albumMid = jsonText(
+        item['albumMID'] ?? item['albummid'] ?? item['mid'],
+      );
+      final albumId = jsonInt(item['albumID'] ?? item['albumid'] ?? item['id']);
+      final singers = asJsonMapList(item['singers']);
+      final artistId =
+          jsonTextOrNull(item['singerMID'] ?? item['singermid']) ??
+          (singers.isEmpty
+              ? null
+              : jsonTextOrNull(
+                  singers.first['singer_mid'] ?? singers.first['mid'],
+                ));
+      final artistName = cleanTitle(
+        jsonText(
+          singers.isEmpty
+              ? item['singerName'] ?? item['singername']
+              : singers
+                    .map((singer) => singer['singer_name'] ?? singer['name'])
+                    .join(' / '),
+        ),
+      );
+      final cover = normalizeQQImage(
+        item['pic'] ?? item['cover'] ?? item['imgurl'],
+      );
+      result.add(
+        AlbumBrief(
+          id: albumMid.isNotEmpty ? albumMid : 'qq-album-$albumId-$albumName',
+          name: albumName,
+          coverUrl: cover.isNotEmpty
+              ? cover
+              : (albumMid.isEmpty ? null : qqAlbumPhotoUrl(albumMid)),
+          artistName: artistName.isNotEmpty ? artistName : fallbackArtist,
+          artistId: artistId,
+          publishTime: jsonTimeMs(
+            item['pubTime'] ?? item['aDate'] ?? item['publishTime'],
+          ),
+          company: jsonText(item['company']),
+          trackCount: jsonIntOrNull(
+            item['latest_song'] is Map
+                ? asJsonMap(item['latest_song'])['song_count']
+                : item['songnum'] ??
+                      item['song_count'] ??
+                      item['total_song_num'],
+          ),
+          source: SongSource.qq,
+        ),
+      );
+      if (result.length >= max(limit, 1)) break;
+    }
+    return result;
+  }
+
+  Future<Map<String, dynamic>> _singerAlbumsJson(
+    String singerMid, {
+    required String order,
+    required int limit,
+  }) {
+    return _get(
+      'https://c.y.qq.com/v8/fcg-bin/fcg_v8_singer_album.fcg',
+      query: {
+        'singermid': singerMid,
+        'order': order,
+        'begin': '0',
+        'num': '${max(limit, 1)}',
+        'format': 'json',
+        'g_tk': '5381',
+        'loginUin': '0',
+        'hostUin': '0',
+        'inCharset': 'utf8',
+        'outCharset': 'utf-8',
+        'platform': 'yqq.json',
+        'needNewCode': '0',
+      },
+    );
+  }
+
+  /// 专辑详情（fcg_v8_album_info_cp.fcg → data + data.list）。[albumMid] 来自 [Song.qqAlbumMid] /
+  /// [artistAlbums] / 搜索专辑；id 不是 mid 时（`qq-album-…` 兜底 id）用 [name] + [artistName] 搜索过滤。
+  Future<AlbumDetail> albumDetail(
+    String albumMid, {
+    String? name,
+    String? artistName,
+  }) async {
+    final isMid = albumMid.isNotEmpty && !albumMid.startsWith('qq-album-');
+    if (isMid) {
+      final json = await _get(
+        'https://c.y.qq.com/v8/fcg-bin/fcg_v8_album_info_cp.fcg',
+        query: {'albummid': albumMid, 'albumid': '', 'format': 'json'},
+        referer: 'https://y.qq.com/portal/player.html',
+      );
+      final data = asJsonMap(json['data']);
+      final songs = _nestedList(json, [
+        'data',
+        'list',
+      ]).map(Song.fromQQ).whereType<Song>().toList();
+      final albumName = cleanTitle(jsonText(data['name'] ?? data['albumname']));
+      if (albumName.isNotEmpty || songs.isNotEmpty) {
+        return AlbumDetail(
+          id: albumMid,
+          name: albumName,
+          coverUrl: qqAlbumPhotoUrl(albumMid),
+          artistName: jsonText(data['singername']).isNotEmpty
+              ? cleanTitle(jsonText(data['singername']))
+              : _singersName(data['singer']),
+          artistId: jsonTextOrNull(data['singermid']),
+          publishTime: jsonTimeMs(
+            data['aDate'] ?? data['pubTime'] ?? data['publishTime'],
+          ),
+          company: jsonText(data['company']),
+          trackCount:
+              jsonIntOrNull(data['total_song_num'] ?? data['total']) ??
+              (songs.isEmpty ? null : songs.length),
+          source: SongSource.qq,
+          description: jsonText(
+            data['desc'] ?? data['albumdesc'] ?? data['description'],
+          ),
+          songs: songs,
+        );
+      }
+    }
+    // 搜索兜底（与 iOS AlbumDetailView 一致：专辑名 + 歌手名搜索后按专辑名 / 歌手过滤）。
+    final songs = await _searchAlbumSongs(
+      albumName: name ?? albumMid.replaceAll(RegExp(r'^qq-album-\d+-'), ''),
+      artistName: artistName ?? '',
+    );
+    return AlbumDetail(
+      id: albumMid,
+      name: cleanTitle(name ?? ''),
+      artistName: cleanTitle(artistName ?? ''),
+      trackCount: songs.isEmpty ? null : songs.length,
+      source: SongSource.qq,
+      songs: songs,
+    );
+  }
+
+  /// 按专辑名 + 歌手名搜索并过滤出专辑内歌曲（iOS searchFallbackSongs / albumSongMatches）。
+  Future<List<Song>> _searchAlbumSongs({
+    required String albumName,
+    required String artistName,
+  }) async {
+    final expectedAlbum = _normalizedAlbum(albumName);
+    final expectedTokens = _artistTokens(artistName);
+    if (expectedAlbum.isEmpty || expectedTokens.isEmpty) return const [];
+    final queries = <String>{
+      if (artistName.trim().isNotEmpty && albumName.trim().isNotEmpty)
+        '${artistName.trim()} ${albumName.trim()}',
+      albumName.trim(),
+    }.toList();
+    final seen = <String>{};
+    for (final query in queries) {
+      final songs = await searchSongs(query, limit: 100);
+      final matches = songs.where((song) {
+        if (_normalizedAlbum(song.album) != expectedAlbum) return false;
+        final tokens = _artistTokens(song.artists);
+        if (tokens.isEmpty) return false;
+        return expectedTokens.any(
+          (a) => tokens.any(
+            (b) =>
+                a == b ||
+                (a.length >= 3 &&
+                    b.length >= 3 &&
+                    (a.startsWith(b) || b.startsWith(a))),
+          ),
+        );
+      });
+      final result = matches
+          .where((song) => seen.add(song.identityKey))
+          .toList();
+      if (result.isNotEmpty) return result;
+    }
+    return const [];
+  }
+
+  static String _normalizedAlbum(String value) => value
+      .toLowerCase()
+      .replaceAll(RegExp(r'[（(].*?[）)]'), '')
+      .replaceAll(RegExp(r'[\s\p{P}]+', unicode: true), '');
+
+  static List<String> _artistTokens(String value) => value
+      .split(RegExp(r'[/／,，、&＆+＋|｜;；]'))
+      .map(
+        (part) => part
+            .toLowerCase()
+            .replaceAll(RegExp(r'[（(].*?[）)]'), '')
+            .replaceAll(RegExp(r'[\s\p{P}]+', unicode: true), ''),
+      )
+      .where((part) => part.isNotEmpty)
+      .toList();
+
+  static String _singersName(dynamic singers) =>
+      asJsonMapList(singers)
+          .map((singer) => jsonText(singer['name']))
+          .where((item) => item.isNotEmpty)
+          .join(' / ');
+
+  static String? _nonEmpty(String value) => value.isEmpty ? null : value;
+
+  // MARK: - 云歌单（需登录；未登录抛出 ApiException.unauthorized）
+
+  /// QQ「我的喜欢」占位歌单 id（iOS qqLikedPlaylistID）；歌曲用 [favoriteSongs] 加载。
+  static const String likedPlaylistCoverUrl =
+      'https://y.gtimg.cn/mediastyle/global/img/cover_like.png';
+
+  void _requireLogin() {
+    if (!isLoggedIn) throw ApiException.unauthorized('请先登录 QQ 音乐');
+  }
+
+  /// 当前登录用户的歌单（创建 + 收藏合并），首项固定为「我的喜欢」占位（id = [qqLikedPlaylistId]），
+  /// 其余按名称排序（与 iOS userPlaylists 一致）。
+  Future<List<Playlist>> userPlaylists() async {
+    _requireLogin();
+    final playlists = <Playlist>[];
+    final seen = <int>{};
+    void append(Map<String, dynamic> item) {
+      final playlist = _playlistFromQQDiss(item);
+      if (playlist == null || seen.contains(playlist.id)) return;
+      final text = '${playlist.name} ${jsonText(item['hostname'])}'
+          .toLowerCase();
+      if (text.contains('qzone') ||
+          text.contains('空间') ||
+          text.contains('背景音乐')) {
+        return;
+      }
+      seen.add(playlist.id);
+      playlists.add(playlist);
+    }
+
+    // 旧版 fcg：创建的歌单 / 收藏的歌单。
+    try {
+      final created = await _get(
+        'https://c.y.qq.com/rsc/fcgi-bin/fcg_user_created_diss',
+        referer: 'https://y.qq.com/portal/profile.html',
+        query: {
+          'hostUin': '0',
+          'hostuin': uin,
+          'sin': '0',
+          'size': '200',
+          'g_tk': '$gtk',
+          'loginUin': uin,
+          'format': 'json',
+          'inCharset': 'utf8',
+          'outCharset': 'utf-8',
+          'notice': '0',
+          'platform': 'yqq.json',
+          'needNewCode': '0',
+        },
+      );
+      final data = asJsonMap(created['data']);
+      for (final item in asJsonMapList(
+        data['disslist'] ?? created['disslist'],
+      )) {
+        append(item);
+      }
+    } catch (_) {
+      // ignore
+    }
+    try {
+      final collected = await _get(
+        'https://c.y.qq.com/fav/fcgi-bin/fcg_get_profile_order_asset.fcg',
+        referer: 'https://y.qq.com/portal/profile.html',
+        query: {
+          'ct': '20',
+          'cid': '205360956',
+          'userid': uin,
+          'reqtype': '3',
+          'sin': '0',
+          'ein': '80',
+          'g_tk': '$gtk',
+        },
+      );
+      final data = asJsonMap(collected['data']);
+      for (final item in asJsonMapList(data['cdlist'] ?? collected['cdlist'])) {
+        append(item);
+      }
+    } catch (_) {
+      // ignore
+    }
+
+    // 官方 App 接口：order 1=创建 2=收藏 3=我喜欢。
+    final numericUin = int.tryParse(uin) ?? 0;
+    for (final order in const [1, 2, 3]) {
+      if (order != 3 && playlists.isNotEmpty) continue;
+      try {
+        final json = await _musicu({
+          'comm': {
+            'ct': 24,
+            'cv': 0,
+            'uin': numericUin,
+            'g_tk': gtk,
+            'platform': 'yqq',
+          },
+          'req_1': {
+            'module': 'music.musichallSong.PlayListDataServer',
+            'method': 'GetUserPlaylist',
+            'param': {'uin': numericUin, 'sin': 0, 'size': 200, 'order': order},
+          },
+        }, timeout: const Duration(seconds: 15));
+        for (final item in _qqPlaylistArray(json)) {
+          append(item);
+        }
+      } catch (_) {
+        // ignore
+      }
+    }
+
+    if (!seen.contains(qqLikedPlaylistId) &&
+        !playlists.any((item) => item.name == '我的喜欢')) {
+      playlists.insert(
+        0,
+        const Playlist(
+          id: qqLikedPlaylistId,
+          name: '我的喜欢',
+          coverUrl: likedPlaylistCoverUrl,
+          source: SongSource.qq,
+        ),
+      );
+    }
+    bool liked(Playlist item) =>
+        item.name.contains('我喜欢') ||
+        item.name.contains('我的喜欢') ||
+        item.name.contains('喜欢的音乐');
+    playlists.sort((a, b) {
+      final la = liked(a);
+      final lb = liked(b);
+      if (la != lb) return la ? -1 : 1;
+      return a.name.compareTo(b.name);
+    });
+    return playlists;
+  }
+
+  /// 歌单项解析（旧 fcg 与 musicu GetUserPlaylist 字段兼容），与 iOS playlist(fromQQDiss) 一致。
+  static Playlist? _playlistFromQQDiss(Map<String, dynamic> item) {
+    final rawName = jsonText(
+      item['diss_name'] ?? item['dissname'] ?? item['name'] ?? item['title'],
+    );
+    final dirid = jsonInt(item['dirid']);
+    final dissid = jsonInt(item['dissid'] ?? item['diss_id']);
+    final tid = jsonInt(item['tid']);
+    final name = rawName.trim();
+    if (dirid == 201 || name == '我喜欢' || name == '我的喜欢' || name == '喜欢的音乐') {
+      return const Playlist(
+        id: qqLikedPlaylistId,
+        name: '我的喜欢',
+        coverUrl: likedPlaylistCoverUrl,
+        source: SongSource.qq,
+      );
+    }
+    // 目录项没有真实歌单 ID，不能展示成可打开但永远为空的歌单。
+    if (dissid == 0 && tid == 0 && dirid > 0) return null;
+    final id = dissid > 0
+        ? dissid
+        : (tid > 0 ? tid : (dirid > 0 ? dirid : jsonInt(item['id'])));
+    if (id <= 0 || name.isEmpty) return null;
+    String cover = '';
+    for (final key in const [
+      'diss_cover',
+      'dir_pic_url',
+      'logo',
+      'picurl',
+      'pic_url',
+      'cover',
+      'cover_url',
+      'headurl',
+      'imgurl',
+    ]) {
+      cover = normalizeQQImage(item[key]);
+      if (cover.isNotEmpty) break;
+    }
+    return Playlist(
+      id: id,
+      name: name,
+      coverUrl: cover.isEmpty ? null : cover,
+      trackCount: jsonInt(
+        item['song_cnt'] ??
+            item['songnum'] ??
+            item['total_song_num'] ??
+            item['song_count'],
+      ),
+      source: SongSource.qq,
+    );
+  }
+
+  List<Map<String, dynamic>> _qqPlaylistArray(Map<String, dynamic> json) {
+    for (final path in const [
+      ['req_1', 'data', 'v_playlist'],
+      ['req_1', 'data', 'playlist'],
+      ['req_1', 'data', 'list'],
+      ['req_1', 'data', 'data', 'v_playlist'],
+      ['req_1', 'data', 'body', 'v_playlist'],
+    ]) {
+      final list = _nestedList(json, path);
+      if (list.isNotEmpty) return list;
+    }
+    return _deepNamedList(json, 'v_playlist');
+  }
+
+  static List<Map<String, dynamic>> _deepNamedList(dynamic node, String name) {
+    if (node is Map) {
+      final child = node[name];
+      if (child is List) return asJsonMapList(child);
+      for (final value in node.values) {
+        final found = _deepNamedList(value, name);
+        if (found.isNotEmpty) return found;
+      }
+    } else if (node is List) {
+      for (final value in node) {
+        final found = _deepNamedList(value, name);
+        if (found.isNotEmpty) return found;
+      }
+    }
+    return const [];
+  }
+
+  /// 创建歌单（create_playlist.fcg，需登录；code 0 成功 / 21 重名 / 1 未登录）。
+  Future<bool> createPlaylist(String name) async {
+    _requireLogin();
+    final json = await _postForm(
+      'https://c.y.qq.com/splcloud/fcgi-bin/create_playlist.fcg?g_tk=$gtk&format=json&inCharset=utf8&outCharset=utf-8',
+      form: {
+        'loginUin': uin,
+        'hostUin': 0,
+        'format': 'json',
+        'inCharset': 'utf8',
+        'outCharset': 'utf-8',
+        'notice': 0,
+        'platform': 'yqq',
+        'needNewCode': 0,
+        'g_tk': gtk,
+        'uin': uin,
+        'name': name,
+        'show': 1,
+        'formsender': 1,
+        'utf8': 1,
+        'qzreferrer':
+            'https://y.qq.com/portal/profile.html#sub=other&tab=create&',
+      },
+    );
+    final code = _extractCode(json);
+    if (code == 1) throw ApiException.unauthorized('请先登录 QQ 音乐');
+    if (code == 21) throw ApiException('已有同名歌单');
+    return code == 0;
+  }
+
+  /// 删除歌单（fcg_fav_modsongdir.fcg，需登录）。
+  Future<bool> deletePlaylist(int dirid) async {
+    _requireLogin();
+    final json = await _postForm(
+      'https://c.y.qq.com/splcloud/fcgi-bin/fcg_fav_modsongdir.fcg?g_tk=$gtk',
+      form: {
+        'loginUin': uin,
+        'hostUin': 0,
+        'format': 'fs',
+        'inCharset': 'GB2312',
+        'outCharset': 'gb2312',
+        'notice': 0,
+        'platform': 'yqq',
+        'needNewCode': 0,
+        'g_tk': gtk,
+        'uin': uin,
+        'delnum': 1,
+        'deldirids': dirid,
+        'forcedel': 1,
+        'formsender': 1,
+        'source': 103,
+      },
+    );
+    final code = _extractCode(json);
+    if (code == 1) throw ApiException.unauthorized('请先登录 QQ 音乐');
+    return code == 0;
+  }
+
+  /// 歌单第一首歌曲封面（歌单封面缺失时兜底）。
+  Future<String?> firstSongCover(int listId) async {
+    try {
+      final songs = await playlistSongs(listId, limit: 1);
+      return songs.isEmpty ? null : songs.first.coverUrl;
+    } catch (_) {
+      return null;
+    }
+  }
 }
+
+/// QQ 专辑封面（T002 模板）。
+String qqAlbumPhotoUrl(String albumMid) =>
+    'https://y.gtimg.cn/music/photo_new/T002R300x300M000$albumMid.jpg';
+
+/// QQ 歌手头像（T001 模板；T002 对歌手 mid 会 404）。
+String qqSingerPhotoUrl(String singerMid) =>
+    'https://y.gtimg.cn/music/photo_new/T001R300x300M000$singerMid.jpg';
 
 String normalizeQQImage(dynamic raw) {
   var value = jsonText(raw);

@@ -40,6 +40,15 @@ class KugouMusicApi {
   static const String _appId = '3116';
   static const String _clientVersion = '11440';
 
+  // gateway.kugou.com 签名（iOS gatewayRequest / cloudlistRequest 用的 3116 profile）。
+  static const String _androidSignKey = 'LnT6xpN3khm36zse0QzvmgTZ3waWdRSA';
+  static const String _upstreamAppId = '1005';
+  static const String _upstreamClientVersion = '20489';
+  static const String _upstreamSignSalt = 'OIlwieks28dk2k092lksi2UIkp';
+  static const String _commentCode = 'fc4be23b4e972707f36b8a828a93ba8a';
+  static const String _commentPageUrl =
+      'http://m.comment.service.kugou.com/index.php';
+
   final Dio _dio;
   final Map<String, String> _auth = {};
   String _guid;
@@ -712,5 +721,1109 @@ class KugouMusicApi {
       }
     }
     throw ApiException('酷狗没有返回可播放地址（可能是 VIP 歌曲或登录已失效）');
+  }
+
+  // MARK: - gateway 签名请求（iOS gatewayRequest：3116 profile + androidSignature）
+
+  Map<String, String> _baseParams() {
+    final params = <String, String>{
+      'dfid': dfid,
+      'mid': _mid,
+      'uuid': '-',
+      'appid': _appId,
+      'clientver': _clientVersion,
+      'clienttime': '${DateTime.now().millisecondsSinceEpoch ~/ 1000}',
+    };
+    if (isLoggedIn) {
+      params['token'] = token;
+      params['userid'] = userId;
+    }
+    return params;
+  }
+
+  /// `md5(key + "k=v"按 key 排序拼接 + body + key)`。
+  String _signed(
+    Map<String, String> params,
+    String data, {
+    String key = _androidSignKey,
+  }) {
+    final keys = params.keys.toList()..sort();
+    final body = keys.map((k) => '$k=${params[k] ?? ''}').join();
+    return _md5('$key$body$data$key');
+  }
+
+  /// gateway 请求：query 带签名参数，可选 JSON body（参与签名），统一 kg-* 头与 Cookie。
+  Future<Map<String, dynamic>> _gatewayRequest(
+    String path, {
+    String method = 'GET',
+    Map<String, String> params = const {},
+    Map<String, dynamic>? body,
+    Map<String, String> router = const {},
+    Map<String, String> headers = const {},
+    Duration? timeout,
+  }) async {
+    final finalParams = {..._baseParams(), ...params};
+    final bodyText = body == null ? '' : jsonEncode(body);
+    finalParams['signature'] = _signed(finalParams, bodyText);
+    Response<dynamic> response;
+    try {
+      response = await _dio.request<dynamic>(
+        '$_gateway$path',
+        queryParameters: finalParams,
+        data: bodyText.isEmpty ? null : bodyText,
+        options: Options(
+          method: method,
+          headers: {
+            'User-Agent': _androidUa,
+            'kg-rc': '1',
+            'kg-thash': '5d816a0',
+            'kg-rec': '1',
+            'kg-rf': 'B9EDA08A64250DEFFBCADDEE00F8F25F',
+            'dfid': dfid,
+            'mid': _mid,
+            'clienttime': finalParams['clienttime'] ?? '',
+            if (cookieHeader.isNotEmpty) 'Cookie': cookieHeader,
+            if (bodyText.isNotEmpty) 'Content-Type': 'application/json',
+            ...router,
+            ...headers,
+          },
+          responseType: ResponseType.plain,
+          sendTimeout: timeout,
+          receiveTimeout: timeout,
+          validateStatus: (_) => true,
+        ),
+      );
+    } on DioException catch (error) {
+      throw ApiException('网络连接失败，请检查网络：${error.message ?? ''}'.trim());
+    }
+    final status = response.statusCode ?? -1;
+    final text = response.data?.toString() ?? '';
+    if (status != 200) throw apiErrorFromStatus(status, text);
+    final json = _decoded(text);
+    if (json == null) throw apiErrorFromDecode(text);
+    return json;
+  }
+
+  /// 旧版 openapi（upstream 1005 profile，POST JSON，iOS legacyArtistSongs）。
+  Future<Map<String, dynamic>> _upstreamPost(
+    String path, {
+    required String baseUrl,
+    required Map<String, dynamic> data,
+    Map<String, String> headers = const {},
+  }) async {
+    final clientTime = DateTime.now().millisecondsSinceEpoch ~/ 1000;
+    final params = <String, String>{
+      'dfid': dfid,
+      'mid': _mid,
+      'uuid': '-',
+      'appid': _upstreamAppId,
+      'clientver': _upstreamClientVersion,
+      'clienttime': '$clientTime',
+      if (isLoggedIn) 'token': token,
+      if (isLoggedIn) 'userid': userId,
+    };
+    final body = <String, dynamic>{
+      'appid': _upstreamAppId,
+      'clientver': _upstreamClientVersion,
+      'mid': _mid,
+      'clienttime': clientTime,
+      'key': _md5(
+        '$_upstreamAppId$_upstreamSignSalt$_upstreamClientVersion$clientTime',
+      ),
+      ...data,
+    };
+    if (userId.isNotEmpty) {
+      body['userid'] = int.tryParse(userId) ?? 0;
+      body['kguid'] = int.tryParse(userId) ?? 0;
+    }
+    if (token.isNotEmpty) body['token'] = token;
+    final bodyText = jsonEncode(body);
+    params['signature'] = _signed(params, bodyText, key: _upstreamSignSalt);
+    Response<dynamic> response;
+    try {
+      response = await _dio.post<dynamic>(
+        '$baseUrl$path',
+        queryParameters: params,
+        data: bodyText,
+        options: Options(
+          headers: {
+            'User-Agent': _androidUa,
+            'kg-rc': '1',
+            'kg-thash': '5d816a0',
+            'kg-rec': '1',
+            'kg-rf': 'B9EDA08A64250DEFFBCADDEE00F8F25F',
+            'dfid': dfid,
+            'mid': _mid,
+            'clienttime': '$clientTime',
+            'Content-Type': 'application/json',
+            if (cookieHeader.isNotEmpty) 'Cookie': cookieHeader,
+            ...headers,
+          },
+          responseType: ResponseType.plain,
+          validateStatus: (_) => true,
+        ),
+      );
+    } on DioException catch (error) {
+      throw ApiException('网络连接失败，请检查网络：${error.message ?? ''}'.trim());
+    }
+    final status = response.statusCode ?? -1;
+    final text = response.data?.toString() ?? '';
+    if (status != 200) throw apiErrorFromStatus(status, text);
+    final json = _decoded(text);
+    if (json == null) throw apiErrorFromDecode(text);
+    return json;
+  }
+
+  // MARK: - 评论（iOS comments：新版 mcomment 网关 → 旧版 commentsv2/getCommentWithLike）
+
+  void _requireLogin() {
+    if (!isLoggedIn) throw ApiException.unauthorized('请先登录酷狗音乐');
+  }
+
+  /// 评论分页：[offset] 按页换算（page = offset ~/ limit + 1），单页上限 30。
+  ///
+  /// 新版网关 `mcomment/v1/cmtlist` 的 `mixsongid` 用 [Song.kugouAlbumAudioId]（与 iOS 一致）；
+  /// 旧版接口的 `childrenid` 必须用 [Song.kugouAudioId]（audio_id），两者不是同一 id 空间。
+  /// 热评标记：第一页（page == 1）全部标记为热评（与 iOS 一致）。
+  Future<SongCommentPage> commentPage(
+    Song song, {
+    int limit = 20,
+    int offset = 0,
+  }) async {
+    final pageSize = min(max(limit, 1), 30);
+    final page = max(offset, 0) ~/ max(limit, 1) + 1;
+    final mixSongId = (song.kugouAlbumAudioId ?? '').trim();
+    final audioId = (song.kugouAudioId ?? '').trim();
+    var total = 0;
+    List<SongComment> comments = const [];
+    var responded = false;
+    ApiException? lastError;
+
+    if (mixSongId.isNotEmpty) {
+      try {
+        final json = await _gatewayRequest(
+          '/mcomment/v1/cmtlist',
+          method: 'POST',
+          body: const {},
+          router: const {'x-router': 'mcomment.service.kugou.com'},
+          params: {
+            'mixsongid': mixSongId,
+            'need_show_image': '1',
+            'p': '$page',
+            'pagesize': '$pageSize',
+            'show_classify': '1',
+            'show_hotword_list': '1',
+            'extdata': '0',
+            'code': _commentCode,
+          },
+          timeout: const Duration(seconds: 10),
+        );
+        responded = true;
+        comments = _parseCommentRows(json);
+        total = _deepInt(json, const [
+          'total',
+          'commenttotal',
+          'comment_total',
+          'count',
+        ]);
+      } on ApiException catch (error) {
+        lastError = error;
+      }
+    }
+
+    if (comments.isEmpty) {
+      final candidates = <String>[
+        if (audioId.isNotEmpty) audioId,
+        if (mixSongId.isNotEmpty) mixSongId,
+      ];
+      for (final id in candidates) {
+        try {
+          final json = await _getJson(
+            _commentPageUrl,
+            query: {
+              'r': 'commentsv2/getCommentWithLike',
+              'childrenid': id,
+              'code': _commentCode,
+              'extdata': '0',
+              'p': '$page',
+              'pagesize': '$pageSize',
+            },
+          );
+          responded = true;
+          final rows = _parseCommentRows(json);
+          final count = _deepInt(json, const [
+            'count',
+            'total',
+            'commenttotal',
+          ]);
+          if (rows.isNotEmpty) {
+            comments = rows;
+            total = count;
+            break;
+          }
+          if (count > 0 && total == 0) total = count;
+        } on ApiException catch (error) {
+          lastError = error;
+        }
+      }
+    }
+
+    if (!responded) {
+      if (mixSongId.isEmpty && audioId.isEmpty) {
+        throw ApiException('酷狗评论缺少歌曲 ID');
+      }
+      throw lastError ?? ApiException('酷狗评论加载失败');
+    }
+    final hot = page == 1 ? comments : const <SongComment>[];
+    final normal = page == 1 ? const <SongComment>[] : comments;
+    return SongCommentPage(
+      total: total,
+      hot: hot,
+      comments: normal,
+      hasMore: total <= 0 || offset + comments.length < total,
+    );
+  }
+
+  /// 歌曲评论平铺列表：第一页全部为热评标记（iOS 行为），之后页为普通评论。
+  Future<List<SongComment>> comments(
+    Song song, {
+    int limit = 20,
+    int offset = 0,
+  }) async {
+    final page = await commentPage(song, limit: limit, offset: offset);
+    return page.all;
+  }
+
+  List<SongComment> _parseCommentRows(Map<String, dynamic> json) {
+    dynamic rows = json['list'] ?? json['commentlist'] ?? json['comments'];
+    if (rows is! List) {
+      final hot =
+          json['hot_comment'] ??
+          json['hot_comments'] ??
+          json['hot_comment_list'];
+      if (hot is List) rows = hot;
+    }
+    if (rows is! List) {
+      rows = _deepArrays(json, const [
+        'commentlist',
+        'comments',
+        'hot_comment',
+        'hot_comments',
+      ]);
+    }
+    final seen = <String>{};
+    final result = <SongComment>[];
+    for (final row in asJsonMapList(rows)) {
+      final comment = SongComment.fromKugou(row, isHot: true);
+      if (comment.content.isEmpty || !seen.add(comment.id)) continue;
+      result.add(comment);
+    }
+    return result;
+  }
+
+  static int _deepInt(dynamic value, List<String> names) {
+    var found = 0;
+    void walk(dynamic node) {
+      if (node is Map) {
+        for (final entry in node.entries) {
+          final key = entry.key.toString().toLowerCase();
+          if (names.contains(key) &&
+              entry.value is! List &&
+              entry.value is! Map) {
+            final parsed = jsonInt(entry.value);
+            if (parsed > found) found = parsed;
+          }
+          walk(entry.value);
+        }
+      } else if (node is List) {
+        for (final child in node) {
+          walk(child);
+        }
+      }
+    }
+
+    walk(value);
+    return found;
+  }
+
+  // MARK: - 歌手 / 专辑
+
+  /// 搜索歌手（gateway `/v1/search/author`，保留 author_id）；失败时用歌曲搜索结果聚合歌手名。
+  Future<List<ArtistBrief>> searchArtists(
+    String keyword, {
+    int limit = 40,
+  }) async {
+    final result = <ArtistBrief>[];
+    final seen = <String>{};
+    try {
+      final pageSize = min(max(limit, 1), 30);
+      final pageCount = max(
+        1,
+        min(10, (max(limit, 1) + pageSize - 1) ~/ pageSize),
+      );
+      for (var page = 1; page <= pageCount; page++) {
+        final json = await _gatewayRequest(
+          '/v1/search/author',
+          params: {
+            'albumhide': '0',
+            'iscorrection': '1',
+            'keyword': keyword,
+            'nocollect': '0',
+            'page': '$page',
+            'pagesize': '$pageSize',
+            'platform': 'AndroidFilter',
+          },
+          router: const {'x-router': 'complexsearch.kugou.com'},
+        );
+        final rows = _deepArrays(json, const [
+          'lists',
+          'info',
+          'authors',
+          'artists',
+          'author',
+          'list',
+          'data',
+        ]);
+        if (rows.isEmpty) break;
+        for (final item in rows) {
+          final id = jsonText(
+            item['author_id'] ??
+                item['authorid'] ??
+                item['singerid'] ??
+                item['singer_id'] ??
+                item['AuthorId'],
+          );
+          final name = cleanTitle(
+            jsonText(
+              item['author_name'] ??
+                  item['authorname'] ??
+                  item['singername'] ??
+                  item['name'] ??
+                  item['AuthorName'],
+            ),
+          );
+          if (id.isEmpty || name.isEmpty || !seen.add(id)) continue;
+          final cover = normalizeUrl(
+            jsonText(
+              item['avatar'] ??
+                  item['pic'] ??
+                  item['imgurl'] ??
+                  item['img_url'] ??
+                  item['author_pic'] ??
+                  item['Avatar'],
+            ).replaceAll('{size}', '400'),
+          );
+          result.add(
+            ArtistBrief(
+              id: id,
+              name: name,
+              avatarUrl: cover.isEmpty ? null : cover,
+              source: SongSource.kugou,
+            ),
+          );
+          if (result.length >= limit) return result;
+        }
+        if (rows.length < pageSize) break;
+      }
+      if (result.isNotEmpty) return result;
+    } catch (_) {
+      // fall back to song search
+    }
+    try {
+      final songs = await searchSongs(keyword, limit: limit);
+      for (final song in songs) {
+        for (final part in song.artists.split(RegExp(r'\s*[/／]\s*'))) {
+          final name = part.trim();
+          if (name.isEmpty || !seen.add('name:$name')) continue;
+          result.add(
+            ArtistBrief(
+              id: name,
+              name: name,
+              avatarUrl: song.coverUrl,
+              source: SongSource.kugou,
+            ),
+          );
+          if (result.length >= limit) return result;
+        }
+      }
+    } catch (_) {
+      // ignore
+    }
+    return result;
+  }
+
+  /// 专辑搜索：酷狗没有独立专辑搜索接口（与 iOS 一致），用歌曲搜索结果的专辑名 + 歌手去重。
+  Future<List<AlbumBrief>> searchAlbums(
+    String keyword, {
+    int limit = 40,
+  }) async {
+    if (cleanTitle(keyword).isEmpty) return const [];
+    final songs = await searchSongs(keyword, limit: min(limit * 2, 100));
+    final result = <AlbumBrief>[];
+    final seen = <String>{};
+    for (final song in songs) {
+      final album = cleanTitle(song.album);
+      if (album.isEmpty) continue;
+      final key = '$album|${song.artists}';
+      if (!seen.add(key)) continue;
+      result.add(
+        AlbumBrief(
+          id: key,
+          name: album,
+          coverUrl: song.coverUrl,
+          artistName: song.artists,
+          source: SongSource.kugou,
+        ),
+      );
+      if (result.length >= limit) break;
+    }
+    return result;
+  }
+
+  /// 歌手详情。[singerId] 来自 [Song.kugouSingerId] 或 [searchArtists]；传入 [name] 时优先用
+  /// 作者搜索结果（含歌曲数 / 专辑数 / MV 数 / 粉丝数 / 头像），否则从作者歌曲接口拼出头像素材。
+  /// 酷狗没有可用的歌手简介接口，`description` 为空。
+  Future<ArtistDetail> artistInfo(String singerId, {String? name}) async {
+    if (singerId.isEmpty) throw ApiException('缺少酷狗歌手信息');
+    final keyword = cleanTitle(name ?? '');
+    if (keyword.isNotEmpty && int.tryParse(singerId) != null) {
+      try {
+        final json = await _gatewayRequest(
+          '/v1/search/author',
+          params: {
+            'albumhide': '0',
+            'iscorrection': '1',
+            'keyword': keyword,
+            'nocollect': '0',
+            'page': '1',
+            'pagesize': '10',
+            'platform': 'AndroidFilter',
+          },
+          router: const {'x-router': 'complexsearch.kugou.com'},
+        );
+        for (final item in _deepArrays(json, const [
+          'lists',
+          'info',
+          'authors',
+          'artists',
+          'list',
+          'data',
+        ])) {
+          final id = jsonText(
+            item['author_id'] ??
+                item['authorid'] ??
+                item['singerid'] ??
+                item['AuthorId'],
+          );
+          if (id != singerId) continue;
+          final cover = jsonText(
+            item['avatar'] ?? item['pic'] ?? item['imgurl'] ?? item['Avatar'],
+          ).replaceAll('{size}', '400');
+          return ArtistDetail(
+            id: singerId,
+            name: cleanTitle(
+              jsonText(
+                item['author_name'] ?? item['authorname'] ?? item['AuthorName'],
+              ),
+            ),
+            avatarUrl: jsonTextOrNull(normalizeUrl(cover)),
+            source: SongSource.kugou,
+            backgroundUrl: jsonTextOrNull(
+              normalizeUrl(
+                jsonText(item['FirstFrameImage']).replaceAll('{size}', '800'),
+              ),
+            ),
+            songCount: jsonInt(item['AudioCount'] ?? item['audio_count']),
+            albumCount: jsonInt(item['AlbumCount'] ?? item['album_count']),
+            mvCount: jsonInt(item['VideoCount'] ?? item['video_count']),
+          );
+        }
+      } catch (_) {
+        // fall through
+      }
+    }
+    var albumCount = 0;
+    String? avatar;
+    var resolvedName = cleanTitle(name ?? '');
+    var songCount = 0;
+    try {
+      final json = await _authorSongsJson(singerId, page: 1, limit: 30);
+      final data = asJsonMap(json['data']);
+      songCount = jsonInt(
+        data['total'] ?? asJsonMap(json['extra'])['page_total'],
+      );
+      for (final song in _deepArrays(json, const [
+        'songs',
+        'songlist',
+        'list',
+        'info',
+        'audio',
+      ])) {
+        final base = asJsonMap(
+          asJsonMapList(song['authors']).isEmpty
+              ? null
+              : asJsonMapList(song['authors']).first['base'],
+        );
+        avatar ??= jsonTextOrNull(
+          normalizeUrl(jsonText(base['avatar']).replaceAll('{size}', '400')),
+        );
+        if (resolvedName.isEmpty) {
+          resolvedName = cleanTitle(
+            jsonText(song['author_name'] ?? base['author_name']),
+          );
+        }
+        if (avatar != null && resolvedName.isNotEmpty) break;
+      }
+    } catch (_) {
+      // ignore
+    }
+    try {
+      final albums = await _singerAlbumsJson(singerId, page: 1, limit: 1);
+      albumCount = jsonInt(asJsonMap(albums['data'])['total']);
+    } catch (_) {
+      // ignore
+    }
+    if (resolvedName.isEmpty) {
+      throw ApiException('获取酷狗歌手信息失败');
+    }
+    return ArtistDetail(
+      id: singerId,
+      name: resolvedName,
+      avatarUrl: avatar,
+      source: SongSource.kugou,
+      songCount: songCount,
+      albumCount: albumCount,
+    );
+  }
+
+  /// 歌手歌曲（按热度）：gateway `/openapi/kmr/v2/audio_group/author` → 移动端 `singer/song` →
+  /// 旧版 openapi（upstream 1005 profile）。每页最多 100 首（iOS artistSongs）。
+  Future<List<Song>> artistSongs(
+    String singerId, {
+    int page = 1,
+    int limit = 100,
+  }) async {
+    if (singerId.isEmpty) return const [];
+    final target = min(max(limit, 1), 100);
+    final songs = <Song>[];
+    final seen = <String>{};
+
+    Future<void> addAll(Iterable<Song?> parsed) async {
+      for (final song in parsed) {
+        if (song != null && seen.add(song.identityKey)) songs.add(song);
+      }
+    }
+
+    try {
+      final json = await _authorSongsJson(singerId, page: page, limit: target);
+      await addAll(
+        _deepArrays(json, const [
+          'songs',
+          'songlist',
+          'list',
+          'info',
+          'audio',
+          'data',
+        ]).map(_completeTrack).map(Song.fromKugou),
+      );
+    } catch (_) {
+      // try next endpoint
+    }
+    if (songs.length < target) {
+      try {
+        final json = await _getJson(
+          'https://mobilecdn.kugou.com/api/v3/singer/song',
+          query: {
+            'format': 'json',
+            'singerid': singerId,
+            'page': '$page',
+            'pagesize': '$target',
+            'sorttype': '2',
+            'sort': '1',
+            'with_res_tag': '1',
+            'identity': '3',
+            'plat': '0',
+            'area_code': '1',
+            'version': '9108',
+          },
+        );
+        await addAll(
+          _deepArrays(json, const [
+            'info',
+            'songs',
+            'songlist',
+            'list',
+            'data',
+          ]).map(_completeTrack).map(Song.fromKugou),
+        );
+      } catch (_) {
+        // try next endpoint
+      }
+    }
+    if (songs.length < target) {
+      try {
+        final json = await _upstreamPost(
+          '/kmr/v1/audio_group/author',
+          baseUrl: 'https://openapi.kugou.com',
+          headers: const {'x-router': 'openapi.kugou.com', 'kg-tid': '220'},
+          data: {
+            'author_id': singerId,
+            'pagesize': target,
+            'page': max(page, 1),
+            'sort': 1,
+            'area_code': 'all',
+          },
+        );
+        await addAll(
+          _deepArrays(json, const [
+            'songs',
+            'songlist',
+            'list',
+            'info',
+            'audio',
+            'data',
+          ]).map(_completeTrack).map(Song.fromKugou),
+        );
+      } catch (_) {
+        // give up
+      }
+    }
+    return songs.take(target).toList();
+  }
+
+  Future<Map<String, dynamic>> _authorSongsJson(
+    String singerId, {
+    required int page,
+    required int limit,
+  }) {
+    return _gatewayRequest(
+      '/openapi/kmr/v2/audio_group/author',
+      params: {
+        'author_id': singerId,
+        'area_code': 'all',
+        'sort': '1',
+        'page': '$page',
+        'pagesize': '$limit',
+        'replace_api_version': '1',
+        'mvdata_need': '1',
+        'show_audio_honor': '1',
+        'show_audio_tag': '1',
+        'replace_need': '1',
+      },
+      headers: const {'kg-tid': '36'},
+    );
+  }
+
+  /// 歌手专辑（gateway `/api/v3/singer/album`，移动端接口）；失败时用歌手歌曲聚合专辑。
+  Future<List<AlbumBrief>> artistAlbums(
+    String singerId, {
+    String? name,
+    int limit = 50,
+  }) async {
+    if (singerId.isEmpty) return const [];
+    final result = <AlbumBrief>[];
+    final seen = <String>{};
+    try {
+      final json = await _singerAlbumsJson(
+        singerId,
+        page: 1,
+        limit: min(max(limit, 1), 100),
+      );
+      for (final item in _deepArrays(json, const [
+        'info',
+        'list',
+        'albums',
+        'data',
+      ])) {
+        final albumId = jsonText(
+          item['albumid'] ?? item['album_id'] ?? item['AlbumID'],
+        );
+        final albumName = cleanTitle(
+          jsonText(item['albumname'] ?? item['album_name'] ?? item['name']),
+        );
+        if (albumId.isEmpty || albumName.isEmpty || !seen.add(albumId)) {
+          continue;
+        }
+        final cover = normalizeUrl(
+          jsonText(
+            item['imgurl'] ??
+                item['pic'] ??
+                item['cover'] ??
+                item['sizable_cover'] ??
+                item['album_sizable_cover'],
+          ).replaceAll('{size}', '400'),
+        );
+        result.add(
+          AlbumBrief(
+            id: albumId,
+            name: albumName,
+            coverUrl: cover.isEmpty ? null : cover,
+            artistName: cleanTitle(
+              jsonText(item['singername'] ?? item['singer_name']),
+            ),
+            artistId: jsonTextOrNull(item['singerid'] ?? item['singer_id']),
+            publishTime: jsonTimeMs(
+              item['publishtime'] ?? item['publish_time'] ?? item['publisTime'],
+            ),
+            trackCount: jsonIntOrNull(item['songcount'] ?? item['song_count']),
+            source: SongSource.kugou,
+          ),
+        );
+        if (result.length >= limit) break;
+      }
+      if (result.isNotEmpty) return result;
+    } catch (_) {
+      // fall back to aggregation
+    }
+    final songs = await artistSongs(singerId, limit: 100);
+    for (final song in songs) {
+      final albumId = (song.kugouAlbumId ?? '').trim();
+      final key = albumId.isEmpty ? '${song.album}|${song.artists}' : albumId;
+      if (song.album.isEmpty || !seen.add(key)) continue;
+      result.add(
+        AlbumBrief(
+          id: albumId.isEmpty ? 'kugou-name-${song.album}' : albumId,
+          name: song.album,
+          coverUrl: song.coverUrl,
+          artistName: song.artists,
+          artistId: song.kugouSingerId,
+          trackCount: null,
+          source: SongSource.kugou,
+        ),
+      );
+    }
+    return result.take(limit).toList();
+  }
+
+  Future<Map<String, dynamic>> _singerAlbumsJson(
+    String singerId, {
+    required int page,
+    required int limit,
+  }) {
+    return _gatewayRequest(
+      '/api/v3/singer/album',
+      params: {
+        'singerid': singerId,
+        'page': '$page',
+        'pagesize': '$limit',
+        'with_res_tag': '1',
+        'plat': '0',
+        'version': '9108',
+      },
+      router: const {'x-router': 'mobilecdn.kugou.com'},
+    );
+  }
+
+  /// 专辑详情：gateway `/api/v3/album/info` + `/api/v3/album/song`（自动翻页，最多 300 首）。
+  /// [albumId] 来自 [Song.kugouAlbumId] / [artistAlbums]；为 `kugou-name-…` 兜底 id 时按专辑名搜索过滤。
+  Future<AlbumDetail> albumDetail(
+    String albumId, {
+    String? name,
+    String? artistName,
+  }) async {
+    final numericId = int.tryParse(albumId.trim());
+    if (numericId != null && numericId > 0) {
+      Map<String, dynamic>? info;
+      try {
+        final json = await _gatewayRequest(
+          '/api/v3/album/info',
+          params: {
+            'albumid': '$numericId',
+            'with_res_tag': '1',
+            'plat': '0',
+            'version': '9108',
+          },
+          router: const {'x-router': 'mobilecdn.kugou.com'},
+        );
+        info = asJsonMap(json['data']);
+      } catch (_) {
+        // songs below still give us a usable album
+      }
+      final songs = <Song>[];
+      final seen = <String>{};
+      var page = 1;
+      while (songs.length < 300 && page <= 3) {
+        Map<String, dynamic> json;
+        try {
+          json = await _gatewayRequest(
+            '/api/v3/album/song',
+            params: {
+              'albumid': '$numericId',
+              'page': '$page',
+              'pagesize': '100',
+              'with_res_tag': '1',
+              'plat': '0',
+              'version': '9108',
+            },
+            router: const {'x-router': 'mobilecdn.kugou.com'},
+          );
+        } on ApiException {
+          break;
+        }
+        final data = asJsonMap(json['data']);
+        final rows = asJsonMapList(data['info']);
+        if (rows.isEmpty) break;
+        var added = 0;
+        for (final row in rows) {
+          final song = Song.fromKugou(_albumTrack(row, info));
+          if (song == null || !seen.add(song.identityKey)) continue;
+          songs.add(song);
+          added += 1;
+        }
+        if (added == 0 || rows.length < 100) break;
+        page += 1;
+      }
+      final albumName = cleanTitle(jsonText(info?['albumname'] ?? name ?? ''));
+      if (albumName.isNotEmpty || songs.isNotEmpty) {
+        final first = songs.isEmpty ? null : songs.first;
+        final cover = normalizeUrl(
+          jsonText(info?['imgurl'] ?? info?['pic'] ?? info?['sizable_cover'])
+              .replaceAll('{size}', '400'),
+        );
+        return AlbumDetail(
+          id: '$numericId',
+          name: albumName.isNotEmpty ? albumName : (first?.album ?? ''),
+          coverUrl: cover.isNotEmpty ? cover : first?.coverUrl,
+          artistName: cleanTitle(
+            jsonText(info?['singername'] ?? artistName ?? first?.artists ?? ''),
+          ),
+          artistId: jsonTextOrNull(info?['singerid'] ?? first?.kugouSingerId),
+          publishTime: jsonTimeMs(info?['publishtime']),
+          trackCount:
+              jsonIntOrNull(info?['songcount']) ??
+              (songs.isEmpty ? null : songs.length),
+          source: SongSource.kugou,
+          description: jsonText(info?['intro']),
+          songs: songs,
+        );
+      }
+    }
+    // 搜索兜底：专辑名 + 歌手名过滤。
+    final songs = await _searchAlbumSongs(
+      albumName: name ?? albumId.replaceAll(RegExp(r'^kugou-name-'), ''),
+      artistName: artistName ?? '',
+    );
+    return AlbumDetail(
+      id: albumId,
+      name: cleanTitle(name ?? ''),
+      artistName: cleanTitle(artistName ?? ''),
+      coverUrl: songs.isEmpty ? null : songs.first.coverUrl,
+      trackCount: songs.isEmpty ? null : songs.length,
+      source: SongSource.kugou,
+      songs: songs,
+    );
+  }
+
+  /// 专辑接口曲目行 → `Song.fromKugou` 可识别字段（filename "歌手 - 歌曲"、duration 秒、trans_param.union_cover）。
+  Map<String, dynamic> _albumTrack(
+    Map<String, dynamic> row,
+    Map<String, dynamic>? info,
+  ) {
+    final normalized = Map<String, dynamic>.from(row);
+    normalized['album_name'] ??= info?['albumname'];
+    final duration = jsonDouble(
+      row['duration'] ?? row['timelength'] ?? row['time_length'],
+    );
+    if (duration > 0) {
+      normalized['timelength'] = duration > 1000 ? duration : duration * 1000;
+    }
+    return normalized;
+  }
+
+  /// openapi 作者歌曲接口的完整曲目形态 → 扁平化（iOS mapCompleteTrack）。
+  Map<String, dynamic> _completeTrack(Map<String, dynamic> raw) {
+    final normalized = Map<String, dynamic>.from(raw);
+    final audioInfo = asJsonMap(raw['audio_info']);
+    final copyright = asJsonMap(raw['copyright']);
+    final transParam = asJsonMap(
+      raw['trans_param'] ?? copyright['trans_param_departed'],
+    );
+    final authors = asJsonMapList(raw['authors']);
+    if (normalized['singername'] == null && authors.isNotEmpty) {
+      final names = authors
+          .map(
+            (author) => jsonText(
+              author['author_name'] ?? asJsonMap(author['base'])['author_name'],
+            ),
+          )
+          .where((item) => item.isNotEmpty)
+          .join(' / ');
+      if (names.isNotEmpty) normalized['singername'] = names;
+    }
+    normalized['songname'] =
+        raw['SongName'] ??
+        raw['FileName'] ??
+        raw['audio_name'] ??
+        raw['songname'];
+    if (raw['FileName'] != null) normalized['filename'] = raw['FileName'];
+    normalized['hash'] =
+        raw['FileHash'] ?? raw['Hash'] ?? audioInfo['hash'] ?? raw['hash'];
+    if (audioInfo['hash_320'] != null) {
+      normalized['320hash'] ??= audioInfo['hash_320'];
+    }
+    if (audioInfo['hash_flac'] != null) {
+      normalized['sqhash'] ??= audioInfo['hash_flac'];
+    }
+    if (audioInfo['timelength'] != null) {
+      normalized['timelength'] ??= audioInfo['timelength'];
+    }
+    normalized['mixsongid'] =
+        raw['MixSongID'] ?? raw['mixsongid'] ?? raw['encrypt_id'];
+    normalized['audio_id'] =
+        raw['audio_id'] ?? raw['audioid'] ?? raw['encrypt_id'];
+    normalized['album_id'] = raw['AlbumID'] ?? raw['album_id'];
+    normalized['album_sizable_cover'] =
+        raw['Image'] ??
+        raw['ImageUrl'] ??
+        raw['AlbumImg'] ??
+        transParam['union_cover'];
+    if (transParam['ogg_128_hash'] != null) {
+      normalized['trans_param'] = transParam;
+    }
+    normalized['pay_type'] =
+        raw['PayType'] ??
+        raw['privilege'] ??
+        asJsonMap(raw['goods_info'])['audio_pay_type'] ??
+        raw['pay_type'];
+    normalized['privilege'] =
+        raw['Privilege'] ??
+        asJsonMap(raw['privilege_download'])['privilege_128'] ??
+        raw['privilege'];
+    return normalized;
+  }
+
+  Future<List<Song>> _searchAlbumSongs({
+    required String albumName,
+    required String artistName,
+  }) async {
+    final expectedAlbum = _normalizeMatch(albumName);
+    final expectedTokens = _artistTokens(artistName);
+    if (expectedAlbum.isEmpty) return const [];
+    final seen = <String>{};
+    for (final query in {
+      if (artistName.trim().isNotEmpty)
+        '${artistName.trim()} $albumName'.trim(),
+      albumName.trim(),
+    }) {
+      final songs = await searchSongs(query, limit: 100);
+      final matches = songs.where((song) {
+        if (_normalizeMatch(song.album) != expectedAlbum) return false;
+        final tokens = _artistTokens(song.artists);
+        if (expectedTokens.isEmpty) return true;
+        return tokens.any(expectedTokens.contains);
+      });
+      final result = matches
+          .where((song) => seen.add(song.identityKey))
+          .toList();
+      if (result.isNotEmpty) return result;
+    }
+    return const [];
+  }
+
+  static String _normalizeMatch(String value) => value
+      .toLowerCase()
+      .replaceAll(RegExp(r'[（(].*?[）)]'), '')
+      .replaceAll(RegExp(r'[\s\p{P}]+', unicode: true), '');
+
+  static List<String> _artistTokens(String value) => value
+      .split(RegExp(r'[/／,，、&＆+＋|｜;；]'))
+      .map(_normalizeMatch)
+      .where((part) => part.isNotEmpty)
+      .toList();
+
+  // MARK: - 云歌单（需登录；未登录抛出 ApiException.unauthorized）
+
+  /// 当前登录用户的歌单（gateway `/v7/get_all_list`，iOS userPlaylists）。
+  Future<List<Playlist>> userPlaylists() async {
+    _requireLogin();
+    final body = <String, dynamic>{
+      'total_ver': 979,
+      'type': 2,
+      'page': 1,
+      'pagesize': 200,
+      'userid': int.tryParse(userId) ?? 0,
+      'token': token,
+    };
+    final json = await _gatewayRequest(
+      '/v7/get_all_list',
+      method: 'POST',
+      body: body,
+      params: const {
+        'total_ver': '979',
+        'type': '2',
+        'page': '1',
+        'pagesize': '200',
+      },
+      router: const {'x-router': 'cloudlist.service.kugou.com'},
+      timeout: const Duration(seconds: 15),
+    );
+    final status = jsonInt(json['status'], 1);
+    final code = jsonInt(json['error_code'] ?? json['errcode'] ?? json['code']);
+    if (status == 0 || code != 0) {
+      final message = jsonText(
+        json['error'] ?? json['error_msg'] ?? json['msg'],
+      );
+      if (code == 20001 ||
+          code == 20002 ||
+          code == 10101 ||
+          message.contains('登录') ||
+          message.contains('token')) {
+        throw ApiException.unauthorized('酷狗登录状态已失效，请重新登录');
+      }
+      throw ApiException(message.isEmpty ? '酷狗歌单加载失败' : message);
+    }
+    final result = <Playlist>[];
+    final seen = <int>{};
+    for (final item in _deepArrays(json, const [
+      'lists',
+      'list',
+      'info',
+      'data',
+      'listinfo',
+      'collection_list',
+      'playlist',
+    ])) {
+      final id = jsonInt(
+        item['listid'] ??
+            item['id'] ??
+            item['global_collection_id'] ??
+            item['specialid'],
+      );
+      if (id <= 0 || !seen.add(id)) continue;
+      final name = cleanTitle(
+        jsonText(
+          item['name'] ??
+              item['listname'] ??
+              item['list_name'] ??
+              item['specialname'] ??
+              item['title'],
+        ),
+      );
+      final cover = normalizeUrl(
+        jsonText(
+          item['pic'] ??
+              item['img'] ??
+              item['cover'] ??
+              item['sizable_cover'] ??
+              item['list_pic'],
+        ).replaceAll('{size}', '240'),
+      );
+      result.add(
+        Playlist(
+          id: id,
+          name: name.isEmpty ? '酷狗歌单' : name,
+          coverUrl: cover.isEmpty ? null : cover,
+          trackCount: jsonInt(
+            item['count'] ??
+                item['song_count'] ??
+                item['total'] ??
+                item['file_count'] ??
+                item['songcount'],
+          ),
+          source: SongSource.kugou,
+        ),
+      );
+    }
+    return result;
   }
 }

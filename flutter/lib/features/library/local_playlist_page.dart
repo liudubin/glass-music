@@ -26,36 +26,23 @@ class LocalPlaylistPage extends ConsumerWidget {
       return GlassPageScaffold(
         title: l10n.emptyPlaylists,
         body: Center(
-          child: Padding(
-            padding: const EdgeInsets.all(20),
-            child: GlassNotice(
-              icon: Icons.queue_music_rounded,
-              message: l10n.emptyPlaylists,
-            ),
+          child: GlassEmptyState(
+            icon: Icons.queue_music_rounded,
+            text: l10n.emptyPlaylists,
           ),
         ),
       );
     }
-    if (playlist.songs.isEmpty) {
-      return GlassPageScaffold(
-        title: playlist.name,
-        body: Center(
-          child: Padding(
-            padding: const EdgeInsets.all(20),
-            child: GlassNotice(
-              icon: Icons.queue_music_rounded,
-              message: l10n.emptyPlaylists,
-            ),
-          ),
-        ),
-      );
-    }
-    return IosPlaylistScaffold(
+    return GlassPageScaffold(
       title: playlist.name,
-      songs: playlist.songs,
-      onRemove: (song) => ref
-          .read(libraryProvider.notifier)
-          .removeFromPlaylist(playlistId, song),
+      body: IosPlaylistScaffold(
+        title: playlist.name,
+        songs: playlist.songs,
+        creatorName: l10n.localMusicLibrary,
+        onRemove: (song) => ref
+            .read(libraryProvider.notifier)
+            .removeFromPlaylist(playlistId, song),
+      ),
     );
   }
 }

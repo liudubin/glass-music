@@ -1198,6 +1198,894 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Search in playlist'**
   String get searchInPlaylist;
+
+  /// No description provided for @homePlatform.
+  ///
+  /// In en, this message translates to:
+  /// **'Home platform'**
+  String get homePlatform;
+
+  /// No description provided for @qqHotPlaylists.
+  ///
+  /// In en, this message translates to:
+  /// **'QQ Music hot playlists'**
+  String get qqHotPlaylists;
+
+  /// No description provided for @songCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} songs'**
+  String songCount(int count);
+
+  /// No description provided for @listCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} lists'**
+  String listCount(int count);
+
+  /// No description provided for @showAllPlaylists.
+  ///
+  /// In en, this message translates to:
+  /// **'Show all ({count})'**
+  String showAllPlaylists(int count);
+
+  /// No description provided for @collapsePlaylistSquare.
+  ///
+  /// In en, this message translates to:
+  /// **'Collapse playlist square'**
+  String get collapsePlaylistSquare;
+
+  /// No description provided for @localSongCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} songs · On device'**
+  String localSongCount(int count);
+
+  /// No description provided for @emptyLocalPlaylists.
+  ///
+  /// In en, this message translates to:
+  /// **'No local playlists yet\nCreate a playlist and save your favorite songs on this device'**
+  String get emptyLocalPlaylists;
+
+  /// No description provided for @noLocalPlaylistsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'No local playlists yet — create one first'**
+  String get noLocalPlaylistsHint;
+
+  /// No description provided for @createPlaylistAndAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'New playlist & add'**
+  String get createPlaylistAndAdd;
+
+  /// No description provided for @createdAndAdded.
+  ///
+  /// In en, this message translates to:
+  /// **'Created \"{name}\" and added'**
+  String createdAndAdded(String name);
+
+  /// No description provided for @addedToPlaylistName.
+  ///
+  /// In en, this message translates to:
+  /// **'Added to \"{name}\"'**
+  String addedToPlaylistName(String name);
+
+  /// No description provided for @playlistCreated.
+  ///
+  /// In en, this message translates to:
+  /// **'Created \"{name}\"'**
+  String playlistCreated(String name);
+
+  /// No description provided for @playlistDeleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Local playlist deleted'**
+  String get playlistDeleted;
+
+  /// No description provided for @deletePlaylist.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete playlist'**
+  String get deletePlaylist;
+
+  /// No description provided for @librarySubtitleNetease.
+  ///
+  /// In en, this message translates to:
+  /// **'NetEase Cloud Music playlists'**
+  String get librarySubtitleNetease;
+
+  /// No description provided for @librarySubtitleQQ.
+  ///
+  /// In en, this message translates to:
+  /// **'QQ Music favorites & playlists'**
+  String get librarySubtitleQQ;
+
+  /// No description provided for @librarySubtitleKugou.
+  ///
+  /// In en, this message translates to:
+  /// **'Kugou cloud playlists'**
+  String get librarySubtitleKugou;
+
+  /// No description provided for @searchHistoryCleared.
+  ///
+  /// In en, this message translates to:
+  /// **'Search history cleared'**
+  String get searchHistoryCleared;
+
+  /// No description provided for @foundSongs.
+  ///
+  /// In en, this message translates to:
+  /// **'Found {count} songs · {platform}'**
+  String foundSongs(int count, String platform);
+
+  /// No description provided for @loadMore.
+  ///
+  /// In en, this message translates to:
+  /// **'Load more'**
+  String get loadMore;
+
+  /// No description provided for @themeModeToast.
+  ///
+  /// In en, this message translates to:
+  /// **'Theme: {mode}'**
+  String themeModeToast(String mode);
+
+  /// No description provided for @notLoggedInHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Not logged in · scan to sync playlists'**
+  String get notLoggedInHint;
+
+  /// No description provided for @accountHubFooter.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in to sync playlists and improve playback availability'**
+  String get accountHubFooter;
+
+  /// No description provided for @settingsAccountPlatform.
+  ///
+  /// In en, this message translates to:
+  /// **'Accounts & platforms'**
+  String get settingsAccountPlatform;
+
+  /// No description provided for @accountLogin.
+  ///
+  /// In en, this message translates to:
+  /// **'Account sign-in'**
+  String get accountLogin;
+
+  /// No description provided for @settingsPlaybackSound.
+  ///
+  /// In en, this message translates to:
+  /// **'Playback & sound'**
+  String get settingsPlaybackSound;
+
+  /// No description provided for @sourceAndQuality.
+  ///
+  /// In en, this message translates to:
+  /// **'Source & quality'**
+  String get sourceAndQuality;
+
+  /// No description provided for @thirdPartySources.
+  ///
+  /// In en, this message translates to:
+  /// **'Third-party sources'**
+  String get thirdPartySources;
+
+  /// No description provided for @featureComingSoon.
+  ///
+  /// In en, this message translates to:
+  /// **'Coming in a future version'**
+  String get featureComingSoon;
+
+  /// No description provided for @equalizer.
+  ///
+  /// In en, this message translates to:
+  /// **'Equalizer'**
+  String get equalizer;
+
+  /// No description provided for @featureOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Off'**
+  String get featureOff;
+
+  /// No description provided for @downloadManager.
+  ///
+  /// In en, this message translates to:
+  /// **'Download manager'**
+  String get downloadManager;
+
+  /// No description provided for @ok.
+  ///
+  /// In en, this message translates to:
+  /// **'OK'**
+  String get ok;
+
+  /// No description provided for @searchSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Search settings'**
+  String get searchSettings;
+
+  /// No description provided for @iconStyle.
+  ///
+  /// In en, this message translates to:
+  /// **'Icon style'**
+  String get iconStyle;
+
+  /// No description provided for @iconStyleSystem.
+  ///
+  /// In en, this message translates to:
+  /// **'System symbols'**
+  String get iconStyleSystem;
+
+  /// No description provided for @languageChanged.
+  ///
+  /// In en, this message translates to:
+  /// **'Language changed'**
+  String get languageChanged;
+
+  /// No description provided for @webLoginNoCookie.
+  ///
+  /// In en, this message translates to:
+  /// **'No cookies read — make sure you\'ve signed in on the page'**
+  String get webLoginNoCookie;
+
+  /// No description provided for @moreActions.
+  ///
+  /// In en, this message translates to:
+  /// **'More actions'**
+  String get moreActions;
+
+  /// No description provided for @waitForPlayback.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for playback…'**
+  String get waitForPlayback;
+
+  /// No description provided for @noLyricsTapCover.
+  ///
+  /// In en, this message translates to:
+  /// **'No lyrics — tap the cover for the full lyrics page'**
+  String get noLyricsTapCover;
+
+  /// No description provided for @hourUnit.
+  ///
+  /// In en, this message translates to:
+  /// **'h'**
+  String get hourUnit;
+
+  /// No description provided for @dayUnit.
+  ///
+  /// In en, this message translates to:
+  /// **'d'**
+  String get dayUnit;
+
+  /// No description provided for @comments.
+  ///
+  /// In en, this message translates to:
+  /// **'Comments'**
+  String get comments;
+
+  /// No description provided for @hotComments.
+  ///
+  /// In en, this message translates to:
+  /// **'Highlights'**
+  String get hotComments;
+
+  /// No description provided for @latestComments.
+  ///
+  /// In en, this message translates to:
+  /// **'Latest'**
+  String get latestComments;
+
+  /// No description provided for @hotCommentBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'Hot'**
+  String get hotCommentBadge;
+
+  /// No description provided for @commentsLoadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t load comments'**
+  String get commentsLoadFailed;
+
+  /// No description provided for @noComments.
+  ///
+  /// In en, this message translates to:
+  /// **'No comments yet'**
+  String get noComments;
+
+  /// No description provided for @repliesCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} replies'**
+  String repliesCount(int count);
+
+  /// No description provided for @commentsUnsupported.
+  ///
+  /// In en, this message translates to:
+  /// **'Comments aren\'t available for this song'**
+  String get commentsUnsupported;
+
+  /// No description provided for @artistHome.
+  ///
+  /// In en, this message translates to:
+  /// **'Artist'**
+  String get artistHome;
+
+  /// No description provided for @hotSongs.
+  ///
+  /// In en, this message translates to:
+  /// **'Popular songs'**
+  String get hotSongs;
+
+  /// No description provided for @hotSongsAlbumsCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Popular songs: {songs} · Albums: {albums}'**
+  String hotSongsAlbumsCount(int songs, int albums);
+
+  /// No description provided for @searchArtistSongs.
+  ///
+  /// In en, this message translates to:
+  /// **'Search artist songs'**
+  String get searchArtistSongs;
+
+  /// No description provided for @noSongs.
+  ///
+  /// In en, this message translates to:
+  /// **'No songs'**
+  String get noSongs;
+
+  /// No description provided for @albums.
+  ///
+  /// In en, this message translates to:
+  /// **'Albums'**
+  String get albums;
+
+  /// No description provided for @noAlbums.
+  ///
+  /// In en, this message translates to:
+  /// **'No albums yet'**
+  String get noAlbums;
+
+  /// No description provided for @playNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Play now'**
+  String get playNow;
+
+  /// No description provided for @viewArtist.
+  ///
+  /// In en, this message translates to:
+  /// **'View artist'**
+  String get viewArtist;
+
+  /// No description provided for @viewAlbum.
+  ///
+  /// In en, this message translates to:
+  /// **'View album'**
+  String get viewAlbum;
+
+  /// No description provided for @searchSongs.
+  ///
+  /// In en, this message translates to:
+  /// **'Search songs'**
+  String get searchSongs;
+
+  /// No description provided for @viewComments.
+  ///
+  /// In en, this message translates to:
+  /// **'View comments'**
+  String get viewComments;
+
+  /// No description provided for @downloadSong.
+  ///
+  /// In en, this message translates to:
+  /// **'Download song'**
+  String get downloadSong;
+
+  /// No description provided for @downloadQuality.
+  ///
+  /// In en, this message translates to:
+  /// **'Download quality'**
+  String get downloadQuality;
+
+  /// No description provided for @downloadStarted.
+  ///
+  /// In en, this message translates to:
+  /// **'Download started'**
+  String get downloadStarted;
+
+  /// No description provided for @downloadDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Download complete'**
+  String get downloadDone;
+
+  /// No description provided for @downloadPaused.
+  ///
+  /// In en, this message translates to:
+  /// **'Paused'**
+  String get downloadPaused;
+
+  /// No description provided for @alreadyDownloading.
+  ///
+  /// In en, this message translates to:
+  /// **'Already in downloads'**
+  String get alreadyDownloading;
+
+  /// No description provided for @downloadsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No downloaded songs yet'**
+  String get downloadsEmpty;
+
+  /// No description provided for @deleteDownload.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete download'**
+  String get deleteDownload;
+
+  /// No description provided for @pauseDownload.
+  ///
+  /// In en, this message translates to:
+  /// **'Pause'**
+  String get pauseDownload;
+
+  /// No description provided for @resumeDownload.
+  ///
+  /// In en, this message translates to:
+  /// **'Resume'**
+  String get resumeDownload;
+
+  /// No description provided for @localFile.
+  ///
+  /// In en, this message translates to:
+  /// **'Local file'**
+  String get localFile;
+
+  /// No description provided for @downloadedCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} downloaded'**
+  String downloadedCount(int count);
+
+  /// No description provided for @downloadAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Download all'**
+  String get downloadAll;
+
+  /// No description provided for @downloadQueued.
+  ///
+  /// In en, this message translates to:
+  /// **'Queued'**
+  String get downloadQueued;
+
+  /// No description provided for @customSources.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom Sources'**
+  String get customSources;
+
+  /// No description provided for @importAndManage.
+  ///
+  /// In en, this message translates to:
+  /// **'Import & Manage'**
+  String get importAndManage;
+
+  /// No description provided for @importSources.
+  ///
+  /// In en, this message translates to:
+  /// **'Import Sources'**
+  String get importSources;
+
+  /// No description provided for @pasteSourceContent.
+  ///
+  /// In en, this message translates to:
+  /// **'Paste JSON / config / script text'**
+  String get pasteSourceContent;
+
+  /// No description provided for @sourceUrlHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter remote source URL'**
+  String get sourceUrlHint;
+
+  /// No description provided for @recognizeAndImport.
+  ///
+  /// In en, this message translates to:
+  /// **'Recognize & Import'**
+  String get recognizeAndImport;
+
+  /// No description provided for @sourceList.
+  ///
+  /// In en, this message translates to:
+  /// **'Source List'**
+  String get sourceList;
+
+  /// No description provided for @noSources.
+  ///
+  /// In en, this message translates to:
+  /// **'No sources yet. Import one first.'**
+  String get noSources;
+
+  /// No description provided for @sourceDeleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Deleted source: {name}'**
+  String sourceDeleted(String name);
+
+  /// No description provided for @importedSources.
+  ///
+  /// In en, this message translates to:
+  /// **'Imported {count} sources'**
+  String importedSources(int count);
+
+  /// No description provided for @importFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Import Failed'**
+  String get importFailed;
+
+  /// No description provided for @untitledSource.
+  ///
+  /// In en, this message translates to:
+  /// **'Untitled source'**
+  String get untitledSource;
+
+  /// No description provided for @allPlatforms.
+  ///
+  /// In en, this message translates to:
+  /// **'All Platforms'**
+  String get allPlatforms;
+
+  /// No description provided for @editSource.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit Source'**
+  String get editSource;
+
+  /// No description provided for @save.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get save;
+
+  /// No description provided for @sourceName.
+  ///
+  /// In en, this message translates to:
+  /// **'Source Name'**
+  String get sourceName;
+
+  /// No description provided for @sourceType.
+  ///
+  /// In en, this message translates to:
+  /// **'Type'**
+  String get sourceType;
+
+  /// No description provided for @sourcePlatform.
+  ///
+  /// In en, this message translates to:
+  /// **'Platform'**
+  String get sourcePlatform;
+
+  /// No description provided for @sourceQuality.
+  ///
+  /// In en, this message translates to:
+  /// **'Quality'**
+  String get sourceQuality;
+
+  /// No description provided for @urlTemplate.
+  ///
+  /// In en, this message translates to:
+  /// **'URL Template'**
+  String get urlTemplate;
+
+  /// No description provided for @scriptContent.
+  ///
+  /// In en, this message translates to:
+  /// **'Script Content'**
+  String get scriptContent;
+
+  /// No description provided for @valuePath.
+  ///
+  /// In en, this message translates to:
+  /// **'Value Path'**
+  String get valuePath;
+
+  /// No description provided for @sourceHeaders.
+  ///
+  /// In en, this message translates to:
+  /// **'Headers'**
+  String get sourceHeaders;
+
+  /// No description provided for @headersHint.
+  ///
+  /// In en, this message translates to:
+  /// **'One key: value per line'**
+  String get headersHint;
+
+  /// No description provided for @enable.
+  ///
+  /// In en, this message translates to:
+  /// **'Enabled'**
+  String get enable;
+
+  /// No description provided for @lastError.
+  ///
+  /// In en, this message translates to:
+  /// **'Last error: {error}'**
+  String lastError(String error);
+
+  /// No description provided for @testSource.
+  ///
+  /// In en, this message translates to:
+  /// **'Test'**
+  String get testSource;
+
+  /// No description provided for @sourceMode.
+  ///
+  /// In en, this message translates to:
+  /// **'Source mode'**
+  String get sourceMode;
+
+  /// No description provided for @sourceModeAuto.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto (official first, then third-party)'**
+  String get sourceModeAuto;
+
+  /// No description provided for @sourceModeOfficial.
+  ///
+  /// In en, this message translates to:
+  /// **'Official only'**
+  String get sourceModeOfficial;
+
+  /// No description provided for @sourceModeThirdParty.
+  ///
+  /// In en, this message translates to:
+  /// **'Prefer third-party'**
+  String get sourceModeThirdParty;
+
+  /// No description provided for @thirdPartyQuality.
+  ///
+  /// In en, this message translates to:
+  /// **'Third-party quality'**
+  String get thirdPartyQuality;
+
+  /// No description provided for @importFromClipboard.
+  ///
+  /// In en, this message translates to:
+  /// **'Import from clipboard'**
+  String get importFromClipboard;
+
+  /// No description provided for @pasteImport.
+  ///
+  /// In en, this message translates to:
+  /// **'Pasted Import'**
+  String get pasteImport;
+
+  /// No description provided for @updateSource.
+  ///
+  /// In en, this message translates to:
+  /// **'Update source'**
+  String get updateSource;
+
+  /// No description provided for @sourceTestOk.
+  ///
+  /// In en, this message translates to:
+  /// **'Test passed'**
+  String get sourceTestOk;
+
+  /// No description provided for @clipboardEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Clipboard is empty'**
+  String get clipboardEmpty;
+
+  /// No description provided for @sourcesEnabledCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} enabled'**
+  String sourcesEnabledCount(int count);
+
+  /// No description provided for @unblockUnavailableSongs.
+  ///
+  /// In en, this message translates to:
+  /// **'Try third-party sources for unavailable songs'**
+  String get unblockUnavailableSongs;
+
+  /// No description provided for @sourceKindText.
+  ///
+  /// In en, this message translates to:
+  /// **'Text'**
+  String get sourceKindText;
+
+  /// No description provided for @sourceKindUrl.
+  ///
+  /// In en, this message translates to:
+  /// **'URL'**
+  String get sourceKindUrl;
+
+  /// No description provided for @sourceKindScript.
+  ///
+  /// In en, this message translates to:
+  /// **'Script'**
+  String get sourceKindScript;
+
+  /// No description provided for @sourcesImportHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Supports MusicFree plugins, LX / BakaMusic scripts and HTTP subscriptions; paste text or enter a URL.'**
+  String get sourcesImportHint;
+
+  /// No description provided for @searchThirdParty.
+  ///
+  /// In en, this message translates to:
+  /// **'Third-party sources'**
+  String get searchThirdParty;
+
+  /// No description provided for @thirdPartyNoSources.
+  ///
+  /// In en, this message translates to:
+  /// **'No third-party sources yet — import one in Settings'**
+  String get thirdPartyNoSources;
+
+  /// No description provided for @eqUnsupported.
+  ///
+  /// In en, this message translates to:
+  /// **'Equalizer isn\'t supported on this device'**
+  String get eqUnsupported;
+
+  /// No description provided for @preamp.
+  ///
+  /// In en, this message translates to:
+  /// **'Pre-amp'**
+  String get preamp;
+
+  /// No description provided for @customPresets.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom presets'**
+  String get customPresets;
+
+  /// No description provided for @saveCustomPreset.
+  ///
+  /// In en, this message translates to:
+  /// **'Save as custom preset'**
+  String get saveCustomPreset;
+
+  /// No description provided for @presetName.
+  ///
+  /// In en, this message translates to:
+  /// **'Preset name'**
+  String get presetName;
+
+  /// No description provided for @presetNameExists.
+  ///
+  /// In en, this message translates to:
+  /// **'A preset with this name already exists'**
+  String get presetNameExists;
+
+  /// No description provided for @resetEq.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset'**
+  String get resetEq;
+
+  /// No description provided for @deletePreset.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete preset'**
+  String get deletePreset;
+
+  /// No description provided for @flatPreset.
+  ///
+  /// In en, this message translates to:
+  /// **'Default'**
+  String get flatPreset;
+
+  /// No description provided for @myCloudPlaylists.
+  ///
+  /// In en, this message translates to:
+  /// **'My playlists'**
+  String get myCloudPlaylists;
+
+  /// No description provided for @loginToViewPlaylists.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in to {platform} to see your playlists'**
+  String loginToViewPlaylists(String platform);
+
+  /// No description provided for @createShort.
+  ///
+  /// In en, this message translates to:
+  /// **'New'**
+  String get createShort;
+
+  /// No description provided for @cloudCreateHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a name — the playlist syncs to {platform}'**
+  String cloudCreateHint(String platform);
+
+  /// No description provided for @deletePlaylistConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete playlist “{name}”?'**
+  String deletePlaylistConfirm(String name);
+
+  /// No description provided for @privatePlaylist.
+  ///
+  /// In en, this message translates to:
+  /// **'Private'**
+  String get privatePlaylist;
+
+  /// No description provided for @likedPlaylist.
+  ///
+  /// In en, this message translates to:
+  /// **'My Liked Music'**
+  String get likedPlaylist;
+
+  /// No description provided for @syncing.
+  ///
+  /// In en, this message translates to:
+  /// **'Syncing…'**
+  String get syncing;
+
+  /// No description provided for @createPlaylistFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t create playlist'**
+  String get createPlaylistFailed;
+
+  /// No description provided for @deletePlaylistFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t delete playlist'**
+  String get deletePlaylistFailed;
+
+  /// No description provided for @artists.
+  ///
+  /// In en, this message translates to:
+  /// **'Artists'**
+  String get artists;
+
+  /// No description provided for @foundArtists.
+  ///
+  /// In en, this message translates to:
+  /// **'Found {count} artists · {platform}'**
+  String foundArtists(int count, String platform);
+
+  /// No description provided for @foundAlbums.
+  ///
+  /// In en, this message translates to:
+  /// **'Found {count} albums · {platform}'**
+  String foundAlbums(int count, String platform);
+
+  /// No description provided for @noArtistResults.
+  ///
+  /// In en, this message translates to:
+  /// **'{platform} found no matching artists'**
+  String noArtistResults(String platform);
+
+  /// No description provided for @noAlbumResults.
+  ///
+  /// In en, this message translates to:
+  /// **'{platform} found no matching albums'**
+  String noAlbumResults(String platform);
+
+  /// No description provided for @unknownArtist.
+  ///
+  /// In en, this message translates to:
+  /// **'Unknown artist'**
+  String get unknownArtist;
 }
 
 class _AppLocalizationsDelegate
