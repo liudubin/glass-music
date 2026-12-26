@@ -16,6 +16,7 @@ struct ThemeModePanel: View {
     @AppStorage("glass.showSongVIPBadge") private var showSongVIPBadge = true
     @AppStorage("glass.iconStyle") private var iconStyleRaw = AppIconStyle.ktClay.rawValue
     @AppStorage(SnowfallPreference.key) private var snowfallEnabled = true
+    @AppStorage(SnowfallPreference.speedKey) private var snowSpeed: Double = SnowfallPreference.defaultSpeed
     @AppStorage(GlassLiquidGlassPreference.key) private var liquidGlassEffects = GlassLiquidGlassPreference.defaultValue
     @AppStorage("glass.debugFPS") private var debugFPSOverlay = false
     @AppStorage("glass.legacyTabCornerRadius") private var legacyTabCornerRadius = 32.0
@@ -309,6 +310,24 @@ struct ThemeModePanel: View {
         }
         .toggleStyle(.glassSwitch)
         .tint(settingsAccent)
+
+        if snowfallEnabled {
+            HStack(spacing: 8) {
+                Image(systemName: "wind")
+                    .font(.system(size: 14))
+                    .foregroundStyle(settingsAccent)
+                    .frame(width: 28)
+                Text("飘雪速度")
+                    .font(GlassFont.appFont(15))
+                    .foregroundStyle(Color.glassLabel)
+                Spacer()
+                Text(String(format: "%.1f×", snowSpeed))
+                    .font(GlassFont.appFont(12, .semibold))
+                    .foregroundStyle(settingsAccent)
+            }
+            Slider(value: $snowSpeed, in: 0.3...2.5, step: 0.1)
+                .tint(settingsAccent)
+        }
 
         Divider().overlay(Color.glassComment.opacity(0.15))
 

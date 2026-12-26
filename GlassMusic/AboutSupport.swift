@@ -22,6 +22,7 @@ enum ChangelogStore {
             version: "0.1.10",
             title: "圣诞主题 + 性能优化",
             features: [
+                "飘雪速度可调：主题模式里「圣诞飘雪」下面新增「飘雪速度」滑杆（0.3× ~ 2.5×，默认 1.0×）",
                 "飘雪改用真正的六角雪花晶体：大粒（半径 3.2pt 以上）是 6 条主臂 + 两段 60° 分枝的雪晶，带缓慢自转；小粒是圆点，不再全是圆点",
                 "飘雪性能：雪花形状改成预生成单位路径 + Canvas 上下文变换复用（原来每帧每片都重建 18 段 Path）、flake 参数缓存、数量 93→71、帧率 30→25fps —— 播放中滑动不再掉帧",
                 "修复「点设置闪退」：真因是 SwiftUI 的 ViewBuilder 类型爆炸——设置页 body 的 VStack 里塞了几张超大卡片（一张卡就有二十来个 if 子块），拼出来的 TupleView<…> 类型嵌套极深；真机主线程栈只有 1MB，运行时解析这个类型名（swift_getTypeByMangledName）递归到爆栈（EXC_BAD_ACCESS / SIGSEGV）。把设置页的卡片、卡片内的每一组行都拆成独立的 @ViewBuilder 属性，每个 ViewBuilder 只保留 2~3 个子块",

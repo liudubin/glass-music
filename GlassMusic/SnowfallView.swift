@@ -15,8 +15,10 @@ struct SnowfallView: View {
     var density: Double = 1
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.colorScheme) private var colorScheme
-    /// 当前时间（秒）。每 1/30 秒由主线程 task 更新一次，驱动 Canvas 重绘
+    /// 当前时间（秒）。每 40ms 由主线程 task 更新一次，驱动 Canvas 重绘
     @State private var now: TimeInterval = Date().timeIntervalSinceReferenceDate
+    /// 飘雪速度倍率（设置页「主题模式」里调）
+    @AppStorage(SnowfallPreference.speedKey) private var snowSpeed: Double = SnowfallPreference.defaultSpeed
 
     private struct Flake {
         let x0: Double        // 起始横坐标（0~1，相对宽度）
@@ -114,8 +116,9 @@ struct SnowfallView: View {
             let count = max(20, min(90, Int(Double(w) / 5.5 * density)))
             let flakes = Self.cachedFlakes(count)
             let snow = colorScheme == .dark ? Color.white : Color(red: 0.62, green: 0.70, blue: 0.86)
+            let speed = min(3, max(0.2, snowSpeed))
             Canvas { ctx, _ in
-                let t = reduceMotion ? 0 : now
+                let t = reduceMotion ? 0 : now * speed
                 for f in flakes {
                     let y: Double
                     let x: Double
@@ -164,6 +167,9 @@ struct SnowfallView: View {
 /// 圣诞飘雪开关（设置页「主题模式」里）
 enum SnowfallPreference {
     static let key = "glass.snowfall.enabled"
+    /// 飘雪速度倍率（0.3~2.5，默认 1.0）
+    static let speedKey = "glass.snowfall.speed"
+    static let defaultSpeed = 1.0
     /// 默认开启，与设置页 @AppStorage 的默认值保持一致。
     /// 注意：UserDefaults.bool(forKey:) 在键不存在时返回 false，会和设置页显示的「开」对不上，
     /// 所以这里用 object(forKey:) 判断「有没有写过」。
