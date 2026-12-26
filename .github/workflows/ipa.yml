@@ -116,7 +116,8 @@ jobs:
           SSH_HOST: 8.163.69.242
           SSH_USER: root
           SERVER_DIR: /var/www/glassmusic/glassmusic
-          BASE_URL: https://glassmusic.xin/glassmusic
+          # 域名 DNS/证书就绪前先用 IP，保证 update.json 里的 ipa_url 对所有客户端可达；域名上线后同一目录也会通过 HTTPS 提供
+          BASE_URL: http://8.163.69.242/glassmusic
         run: |
           set -euo pipefail
           IPA="${{ steps.package.outputs.ipa }}"
