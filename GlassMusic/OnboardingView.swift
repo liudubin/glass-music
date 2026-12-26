@@ -368,7 +368,7 @@ struct OnboardingView: View {
     private var disclaimerPage: some View {
         VStack(spacing: 18) {
             Spacer()
-            Image(systemName: "shield.checkmark")
+            Image(systemName: "checkmark.shield.fill")
                 .font(.system(size: 30, weight: .semibold))
                 .foregroundStyle(.white)
                 .frame(width: 72, height: 72)
