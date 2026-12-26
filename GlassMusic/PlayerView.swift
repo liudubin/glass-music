@@ -2943,6 +2943,10 @@ struct PlayerView: View {
             resetSwipe()
             return
         }
+        guard let startSongKey = song?.identityKey else {
+            resetSwipe()
+            return
+        }
         let flyOut: CGFloat = direction * 560
         let flyIn: CGFloat = -direction * 560
         swipeTask?.cancel()
@@ -2953,6 +2957,11 @@ struct PlayerView: View {
             do { try await Task.sleep(nanoseconds: 170_000_000) } catch { return }
             // 动画期间开关被关闭：面板直接复位，避免卡在屏幕外
             guard swipeSwitchSong else {
+                resetSwipe()
+                return
+            }
+            // 延迟期间歌曲已经变化（外部切歌/自然播完）：丢弃这次过期的滑动切歌
+            guard song?.identityKey == startSongKey else {
                 resetSwipe()
                 return
             }

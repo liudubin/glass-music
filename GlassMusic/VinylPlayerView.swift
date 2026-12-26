@@ -160,10 +160,16 @@ struct VinylTurntableView: View {
             resetSwipe()
             return
         }
+        let startTrackId = trackId
         swipeTask?.cancel()
         withAnimation(.easeOut(duration: 0.20)) { dragOffset = direction * discSize * 1.25 }
         swipeTask = Task { @MainActor in
             do { try await Task.sleep(nanoseconds: 220_000_000) } catch { return }
+            // 延迟期间歌曲已变化：丢弃这次过期滑动，避免多切一首
+            guard trackId == startTrackId else {
+                resetSwipe()
+                return
+            }
             action()
             var transaction = Transaction()
             transaction.disablesAnimations = true
