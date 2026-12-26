@@ -15,8 +15,6 @@ struct ThemeModePanel: View {
     @AppStorage("glass.tabLabelsVisible") private var tabLabelsVisible = true
     @AppStorage("glass.showSongVIPBadge") private var showSongVIPBadge = true
     @AppStorage("glass.iconStyle") private var iconStyleRaw = AppIconStyle.ktClay.rawValue
-    @AppStorage(SnowfallPreference.key) private var snowfallEnabled = true
-    @AppStorage(SnowfallPreference.speedKey) private var snowSpeed: Double = SnowfallPreference.defaultSpeed
     @AppStorage(GlassLiquidGlassPreference.key) private var liquidGlassEffects = GlassLiquidGlassPreference.defaultValue
     @AppStorage("glass.debugFPS") private var debugFPSOverlay = false
     @AppStorage("glass.legacyTabCornerRadius") private var legacyTabCornerRadius = 32.0
@@ -51,7 +49,6 @@ struct ThemeModePanel: View {
     @ViewBuilder
     private var themeModeRowsBottom: some View {
         themeModeRowsBottom_p1
-        themeModeRowsBottom_p2
         themeModeRowsBottom_p3
     }
 
@@ -232,7 +229,7 @@ struct ThemeModePanel: View {
                     .font(GlassFont.appFont(15))
                     .foregroundStyle(Color.glassLabel)
                 Spacer()
-                Text(theme.customAccentHex == nil ? (theme.accent.isSeasonal ? "圣诞 · 限时" : "预设") : "已自定义")
+                Text(theme.customAccentHex == nil ? "预设" : "已自定义")
                     .font(GlassFont.appFont(11.5, .medium))
                     .foregroundStyle(Color.glassComment)
                     .padding(.horizontal, 9).padding(.vertical, 4)
@@ -260,14 +257,6 @@ struct ThemeModePanel: View {
                                             Circle().strokeBorder(settingsAccent, lineWidth: 2.5).padding(-4)
                                         }
                                     }
-                                    .overlay(alignment: .topTrailing) {
-                                        if accent.isSeasonal {
-                                            Image(systemName: "sparkle")
-                                                .font(.system(size: 9, weight: .bold))
-                                                .foregroundStyle(accent.highlight)
-                                                .offset(x: 4, y: -4)
-                                        }
-                                    }
                                 Text(accent.rawValue)
                                         .font(GlassFont.appFont(10.5, selected ? .semibold : .regular))
                                         .foregroundStyle(selected ? Color.glassLabel : Color.glassComment)
@@ -283,50 +272,6 @@ struct ThemeModePanel: View {
                 }
                 .padding(.vertical, 2)
             }
-        }
-
-        Divider().overlay(Color.glassComment.opacity(0.15))
-
-    }
-
-    @ViewBuilder
-    private var themeModeRowsBottom_p2: some View {
-        Toggle(isOn: $snowfallEnabled) {
-            HStack(spacing: 8) {
-                Image(systemName: "snowflake")
-                    .font(.system(size: 14))
-                    .foregroundStyle(settingsAccent)
-                    .frame(width: 28)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("圣诞飘雪")
-                        .font(GlassFont.appFont(15))
-                        .foregroundStyle(Color.glassLabel)
-                    Text("主页、搜索、音乐库、我的 四个页面飘雪；「减弱动态效果」开启时只显示静态薄雪")
-                        .font(GlassFont.appFont(11))
-                        .foregroundStyle(Color.glassComment)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-            }
-        }
-        .toggleStyle(.glassSwitch)
-        .tint(settingsAccent)
-
-        if snowfallEnabled {
-            HStack(spacing: 8) {
-                Image(systemName: "wind")
-                    .font(.system(size: 14))
-                    .foregroundStyle(settingsAccent)
-                    .frame(width: 28)
-                Text("飘雪速度")
-                    .font(GlassFont.appFont(15))
-                    .foregroundStyle(Color.glassLabel)
-                Spacer()
-                Text(String(format: "%.1f×", snowSpeed))
-                    .font(GlassFont.appFont(12, .semibold))
-                    .foregroundStyle(settingsAccent)
-            }
-            Slider(value: $snowSpeed, in: 0.3...2.5, step: 0.1)
-                .tint(settingsAccent)
         }
 
         Divider().overlay(Color.glassComment.opacity(0.15))

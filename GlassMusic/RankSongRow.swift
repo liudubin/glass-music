@@ -83,12 +83,10 @@ struct RankSongRow: View {
         // 内部的 SongCell 已经带了 rowVertical 的垂直留白，这一层只补水平方向，避免留白叠两份
         .padding(.horizontal, GlassListSpacing.row)
         .background {
-            if !reduceTransparency {
-                GlassPane(shape: RoundedRectangle(cornerRadius: corner, style: .continuous))
-            } else {
-                RoundedRectangle(cornerRadius: corner, style: .continuous)
-                    .fill(Color.white.opacity(0.06))
-            }
+            // 不用 GlassPane（iOS 26 glassEffect）：液态玻璃会把行内容再采样折射一遍，
+            // 首行会多出一层内嵌的圆角框残影，滚动时也费 —— 背景是纯深色渐变，静态填充即可
+            RoundedRectangle(cornerRadius: corner, style: .continuous)
+                .fill(Color.white.opacity(reduceTransparency ? 0.06 : 0.10))
         }
         .overlay {
             RoundedRectangle(cornerRadius: corner, style: .continuous)

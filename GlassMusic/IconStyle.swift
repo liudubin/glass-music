@@ -5,25 +5,9 @@ import UIKit
 enum GlassIconSlot: Int, CaseIterable {
     case home, search, library, profile, fav, history, font, settings, download, playlist
 
-    /// 「圣诞」风格：SF Symbols 自带的节日符号（只选 iOS 15 就有的，避免低版本崩）
-    var christmasSymbol: String {
-        switch self {
-        case .home: return "house.fill"                 // 房子（屋顶像雪）
-        case .search: return "sparkle.magnifyingglass"  // 带闪星的放大镜（iOS 15+）
-        case .library: return "books.vertical.fill"
-        case .profile: return "person.crop.circle.fill"
-        case .fav: return "heart.fill"                  // 爱心 = 礼物上的
-        case .history: return "clock.arrow.circlepath"
-        case .font: return "textformat"
-        case .settings: return "gearshape.fill"
-        case .download: return "arrow.down.circle.fill"
-        case .playlist: return "music.note.list"
-        }
-    }
-
-    /// 某个图标位在符号类风格（system / christmas）下该用的 SF Symbol
+    /// 某个图标位该用的 SF Symbol
     func symbol(for style: AppIconStyle) -> String {
-        style == .christmas ? christmasSymbol : systemFallback
+        systemFallback
     }
 
     /// 「系统符号」风格时使用的 SF Symbol
@@ -46,13 +30,12 @@ enum GlassIconSlot: Int, CaseIterable {
 /// 应用内可选的图标风格。除「系统符号」外，每套都是 1024×1024 的 4+6 图标总表（sheet），
 /// 按归一化矩形裁剪出单个图标 —— 一套风格只占 1 张资源图。
 enum AppIconStyle: String, CaseIterable, Identifiable {
-    case christmas, ktClay, cuteClay, clay3D, doraemon, system
+    case ktClay, cuteClay, clay3D, doraemon, system
 
     var id: String { rawValue }
 
     var title: String {
         switch self {
-        case .christmas: return "圣诞"
         case .ktClay: return "KT猫·黏土"
         case .cuteClay: return "可爱黏土"
         case .clay3D: return "软糖3D"
@@ -64,7 +47,6 @@ enum AppIconStyle: String, CaseIterable, Identifiable {
     /// 图标总表资源名；nil 表示用 SF Symbols
     var sheet: String? {
         switch self {
-        case .christmas: return nil   // 用 SF Symbols 的节日符号，不需要图标总表
         case .ktClay: return "IconSheetKTClay"
         case .cuteClay: return "IconSheetCuteClay"
         case .clay3D: return "IconSheetClay3D"
@@ -75,7 +57,7 @@ enum AppIconStyle: String, CaseIterable, Identifiable {
 
     /// 「我的」页右上角主题按钮（月亮）用的图标资源
     var themeAsset: String? {
-        (self == .system || self == .christmas) ? nil : "ThemeIcon_\(rawValue)"
+        self == .system ? nil : "ThemeIcon_\(rawValue)"
     }
 
     /// 10 个图标在总表里的归一化裁剪区（每个图标自己的包围盒 + 6px 余量，互不相邻）
@@ -105,7 +87,7 @@ enum AppIconStyle: String, CaseIterable, Identifiable {
                 [0.01172, 0.58300, 0.15625, 0.14257], [0.17578, 0.54590, 0.15918, 0.19921], [0.35351, 0.56836, 0.14843, 0.17285], [0.50390, 0.55859, 0.17578, 0.18164],
                 [0.68652, 0.57715, 0.13183, 0.15722], [0.82910, 0.54883, 0.15820, 0.19335],
             ])
-        case .system, .christmas:
+        case .system:
             return []
         }
     }
@@ -172,7 +154,7 @@ extension AppIconStyle {
         case .profile: name = "profile"
         default: return nil
         }
-        guard self != .system, self != .christmas else { return nil }
+        guard self != .system else { return nil }
         return "TabIcon_\(rawValue)_\(name)"
     }
 }
@@ -274,7 +256,7 @@ extension AppIconStyle {
         case .cuteClay: return "SettingsSheetCuteClay"
         case .clay3D: return "SettingsSheetClay3D"
         case .doraemon: return "SettingsSheetDoraemon"
-        case .system, .christmas: return nil   // 圣诞用 SF Symbols，没有总表
+        case .system: return nil
         }
     }
 
@@ -313,7 +295,7 @@ extension AppIconStyle {
                 [0.01660, 0.64258, 0.15625, 0.13476], [0.19140, 0.62695, 0.14453, 0.14453], [0.36035, 0.62011, 0.14062, 0.16406], [0.51660, 0.63965, 0.14453, 0.13183],
                 [0.67578, 0.62793, 0.15918, 0.14941], [0.85937, 0.61523, 0.12011, 0.17871],
             ])
-        case .system, .christmas:
+        case .system:
             return []
         }
     }

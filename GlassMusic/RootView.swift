@@ -107,9 +107,7 @@ struct RootView: View {
                                 Image(asset)
                             }
                         } else {
-                            // 圣诞图标样式：底栏也用节日符号
-                            let iconStyle = AppIconStyle(rawValue: iconStyleRaw) ?? .ktClay
-                            Label(tabLabelsVisible ? tab.title : "", systemImage: iconStyle == .christmas ? tab.iconSlot.christmasSymbol : tab.icon)
+                            Label(tabLabelsVisible ? tab.title : "", systemImage: tab.icon)
                         }
                     }
                     .tag(tab)
@@ -453,18 +451,26 @@ private struct MiniPlayerAccessoryModifier: ViewModifier {
     let colorScheme: ColorScheme
     let transitionNamespace: Namespace.ID
 
+    private var accessory: some View {
+        MiniPlayerView(
+            showPlayer: $showPlayer,
+            presentation: .accessory,
+            transitionNamespace: transitionNamespace
+        )
+            .padding(.horizontal, 12)
+            .environmentObject(clock)
+            .environment(\.colorScheme, colorScheme)
+    }
+
     func body(content: Content) -> some View {
-        // 始终附加 accessory，仅在内容里按是否有歌切换，避免 TabView 子树因分支切换被重建
-        content.tabViewBottomAccessory {
-            if isActive {
-                MiniPlayerView(
-                    showPlayer: $showPlayer,
-                    presentation: .accessory,
-                    transitionNamespace: transitionNamespace
-                )
-                    .padding(.horizontal, 12)
-                    .environmentObject(clock)
-                    .environment(\.colorScheme, colorScheme)
+        // 始终附加 accessory（避免 TabView 子树因分支切换被重建）。
+        // 没歌时：iOS 26.1+ 用 isEnabled: false 关掉槽位（否则会画一个空玻璃胶囊占位）；
+        // 26.0 没有这个参数，只能退回旧写法（空内容）。
+        if #available(iOS 26.1, *) {
+            content.tabViewBottomAccessory(isEnabled: isActive) { accessory }
+        } else {
+            content.tabViewBottomAccessory {
+                if isActive { accessory }
             }
         }
     }

@@ -60,6 +60,7 @@ struct GlassApp: App {
                 // 未确认前展示首次使用引导页（分页引导 + 免责确认）
                 if !disclaimerAccepted {
                     OnboardingView { disclaimerAccepted = true }
+                        .environmentObject(theme)
                 }
             }
             .environment(\.locale, Locale(identifier: languageRaw))
