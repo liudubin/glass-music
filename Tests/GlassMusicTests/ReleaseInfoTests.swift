@@ -15,8 +15,41 @@ final class ReleaseInfoTests: XCTestCase {
     func testBuildNumberParsing() {
         XCTAssertEqual(UpdateChecker.buildNumber(fromAssetName: "GlassMusic-61-unsigned.ipa"), 61)
         XCTAssertEqual(UpdateChecker.buildNumber(fromAssetName: "GlassMusic-7-unsigned.ipa"), 7)
+        XCTAssertEqual(UpdateChecker.buildNumber(fromAssetName: "GlassMusic-280-v0.1.10-unsigned.ipa"), 280)
         XCTAssertNil(UpdateChecker.buildNumber(fromAssetName: "foo.ipa"))
         XCTAssertNil(UpdateChecker.buildNumber(fromAssetName: "GlassMusic-unsigned.ipa"))
+    }
+
+    func testDottedCurrentBuildParsesLeadingComponent() {
+        XCTAssertEqual(UpdateChecker.parseBuildNumber("109.1"), 109)
+        XCTAssertEqual(UpdateChecker.parseBuildNumber("280"), 280)
+        XCTAssertEqual(UpdateChecker.parseBuildNumber(" 12.3.4 "), 12)
+        XCTAssertEqual(UpdateChecker.parseBuildNumber(""), 0)
+        XCTAssertEqual(UpdateChecker.parseBuildNumber("abc"), 0)
+    }
+
+    func testDefaultUpdateServerUsesHTTPS() {
+        XCTAssertEqual(UpdateChecker.builtInServerURLString, "https://glassmusic.xin/glassmusic/update.json")
+        XCTAssertEqual(UpdateChecker.defaultServerURL?.scheme, "https")
+    }
+
+    func testUpdateAssetNameSanitization() {
+        let fallback = "GlassMusic-280-v0.1.10-unsigned.ipa"
+        XCTAssertEqual(UpdatePackageStore.safeAssetName("GlassMusic-280-v0.1.10-unsigned.ipa", fallback: fallback), fallback)
+        XCTAssertEqual(UpdatePackageStore.safeAssetName("../../Library/evil.ipa", fallback: fallback), "evil.ipa")
+        XCTAssertEqual(UpdatePackageStore.safeAssetName("..", fallback: fallback), fallback)
+        XCTAssertEqual(UpdatePackageStore.safeAssetName("", fallback: fallback), fallback)
+        XCTAssertEqual(UpdatePackageStore.safeAssetName(nil, fallback: fallback), fallback)
+    }
+
+    func testCustomServerSimpleJSONParsingFromVersionedAssetName() throws {
+        let json: [String: Any] = [
+            "version": "0.1.10",
+            "ipa_url": "https://glassmusic.xin/glassmusic/GlassMusic-280-v0.1.10-unsigned.ipa"
+        ]
+        let info = try UpdateChecker.simpleRelease(from: json, fallbackURL: URL(string: "https://glassmusic.xin/glassmusic/update.json")!)
+        XCTAssertEqual(info.buildNumber, 280)
+        XCTAssertEqual(info.assetName, "GlassMusic-280-v0.1.10-unsigned.ipa")
     }
 
     func testCustomServerSimpleJSONParsing() throws {

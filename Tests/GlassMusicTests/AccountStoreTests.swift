@@ -38,6 +38,7 @@ final class AccountStoreTests: XCTestCase {
 
         AccountStore.shared.remove(b)
         XCTAssertNil(AccountStore.shared.activeAccountID(for: .kugou))
+        XCTAssertNil(UserDefaults.standard.string(forKey: "glass.accounts.active.kugou"), "移除当前账号后应清掉持久化的活跃标记")
         XCTAssertTrue(AccountStore.shared.accounts(for: .kugou).isEmpty)
     }
 
@@ -53,6 +54,28 @@ final class AccountStoreTests: XCTestCase {
         XCTAssertEqual(updated?.nickname, "新昵称")
         XCTAssertEqual(updated?.vipBadge, "VIP")
         XCTAssertEqual(updated?.avatarURL?.absoluteString, "https://example.com/a.png")
+    }
+
+    func testUpdateProfileNilKeyTargetsActiveAccount() {
+        let first = AccountStore.shared.upsert(StoredAccount(platform: .qq, nickname: "QQ A", accountKey: "uin:10001", credentials: [:]))
+        let second = AccountStore.shared.upsert(StoredAccount(platform: .qq, nickname: "QQ B", accountKey: "uin:10002", credentials: [:]))
+        XCTAssertEqual(AccountStore.shared.activeAccount(for: .qq)?.id, second.id)
+
+        AccountStore.shared.updateProfile(platform: .qq, accountKey: nil, nickname: "QQ B 改名", avatarURL: nil, vipBadge: "SVIP")
+        let accounts = AccountStore.shared.accounts(for: .qq)
+        XCTAssertEqual(accounts.first(where: { $0.id == first.id })?.nickname, "QQ A", "nil 不应再覆盖第一个账号")
+        XCTAssertEqual(accounts.first(where: { $0.id == second.id })?.nickname, "QQ B 改名")
+        XCTAssertEqual(accounts.first(where: { $0.id == second.id })?.vipBadge, "SVIP")
+
+        AccountStore.shared.updateProfile(platform: .qq, accountKey: "uin:10001", nickname: "QQ A 改名", avatarURL: nil, vipBadge: "VIP")
+        XCTAssertEqual(AccountStore.shared.accounts(for: .qq).first(where: { $0.id == first.id })?.nickname, "QQ A 改名")
+        XCTAssertEqual(AccountStore.shared.accounts(for: .qq).first(where: { $0.id == second.id })?.nickname, "QQ B 改名")
+    }
+
+    func testQQAccountKeyDerivation() {
+        XCTAssertEqual(AccountStore.qqAccountKey(uin: "10001", credentials: ["uin": "o10001"], nickname: "A"), "uin:10001")
+        XCTAssertEqual(AccountStore.qqAccountKey(uin: "0", credentials: ["wxuin": "wx42"], nickname: "A"), "uin:wx42")
+        XCTAssertEqual(AccountStore.qqAccountKey(uin: "", credentials: [:], nickname: "A"), "uin:A")
     }
 
     func testCodableRoundTripKeepsCredentials() throws {

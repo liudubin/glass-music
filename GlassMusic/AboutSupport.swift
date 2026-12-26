@@ -648,10 +648,11 @@ struct UpdateChecker {
     static let releasePageURL = URL(string: "https://github.com/\(repoPath)/releases")!
     private static let releasesAPI = URL(string: "https://api.github.com/repos/\(repoPath)/releases?per_page=20")!
 
-    /// 内置默认更新服务器（阿里云 ECS 广州）。2.1.9 起不再提供「更新服务器」设置项：
+    /// 内置默认更新服务器（HTTPS 域名，兼容旧版仍使用 HTTP IP 的客户端）。
+    /// 2.1.9 起不再提供「更新服务器」设置项：
     /// 检查更新与本地下载 IPA 固定走这台服务器，失败时自动回退 GitHub 官方 Releases。
     /// 旧版本写入的 glass.update.serverURL 一律忽略。
-    static let builtInServerURLString = "http://8.163.69.242/glassmusic/update.json"
+    static let builtInServerURLString = "https://glassmusic.xin/glassmusic/update.json"
 
     static var defaultServerURL: URL? { URL(string: builtInServerURLString) }
 
@@ -682,8 +683,16 @@ struct UpdateChecker {
         Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0.1.10"
     }
 
+    /// 解析构建号的整数前缀：`109.1` -> `109`，与 server/publish_update.py 保持一致。
+    static func parseBuildNumber(_ raw: String) -> Int {
+        let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return 0 }
+        let head = trimmed.split(separator: ".", maxSplits: 1, omittingEmptySubsequences: false).first.map(String.init) ?? ""
+        return Int(head) ?? 0
+    }
+
     static var currentBuild: Int {
-        Int(Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "") ?? 0
+        parseBuildNumber(Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "")
     }
 
     static func checkNow() async -> CheckResult {
@@ -693,12 +702,13 @@ struct UpdateChecker {
                 let release = try await fetchCustomServerRelease(from: server)
                 return evaluate(release)
             } catch {
-                GlassLogger.shared.log("默认更新服务器失败：\(error.localizedDescription)，尝试回退 GitHub", level: .error)
+                let serverError = error
+                GlassLogger.shared.log("默认更新服务器失败：\(serverError.localizedDescription)，尝试回退 GitHub", level: .error)
                 do {
                     let release = try await fetchLatestVersionedRelease()
                     return evaluate(release)
                 } catch {
-                    return .failed("默认更新服务器：\(error.localizedDescription)\nGitHub：\(error.localizedDescription)")
+                    return .failed("默认更新服务器：\(serverError.localizedDescription)\nGitHub：\(error.localizedDescription)")
                 }
             }
         }

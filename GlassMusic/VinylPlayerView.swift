@@ -43,16 +43,20 @@ struct VinylTurntableView: View {
     let coverURL: URL?
     let isPlaying: Bool
     let frameInterval: TimeInterval
-    let trackId: Int?
+    let trackId: String?
     let size: CGFloat
     var onTap: (() -> Void)? = nil
     var onNextTrack: (() -> Void)? = nil
     var onPreviousTrack: (() -> Void)? = nil
 
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.scenePhase) private var scenePhase
     @State private var rotationState = RecordRotationState()
     @State private var dragOffset: CGFloat = 0
     @State private var isDragging = false
     @State private var isTransitioningTrack = false
+    @State private var swipeTask: Task<Void, Never>?
+    @State private var trackTransitionTask: Task<Void, Never>?
 
     var body: some View {
         let discSize = size
@@ -75,7 +79,8 @@ struct VinylTurntableView: View {
 
             VinylTonearmView(
                 isPlaying: isPlaying && !isDragging && !isTransitioningTrack,
-                height: armHeight
+                height: armHeight,
+                reduceMotion: reduceMotion
             )
             .offset(x: discSize * 0.12, y: -armHeight * 0.08)
             .allowsHitTesting(false)
@@ -93,58 +98,90 @@ struct VinylTurntableView: View {
             }
         }
         .onChange(of: trackId) { _ in
+            trackTransitionTask?.cancel()
+            guard !reduceMotion else {
+                isTransitioningTrack = false
+                return
+            }
             isTransitioningTrack = true
-            Task { @MainActor in
-                try? await Task.sleep(nanoseconds: 320_000_000)
+            trackTransitionTask = Task { @MainActor in
+                do { try await Task.sleep(nanoseconds: 320_000_000) } catch { return }
+                guard !Task.isCancelled else { return }
                 isTransitioningTrack = false
             }
+        }
+        .onChange(of: scenePhase) { phase in
+            if phase != .active { resetSwipe() }
+        }
+        .onDisappear {
+            trackTransitionTask?.cancel()
+            resetSwipe()
         }
     }
 
     private func dragAndSwipeGesture(discSize: CGFloat) -> some Gesture {
         DragGesture(minimumDistance: 8)
             .onChanged { value in
+                guard swipeTask == nil else { return }
                 if abs(value.translation.width) > abs(value.translation.height) * 0.6 {
                     isDragging = true
                     dragOffset = value.translation.width
                 }
             }
             .onEnded { value in
+                guard isDragging, swipeTask == nil else { return }
                 let translation = value.translation.width
                 let velocity = value.predictedEndTranslation.width
                 let swipeThreshold: CGFloat = 45
 
-                if translation < -swipeThreshold || velocity < -100 {
-                    withAnimation(.easeOut(duration: 0.20)) {
-                        dragOffset = -discSize * 1.25
-                    }
-                    onNextTrack?()
-                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.22) {
-                        dragOffset = discSize * 1.25
-                        withAnimation(.spring(response: 0.38, dampingFraction: 0.80)) {
-                            dragOffset = 0
-                            isDragging = false
-                        }
-                    }
-                } else if translation > swipeThreshold || velocity > 100 {
-                    withAnimation(.easeOut(duration: 0.20)) {
-                        dragOffset = discSize * 1.25
-                    }
-                    onPreviousTrack?()
-                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.22) {
-                        dragOffset = -discSize * 1.25
-                        withAnimation(.spring(response: 0.38, dampingFraction: 0.80)) {
-                            dragOffset = 0
-                            isDragging = false
-                        }
-                    }
+                if (translation < -swipeThreshold || velocity < -100), let action = onNextTrack {
+                    switchTrack(direction: -1, discSize: discSize, action: action)
+                } else if (translation > swipeThreshold || velocity > 100), let action = onPreviousTrack {
+                    switchTrack(direction: 1, discSize: discSize, action: action)
                 } else {
-                    withAnimation(.spring(response: 0.32, dampingFraction: 0.76)) {
+                    withAnimation(reduceMotion ? nil : .spring(response: 0.32, dampingFraction: 0.76)) {
                         dragOffset = 0
                         isDragging = false
                     }
                 }
             }
+    }
+
+    private func resetSwipe() {
+        swipeTask?.cancel()
+        swipeTask = nil
+        dragOffset = 0
+        isDragging = false
+    }
+
+    private func switchTrack(direction: CGFloat, discSize: CGFloat, action: @escaping () -> Void) {
+        guard !reduceMotion else {
+            action()
+            resetSwipe()
+            return
+        }
+        let startTrackId = trackId
+        swipeTask?.cancel()
+        withAnimation(.easeOut(duration: 0.20)) { dragOffset = direction * discSize * 1.25 }
+        swipeTask = Task { @MainActor in
+            do { try await Task.sleep(nanoseconds: 220_000_000) } catch { return }
+            // 延迟期间歌曲已变化：丢弃这次过期滑动，避免多切一首
+            guard trackId == startTrackId else {
+                resetSwipe()
+                return
+            }
+            action()
+            var transaction = Transaction()
+            transaction.disablesAnimations = true
+            withTransaction(transaction) { dragOffset = -direction * discSize * 1.25 }
+            do { try await Task.sleep(nanoseconds: 16_000_000) } catch { return }
+            withAnimation(.spring(response: 0.38, dampingFraction: 0.80)) {
+                dragOffset = 0
+                isDragging = false
+            }
+            do { try await Task.sleep(nanoseconds: 380_000_000) } catch { return }
+            swipeTask = nil
+        }
     }
 }
 

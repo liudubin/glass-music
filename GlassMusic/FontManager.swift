@@ -132,21 +132,24 @@ enum FontManager {
         }
     }
 
-    /// 导出字体信息（字体名 + 字体文件数据），供配置备份使用
-    static func exportFontData() -> (name: String, data: Data)? {
-        guard installedFontName != nil else { return nil }
-        guard let files = try? FileManager.default.contentsOfDirectory(at: fontsDirectory, includingPropertiesForKeys: nil) else { return nil }
-        for file in files where ["ttf", "otf", "ttc"].contains(file.pathExtension.lowercased()) {
-            if let data = try? Data(contentsOf: file) { return (installedFontName ?? "", data) }
-        }
-        return nil
+    /// 导出当前选中字体信息（字体名 + 字体文件数据 + 扩展名），供配置备份使用
+    static func exportFontData() -> (name: String, data: Data, fileExtension: String)? {
+        guard let selected = installedFontName else { return nil }
+        guard let record = customFonts.first(where: { $0.postScriptName == selected }) else { return nil }
+        let file = fontsDirectory.appendingPathComponent(record.fileName)
+        let ext = file.pathExtension.lowercased()
+        let safeExt = ["ttf", "otf", "ttc"].contains(ext) ? ext : "ttf"
+        guard let data = try? Data(contentsOf: file) else { return nil }
+        return (selected, data, safeExt)
     }
 
-    /// 从备份恢复字体：清空旧字体 → 写回字体文件 → 重新注册
+    /// 从备份恢复字体：清空旧字体 → 按原扩展名写回字体文件 → 重新注册
     @discardableResult
-    static func restoreFont(name: String, data: Data) -> Bool {
+    static func restoreFont(name: String, data: Data, fileExtension: String = "ttf") -> Bool {
         clear()
-        let file = fontsDirectory.appendingPathComponent("glass-restored-font.ttf")
+        let normalizedExt = fileExtension.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        let ext = ["ttf", "otf", "ttc"].contains(normalizedExt) ? normalizedExt : "ttf"
+        let file = fontsDirectory.appendingPathComponent("glass-restored-font.\(ext)")
         do {
             try data.write(to: file, options: .atomic)
         } catch {

@@ -69,9 +69,10 @@ jobs:
           set -euo pipefail
           mkdir -p Payload
           cp -R build/Build/Products/Release-iphoneos/GlassMusic.app Payload/
-          # 包名统一为「GlassMusicvx.x.x.ipa」（全部无空格，避免 GitHub Release 把空格变成点）
+          # 包名统一为「GlassMusic-<构建号>-v<版本>-unsigned.ipa」，让 App 内 buildNumber(fromAssetName:) 能解析构建号（全部无空格，避免 GitHub Release 把空格变成点）
           VERSION=$(/usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" Payload/GlassMusic.app/Info.plist)
-          IPA="GlassMusicv${VERSION}.ipa"
+          BUILD="${{ github.run_number }}"
+          IPA="GlassMusic-${BUILD}-v${VERSION}-unsigned.ipa"
           ditto -c -k --sequesterRsrc --keepParent Payload "$IPA"
           echo "ipa=$IPA" >> "$GITHUB_OUTPUT"
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
@@ -115,7 +116,7 @@ jobs:
           SSH_HOST: 8.163.69.242
           SSH_USER: root
           SERVER_DIR: /var/www/glassmusic/glassmusic
-          BASE_URL: http://8.163.69.242/glassmusic
+          BASE_URL: https://glassmusic.xin/glassmusic
         run: |
           set -euo pipefail
           IPA="${{ steps.package.outputs.ipa }}"

@@ -1,18 +1,19 @@
 import Foundation
 
-/// 搜索中转：搜索请求先交给自建服务器（8.163.69.242）转发到各平台，再按平台原样响应交给原有解析。
+/// 搜索中转（可选）：开启后搜索请求先交给自建服务器（https://glassmusic.xin）转发到各平台，再按平台原样响应交给原有解析。
+/// - 默认关闭（opt-in）：「设置」里没有开关，如确需启用把 glass.search.relay 置为 true；
 /// - 加密 / 签名仍在 App 端完成（NetEaseCrypto / QQ payload / 酷狗参数），服务器不保存任何密钥；
 /// - 发送前剥离 Cookie，服务器接触不到登录态；
 /// - 服务器只放行三个平台的接口域名，并按「方法 + 地址 + 请求体」做 10 分钟缓存；
 /// - 中转失败 / 超时自动直连，搜索不受影响。
 enum SearchGateway {
-    static let relayURL = URL(string: "http://8.163.69.242/glassmusic/api/relay")!
+    static let relayURL = URL(string: "https://glassmusic.xin/glassmusic/api/relay")!
     static let apiKey = "4020acff468d99e8eaf8dfabdf8d1474"
     private static let enabledKey = "glass.search.relay"
 
-    /// 默认开启；设置里没有开关，必要时把 glass.search.relay 置为 false 即可全部直连
+    /// 默认关闭（未设置时全部直连）；只有明确写入 true 才走中转
     static var isEnabled: Bool {
-        UserDefaults.standard.object(forKey: enabledKey) as? Bool ?? true
+        UserDefaults.standard.object(forKey: enabledKey) as? Bool ?? false
     }
 
     /// 经服务器转发一个已经构造好的请求；返回与直连等价的 (body, HTTPURLResponse)。
