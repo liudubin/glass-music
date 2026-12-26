@@ -22,13 +22,13 @@ struct OnboardingView: View {
 
     var body: some View {
         ZStack {
-            Color.glassBackground.ignoresSafeArea()
-            // 主题色光晕（跟随当前配色主题）
-            LinearGradient(
-                colors: [Color.clear, Color.glassHighlight.opacity(0.12), Color.clear],
-                startPoint: .top, endPoint: .bottom
-            )
-            .ignoresSafeArea()
+            // 和主界面同一套磨砂渐变背景 + 飘雪（圣诞氛围）
+            GlassBackdrop(frosted: true)
+                .ignoresSafeArea()
+            if SnowfallPreference.isEnabled {
+                SnowfallView()
+                    .ignoresSafeArea()
+            }
 
             VStack(spacing: 0) {
                 TabView(selection: $page) {
@@ -190,11 +190,34 @@ struct OnboardingView: View {
                 .font(GlassFont.appFont(15))
                 .foregroundStyle(Color.glassSecondary)
                 .multilineTextAlignment(.center)
+
                 .lineSpacing(6)
+
+                HStack(spacing: 8) {
+                    featureChip(icon: "sparkles", title: isEnglish ? "Liquid Glass" : "液态玻璃")
+                    featureChip(icon: "music.note.list", title: isEnglish ? "3 platforms" : "三平台聚合")
+                    featureChip(icon: "chevron.left.forwardslash.chevron.right", title: isEnglish ? "Open source" : "完全开源")
+                }
+                .padding(.top, 2)
             Spacer()
             Spacer()
         }
         .padding(.horizontal, 32)
+    }
+
+    /// 欢迎页的小标签：圆角胶囊 + 淡描边
+    private func featureChip(icon: String, title: String) -> some View {
+        HStack(spacing: 5) {
+            Image(systemName: icon)
+                .font(.system(size: 10.5, weight: .semibold))
+            Text(title)
+                .font(GlassFont.appFont(11.5, .medium))
+        }
+        .foregroundStyle(Color.glassLabel.opacity(0.85))
+        .padding(.horizontal, 10)
+        .frame(height: 26)
+        .background(Capsule().fill(Color.glassCard.opacity(0.6)))
+        .overlay(Capsule().strokeBorder(Color.white.opacity(0.22), lineWidth: 0.6))
     }
 
     // MARK: 第 2 页 · DIY 美化
@@ -203,8 +226,11 @@ struct OnboardingView: View {
         VStack(spacing: 20) {
             Spacer()
             Image(systemName: "paintpalette.fill")
-                .font(.system(size: 40))
-                .foregroundStyle(LinearGradient.glassAccent)
+                .font(.system(size: 30, weight: .semibold))
+                .foregroundStyle(.white)
+                .frame(width: 72, height: 72)
+                .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(LinearGradient.glassAccent))
+                .glassCardShadow(radius: 12, y: 6)
 
             Text(isEnglish ? "Your player, your rules" : "你的播放器，你做主")
                 .font(GlassFont.appFont(26, .bold))
@@ -265,7 +291,7 @@ struct OnboardingView: View {
         )
         .overlay(
             RoundedRectangle(cornerRadius: 20, style: .continuous)
-                .strokeBorder(Color.glassLabel.opacity(0.08), lineWidth: 1)
+                .strokeBorder(Color.white.opacity(0.22), lineWidth: 0.8)
         )
         .glassCardShadow(radius: 8, y: 3)
     }
@@ -276,8 +302,11 @@ struct OnboardingView: View {
         VStack(spacing: 20) {
             Spacer()
             Image(systemName: "arrow.left.arrow.right")
-                .font(.system(size: 40))
-                .foregroundStyle(LinearGradient.glassAccent)
+                .font(.system(size: 30, weight: .semibold))
+                .foregroundStyle(.white)
+                .frame(width: 72, height: 72)
+                .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(LinearGradient.glassAccent))
+                .glassCardShadow(radius: 12, y: 6)
 
             Text(isEnglish ? "Three platforms, one app for all your music" : "三平台聚合，一个 App 全听遍")
                 .font(GlassFont.appFont(26, .bold))
@@ -333,7 +362,7 @@ struct OnboardingView: View {
         )
         .overlay(
             RoundedRectangle(cornerRadius: 20, style: .continuous)
-                .strokeBorder(Color.glassLabel.opacity(0.08), lineWidth: 1)
+                .strokeBorder(Color.white.opacity(0.22), lineWidth: 0.8)
         )
         .glassCardShadow(radius: 8, y: 3)
     }
@@ -344,8 +373,11 @@ struct OnboardingView: View {
         VStack(spacing: 18) {
             Spacer()
             Image(systemName: "shield.checkmark")
-                .font(.system(size: 40))
-                .foregroundStyle(LinearGradient.glassAccent)
+                .font(.system(size: 30, weight: .semibold))
+                .foregroundStyle(.white)
+                .frame(width: 72, height: 72)
+                .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(LinearGradient.glassAccent))
+                .glassCardShadow(radius: 12, y: 6)
 
             Text(isEnglish ? "Disclaimer" : "免责声明")
                 .font(GlassFont.appFont(24, .bold))
