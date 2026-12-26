@@ -45,7 +45,7 @@ iOS 多平台音乐播放器：网易云 / QQ 音乐 / 酷狗三家聚合，iOS 
 
 ## 安装
 
-1. 到 [Releases](../../releases) 下载 `GlassMusic-<构建号>-unsigned.ipa`（未签名、无 entitlement）。
+1. 到 [Releases](../../releases) 下载 `GlassMusic-<构建号>-v<版本号>-unsigned.ipa`（如 `GlassMusic-280-v0.1.10-unsigned.ipa`，未签名、无 entitlement）。
 2. 用轻松签 / 全能签 / Sideloadly / AltStore 等工具重签后安装到 iPhone（iOS 15+，液态玻璃效果需 iOS 26）。
 3. 首次启动在「我的」里登录各平台账号，按需导入第三方音源。
 
