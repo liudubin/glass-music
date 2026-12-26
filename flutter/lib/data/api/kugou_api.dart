@@ -49,6 +49,12 @@ class KugouMusicApi {
   static const String _commentPageUrl =
       'http://m.comment.service.kugou.com/index.php';
 
+  // 登录网关（扫码 / 电脑版网页登录；iOS KugouMusicAPI qrKey / pollQR / webUserInfo）。
+  static const String _loginBase = 'https://login-user.kugou.com';
+  static const String _webSignKey = 'NVPh5oo715z5DIWAeQlhMDsWXXQV4hwt';
+  static const String _qrAppId = '1001';
+  static const String _qrSrcAppId = '2919';
+
   final Dio _dio;
   final Map<String, String> _auth = {};
   String _guid;
@@ -120,6 +126,24 @@ class KugouMusicApi {
       (_) => chars[random.nextInt(chars.length)],
     ).join();
     return '${block(8)}-${block(4)}-${block(4)}-${block(4)}-${block(12)}';
+  }
+
+  /// 补齐设备标识（iOS `KugouMusicAuth.ensureDevice`）：GUID / MID / MAC / DEV。
+  /// 扫码登录前调用，登录成功后随账号凭证一起保存。
+  void prepareDevice() {
+    _auth['KUGOU_API_GUID'] ??= _guid;
+    _auth['KUGOU_API_MID'] ??= _mid;
+    _auth['KUGOU_API_MAC'] ??= _randomDeviceString(12);
+    _auth['KUGOU_API_DEV'] ??= _randomDeviceString(16);
+  }
+
+  static String _randomDeviceString(int length) {
+    const chars = '1234567890ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+    final random = Random.secure();
+    return List.generate(
+      length,
+      (_) => chars[random.nextInt(chars.length)],
+    ).join();
   }
 
   // MARK: - HTTP
@@ -206,6 +230,278 @@ class KugouMusicApi {
 
     walk(value);
     return result;
+  }
+
+  // MARK: - 登录（酷狗扫码 / 电脑版网页；iOS qrKey / pollQR / webUserInfo）
+
+  Future<Map<String, dynamic>> _loginGatewayRequest(
+    String path, {
+    Map<String, String> params = const {},
+    Map<String, String> headers = const {},
+  }) async {
+    final finalParams = {..._baseParams(), ...params};
+    final keys = finalParams.keys.toList()..sort();
+    final body = keys.map((key) => '$key=${finalParams[key] ?? ''}').join();
+    finalParams['signature'] = _md5('$_webSignKey$body$_webSignKey');
+    Response<dynamic> response;
+    try {
+      response = await _dio.get<dynamic>(
+        '$_loginBase$path',
+        queryParameters: finalParams,
+        options: Options(
+          headers: {
+            'User-Agent': _androidUa,
+            'kg-rc': '1',
+            'kg-thash': '5d816a0',
+            'kg-rec': '1',
+            'kg-rf': 'B9EDA08A64250DEFFBCADDEE00F8F25F',
+            'dfid': dfid,
+            'mid': _mid,
+            'clienttime': finalParams['clienttime'] ?? '',
+            if (cookieHeader.isNotEmpty) 'Cookie': cookieHeader,
+            ...headers,
+          },
+          responseType: ResponseType.plain,
+          validateStatus: (_) => true,
+        ),
+      );
+    } on DioException catch (error) {
+      throw ApiException('网络连接失败，请检查网络：${error.message ?? ''}'.trim());
+    }
+    final status = response.statusCode ?? -1;
+    final text = response.data?.toString() ?? '';
+    if (status != 200) throw apiErrorFromStatus(status, text);
+    final json = _decoded(text);
+    if (json == null) throw apiErrorFromDecode(text);
+    return json;
+  }
+
+  /// 酷狗扫码登录二维码（iOS `qrKey()`：`/v2/qrcode`）。
+  Future<KugouQrLogin> qrKey() async {
+    prepareDevice();
+    final qrcodeText =
+        'https://h5.kugou.com/apps/loginQRCode/html/index.html?appid=$_appId&';
+    final json = await _loginGatewayRequest(
+      '/v2/qrcode',
+      params: {
+        'appid': _qrAppId,
+        'type': '1',
+        'plat': '4',
+        'qrcode_txt': qrcodeText,
+        'srcappid': _qrSrcAppId,
+      },
+      headers: {'User-Agent': _browserUa, 'x-router': 'login-user.kugou.com'},
+    );
+    final key = _deepLoginString(json, const ['qrcode', 'key']);
+    if (key.isEmpty) throw ApiException('酷狗二维码生成失败');
+    return KugouQrLogin(
+      key: key,
+      url:
+          'https://h5.kugou.com/apps/loginQRCode/html/index.html'
+          '?qrcode=${Uri.encodeComponent(key)}',
+    );
+  }
+
+  /// 轮询酷狗扫码状态（iOS `pollQR(key:)`：`/v2/get_userinfo_qrcode`）。
+  /// 成功时返回 token / userid / 昵称 / 头像 / 会员信息，由账号仓库保存；
+  /// 这里不直接写登录态，保持 API 无副作用（iOS 在 pollQR 内 saveLogin）。
+  Future<KugouQrPoll> pollQr(String key) async {
+    final json = await _loginGatewayRequest(
+      '/v2/get_userinfo_qrcode',
+      params: {
+        'plat': '4',
+        'appid': _appId,
+        'srcappid': _qrSrcAppId,
+        'qrcode': key,
+      },
+      headers: {'User-Agent': _browserUa, 'x-router': 'login-user.kugou.com'},
+    );
+    return parseQrPoll(json);
+  }
+
+  /// 解析扫码轮询响应（iOS `pollQR` 的 deepString / deepInt 取值顺序）。
+  static KugouQrPoll parseQrPoll(Map<String, dynamic> json) {
+    final status = _deepInt(json, const ['status']);
+    final token = _deepLoginString(json, const [
+      'token',
+      'user_token',
+      'access_token',
+      'key',
+    ]);
+    final userId = _deepLoginString(json, const [
+      'userid',
+      'user_id',
+      'uid',
+      'kugooid',
+      'kugouid',
+    ]).replaceAll(RegExp(r'\D'), '');
+    if (token.isEmpty || userId.isEmpty) {
+      if (status == 2) {
+        return const KugouQrPoll(status: KugouQrStatus.scanned);
+      }
+      if (status == 3) {
+        return const KugouQrPoll(status: KugouQrStatus.expired);
+      }
+      return const KugouQrPoll(status: KugouQrStatus.waiting);
+    }
+    final nickname = _deepLoginString(json, const [
+      'nickname',
+      'nick',
+      'username',
+      'user_name',
+      'uname',
+    ]);
+    final avatar = _deepLoginString(json, const [
+      'avatar',
+      'pic',
+      'img',
+      'headpic',
+      'user_pic',
+      'userpic',
+    ]);
+    final vip = _deepInt(json, const [
+      'vip_type',
+      'vipType',
+      'viptype',
+      'isvip',
+      'is_vip',
+      'vip',
+    ]);
+    return KugouQrPoll(
+      status: KugouQrStatus.success,
+      userId: userId,
+      token: token,
+      nickname: nickname,
+      avatar: avatar,
+      vipType: vip,
+    );
+  }
+
+  /// 电脑版网页登录：用网页 Cookie 里的 token 解析账号信息（iOS `webUserInfo`）。
+  /// 先走登录网关 `/v2/get_userinfo`，失败时退回 Cookie 自带的 userid。
+  Future<KugouWebUserInfo?> webUserInfo({
+    required String token,
+    String key = '',
+    required Map<String, String> cookies,
+  }) async {
+    final cookieUser = const [
+      'userid',
+      'user_id',
+      'kg_userid',
+      'KUGOU_USERID',
+    ].map((name) => cookies[name] ?? '').join().replaceAll(RegExp(r'\D'), '');
+    var cookieNick = '';
+    for (final name in const ['nick', 'kg_nick', 'nickname', 'uname']) {
+      final value = cookies[name] ?? '';
+      if (value.isNotEmpty) {
+        cookieNick = value;
+        break;
+      }
+    }
+    try {
+      final json = await _loginGatewayRequest(
+        '/v2/get_userinfo',
+        params: {
+          'appid': _appId,
+          'srcappid': _qrSrcAppId,
+          'plat': '4',
+          'token': token,
+          'key': key,
+        },
+        headers: {'User-Agent': _browserUa, 'x-router': 'login-user.kugou.com'},
+      );
+      final userId = _deepLoginString(json, const [
+        'userid',
+        'user_id',
+        'uid',
+        'kugooid',
+        'kugouid',
+      ]).replaceAll(RegExp(r'\D'), '');
+      if (userId.isNotEmpty) {
+        final nick = _deepLoginString(json, const [
+          'nickname',
+          'nick',
+          'username',
+          'user_name',
+          'uname',
+        ]);
+        final avatar = _deepLoginString(json, const [
+          'avatar',
+          'pic',
+          'img',
+          'headpic',
+          'user_pic',
+          'userpic',
+        ]);
+        final vip = _deepInt(json, const [
+          'vip_type',
+          'vipType',
+          'viptype',
+          'isvip',
+          'is_vip',
+          'vip',
+        ]);
+        return KugouWebUserInfo(
+          userId: userId,
+          nickname: nick.isEmpty ? cookieNick : nick,
+          avatar: avatar,
+          vipType: vip,
+        );
+      }
+    } catch (_) {
+      // 退回 Cookie 自带 userid
+    }
+    if (cookieUser.isEmpty) return null;
+    return KugouWebUserInfo(
+      userId: cookieUser,
+      nickname: cookieNick,
+      avatar: '',
+      vipType: 0,
+    );
+  }
+
+  /// 大小写不敏感的深度取值（iOS `deepString` / `deepValue`），数字会转字符串。
+  static String _deepLoginString(dynamic value, List<String> names) {
+    final wanted = {for (final name in names) name.toLowerCase()};
+    String? found;
+    void walk(dynamic node) {
+      if (found != null) return;
+      if (node is Map) {
+        for (final entry in node.entries) {
+          if (!wanted.contains(entry.key.toString().toLowerCase())) continue;
+          final child = entry.value;
+          if (child is List) {
+            for (final item in child) {
+              if (item is String || item is num) {
+                final text = jsonText(item);
+                if (text.isNotEmpty) {
+                  found = text;
+                  return;
+                }
+              }
+            }
+          } else if (child is String || child is num) {
+            final text = jsonText(child);
+            if (text.isNotEmpty) {
+              found = text;
+              return;
+            }
+          }
+        }
+        for (final child in node.values) {
+          walk(child);
+          if (found != null) return;
+        }
+      } else if (node is List) {
+        for (final child in node) {
+          walk(child);
+          if (found != null) return;
+        }
+      }
+    }
+
+    walk(value);
+    return found ?? '';
   }
 
   // MARK: - 搜索
@@ -1826,4 +2122,53 @@ class KugouMusicApi {
     }
     return result;
   }
+}
+
+/// 酷狗扫码登录二维码（iOS `KugouMusicAPI.QRLogin`）。
+class KugouQrLogin {
+  const KugouQrLogin({required this.key, required this.url});
+
+  final String key;
+  final String url;
+}
+
+enum KugouQrStatus { waiting, scanned, expired, success }
+
+/// 酷狗扫码轮询结果（iOS `KugouMusicAPI.QRState`）。
+class KugouQrPoll {
+  const KugouQrPoll({
+    required this.status,
+    this.userId = '',
+    this.token = '',
+    this.nickname = '',
+    this.avatar = '',
+    this.vipType = 0,
+  });
+
+  final KugouQrStatus status;
+  final String userId;
+  final String token;
+  final String nickname;
+  final String avatar;
+  final int vipType;
+
+  bool get isSuccess => status == KugouQrStatus.success;
+
+  String get displayName =>
+      nickname.isEmpty ? (userId.isEmpty ? '' : '酷狗音乐用户 $userId') : nickname;
+}
+
+/// 酷狗电脑版网页登录解析出的账号信息。
+class KugouWebUserInfo {
+  const KugouWebUserInfo({
+    required this.userId,
+    required this.nickname,
+    required this.avatar,
+    required this.vipType,
+  });
+
+  final String userId;
+  final String nickname;
+  final String avatar;
+  final int vipType;
 }

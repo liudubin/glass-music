@@ -1,18 +1,22 @@
 import 'dart:async';
 
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:qr_flutter/qr_flutter.dart';
-import 'package:webview_flutter/webview_flutter.dart';
 
 import '../../core/theme/glass_theme_colors.dart';
 import '../../core/widgets/glass_kit.dart';
 import '../../data/accounts/account_repository.dart';
 import '../../data/api/api_providers.dart';
+import '../../data/library/library_store.dart';
 import '../../data/models/models.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../common/brand_icon.dart';
+import 'kugou_qr_login_sheet.dart';
+import 'kugou_web_login_panel.dart';
+import 'login_helpers.dart';
+import 'net_ease_web_login_panel.dart';
+import 'qq_web_login_panel.dart';
 
 /// iOS `LoginView` 风格登录弹层：登录方式分段控件、已保存账号列表、
 /// 扫码区（54pt 耳机图标 + 34pt 标题 + 250pt 白色圆角二维码卡）。
@@ -27,8 +31,6 @@ Future<void> showLoginSheet(BuildContext context, SongSource platform) {
   );
 }
 
-enum _LoginMode { qr, web, cookie }
-
 class LoginSheet extends ConsumerStatefulWidget {
   const LoginSheet({super.key, required this.platform});
 
@@ -39,21 +41,30 @@ class LoginSheet extends ConsumerStatefulWidget {
 }
 
 class _LoginSheetState extends ConsumerState<LoginSheet> {
-  late _LoginMode _mode = switch (widget.platform) {
-    SongSource.netease => _LoginMode.qr,
-    SongSource.qq => _LoginMode.web,
-    _ => _LoginMode.cookie,
-  };
+  late LoginMethod _mode = defaultLoginMethod(widget.platform);
 
-  List<({_LoginMode mode, String label})> get _modes {
+  List<({LoginMethod mode, String label})> get _modes {
     final l10n = AppLocalizations.of(context);
     return [
-      if (widget.platform == SongSource.netease)
-        (mode: _LoginMode.qr, label: l10n.loginWithQr),
-      if (widget.platform == SongSource.qq)
-        (mode: _LoginMode.web, label: l10n.loginWithWeb),
-      (mode: _LoginMode.cookie, label: l10n.loginWithCookie),
+      for (final method in loginMethodsFor(widget.platform))
+        (
+          mode: method,
+          label: switch (method) {
+            LoginMethod.qr => l10n.loginWithQr,
+            LoginMethod.web => l10n.loginWithWeb,
+            LoginMethod.cookie => l10n.loginWithCookie,
+          },
+        ),
     ];
+  }
+
+  String get _title {
+    final l10n = AppLocalizations.of(context);
+    return switch (widget.platform) {
+      SongSource.qq => l10n.qqLoginTitle,
+      SongSource.kugou => l10n.kugouLoginTitle,
+      _ => '${l10n.login} · ${widget.platform.shortName(l10n)}',
+    };
   }
 
   @override
@@ -75,7 +86,7 @@ class _LoginSheetState extends ConsumerState<LoginSheet> {
               const SizedBox(width: 10),
               Expanded(
                 child: Text(
-                  '${l10n.login} · ${widget.platform.shortName(l10n)}',
+                  _title,
                   style: GlassFont.of(context, 19, GlassFontWeight.bold),
                 ),
               ),
@@ -165,14 +176,8 @@ class _LoginSheetState extends ConsumerState<LoginSheet> {
                             padding: const EdgeInsets.only(bottom: 8),
                             child: GlassPressable(
                               scale: 0.985,
-                              onTap: () => unawaited(
-                                ref
-                                    .read(accountRepositoryProvider.notifier)
-                                    .switchAccount(
-                                      widget.platform,
-                                      account.key,
-                                    ),
-                              ),
+                              onTap: () =>
+                                  unawaited(_switchAccount(account.key)),
                               child: GlassPane(
                                 borderRadius: BorderRadius.circular(16),
                                 blurSigma: 10,
@@ -273,32 +278,23 @@ class _LoginSheetState extends ConsumerState<LoginSheet> {
                   ),
                 ),
                 const SizedBox(height: 12),
-                if (widget.platform == SongSource.kugou &&
-                    _mode == _LoginMode.cookie) ...[
-                  Text(
-                    l10n.webLoginComingSoon,
-                    style: GlassFont.of(
-                      context,
-                      12,
-                      GlassFontWeight.regular,
-                      color: tokens.secondary,
-                      letterSpacing: 0,
-                      height: 1.35,
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                ],
                 AnimatedSwitcher(
                   duration: const Duration(milliseconds: 220),
                   child: KeyedSubtree(
                     key: ValueKey(_mode),
                     child: switch (_mode) {
-                      _LoginMode.qr => _NetEaseQrPanel(onDone: _done),
-                      _LoginMode.web => _WebLoginPanel(
-                        platform: widget.platform,
-                        onDone: _done,
-                      ),
-                      _LoginMode.cookie => _CookieLoginPanel(
+                      LoginMethod.qr => switch (widget.platform) {
+                        SongSource.kugou => KugouQrLoginPanel(onDone: _done),
+                        _ => _NetEaseQrPanel(onDone: _done),
+                      },
+                      LoginMethod.web => switch (widget.platform) {
+                        SongSource.netease => NetEaseWebLoginPanel(
+                          onDone: _done,
+                        ),
+                        SongSource.kugou => KugouWebLoginPanel(onDone: _done),
+                        _ => QqWebLoginPanel(onDone: _done),
+                      },
+                      LoginMethod.cookie => _CookieLoginPanel(
                         platform: widget.platform,
                         onDone: _done,
                       ),
@@ -313,9 +309,29 @@ class _LoginSheetState extends ConsumerState<LoginSheet> {
     );
   }
 
+  Future<void> _switchAccount(String accountKey) async {
+    await ref
+        .read(accountRepositoryProvider.notifier)
+        .switchAccount(widget.platform, accountKey);
+    if (!mounted) return;
+    unawaited(
+      ref
+          .read(libraryProvider.notifier)
+          .syncFavoritesFromCloud()
+          .catchError((_) => const FavoritesSyncOutcome()),
+    );
+  }
+
   void _done() {
     if (!mounted) return;
     final l10n = AppLocalizations.of(context);
+    // 登录成功后拉取云端红心（失败不提示，避免与登录成功提示叠加）。
+    unawaited(
+      ref
+          .read(libraryProvider.notifier)
+          .syncFavoritesFromCloud()
+          .catchError((_) => const FavoritesSyncOutcome()),
+    );
     showGlassToast(context, l10n.loginSuccess);
     Navigator.of(context).pop();
   }
@@ -450,139 +466,6 @@ class _CookieLoginPanelState extends ConsumerState<_CookieLoginPanel> {
   }
 }
 
-class _WebLoginPanel extends ConsumerStatefulWidget {
-  const _WebLoginPanel({required this.platform, required this.onDone});
-
-  final SongSource platform;
-  final VoidCallback onDone;
-
-  @override
-  ConsumerState<_WebLoginPanel> createState() => _WebLoginPanelState();
-}
-
-class _WebLoginPanelState extends ConsumerState<_WebLoginPanel> {
-  static const MethodChannel _cookieChannel = MethodChannel(
-    'com.liudubin.glassmusic/cookies',
-  );
-
-  late final WebViewController _controller;
-  bool _loaded = false;
-  bool _busy = false;
-  String? _error;
-
-  String get _cookieUrl => switch (widget.platform) {
-    SongSource.netease => 'https://music.163.com/',
-    SongSource.qq => 'https://y.qq.com/',
-    _ => 'https://www.kugou.com/',
-  };
-
-  @override
-  void initState() {
-    super.initState();
-    _controller = WebViewController()
-      ..setJavaScriptMode(JavaScriptMode.unrestricted)
-      ..setNavigationDelegate(
-        NavigationDelegate(
-          onPageFinished: (_) {
-            if (mounted) setState(() => _loaded = true);
-          },
-        ),
-      )
-      ..loadRequest(Uri.parse(_cookieUrl));
-  }
-
-  Future<void> _syncLogin() async {
-    final l10n = AppLocalizations.of(context);
-    setState(() {
-      _busy = true;
-      _error = null;
-    });
-    try {
-      final cookieHeader =
-          await _cookieChannel.invokeMethod<String>('getCookies', {
-            'url': _cookieUrl,
-          }) ??
-          '';
-      if (cookieHeader.trim().isEmpty) {
-        throw Exception(l10n.webLoginNoCookie);
-      }
-      await ref
-          .read(accountRepositoryProvider.notifier)
-          .loginWithCookieMap(widget.platform, parseCookieHeader(cookieHeader));
-      if (!mounted) return;
-      widget.onDone();
-    } catch (error) {
-      if (!mounted) return;
-      setState(() {
-        _busy = false;
-        _error = error.toString();
-      });
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final tokens = context.glass;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Text(
-          l10n.webLoginHint,
-          style: GlassFont.of(
-            context,
-            12,
-            GlassFontWeight.regular,
-            color: tokens.secondary,
-            letterSpacing: 0,
-            height: 1.35,
-          ),
-        ),
-        const SizedBox(height: 8),
-        GlassPane(
-          borderRadius: BorderRadius.circular(18),
-          blurSigma: 0,
-          fill: Colors.transparent,
-          stroke: tokens.paneStroke,
-          shadows: const [],
-          padding: EdgeInsets.zero,
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(18),
-            child: SizedBox(
-              height: 360,
-              child: WebViewWidget(controller: _controller),
-            ),
-          ),
-        ),
-        if (_error != null) ...[
-          const SizedBox(height: 8),
-          Text(
-            _error!,
-            style: GlassFont.of(
-              context,
-              12,
-              GlassFontWeight.regular,
-              color: tokens.danger,
-              letterSpacing: 0,
-            ),
-          ),
-        ],
-        const SizedBox(height: 12),
-        Align(
-          alignment: Alignment.centerLeft,
-          child: GlassButton(
-            title: l10n.syncLogin,
-            icon: Icons.sync_rounded,
-            prominent: true,
-            busy: _busy,
-            onPressed: _loaded ? _syncLogin : null,
-          ),
-        ),
-      ],
-    );
-  }
-}
-
 class _NetEaseQrPanel extends ConsumerStatefulWidget {
   const _NetEaseQrPanel({required this.onDone});
 
@@ -603,7 +486,7 @@ class _NetEaseQrPanelState extends ConsumerState<_NetEaseQrPanel> {
   @override
   void initState() {
     super.initState();
-    unawaited(_start());
+    unawaited(_start(initial: true));
   }
 
   @override
@@ -612,18 +495,28 @@ class _NetEaseQrPanelState extends ConsumerState<_NetEaseQrPanel> {
     super.dispose();
   }
 
-  Future<void> _start() async {
+  Future<void> _start({bool initial = false}) async {
     _timer?.cancel();
-    _key = null;
-    _error = null;
-    _completed = false;
+    if (initial) {
+      _key = null;
+      _error = null;
+      _status = '';
+      _completed = false;
+    } else if (mounted) {
+      setState(() {
+        _key = null;
+        _error = null;
+        _status = '';
+        _completed = false;
+      });
+    }
     try {
       final key = await ref.read(netEaseApiProvider).qrKey();
       if (!mounted) return;
       final l10n = AppLocalizations.of(context);
       setState(() {
         _key = key;
-        _status = l10n.qrWaiting;
+        _status = l10n.loginNeteaseQrHint;
       });
       _timer = Timer.periodic(const Duration(seconds: 2), (_) => _poll());
     } catch (error) {
@@ -647,12 +540,13 @@ class _NetEaseQrPanelState extends ConsumerState<_NetEaseQrPanel> {
           _timer?.cancel();
           setState(() => _status = l10n.qrExpired);
         case 801:
-          setState(() => _status = l10n.qrWaiting);
+          setState(() => _status = l10n.loginNeteaseQrHint);
         case 802:
           setState(() => _status = l10n.qrScanned);
         case 803:
           _completed = true;
           _timer?.cancel();
+          setState(() => _status = l10n.loginQrSuccess);
           try {
             await ref
                 .read(accountRepositoryProvider.notifier)
@@ -661,7 +555,13 @@ class _NetEaseQrPanelState extends ConsumerState<_NetEaseQrPanel> {
             widget.onDone();
           } catch (error) {
             _completed = false;
-            setState(() => _error = error.toString());
+            setState(() {
+              _status = '';
+              _error = error.toString().replaceFirst(
+                RegExp(r'^(Exception|Error):\s*'),
+                '',
+              );
+            });
           }
       }
     } catch (_) {
@@ -678,7 +578,9 @@ class _NetEaseQrPanelState extends ConsumerState<_NetEaseQrPanel> {
     final api = ref.read(netEaseApiProvider);
     final expired = _status == l10n.qrExpired;
     final isError = _error != null;
-    final statusColor = _status == l10n.qrScanned
+    final successStatus =
+        _status == l10n.qrScanned || _status == l10n.loginQrSuccess;
+    final statusColor = successStatus
         ? tokens.sage
         : (isError ? tokens.danger : tokens.secondary);
     return Column(
@@ -709,7 +611,7 @@ class _NetEaseQrPanelState extends ConsumerState<_NetEaseQrPanel> {
         ),
         const SizedBox(height: 4),
         Text(
-          l10n.qrHint,
+          l10n.neteaseLoginSubtitle,
           textAlign: TextAlign.center,
           style: GlassFont.of(
             context,
@@ -795,7 +697,7 @@ class _NetEaseQrPanelState extends ConsumerState<_NetEaseQrPanel> {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                if (_status == l10n.qrScanned) ...[
+                if (successStatus) ...[
                   Icon(
                     Icons.check_circle_outline_rounded,
                     size: 14,
@@ -804,7 +706,7 @@ class _NetEaseQrPanelState extends ConsumerState<_NetEaseQrPanel> {
                   const SizedBox(width: 6),
                 ],
                 Text(
-                  _error ?? _status,
+                  _error ?? (_status.isEmpty ? l10n.qrGenerating : _status),
                   textAlign: TextAlign.center,
                   style: GlassFont.of(
                     context,

@@ -1677,6 +1677,281 @@ class QQMusicApi {
     return const [];
   }
 
+  // MARK: - 红心收藏（iOS QQMusicAPI.favoriteSongs / like）
+
+  /// 「我的喜欢」歌曲列表（iOS `favoriteSongs(limit:)`；[limit] <= 0 表示持续分页到没有更多）。
+  /// 未登录返回空列表（iOS 同）；调用方（LibraryStore）空结果时保留本地收藏。
+  Future<List<Song>> favoriteSongs({int limit = 0}) async {
+    if (!isLoggedIn) return const [];
+    const pageSize = 300;
+    final target = limit > 0 ? limit : 1 << 31;
+
+    // 1) 旧版 fcg：201 接口返回真实歌单 ID 后拉歌单详情（iOS 主路径）。
+    try {
+      final favJson = await _get(
+        'https://c.y.qq.com/splcloud/fcgi-bin/fcg_musiclist_getmyfav.fcg',
+        referer: 'https://y.qq.com/n/yqq/playlist',
+        query: {
+          'dirid': '201',
+          'dirinfo': '1',
+          'g_tk': '$gtk',
+          'format': 'json',
+          'utf8': '1',
+        },
+      );
+      final mapid = favoriteMapId(favJson);
+      if (mapid != null && mapid > 0) {
+        final songs = await playlistSongs(mapid, limit: target);
+        if (songs.isNotEmpty) return songs.take(target).toList();
+      }
+    } catch (_) {
+      // 尝试官方接口
+    }
+
+    // 2) 官方「我的喜欢」详情接口（dirid=201，分页）。
+    try {
+      final all = <Song>[];
+      final seen = <String>{};
+      var begin = 0;
+      while (all.length < target) {
+        final json = await _musicu({
+          'comm': {
+            'ct': 24,
+            'cv': 0,
+            'uin': int.tryParse(uin) ?? 0,
+            'g_tk': gtk,
+            'platform': 'yqq',
+          },
+          'req_1': {
+            'module': 'music.srfDissInfo.DissInfo',
+            'method': 'CgiGetDiss',
+            'param': {
+              'new_format': 1,
+              'disstid': 201,
+              'dirid': 201,
+              'song_begin': begin,
+              'song_num': pageSize,
+              'enc_host_uin': uin,
+              'onlysonglist': 0,
+              'userinfo': 1,
+            },
+          },
+        }, timeout: const Duration(seconds: 20));
+        final rawPage = favoriteSongArray(json);
+        final pageSongs = rawPage
+            .map((item) => Song.fromQQ(unwrapFavoriteSong(item)))
+            .whereType<Song>()
+            .toList();
+        final fresh = pageSongs
+            .where((song) => seen.add(song.identityKey))
+            .toList();
+        all.addAll(fresh);
+        if (rawPage.length < pageSize || fresh.isEmpty) break;
+        begin += rawPage.length;
+      }
+      if (all.isNotEmpty) return all.take(target).toList();
+    } catch (_) {
+      // 尝试带身份的旧接口
+    }
+
+    // 3) 带身份的 201 收藏夹接口（微信登录等场景）。
+    try {
+      final favJson = await _get(
+        'https://c.y.qq.com/splcloud/fcgi-bin/fcg_musiclist_getmyfav.fcg',
+        referer: 'https://y.qq.com/n/ryqq_v2/profile/create',
+        query: {
+          'dirid': '201',
+          'dirinfo': '1',
+          'uin': uin,
+          'loginUin': uin,
+          'hostUin': '0',
+          'g_tk': '$gtk',
+          'format': 'json',
+          'utf8': '1',
+        },
+      );
+      final songs = parseFavoriteSongs(favJson).take(target).toList();
+      if (songs.isNotEmpty) return songs;
+    } catch (_) {
+      // 最后回退：解析「我的喜欢」真实歌单 ID 再拉详情
+    }
+
+    final mapid = await _likedPlaylistId();
+    if (mapid != null && mapid > 0) {
+      try {
+        final songs = await playlistSongs(
+          mapid,
+          limit: limit > 0 ? limit : pageSize,
+        );
+        if (songs.isNotEmpty) return songs.take(target).toList();
+      } catch (_) {
+        // 返回空列表，由调用方保留本地收藏
+      }
+    }
+    return const [];
+  }
+
+  /// 红心 / 取消红心（iOS `like(songmid:liked:)`：musicu `music.srfDissong do_dissong_op`）。
+  Future<bool> like(String songmid, {required bool liked}) async {
+    final payload = {
+      'comm': {
+        'ct': 24,
+        'cv': 0,
+        'uin': isLoggedIn ? uin : '0',
+        'g_tk': 5381,
+        'platform': 'yqq',
+        'format': 'json',
+      },
+      'req_0': {
+        'module': 'music.srfDissong',
+        'method': 'do_dissong_op',
+        'param': {
+          'songmid': [songmid],
+          'op': liked ? 1 : 2,
+        },
+      },
+    };
+    final json = await _musicu(payload, cookie: isLoggedIn ? cookieHeader : '');
+    final req = asJsonMap(json['req_0']);
+    return jsonInt(req['code'], -1) == 0;
+  }
+
+  /// 解析 201 接口返回的「我的喜欢」真实歌单 ID（iOS `likedMapID`）。
+  static int? favoriteMapId(Map<String, dynamic> json) {
+    final data = asJsonMap(json['data']);
+    int firstPositive(dynamic value) {
+      if (value is Map) {
+        final map = asJsonMap(value);
+        final preferred = jsonInt(map['201']);
+        if (preferred > 0) return preferred;
+        for (final child in map.values) {
+          final id = jsonInt(child);
+          if (id > 0) return id;
+        }
+        return 0;
+      }
+      return jsonInt(value);
+    }
+
+    for (final value in [
+      json['map'],
+      json['mapid'],
+      json['id'],
+      data['map'],
+      data['mapid'],
+      data['id'],
+    ]) {
+      final id = firstPositive(value);
+      if (id > 0) return id;
+    }
+    return null;
+  }
+
+  /// 递归提取 201 接口可能返回的 songlist / songList 数组（iOS `favoriteSongArray`）。
+  static List<Map<String, dynamic>> favoriteSongArray(
+    Map<String, dynamic> json,
+  ) {
+    var result = <Map<String, dynamic>>[];
+    void walk(dynamic value) {
+      if (result.isNotEmpty) return;
+      if (value is Map) {
+        final map = asJsonMap(value);
+        for (final key in const [
+          'songlist',
+          'songList',
+          'song_list',
+          'tracks',
+          'tracklist',
+        ]) {
+          final list = asJsonMapList(map[key]);
+          if (list.isNotEmpty) {
+            result = list;
+            return;
+          }
+        }
+        for (final child in map.values) {
+          walk(child);
+          if (result.isNotEmpty) return;
+        }
+      } else if (value is List) {
+        for (final child in value) {
+          walk(child);
+          if (result.isNotEmpty) return;
+        }
+      }
+    }
+
+    walk(json);
+    return result;
+  }
+
+  /// 收藏接口曲目可能包在 songInfo / track_info / data 内（iOS `unwrapQQSong`）。
+  static Map<String, dynamic> unwrapFavoriteSong(Map<String, dynamic> item) {
+    if (item.containsKey('songmid') ||
+        item.containsKey('mid') ||
+        item.containsKey('songname')) {
+      return item;
+    }
+    for (final key in const [
+      'songInfo',
+      'songinfo',
+      'track_info',
+      'trackInfo',
+      'data',
+      'song',
+    ]) {
+      final nested = item[key];
+      if (nested is Map) {
+        final unwrapped = unwrapFavoriteSong(asJsonMap(nested));
+        if (unwrapped.containsKey('songmid') ||
+            unwrapped.containsKey('mid') ||
+            unwrapped.containsKey('songname')) {
+          return unwrapped;
+        }
+      }
+    }
+    return item;
+  }
+
+  /// 从收藏接口响应解析歌曲（供测试与 [favoriteSongs] 复用）。
+  static List<Song> parseFavoriteSongs(Map<String, dynamic> json) {
+    final result = <Song>[];
+    final seen = <String>{};
+    for (final wrapper in favoriteSongArray(json)) {
+      final song = Song.fromQQ(unwrapFavoriteSong(wrapper));
+      if (song != null && seen.add(song.identityKey)) result.add(song);
+    }
+    return result;
+  }
+
+  /// 解析「我的喜欢」真实歌单 ID（官方 GetUserPlaylist order=3）。
+  Future<int?> _likedPlaylistId() async {
+    final numericUin = int.tryParse(uin) ?? 0;
+    try {
+      final json = await _musicu({
+        'comm': {
+          'ct': 24,
+          'cv': 0,
+          'uin': numericUin,
+          'g_tk': gtk,
+          'platform': 'yqq',
+        },
+        'req_1': {
+          'module': 'music.musichallSong.PlayListDataServer',
+          'method': 'GetUserPlaylist',
+          'param': {'uin': numericUin, 'sin': 0, 'size': 100, 'order': 3},
+        },
+      }, timeout: const Duration(seconds: 15));
+      for (final item in _qqPlaylistArray(json)) {
+        final id = jsonInt(item['dissid'] ?? item['diss_id'] ?? item['tid']);
+        if (id > 0) return id;
+      }
+    } catch (_) {
+      // ignore
+    }
+    return null;
+  }
+
   /// 创建歌单（create_playlist.fcg，需登录；code 0 成功 / 21 重名 / 1 未登录）。
   Future<bool> createPlaylist(String name) async {
     _requireLogin();

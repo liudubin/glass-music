@@ -151,9 +151,14 @@ class SongTile extends ConsumerWidget {
     final playback = ref.watch(playerStateProvider).asData?.value;
     final current = playback?.currentSong?.identityKey == song.identityKey;
     final playing = current && (playback?.playing ?? false);
-    final subtitle = showSource && song.artists.isNotEmpty
-        ? '${l10n.platformName(song.source)} · ${song.artists}'
-        : (song.artists.isNotEmpty ? song.artists : song.album);
+    final subtitle = song.isLocal
+        ? [
+            l10n.localFile,
+            if (song.artists.isNotEmpty) song.artists,
+          ].join(' · ')
+        : (showSource && song.artists.isNotEmpty
+              ? '${l10n.platformName(song.source)} · ${song.artists}'
+              : (song.artists.isNotEmpty ? song.artists : song.album));
 
     final row = GlassPressable(
       scale: 0.985,
@@ -238,6 +243,21 @@ class SongTile extends ConsumerWidget {
                   monospaced: true,
                 ),
               ),
+            if (onRemove != null) ...[
+              const SizedBox(width: 2),
+              IconButton(
+                tooltip: l10n.removeSong,
+                visualDensity: VisualDensity.compact,
+                padding: EdgeInsets.zero,
+                constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+                onPressed: onRemove,
+                icon: Icon(
+                  Icons.remove_circle_outline_rounded,
+                  size: 18,
+                  color: tokens.secondary,
+                ),
+              ),
+            ],
           ],
         ),
       ),
@@ -264,8 +284,9 @@ Future<void> _showSongActions(
   Song song,
 ) async {
   final l10n = AppLocalizations.of(context);
-  final showComments = canViewComments(song);
-  final showAlbum = hasAlbumReference(song);
+  final isLocal = song.isLocal;
+  final showComments = !isLocal && canViewComments(song);
+  final showAlbum = !isLocal && hasAlbumReference(song);
   final action = await showGlassSheet<String>(
     context,
     isScrollControlled: true,
@@ -315,18 +336,20 @@ Future<void> _showSongActions(
                 l10n.addToPlaylist,
                 'playlist',
               ),
-              _actionTile(
-                sheetContext,
-                Icons.download_rounded,
-                l10n.downloadSong,
-                'download',
-              ),
-              _actionTile(
-                sheetContext,
-                Icons.person_rounded,
-                l10n.viewArtist,
-                'artist',
-              ),
+              if (!isLocal)
+                _actionTile(
+                  sheetContext,
+                  Icons.download_rounded,
+                  l10n.downloadSong,
+                  'download',
+                ),
+              if (!isLocal)
+                _actionTile(
+                  sheetContext,
+                  Icons.person_rounded,
+                  l10n.viewArtist,
+                  'artist',
+                ),
               if (showAlbum)
                 _actionTile(
                   sheetContext,
@@ -383,8 +406,17 @@ Future<void> _showSongActions(
     case 'comments':
       await showCommentsSheet(context, song);
     case 'favorite':
-      await ref.read(libraryProvider.notifier).toggleFavorite(song);
-      if (context.mounted) showGlassToast(context, l10n.favorite);
+      final library = ref.read(libraryProvider.notifier);
+      final applied = await library.toggleFavoriteWithSync(song);
+      if (!context.mounted) return;
+      if (!applied) {
+        showGlassToast(context, l10n.likesSyncFailed);
+      } else {
+        showGlassToast(
+          context,
+          library.isFavorite(song) ? l10n.favorite : l10n.unfavorite,
+        );
+      }
   }
 }
 

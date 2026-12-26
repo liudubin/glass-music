@@ -819,6 +819,83 @@ class NetEaseApi {
         : ApiException(apiMessage(lastJson, '专辑信息加载失败'));
   }
 
+  // MARK: - 收藏（红心；iOS NetEaseAPI.like + FavoritesStore）
+
+  /// 红心 / 取消红心（iOS `like(id:liked:)`：依次尝试三种 payload，任一返回 code 200 即成功）。
+  /// 失败不抛异常，返回 false 交给 LibraryStore 回滚本地收藏。
+  Future<bool> like(int id, {required bool liked}) async {
+    final time = DateTime.now().millisecondsSinceEpoch.toString();
+    final payloads = <Map<String, dynamic>>[
+      {'alg': 'itembased', 'trackId': id, 'like': liked, 'time': time},
+      {'trackId': id, 'like': liked},
+      {'songId': id, 'like': liked},
+    ];
+    for (final payload in payloads) {
+      try {
+        final json = await _request(
+          '/api/song/like?t=${liked ? 'true' : 'false'}',
+          payload,
+          crypto: 'weapi',
+        );
+        if (jsonInt(json['code'], -1) == 200) return true;
+      } catch (_) {
+        // 尝试下一组 payload
+      }
+    }
+    return false;
+  }
+
+  /// 当前登录用户「我喜欢的音乐」歌曲 id 列表（`/api/song/like/get`）。
+  /// [uid] 缺省时通过 [account] 获取；未登录 / Cookie 失效抛出 [ApiException.unauthorized]。
+  Future<List<int>> likedSongIds({int? uid}) async {
+    _requireLogin();
+    var resolvedUid = uid ?? 0;
+    if (resolvedUid <= 0) {
+      final profile = await account();
+      if (profile == null || profile.userId.isEmpty) {
+        throw ApiException.unauthorized('请先登录网易云');
+      }
+      resolvedUid = int.tryParse(profile.userId) ?? 0;
+    }
+    if (resolvedUid <= 0) throw ApiException.unauthorized('请先登录网易云');
+    final json = await _request('/api/song/like/get', {
+      'uid': resolvedUid,
+    }, crypto: 'weapi');
+    _raiseIfUnauthorized(json);
+    final raw = json['ids'] ?? asJsonMap(json['data'])['ids'];
+    final result = <int>[];
+    final seen = <int>{};
+    for (final value in asJsonList(raw)) {
+      final id = jsonInt(value);
+      if (id > 0 && seen.add(id)) result.add(id);
+    }
+    return result;
+  }
+
+  /// 按 id 批量取歌曲详情（`/api/v3/song/detail`），用于拉取云端红心缺少元数据的新歌曲。
+  Future<List<Song>> songsDetail(List<int> ids) async {
+    final unique = <int>[];
+    final seen = <int>{};
+    for (final id in ids) {
+      if (id > 0 && seen.add(id)) unique.add(id);
+    }
+    if (unique.isEmpty) return const [];
+    final result = <Song>[];
+    for (var offset = 0; offset < unique.length; offset += 500) {
+      final chunk = unique.sublist(offset, min(offset + 500, unique.length));
+      final json = await _request('/api/v3/song/detail', {
+        'c': jsonEncode([
+          for (final id in chunk) {'id': id},
+        ]),
+        'ids': jsonEncode(chunk),
+      }, crypto: 'weapi');
+      result.addAll(
+        asJsonMapList(json['songs']).map(Song.fromNetease).whereType<Song>(),
+      );
+    }
+    return result;
+  }
+
   // MARK: - 音乐库（云歌单；未登录抛出 ApiException.unauthorized）
 
   /// 当前登录用户的歌单列表（iOS AuthStore.loadLibrary）；[uid] 缺省时通过 [account] 获取。

@@ -7,6 +7,9 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/l10n/l10n_ext.dart';
 import '../../core/navigation/feature_routes.dart';
+import '../../core/navigation/glass_tab.dart';
+import '../../core/settings/accent_label.dart';
+import '../../core/settings/color_hex.dart';
 import '../../core/settings/settings_controller.dart';
 import '../../core/theme/glass_theme.dart';
 import '../../core/theme/glass_theme_colors.dart';
@@ -16,8 +19,16 @@ import '../../data/models/models.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../../services/plugin/plugin_providers.dart';
 import '../../services/update/update_service.dart';
+import '../diagnostics/cache_page.dart';
+import '../diagnostics/environment_page.dart';
+import '../diagnostics/logs_page.dart';
 import '../profile/profile_page.dart';
+import 'custom_accent_page.dart';
+import 'custom_avatar_page.dart';
+import 'custom_font_page.dart';
+import 'tab_order_page.dart';
 import 'update_dialog.dart';
+import 'wallpaper_settings_page.dart';
 
 /// iOS `SettingsView`：固定顶栏（返回 + 19pt 标题 + 42pt 搜索框）+ 分组玻璃卡片
 /// （12.5pt 分组标题 / 24pt 圆角卡片 / 15pt 半粗行 + 11pt 副标题 + 贴纸图标）。
@@ -46,6 +57,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
     GlassAccent.peach,
     GlassAccent.gold,
     GlassAccent.emerald,
+    GlassAccent.christmas,
   ];
 
   @override
@@ -59,6 +71,11 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
     if (q.isEmpty) return true;
     return title.toLowerCase().contains(q) ||
         keywords.any((keyword) => keyword.toLowerCase().contains(q));
+  }
+
+  /// 个性化子页面统一走 MaterialPageRoute（不新增路由表项）。
+  void _push(Widget page) {
+    Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => page));
   }
 
   @override
@@ -83,10 +100,32 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
       '字体',
       '图标',
       '语言',
+      '壁纸',
+      '背景',
+      '模糊',
+      '强调',
+      '头像',
+      '字号',
+      '圣诞',
       'theme',
       'accent',
       'icon',
       'language',
+      'wallpaper',
+      'background',
+      'font',
+      'avatar',
+    ]);
+    final showInterface = _matches(l10n.themeAndAppearance, [
+      '界面',
+      '标签',
+      '排序',
+      '飘雪',
+      '圣诞',
+      'tab',
+      'order',
+      'snow',
+      'interface',
     ]);
     final showPlayback = _matches(l10n.playbackSettings, [
       '播放',
@@ -103,10 +142,17 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
       '缓存',
       '清理',
       '统计',
+      '日志',
+      '环境',
+      '运行',
+      '诊断',
       'cache',
       'data',
       'stats',
       'usage',
+      'log',
+      'env',
+      'diagnostic',
     ]);
     final showAbout = _matches(l10n.about, [
       '关于',
@@ -177,7 +223,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                             slot: GlassStickerSlot.theme,
                             title: l10n.themeMode,
                             subtitle:
-                                '${l10n.themeModeName(settings.themeMode)} · ${l10n.accentName(settings.accent)}',
+                                '${l10n.themeModeName(settings.themeMode)} · ${_accentSummary(l10n, settings)}',
                             panel: _AppearancePanel(
                               settings: settings,
                               controller: controller,
@@ -191,6 +237,74 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                             trailingText: settings.isEnglish ? 'English' : '中文',
                             onTap: () =>
                                 _showLanguageSheet(settings, controller),
+                          ),
+                          const _RowDivider(),
+                          _SettingsActionRow(
+                            icon: Icons.color_lens_rounded,
+                            title: l10n.customAccent,
+                            subtitle: _accentSummary(l10n, settings),
+                            onTap: () => _push(const CustomAccentPage()),
+                          ),
+                          const _RowDivider(),
+                          _ExpandableSettingsRow(
+                            icon: Icons.interests_rounded,
+                            slot: GlassStickerSlot.theme,
+                            title: l10n.iconStyle,
+                            subtitle: _iconStyleLabel(l10n, settings.iconStyle),
+                            panel: _IconStylePanel(
+                              settings: settings,
+                              controller: controller,
+                            ),
+                          ),
+                          const _RowDivider(),
+                          _SettingsActionRow(
+                            icon: Icons.wallpaper_rounded,
+                            slot: GlassStickerSlot.wallpaper,
+                            title: l10n.wallpaper,
+                            subtitle: settings.wallpaperPath == null
+                                ? l10n.wallpaperNone
+                                : l10n.wallpaper,
+                            onTap: () => _push(const WallpaperSettingsPage()),
+                          ),
+                          const _RowDivider(),
+                          _SettingsActionRow(
+                            icon: Icons.text_fields_rounded,
+                            slot: GlassStickerSlot.font,
+                            title: l10n.customFont,
+                            subtitle: settings.customFontName ?? l10n.font,
+                            trailingText:
+                                '${(settings.fontScale * 100).round()}%',
+                            onTap: () => _push(const CustomFontPage()),
+                          ),
+                          const _RowDivider(),
+                          _SettingsActionRow(
+                            icon: Icons.account_circle_rounded,
+                            slot: GlassStickerSlot.profile,
+                            title: l10n.customAvatar,
+                            onTap: () => _push(const CustomAvatarPage()),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 18),
+                    ],
+                    if (showInterface) ...[
+                      _SettingsGroup(
+                        title: l10n.themeAndAppearance,
+                        icon: Icons.widgets_rounded,
+                        children: [
+                          _SettingsActionRow(
+                            icon: Icons.swap_vert_rounded,
+                            slot: GlassStickerSlot.tabOrder,
+                            title: l10n.tabOrder,
+                            subtitle: _tabOrderSummary(l10n, settings),
+                            onTap: () => _push(const TabOrderPage()),
+                          ),
+                          const _RowDivider(),
+                          _SettingsToggleRow(
+                            icon: Icons.ac_unit_rounded,
+                            title: l10n.snowfall,
+                            value: settings.snowfall,
+                            onChanged: controller.setSnowfall,
                           ),
                         ],
                       ),
@@ -264,10 +378,24 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                         icon: Icons.save_rounded,
                         children: [
                           _SettingsActionRow(
-                            icon: Icons.cleaning_services_rounded,
+                            icon: Icons.description_outlined,
+                            slot: GlassStickerSlot.diagnostics,
+                            title: l10n.logs,
+                            onTap: () => _push(const LogsPage()),
+                          ),
+                          const _RowDivider(),
+                          _SettingsActionRow(
+                            icon: Icons.perm_device_information_rounded,
+                            slot: GlassStickerSlot.runtime,
+                            title: l10n.environmentInfo,
+                            onTap: () => _push(const EnvironmentPage()),
+                          ),
+                          const _RowDivider(),
+                          _SettingsActionRow(
+                            icon: Icons.storage_rounded,
                             slot: GlassStickerSlot.cache,
-                            title: l10n.clearCache,
-                            onTap: _clearCache,
+                            title: l10n.cacheStats,
+                            onTap: () => _push(const CachePage()),
                           ),
                           const _RowDivider(),
                           _SettingsToggleRow(
@@ -429,14 +557,6 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
     showGlassToast(context, l10n.languageChanged);
   }
 
-  Future<void> _clearCache() async {
-    final l10n = AppLocalizations.of(context);
-    PaintingBinding.instance.imageCache
-      ..clear()
-      ..clearLiveImages();
-    showGlassToast(context, l10n.cacheCleared);
-  }
-
   Future<void> _checkUpdate() async {
     final l10n = AppLocalizations.of(context);
     setState(() {
@@ -577,6 +697,26 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
 final _packageInfoFutureProvider = FutureProvider<PackageInfo>(
   (ref) => PackageInfo.fromPlatform(),
 );
+
+/// 主题行副标题：自定义强调色时为 hex，否则显示预设名（圣诞复用 `christmasTheme`）。
+String _accentSummary(AppLocalizations l10n, SettingsState settings) {
+  final custom = settings.customAccent;
+  if (custom != null) return '#${formatGlassHexColor(custom)}';
+  return glassAccentLabel(l10n, settings.accent);
+}
+
+String _iconStyleLabel(AppLocalizations l10n, GlassIconStyle style) =>
+    switch (style) {
+      GlassIconStyle.ktClay => l10n.iconStyleKtClay,
+      GlassIconStyle.system => l10n.iconStyleSystem,
+      GlassIconStyle.christmas => l10n.iconStyleChristmas,
+    };
+
+/// 底部标签排序行的副标题：按用户顺序展示当前标签名。
+String _tabOrderSummary(AppLocalizations l10n, SettingsState settings) =>
+    GlassTab.orderedFrom(settings.tabOrder)
+        .map((tab) => tab.label(l10n))
+        .join(' · ');
 
 enum SettingsChevron { right, down, up, none }
 
@@ -1049,7 +1189,7 @@ class _Chevron extends StatelessWidget {
   }
 }
 
-/// 外观面板：主题模式分段 + 9 色配色圆点 + 图标风格分段。
+/// 外观面板：主题模式分段 + 预设配色圆点（9 套 + 圣诞）。
 class _AppearancePanel extends StatelessWidget {
   const _AppearancePanel({
     required this.settings,
@@ -1098,7 +1238,7 @@ class _AppearancePanel extends StatelessWidget {
             for (final accent in accents)
               GestureDetector(
                 behavior: HitTestBehavior.opaque,
-                onTap: () => controller.setAccent(accent),
+                onTap: () => controller.selectPresetAccent(accent),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
@@ -1113,13 +1253,17 @@ class _AppearancePanel extends StatelessWidget {
                           end: Alignment.bottomRight,
                         ),
                         border: Border.all(
-                          color: settings.accent == accent
+                          color:
+                              settings.customAccent == null &&
+                                  settings.accent == accent
                               ? tokens.label
                               : Colors.transparent,
                           width: 2,
                         ),
                       ),
-                      child: settings.accent == accent
+                      child:
+                          settings.customAccent == null &&
+                              settings.accent == accent
                           ? Icon(
                               Icons.check_rounded,
                               size: 15,
@@ -1130,12 +1274,14 @@ class _AppearancePanel extends StatelessWidget {
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      l10n.accentName(accent),
+                      glassAccentLabel(l10n, accent),
                       style: GlassFont.of(
                         context,
                         10,
                         GlassFontWeight.medium,
-                        color: settings.accent == accent
+                        color:
+                            settings.customAccent == null &&
+                                settings.accent == accent
                             ? tokens.label
                             : tokens.secondary,
                         letterSpacing: 0,
@@ -1146,26 +1292,30 @@ class _AppearancePanel extends StatelessWidget {
               ),
           ],
         ),
-        const SizedBox(height: 14),
-        Text(
-          l10n.iconStyle,
-          style: GlassFont.of(
-            context,
-            11,
-            GlassFontWeight.semibold,
-            color: tokens.secondary,
-            letterSpacing: 0,
-          ),
-        ),
-        const SizedBox(height: 8),
-        GlassSegmentedControl(
-          labels: [GlassIconStyle.ktClay.title, l10n.iconStyleSystem],
-          selectedIndex: settings.iconStyle == GlassIconStyle.ktClay ? 0 : 1,
-          onChanged: (index) => controller.setIconStyle(
-            index == 0 ? GlassIconStyle.ktClay : GlassIconStyle.system,
-          ),
-        ),
       ],
+    );
+  }
+}
+
+/// 图标风格面板：贴纸（ktClay）/ 系统符号 / 圣诞 三选一，选中立即生效。
+class _IconStylePanel extends StatelessWidget {
+  const _IconStylePanel({required this.settings, required this.controller});
+
+  final SettingsState settings;
+  final SettingsController controller;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return GlassSegmentedControl(
+      labels: [
+        l10n.iconStyleKtClay,
+        l10n.iconStyleSystem,
+        l10n.iconStyleChristmas,
+      ],
+      selectedIndex: GlassIconStyle.values.indexOf(settings.iconStyle),
+      onChanged: (index) =>
+          controller.setIconStyle(GlassIconStyle.values[index]),
     );
   }
 }

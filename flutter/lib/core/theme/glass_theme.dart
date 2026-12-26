@@ -138,12 +138,12 @@ class GlassTheme {
     final onPrimary = dark ? const Color(0xFF1B1409) : Colors.white;
     final scheme =
         ColorScheme.fromSeed(
-          seedColor: accent.highlight,
+          seedColor: tokens.highlight,
           brightness: brightness,
         ).copyWith(
           primary: primary,
           onPrimary: onPrimary,
-          secondary: accent.gradientColors[1],
+          secondary: tokens.accentGradient[1],
           surface: tokens.background,
           onSurface: tokens.label,
           onSurfaceVariant: tokens.secondary,

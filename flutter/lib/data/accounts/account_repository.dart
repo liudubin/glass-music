@@ -7,6 +7,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../core/settings/settings_controller.dart';
 import '../api/api_exception.dart';
 import '../api/api_providers.dart';
+import '../api/kugou_api.dart';
 import '../models/models.dart';
 
 /// 一个已保存的平台账号。
@@ -290,6 +291,99 @@ class AccountRepository extends AsyncNotifier<List<GlassAccount>> {
         vipBadge: profile.vipBadge,
         vipType: profile.vipType,
         credentials: Map<String, String>.from(api.cookies),
+        updatedAt: DateTime.now().millisecondsSinceEpoch / 1000.0,
+      ),
+    );
+  }
+
+  /// 酷狗扫码登录成功（`KugouMusicApi.pollQr` 返回 success）后调用：
+  /// 把 userid / token / 设备标识写入当前 API 与安全存储。
+  Future<GlassAccount> completeKugouQrLogin(KugouQrPoll result) async {
+    final userId = result.userId.trim();
+    final token = result.token.trim();
+    if (result.status != KugouQrStatus.success ||
+        userId.isEmpty ||
+        token.isEmpty) {
+      throw ApiException('酷狗二维码登录状态无效，请刷新重试');
+    }
+    // 保留扫码请求时使用的设备标识（iOS saveLogin 在原有 auth 上追加字段）。
+    final api = ref.read(kugouMusicApiProvider);
+    final extra = <String, String>{
+      for (final key in const [
+        'KUGOU_API_GUID',
+        'KUGOU_API_MID',
+        'KUGOU_API_MAC',
+        'KUGOU_API_DEV',
+        'dfid',
+        'DFID',
+      ])
+        if ((api.auth[key] ?? '').isNotEmpty) key: api.auth[key]!,
+    };
+    return _saveKugouLogin(
+      userId: userId,
+      token: token,
+      nickname: _decodeCookieText(result.nickname),
+      avatar: result.avatar,
+      vipType: result.vipType,
+      extra: extra,
+    );
+  }
+
+  /// 酷狗电脑版网页登录成功后调用：凭证来自网页 Cookie（token + 设备字段），
+  /// 账号昵称 / 头像 / 会员由 `webUserInfo` 解析（失败时退回 Cookie 自带 userid）。
+  Future<GlassAccount> completeKugouWebLogin({
+    required KugouWebUserInfo info,
+    required String token,
+    required Map<String, String> cookies,
+  }) async {
+    return _saveKugouLogin(
+      userId: info.userId.trim(),
+      token: token.trim(),
+      nickname: _decodeCookieText(info.nickname),
+      avatar: info.avatar,
+      vipType: info.vipType,
+      extra: cookies,
+    );
+  }
+
+  Future<GlassAccount> _saveKugouLogin({
+    required String userId,
+    required String token,
+    required String nickname,
+    required String avatar,
+    required int vipType,
+    required Map<String, String> extra,
+  }) async {
+    if (userId.isEmpty || token.isEmpty) {
+      throw ApiException('酷狗登录状态无效，请重试');
+    }
+    final api = ref.read(kugouMusicApiProvider);
+    api.clearAuth();
+    final auth = <String, String>{
+      for (final entry in extra.entries)
+        if (entry.key.trim().isNotEmpty && entry.value.trim().isNotEmpty)
+          entry.key.trim(): entry.value.trim(),
+      'userid': userId,
+      'token': token,
+      if (nickname.isNotEmpty) 'nickname': nickname,
+      if (avatar.isNotEmpty) 'avatar': avatar,
+      'vipType': '$vipType',
+    };
+    api.importAuth(_normalizeKugouAuth(auth));
+    api.prepareDevice();
+    if (!api.isLoggedIn) {
+      throw ApiException('酷狗登录状态无效，请重试');
+    }
+    final resolvedNickname = nickname.isEmpty ? '酷狗音乐用户' : nickname;
+    return _saveAccount(
+      GlassAccount(
+        platform: SongSource.kugou,
+        userId: api.userId,
+        nickname: resolvedNickname,
+        avatarUrl: avatar.isEmpty ? null : avatar,
+        vipBadge: vipType > 0 ? 'VIP' : null,
+        vipType: vipType,
+        credentials: Map<String, String>.from(api.auth),
         updatedAt: DateTime.now().millisecondsSinceEpoch / 1000.0,
       ),
     );

@@ -97,13 +97,41 @@ class GlassThemeColors extends ThemeExtension<GlassThemeColors> {
   /// 强调色渐变（播放键 / 进度条 / 光晕）。
   final List<Color> accentGradient;
 
+  /// 自定义强调色覆盖。
+  ///
+  /// iOS 的 `ThemeStore.customAccentHex` 是全局单例；Android 的 MaterialApp 由 `app.dart`
+  /// 只传 `settings.accent` 构建主题，这里用同样的静态覆盖让现有强调色机制生效
+  /// （设置控制器在加载 / 修改自定义色时同步写入）。null 表示使用预设主题色。
+  static Color? customAccentOverride;
+
+  /// iOS `UIColor.shaded(_:)`：各通道乘以 (1 - amount)。
+  static Color _shade(Color color, double amount) {
+    final k = (1 - amount).clamp(0.0, 1.0);
+    return Color.from(
+      alpha: color.a,
+      red: color.r * k,
+      green: color.g * k,
+      blue: color.b * k,
+    );
+  }
+
   /// iOS `GlassThemeColors.forBrightness`：按明暗 + 配色主题生成令牌。
+  ///
+  /// 设置自定义强调色时：浅色着色用 75% 暗调、深色用原色（对应 iOS
+  /// `glassAmber` 的 `c.shaded(0.25)` / `c`），高亮用原色，渐变 = 原色 → 35% 暗调。
   static GlassThemeColors forBrightness(
     Brightness brightness, {
     GlassAccent accent = GlassAccent.amber,
   }) {
     final dark = brightness == Brightness.dark;
-    final tint = accent.tint(brightness);
+    final custom = customAccentOverride;
+    final tint = custom == null
+        ? accent.tint(brightness)
+        : (dark ? custom : _shade(custom, 0.25));
+    final highlight = custom ?? accent.highlight;
+    final gradient = custom == null
+        ? accent.gradientColors
+        : <Color>[custom, _shade(custom, 0.35)];
     if (dark) {
       return GlassThemeColors(
         isDark: true,
@@ -112,7 +140,7 @@ class GlassThemeColors extends ThemeExtension<GlassThemeColors> {
         label: const Color(0xFFFFFFFF),
         secondary: const Color(0xFF98989F),
         accent: tint,
-        highlight: accent.highlight,
+        highlight: highlight,
         sage: const Color(0xFF8FA67A),
         danger: const Color(0xFFF2546B),
         paneFill: const Color(0x1AFFFFFF),
@@ -126,7 +154,7 @@ class GlassThemeColors extends ThemeExtension<GlassThemeColors> {
         hairline: const Color(0x2498989F),
         shadow: const Color(0x4D000000),
         shadowStrong: const Color(0x42000000),
-        accentGradient: accent.gradientColors,
+        accentGradient: gradient,
       );
     }
     return GlassThemeColors(
@@ -136,7 +164,7 @@ class GlassThemeColors extends ThemeExtension<GlassThemeColors> {
       label: const Color(0xFF000000),
       secondary: const Color(0xFF6C6C70),
       accent: tint,
-      highlight: accent.highlight,
+      highlight: highlight,
       sage: const Color(0xFF627B4F),
       danger: const Color(0xFFF2546B),
       paneFill: const Color(0xB8FFFFFF),
@@ -150,7 +178,7 @@ class GlassThemeColors extends ThemeExtension<GlassThemeColors> {
       hairline: const Color(0x246C6C70),
       shadow: const Color(0x12000000),
       shadowStrong: const Color(0x1F000000),
-      accentGradient: accent.gradientColors,
+      accentGradient: gradient,
     );
   }
 

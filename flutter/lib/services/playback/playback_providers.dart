@@ -1,7 +1,10 @@
+import 'dart:async';
 import 'dart:io';
 
+import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/settings/settings_controller.dart';
 import '../../data/api/api_exception.dart';
 import '../../data/api/api_providers.dart';
 import '../../data/models/models.dart';
@@ -142,5 +145,25 @@ final playbackServiceHooksProvider = Provider<void>((ref) {
       return null;
     }
   };
+  // 后台播放开关（`glass.player.backgroundPlayback`，默认 true）：关闭后切到后台立即暂停。
+  // Android 没有 iOS 的 AVAudioSession 类别切换，用生命周期监听近似实现。
+  AppLifecycleListener? lifecycleListener;
+  try {
+    lifecycleListener = AppLifecycleListener(
+      onStateChange: (state) {
+        if (state != AppLifecycleState.paused) return;
+        final backgroundPlay =
+            ref
+                .read(sharedPreferencesProvider)
+                .getBool('glass.player.backgroundPlayback') ??
+            true;
+        if (!backgroundPlay) unawaited(handler.pause());
+      },
+    );
+  } catch (_) {
+    // 测试环境可能尚未初始化 WidgetsBinding：忽略后台播放监听即可。
+    lifecycleListener = null;
+  }
+  ref.onDispose(() => lifecycleListener?.dispose());
   ref.watch(equalizerProvider);
 });

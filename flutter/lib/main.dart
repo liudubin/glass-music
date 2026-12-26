@@ -7,15 +7,20 @@ import 'package:permission_handler/permission_handler.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'app.dart';
+import 'core/logging/app_logger.dart';
 import 'core/settings/settings_controller.dart';
 import 'data/accounts/account_repository.dart';
 import 'data/api/api_providers.dart';
 import 'data/library/library_store.dart';
 import 'services/playback/playback_providers.dart';
 import 'services/playback/playback_service.dart';
+import 'services/stats/stats_providers.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // 日志：把框架 / 平台未捕获错误写入应用日志，供「设置 → 日志」查看与导出。
+  installGlobalErrorHandlers();
+  AppLog.i('app', 'Glass Music 启动');
   final prefs = await SharedPreferences.getInstance();
 
   // AudioService.init 需要先有播放器实例，而播放器回调又需要 App 的 ProviderContainer。
@@ -39,9 +44,13 @@ Future<void> main() async {
     builder: () => GlassAudioHandler(
       resolver: resolver.resolve,
       prefs: prefs,
-      onListening: (seconds) => appContainer
-          .read(libraryProvider.notifier)
-          .addListeningSeconds(seconds),
+      onListening: (seconds) {
+        // 匿名听歌时长统计：随下一次心跳上报（可在设置中关闭）
+        appContainer.read(onlineStatsReporterProvider).addListening(seconds);
+        return appContainer
+            .read(libraryProvider.notifier)
+            .addListeningSeconds(seconds);
+      },
       onPlayed: (song) =>
           appContainer.read(libraryProvider.notifier).recordPlayed(song),
     ),
@@ -62,6 +71,13 @@ Future<void> main() async {
       audioHandlerProvider.overrideWithValue(handler),
     ],
   );
+
+  // 匿名在线 / 听歌时长上报：播放状态决定「后台播放也算活跃」，启动即开始心跳
+  final statsReporter = appContainer.read(onlineStatsReporterProvider);
+  handler.playbackState.listen(
+    (state) => statsReporter.setPlaying(state.playing),
+  );
+  statsReporter.start();
 
   runApp(
     UncontrolledProviderScope(container: appContainer, child: const GlassApp()),

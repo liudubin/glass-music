@@ -34,6 +34,7 @@ class PlaybackSnapshot {
     this.duration = Duration.zero,
     this.sleepRemaining,
     this.processing = AudioProcessingState.idle,
+    this.volume = 1.0,
   });
 
   final List<Song> queue;
@@ -46,6 +47,9 @@ class PlaybackSnapshot {
   final Duration duration;
   final Duration? sleepRemaining;
   final AudioProcessingState processing;
+
+  /// 应用内播放音量（0~1；Apple Music 皮肤「显示音量条」使用）。
+  final double volume;
 
   Song? get currentSong =>
       (index >= 0 && index < queue.length) ? queue[index] : null;
@@ -66,6 +70,7 @@ class PlaybackSnapshot {
     Duration? sleepRemaining,
     bool clearSleepTimer = false,
     AudioProcessingState? processing,
+    double? volume,
   }) {
     return PlaybackSnapshot(
       queue: queue ?? this.queue,
@@ -80,6 +85,7 @@ class PlaybackSnapshot {
           ? null
           : (sleepRemaining ?? this.sleepRemaining),
       processing: processing ?? this.processing,
+      volume: volume ?? this.volume,
     );
   }
 }
@@ -94,6 +100,138 @@ class PlayerPosition {
   final Duration duration;
 }
 
+/// 下一首播放地址预解析缓存（对应 iOS `PlayerManager.prefetchedPlayback`）。
+///
+/// - 按 `identityKey + quality` 缓存；切歌时用 [take] 命中即直接起播，不再走解析；
+/// - TTL 10 分钟（iOS `prefetchTTL`），最多保留 3 条；
+/// - [invalidate] 用于队列 / 播放模式 / 音质变化；之后旧的在途解析结果会被丢弃；
+/// - 解析失败静默忽略，切歌时仍走正常解析（失败则自动跳过）。
+class NextTrackPrefetchCache {
+  NextTrackPrefetchCache({
+    required this.resolver,
+    this.ttl = const Duration(minutes: 10),
+    this.maxEntries = 3,
+    DateTime Function()? now,
+  }) : _now = now ?? DateTime.now;
+
+  final SongUrlResolver resolver;
+  final Duration ttl;
+  final int maxEntries;
+  final DateTime Function() _now;
+
+  final Map<String, _PrefetchedAudio> _entries = {};
+  final Map<String, Future<void>> _inFlight = {};
+  int _generation = 0;
+
+  static String keyFor(Song song, AudioQuality quality) =>
+      '${song.identityKey}@${quality.name}';
+
+  int get length {
+    _prune();
+    return _entries.length;
+  }
+
+  bool hasFresh(Song song, AudioQuality quality) {
+    final entry = _entries[keyFor(song, quality)];
+    if (entry == null) return false;
+    if (_isFresh(entry)) return true;
+    _entries.remove(keyFor(song, quality));
+    return false;
+  }
+
+  bool _isFresh(_PrefetchedAudio entry) {
+    final age = _now().difference(entry.createdAt);
+    return age < ttl;
+  }
+
+  /// 开始（或复用进行中的）下一首解析；正在进行中的同 key 请求不会重复发起。
+  Future<void> prefetch(Song song, AudioQuality quality) {
+    final key = keyFor(song, quality);
+    final existing = _entries[key];
+    if (existing != null) {
+      if (_isFresh(existing)) return Future<void>.value();
+      _entries.remove(key);
+    }
+    final pending = _inFlight[key];
+    if (pending != null) return pending;
+    final generation = _generation;
+    final future = _resolveAndStore(key, song, quality, generation);
+    _inFlight[key] = future;
+    future.whenComplete(() {
+      if (identical(_inFlight[key], future)) _inFlight.remove(key);
+    });
+    return future;
+  }
+
+  Future<void> _resolveAndStore(
+    String key,
+    Song song,
+    AudioQuality quality,
+    int generation,
+  ) async {
+    try {
+      final resolved = await resolver(song, quality);
+      if (generation != _generation) return;
+      _entries[key] = _PrefetchedAudio(resolved: resolved, createdAt: _now());
+      _prune();
+      while (_entries.length > maxEntries) {
+        var oldestKey = _entries.keys.first;
+        var oldest = _entries[oldestKey]!;
+        for (final item in _entries.entries) {
+          if (item.value.createdAt.isBefore(oldest.createdAt)) {
+            oldestKey = item.key;
+            oldest = item.value;
+          }
+        }
+        _entries.remove(oldestKey);
+      }
+    } catch (_) {
+      // 预解析失败不提示；真正切到该曲目时会走正常解析 / 自动跳过。
+    }
+  }
+
+  /// 取出并消费匹配 quality 的缓存；过期或音质不匹配时丢弃。
+  ResolvedAudio? take(Song song, AudioQuality quality) {
+    final key = keyFor(song, quality);
+    final entry = _entries.remove(key);
+    if (entry == null) return null;
+    if (!_isFresh(entry)) return null;
+    return entry.resolved;
+  }
+
+  /// 音质设置变化：丢弃其他音质的缓存条目与在途请求（同音质条目保留）。
+  void retainQuality(AudioQuality quality) {
+    final suffix = '@${quality.name}';
+    _entries.removeWhere((key, entry) => !key.endsWith(suffix));
+    final staleKeys = _inFlight.keys
+        .where((key) => !key.endsWith(suffix))
+        .toList();
+    if (staleKeys.isEmpty) return;
+    _generation += 1;
+    for (final key in staleKeys) {
+      _inFlight.remove(key);
+    }
+  }
+
+  /// 作废全部缓存并忽略所有在途解析结果（队列 / 模式 / 音质变更时调用）。
+  void invalidate() {
+    _generation += 1;
+    _entries.clear();
+    _inFlight.clear();
+  }
+
+  void _prune() {
+    _entries.removeWhere((key, entry) => !_isFresh(entry));
+  }
+}
+
+class _PrefetchedAudio {
+  const _PrefetchedAudio({required this.resolved, required this.createdAt});
+
+  final ResolvedAudio resolved;
+  final DateTime createdAt;
+}
+
 /// 后台播放服务：audio_service handler + just_audio 播放器 + 队列/模式/倍速/睡眠定时/失败跳过。
 class GlassAudioHandler extends BaseAudioHandler
     with QueueHandler, SeekHandler {
@@ -106,6 +244,7 @@ class GlassAudioHandler extends BaseAudioHandler
        _loudnessEnhancer = Platform.isAndroid
            ? AndroidLoudnessEnhancer()
            : null {
+    _volume = _loadVolume();
     _playerStateSub = _player.playerStateStream.listen(_onPlayerState);
     _positionSub = _player.positionStream.listen(_onPlayerPosition);
     _durationSub = _player.durationStream.listen(_onPlayerDuration);
@@ -130,6 +269,9 @@ class GlassAudioHandler extends BaseAudioHandler
   static const _snapshotKey = 'glass.player.playbackState.v1';
   static const _positionKey = 'glass.player.playbackPosition.v1';
   static const _autoSkipKey = 'glass.playback.autoSkipOnFailure';
+  static const _preloadNextKey = 'glass.playback.preloadNext';
+  static const _volumeKey = 'glass.playback.volume';
+  static const _mixOthersKey = 'glass.audio.mixothers.v1';
 
   final SongUrlResolver resolver;
   final SharedPreferences prefs;
@@ -184,6 +326,15 @@ class GlassAudioHandler extends BaseAudioHandler
   Duration _duration = Duration.zero;
   int _loadGeneration = 0;
   int _consecutiveFailures = 0;
+  double _volume = 1.0;
+
+  /// 下一首解析缓存（自动跳过 / 手动切歌都会优先命中）。
+  late final NextTrackPrefetchCache _prefetch = NextTrackPrefetchCache(
+    resolver: resolver,
+  );
+
+  /// 当前预解析缓存条数（供诊断 / 测试）。
+  int get prefetchedCount => _prefetch.length;
   DateTime? _listenStart;
   bool _resumeAfterInterruption = false;
   Timer? _sleepTimer;
@@ -203,10 +354,52 @@ class GlassAudioHandler extends BaseAudioHandler
 
   // MARK: - 初始化 / 恢复
 
+  double _loadVolume() {
+    final raw = prefs.get(_volumeKey);
+    if (raw is num) return raw.toDouble().clamp(0.0, 1.0);
+    return 1.0;
+  }
+
+  /// 用户切换「与其他音频同时播放」后重新下发音频会话配置（设置面板调用）。
+  Future<void> refreshAudioSession() async {
+    try {
+      final session = await AudioSession.instance;
+      await _applyAudioConfiguration(session);
+    } catch (_) {
+      // 音频会话配置失败不阻塞播放。
+    }
+  }
+
+  Future<void> _applyAudioConfiguration(AudioSession session) async {
+    final mixOthers = prefs.getBool(_mixOthersKey) ?? false;
+    // 同时播放：Android 没有 iOS 的 mixWithOthers 类别选项，用
+    // gainTransientMayDuck 近似——其他音频被压低音量但不会被暂停；
+    // iOS 上使用 playback 类别 + mixWithOthers。
+    late final AudioSessionConfiguration configuration;
+    if (mixOthers) {
+      configuration = AudioSessionConfiguration(
+        avAudioSessionCategory: AVAudioSessionCategory.playback,
+        avAudioSessionCategoryOptions:
+            AVAudioSessionCategoryOptions.mixWithOthers,
+        avAudioSessionMode: AVAudioSessionMode.defaultMode,
+        androidAudioAttributes: const AndroidAudioAttributes(
+          contentType: AndroidAudioContentType.music,
+          usage: AndroidAudioUsage.media,
+        ),
+        androidAudioFocusGainType:
+            AndroidAudioFocusGainType.gainTransientMayDuck,
+        androidWillPauseWhenDucked: false,
+      );
+    } else {
+      configuration = const AudioSessionConfiguration.music();
+    }
+    await session.configure(configuration);
+  }
+
   Future<void> _setupAudioSession() async {
     try {
       final session = await AudioSession.instance;
-      await session.configure(const AudioSessionConfiguration.music());
+      await _applyAudioConfiguration(session);
       session.interruptionEventStream.listen((event) {
         if (event.begin) {
           if (_player.playing) {
@@ -328,21 +521,29 @@ class GlassAudioHandler extends BaseAudioHandler
       final quality = AudioQuality.fromStorage(
         prefs.getString(AudioQuality.storageKey),
       );
-      final resolved = await resolver(song, quality);
-      if (generation != _loadGeneration ||
-          currentSong?.identityKey != song.identityKey) {
-        return;
-      }
-      // 已下载到本地的文件优先；文件被删则回退网络地址
+      // 音质设置变化时先作废旧音质的预解析结果。
+      _prefetch.retainQuality(quality);
+      // 已下载 / 本地导入的文件优先，命中时完全不触发网络解析（离线也能起播）。
       String? localPath;
       try {
         localPath = await localFileResolver?.call(song);
       } catch (_) {
         localPath = null;
       }
+      final hasLocalFile = localPath != null && await File(localPath).exists();
+      ResolvedAudio? resolved;
+      if (!hasLocalFile) {
+        // 下一首预解析命中：直接使用缓存的地址，不再走网络解析。
+        final prefetched = _prefetch.take(song, quality);
+        resolved = prefetched ?? await resolver(song, quality);
+        if (generation != _loadGeneration ||
+            currentSong?.identityKey != song.identityKey) {
+          return;
+        }
+      }
       final mediaItem = _mediaItemFor(song);
       final AudioSource source;
-      if (localPath != null && await File(localPath).exists()) {
+      if (hasLocalFile) {
         source = AudioSource.file(localPath, tag: mediaItem);
       } else {
         // 第三方音源 / 插件可能要求特定请求头（UA / Referer / Cookie）
@@ -350,7 +551,7 @@ class GlassAudioHandler extends BaseAudioHandler
             ? resolved.headers
             : null;
         source = AudioSource.uri(
-          Uri.parse(resolved.url),
+          Uri.parse(resolved!.url),
           headers: (headers == null || headers.isEmpty) ? null : headers,
           tag: mediaItem,
         );
@@ -360,6 +561,11 @@ class GlassAudioHandler extends BaseAudioHandler
         unawaited(hook());
       }
       await _player.setSpeed(_speed);
+      try {
+        await _player.setVolume(_volume);
+      } catch (_) {
+        // 音量下发失败不影响起播。
+      }
       if (generation != _loadGeneration ||
           currentSong?.identityKey != song.identityKey) {
         return;
@@ -377,6 +583,8 @@ class GlassAudioHandler extends BaseAudioHandler
       _emitState();
       _emitPosition();
       if (autoPlay) unawaited(_safePlay());
+      // 当前歌已就绪：后台解析下一首地址，供手动切歌 / 自动跳过直接使用。
+      _schedulePrefetchUpcoming();
     } catch (error) {
       if (generation != _loadGeneration) return;
       _loading = false;
@@ -483,6 +691,21 @@ class GlassAudioHandler extends BaseAudioHandler
     unawaited(_loadCurrent(autoPlay: true));
   }
 
+  /// 当前歌就绪后预解析「下一首」（iOS `schedulePrefetchUpcoming`）。
+  /// 随机模式没有确定的下一首，不预解析；单曲循环 / 队列只有一首时也不预解析。
+  void _schedulePrefetchUpcoming() {
+    if (!(prefs.getBool(_preloadNextKey) ?? true)) return;
+    if (_mode == PlayMode.shuffle) return;
+    final nextIndex = _nextIndex();
+    if (nextIndex == null) return;
+    final next = _queue[nextIndex];
+    if (next.identityKey == currentSong?.identityKey) return;
+    final quality = AudioQuality.fromStorage(
+      prefs.getString(AudioQuality.storageKey),
+    );
+    unawaited(_prefetch.prefetch(next, quality));
+  }
+
   int? _nextIndex() {
     if (_queue.isEmpty) return null;
     if (_queue.length == 1) return 0;
@@ -517,6 +740,7 @@ class GlassAudioHandler extends BaseAudioHandler
       duration: _duration,
       sleepRemaining: _sleepRemaining(),
       processing: _processing,
+      volume: _volume,
     );
     if (!_stateController.isClosed) _stateController.add(_state);
     _broadcastPlaybackState();
@@ -641,6 +865,7 @@ class GlassAudioHandler extends BaseAudioHandler
     final queue = songs.where((song) => song.name.isNotEmpty).toList();
     if (queue.isEmpty) return;
     _queue = queue;
+    _prefetch.invalidate();
     _index = startIndex.clamp(0, queue.length - 1);
     _position = Duration.zero;
     _duration = _durationFromSeconds(queue[_index].duration);
@@ -656,6 +881,7 @@ class GlassAudioHandler extends BaseAudioHandler
   }
 
   Future<void> playNow(Song song) async {
+    _prefetch.invalidate();
     final existing = _queue.indexWhere(
       (item) => item.identityKey == song.identityKey,
     );
@@ -682,6 +908,7 @@ class GlassAudioHandler extends BaseAudioHandler
     if (songs.isEmpty) return;
     final items = songs.where((song) => song.name.isNotEmpty).toList();
     if (items.isEmpty) return;
+    _prefetch.invalidate();
     if (next && _index >= 0) {
       _queue = [..._queue]..insertAll(_index + 1, items);
     } else {
@@ -694,6 +921,7 @@ class GlassAudioHandler extends BaseAudioHandler
 
   Future<void> removeFromQueue(int index) async {
     if (index < 0 || index >= _queue.length) return;
+    _prefetch.invalidate();
     final removingCurrent = index == _index;
     _queue = [..._queue]..removeAt(index);
     if (_queue.isEmpty) {
@@ -724,6 +952,7 @@ class GlassAudioHandler extends BaseAudioHandler
   }
 
   Future<void> clearQueue() async {
+    _prefetch.invalidate();
     _queue = [];
     _index = -1;
     _loadedSongKey = null;
@@ -740,9 +969,31 @@ class GlassAudioHandler extends BaseAudioHandler
 
   Future<void> setMode(PlayMode mode) async {
     _mode = mode;
+    // 播放模式变化会改变「下一首」，预解析结果作废。
+    _prefetch.invalidate();
     await prefs.setString(_playModeKey, mode.name);
     _emitState();
   }
+
+  /// 设置应用内播放音量（0~1，持久化到 `glass.playback.volume`）。
+  Future<void> setVolume(double value) async {
+    if (!value.isFinite) return;
+    _volume = value.clamp(0.0, 1.0).toDouble();
+    try {
+      await _player.setVolume(_volume);
+    } catch (_) {
+      // 没有加载音源时只记住音量，加载后会重新下发。
+    }
+    try {
+      await prefs.setDouble(_volumeKey, _volume);
+    } catch (_) {
+      // ignore persistence errors
+    }
+    _emitState();
+  }
+
+  /// 作废下一首预解析缓存（音质设置在设置页变更后可调用；取用时也会校验音质）。
+  void invalidatePrefetchCache() => _prefetch.invalidate();
 
   Future<void> cycleMode() async {
     switch (_mode) {

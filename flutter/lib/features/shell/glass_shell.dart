@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'dart:ui' as ui;
 
 import 'package:flutter/services.dart';
@@ -6,6 +7,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/navigation/glass_tab.dart';
+import '../../core/settings/settings_controller.dart';
 import '../../core/theme/glass_theme_colors.dart';
 import '../../core/widgets/glass_kit.dart';
 import '../../core/widgets/glass_sticker.dart';
@@ -13,6 +15,7 @@ import '../../l10n/gen/app_localizations.dart';
 import '../../services/download/download_manager.dart';
 import '../../services/playback/playback_providers.dart';
 import '../downloads/downloads_page.dart';
+import '../extras/snowfall_overlay.dart';
 import '../player/mini_player.dart';
 
 /// 四标签壳：与 iOS 一致——systemBackground 底色 + 透明页面 + 悬浮迷你播放器 + 玻璃胶囊底栏，
@@ -29,6 +32,18 @@ class GlassShell extends ConsumerWidget {
       playerStateProvider.select((state) => state.asData?.value.currentSong),
     );
     final banner = ref.watch(downloadBannerProvider);
+    final wallpaperPath = ref.watch(
+      settingsProvider.select((state) => state.wallpaperPath),
+    );
+    final wallpaperBlur = ref.watch(
+      settingsProvider.select((state) => state.wallpaperBlur),
+    );
+    final backgroundHex = ref.watch(
+      settingsProvider.select((state) => state.backgroundHex),
+    );
+    final snowfall = ref.watch(
+      settingsProvider.select((state) => state.snowfall),
+    );
     final overlay = tokens.isDark
         ? SystemUiOverlayStyle.light
         : SystemUiOverlayStyle.dark;
@@ -43,7 +58,18 @@ class GlassShell extends ConsumerWidget {
         body: Stack(
           fit: StackFit.expand,
           children: [
+            // 个性化背景：壁纸（可模糊 + 压暗）> 自定义背景色 > systemBackground。
+            _ShellBackdrop(
+              wallpaperPath: wallpaperPath,
+              wallpaperBlur: wallpaperBlur,
+              backgroundHex: backgroundHex,
+            ),
             navigationShell,
+            // 圣诞飘雪：盖在四个标签页之上、底栏 / 迷你播放器之下，不拦截点击。
+            if (snowfall)
+              const Positioned.fill(
+                child: IgnorePointer(child: SnowfallOverlay()),
+              ),
             _DownloadBannerHost(banner: banner),
           ],
         ),
@@ -52,6 +78,91 @@ class GlassShell extends ConsumerWidget {
           hasSong: song != null,
         ),
       ),
+    );
+  }
+}
+
+/// 四个标签页的页面背景（iOS `GlassBackdrop` 的 Android 精简版）：
+/// 壁纸（可选模糊 + 压暗遮罩，保证玻璃面板上的文字可读）> 自定义背景色 > systemBackground。
+class _ShellBackdrop extends StatelessWidget {
+  const _ShellBackdrop({
+    required this.wallpaperPath,
+    required this.wallpaperBlur,
+    required this.backgroundHex,
+  });
+
+  final String? wallpaperPath;
+  final bool wallpaperBlur;
+  final int? backgroundHex;
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = context.glass;
+    final path = wallpaperPath;
+    Widget? content;
+
+    if (path != null && path.isNotEmpty && File(path).existsSync()) {
+      // 压暗遮罩与 iOS 一致：浅色 8% → 18%，深色 35% → 55%。
+      final wallpaper = Stack(
+        fit: StackFit.expand,
+        children: [
+          Image.file(
+            File(path),
+            fit: BoxFit.cover,
+            gaplessPlayback: true,
+            filterQuality: FilterQuality.medium,
+            errorBuilder: (_, _, _) => const SizedBox.shrink(),
+          ),
+          DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: tokens.isDark
+                    ? [
+                        Colors.black.withValues(alpha: 0.35),
+                        Colors.black.withValues(alpha: 0.55),
+                      ]
+                    : [
+                        Colors.black.withValues(alpha: 0.08),
+                        Colors.black.withValues(alpha: 0.18),
+                      ],
+              ),
+            ),
+          ),
+        ],
+      );
+      content = wallpaperBlur
+          ? ClipRect(
+              child: ImageFiltered(
+                imageFilter: ui.ImageFilter.blur(sigmaX: 18, sigmaY: 18),
+                // 轻微放大避免模糊后边缘露出透明像素。
+                child: Transform.scale(scale: 1.12, child: wallpaper),
+              ),
+            )
+          : wallpaper;
+    } else if (backgroundHex != null) {
+      // iOS 自定义背景色：自 90% 透明渐变到 55%，叠在 systemBackground 上。
+      final color = Color(0xFF000000 | (backgroundHex! & 0xFFFFFF));
+      content = DecoratedBox(
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [
+              color.withValues(alpha: 0.9),
+              color.withValues(alpha: 0.55),
+            ],
+          ),
+        ),
+      );
+    }
+
+    return ColoredBox(
+      color: tokens.background,
+      child: content == null
+          ? const SizedBox.shrink()
+          : SizedBox.expand(child: content),
     );
   }
 }
@@ -295,38 +406,51 @@ class GlassDock extends StatelessWidget {
 
 /// iOS `KumoneGlassTabBar`：56pt 内容 + 4pt 内边距的 regularMaterial 胶囊，
 /// 选中胶囊白 0.10 / 黑 0.075，贴纸图标 28（选中 30）+ 10pt 半粗标签，选中态强调色。
-class KumoneGlassTabBar extends StatefulWidget {
+///
+/// 标签按设置里的 `tabOrder` 渲染（iOS `TabOrderStore`），但切换时始终使用
+/// [GlassTab] 的规范分支索引（discover=0 / search=1 / library=2 / profile=3）。
+class KumoneGlassTabBar extends ConsumerStatefulWidget {
   const KumoneGlassTabBar({super.key, required this.navigationShell});
 
   final StatefulNavigationShell navigationShell;
 
   @override
-  State<KumoneGlassTabBar> createState() => _KumoneGlassTabBarState();
+  ConsumerState<KumoneGlassTabBar> createState() => _KumoneGlassTabBarState();
 }
 
-class _KumoneGlassTabBarState extends State<KumoneGlassTabBar> {
+class _KumoneGlassTabBarState extends ConsumerState<KumoneGlassTabBar> {
   /// 拖动中的胶囊中心 x（相对胶囊内容区）。
   double? _dragCenterX;
 
-  void _select(int index) {
+  void _select(GlassTab tab) {
     final shell = widget.navigationShell;
-    if (index == shell.currentIndex) return;
-    if (context.mounted) HapticFeedback.selectionClick();
-    shell.goBranch(index, initialLocation: index == shell.currentIndex);
+    final branch = tab.index;
+    if (branch == shell.currentIndex) return;
+    if (mounted) HapticFeedback.selectionClick();
+    shell.goBranch(branch, initialLocation: branch == shell.currentIndex);
   }
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final tokens = context.glass;
+    final storedOrder = ref.watch(
+      settingsProvider.select((state) => state.tabOrder),
+    );
+    final tabs = GlassTab.orderedFrom(storedOrder);
     return LayoutBuilder(
       builder: (context, constraints) {
-        final count = GlassTab.values.length;
+        final count = tabs.length;
         final cellW = constraints.maxWidth / count;
-        final selectedIndex = widget.navigationShell.currentIndex.clamp(
+        final selectedBranch = widget.navigationShell.currentIndex.clamp(
           0,
-          count - 1,
+          GlassTab.values.length - 1,
         );
+        // 当前分支在「用户排序」里的位置，用于放置选中胶囊。
+        var selectedIndex = tabs.indexWhere(
+          (tab) => tab.index == selectedBranch,
+        );
+        if (selectedIndex < 0) selectedIndex = 0;
         final restCenter = cellW * (selectedIndex + 0.5);
         final centerX =
             _dragCenterX?.clamp(cellW / 2, constraints.maxWidth - cellW / 2) ??
@@ -337,8 +461,11 @@ class _KumoneGlassTabBarState extends State<KumoneGlassTabBar> {
           onHorizontalDragUpdate: (details) {
             final x = (_dragCenterX ?? restCenter) + details.delta.dx;
             setState(() => _dragCenterX = x);
-            final index = (x / cellW).floor().clamp(0, count - 1);
-            if (index != selectedIndex) _select(index);
+            final position = (x / cellW).floor().clamp(0, count - 1);
+            final tab = tabs[position];
+            if (tab.index != widget.navigationShell.currentIndex) {
+              _select(tab);
+            }
           },
           onHorizontalDragEnd: (_) => setState(() => _dragCenterX = null),
           onHorizontalDragCancel: () => setState(() => _dragCenterX = null),
@@ -384,10 +511,10 @@ class _KumoneGlassTabBarState extends State<KumoneGlassTabBar> {
                       for (var i = 0; i < count; i++)
                         Expanded(
                           child: _TabItem(
-                            tab: GlassTab.values[i],
-                            label: GlassTab.values[i].label(l10n),
-                            selected: i == selectedIndex,
-                            onTap: () => _select(i),
+                            tab: tabs[i],
+                            label: tabs[i].label(l10n),
+                            selected: tabs[i].index == selectedBranch,
+                            onTap: () => _select(tabs[i]),
                           ),
                         ),
                     ],

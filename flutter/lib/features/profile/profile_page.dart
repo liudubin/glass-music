@@ -1,12 +1,13 @@
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 
 import '../../core/l10n/l10n_ext.dart';
+import '../../core/settings/accent_label.dart';
 import '../../core/settings/settings_controller.dart';
 import '../../core/theme/glass_theme_colors.dart';
+import '../../core/widgets/glass_avatar.dart';
 import '../../core/widgets/glass_kit.dart';
 import '../../core/widgets/glass_sticker.dart';
 import '../../data/accounts/account_repository.dart';
@@ -17,6 +18,7 @@ import '../../services/playback/playback_providers.dart';
 import '../auth/login_sheet.dart';
 import '../common/brand_icon.dart';
 import '../common/song_tile.dart';
+import '../settings/custom_avatar_page.dart';
 
 /// 与 iOS `ProfileView` 一致：「我的」34pt 粗体强调色 + 主题切换 / 设置图标 + 1pt 分隔线，
 /// 28pt 圆角资料卡（72pt 头像 + 21pt 昵称 + ID 胶囊 + 三项统计），2×2 功能卡，版本 / 说明脚注。
@@ -216,7 +218,7 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
                   fallback: Icons.palette_rounded,
                   title: l10n.themeAndAppearance,
                   subtitle:
-                      '${l10n.themeModeName(settings.themeMode)} · ${l10n.accentName(settings.accent)}',
+                      '${l10n.themeModeName(settings.themeMode)} · ${glassAccentLabel(l10n, settings.accent)}',
                   onTap: () => context.push('/settings'),
                 ),
                 _QuickEntryCard(
@@ -552,13 +554,6 @@ class _Avatar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tokens = context.glass;
-    final placeholder = Container(
-      width: size,
-      height: size,
-      color: tokens.label.withValues(alpha: 0.08),
-      alignment: Alignment.center,
-      child: Icon(Icons.person_rounded, size: 30, color: tokens.secondary),
-    );
     final url = account?.avatarUrl;
     return SizedBox(
       width: size + 4,
@@ -566,38 +561,35 @@ class _Avatar extends StatelessWidget {
       child: Stack(
         clipBehavior: Clip.none,
         children: [
-          ClipOval(
-            child: url == null || url.isEmpty
-                ? placeholder
-                : CachedNetworkImage(
-                    imageUrl: url,
-                    width: size,
-                    height: size,
-                    fit: BoxFit.cover,
-                    memCacheWidth: (size * 3).round(),
-                    placeholder: (_, _) => placeholder,
-                    errorWidget: (_, _, _) => placeholder,
-                  ),
-          ),
+          // 自定义头像优先，其次账号头像，最后占位（与 iOS 一致）。
+          GlassAvatarImage(size: size, networkUrl: url),
           Positioned(
             right: 0,
             bottom: 0,
-            child: Container(
-              width: 24,
-              height: 24,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: tokens.accent,
-                border: Border.all(
-                  color: Colors.white.withValues(alpha: 0.85),
-                  width: 1.5,
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => const CustomAvatarPage(),
                 ),
               ),
-              child: Icon(
-                Icons.photo_camera_rounded,
-                size: 10,
-                color: Colors.white,
-                weight: 600,
+              child: Container(
+                width: 24,
+                height: 24,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: tokens.accent,
+                  border: Border.all(
+                    color: Colors.white.withValues(alpha: 0.85),
+                    width: 1.5,
+                  ),
+                ),
+                child: Icon(
+                  Icons.photo_camera_rounded,
+                  size: 10,
+                  color: Colors.white,
+                  weight: 600,
+                ),
               ),
             ),
           ),

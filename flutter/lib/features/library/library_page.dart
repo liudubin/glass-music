@@ -19,6 +19,7 @@ import '../collection/ios_playlist_scaffold.dart';
 import '../common/brand_icon.dart';
 import '../common/platform_picker_sheet.dart';
 import '../common/song_tile.dart';
+import 'local_music_page.dart';
 import 'local_playlist_page.dart';
 
 /// 当前平台的云端歌单（iOS `AuthStore.loadLibrary` / QQ / 酷狗 `userPlaylists`）。
@@ -384,7 +385,7 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
             const SizedBox(height: 30),
             _historySection(l10n, library.history),
             const SizedBox(height: 30),
-            _favoritesSection(l10n, favorites),
+            _favoritesSection(l10n, favorites, _platform),
           ],
         ),
       ),
@@ -424,6 +425,8 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
           ],
         ),
         const SizedBox(height: 12),
+        _LocalMusicImportRow(onTap: _openLocalMusic),
+        const SizedBox(height: 10),
         if (playlists.isEmpty)
           GlassEmptyState(
             icon: Icons.storage_rounded,
@@ -608,11 +611,40 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
     );
   }
 
-  Widget _favoritesSection(AppLocalizations l10n, List<Song> favorites) {
+  void _openLocalMusic() {
+    Navigator.of(context)
+        .push(MaterialPageRoute<void>(builder: (_) => const LocalMusicPage()));
+  }
+
+  Future<void> _syncFavorites() async {
+    final l10n = AppLocalizations.of(context);
+    final outcome = await ref
+        .read(libraryProvider.notifier)
+        .syncFavoritesFromCloud();
+    if (!mounted) return;
+    showGlassToast(
+      context,
+      outcome.hasFailure ? l10n.likesSyncFailed : l10n.likesSynced,
+    );
+  }
+
+  Widget _favoritesSection(
+    AppLocalizations l10n,
+    List<Song> favorites,
+    SongSource platform,
+  ) {
+    final canCloudSync =
+        (platform == SongSource.netease || platform == SongSource.qq) &&
+        _isLoggedIn(platform) == true;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        GlassSectionHeader(title: l10n.musicFavorites, large: false),
+        GlassSectionHeader(
+          title: l10n.musicFavorites,
+          large: false,
+          trailing: canCloudSync ? l10n.cloudFavorites : null,
+          onTrailingTap: canCloudSync ? _syncFavorites : null,
+        ),
         const SizedBox(height: 10),
         if (favorites.isEmpty)
           GlassEmptyState(
@@ -961,6 +993,86 @@ class _LocalPlaylistRow extends StatelessWidget {
               ),
             ],
           ),
+        ),
+      ),
+    );
+  }
+}
+
+/// 本地音乐库入口：导入本地音乐（从文件导入）/ 打开本地音乐页。
+class _LocalMusicImportRow extends StatelessWidget {
+  const _LocalMusicImportRow({required this.onTap});
+
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final tokens = context.glass;
+    return GlassPressable(
+      scale: 0.985,
+      onTap: onTap,
+      child: GlassPane(
+        borderRadius: BorderRadius.circular(22),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+        child: Row(
+          children: [
+            Container(
+              width: 56,
+              height: 56,
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(
+                  color: tokens.secondary.withValues(alpha: 0.45),
+                  width: 1.2,
+                  strokeAlign: BorderSide.strokeAlignInside,
+                ),
+              ),
+              child: Icon(
+                Icons.library_music_rounded,
+                size: 22,
+                color: tokens.accent,
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    l10n.localMusicImport,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: GlassFont.of(
+                      context,
+                      15,
+                      GlassFontWeight.medium,
+                      letterSpacing: -0.2,
+                    ),
+                  ),
+                  const SizedBox(height: 3),
+                  Text(
+                    l10n.importMusicHint,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: GlassFont.of(
+                      context,
+                      12,
+                      GlassFontWeight.regular,
+                      color: tokens.secondary,
+                      letterSpacing: 0,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Icon(
+              Icons.chevron_right_rounded,
+              size: 16,
+              color: tokens.secondary.withValues(alpha: 0.6),
+              weight: 600,
+            ),
+          ],
         ),
       ),
     );

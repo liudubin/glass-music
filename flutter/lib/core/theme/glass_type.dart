@@ -12,6 +12,12 @@ class GlassFont {
   /// 字号缩放（0.85 ~ 1.3），对应 iOS `glass.fontScale`，默认 1。
   static double scale = 1;
 
+  /// 全局自定义字体家族（由设置控制器在字体注册成功后写入；null 表示系统字体）。
+  ///
+  /// 与 iOS `FontManager.installedFontName` 对应：所有 `GlassFont.style/of` 都优先使用该家族，
+  /// 文件丢失 / 注册失败时控制器会把它清回 null，于是自动回退系统字体。
+  static String? family;
+
   static double clampScale(double value) => value.clamp(0.85, 1.3).toDouble();
 
   static FontWeight weight(GlassFontWeight weight) => switch (weight) {
@@ -43,6 +49,7 @@ class GlassFont {
   }) {
     final scaled = size * scale;
     return TextStyle(
+      fontFamily: family,
       fontSize: scaled,
       fontWeight: GlassFont.weight(weight),
       color: color,
