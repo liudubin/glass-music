@@ -15,7 +15,7 @@ import wave
 
 from PIL import Image, ImageDraw, ImageFilter
 
-from make_assets import draw_note, linear_gradient
+from make_assets import draw_note, gradient_image
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, "GlassMusic", "Demo")
@@ -85,7 +85,7 @@ def render_track(chords, bpm: float) -> bytes:
 
 def make_cover(name: str, stops) -> None:
     size = 600
-    img = linear_gradient((size, size), stops, angle=135).convert("RGBA")
+    img = gradient_image((size, size), stops, angle=135).convert("RGBA")
     blobs = Image.new("RGBA", (size, size), (0, 0, 0, 0))
     bd = ImageDraw.Draw(blobs)
     bd.ellipse((-size * 0.2, size * 0.5, size * 0.6, size * 1.3), fill=(255, 255, 255, 80))
