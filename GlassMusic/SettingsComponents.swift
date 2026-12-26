@@ -43,8 +43,9 @@ struct SettingsPinnedHeader: View {
         .frame(maxWidth: 860)
         .frame(maxWidth: .infinity)
         .background {
+            // 滚动内容在 ultraThinMaterial 下面实时模糊开销大；这里用和页面背景一致的静态渐变（不透明）顶住
             Rectangle()
-                .fill(.ultraThinMaterial)
+                .fill(LinearGradient.glassBackdrop)
                 .ignoresSafeArea(edges: .top)
                 .overlay(alignment: .bottom) {
                     Rectangle()
@@ -121,7 +122,14 @@ struct SettingsGroupCard<Content: View>: View {
             }
             .frame(maxWidth: .infinity)
             .background {
-                GlassPane(shape: RoundedRectangle(cornerRadius: 24, style: .continuous))
+                // 设置页滚动时 5 张大卡片各跑一层 Liquid Glass（glassEffect）会掉帧；
+                // 这一页背景本身是静态渐变，换成半透明填充（观感接近，几乎零成本）
+                RoundedRectangle(cornerRadius: 24, style: .continuous)
+                    .fill(Color.glassGlassFill.opacity(0.58))
+                    .overlay {
+                        RoundedRectangle(cornerRadius: 24, style: .continuous)
+                            .strokeBorder(Color.white.opacity(0.16), lineWidth: 0.5)
+                    }
             }
             .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
             .glassCardShadow(radius: 9, y: 3)
