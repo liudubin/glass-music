@@ -127,9 +127,10 @@ section::before{content:""; position:absolute; left:50%; top:0; width:min(1120px
 .card p{margin-top:8px; color:var(--sec); font-size:14px; line-height:1.65}
 .card.big{grid-column:span 3}
 .card.small{grid-column:span 2}
+.card.half{grid-column:span 3}
 .card.wide{grid-column:span 4}
 .card.tall{grid-column:span 2}
-@media(max-width:960px){.bento{grid-template-columns:repeat(2,1fr)}.card.big,.card.small,.card.wide,.card.tall{grid-column:span 2}}
+@media(max-width:960px){.bento{grid-template-columns:repeat(2,1fr)}.card.big,.card.small,.card.wide,.card.tall,.card.half{grid-column:span 2}}
 .card .hl{color:var(--label); font-weight:600}
 
 /* ---------- screens ---------- */
@@ -292,17 +293,17 @@ footer{border-top:1px solid var(--line); padding:56px 0 40px; color:var(--sec)}
         <h3>iOS 26 原生液态玻璃</h3>
         <p>底部标签栏、迷你播放器、弹层都跑在系统最新的 <span class="hl">Liquid Glass</span> 材质上：会折射背后的壁纸与光。你还可以选择 9 套强调色、自定义强调色、自定义壁纸，或者关掉折射换回轻量磨砂。</p>
       </article>
-      <article class="card small">
+      <article class="card half">
         <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9S14.5 18.4 12 21c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3Z"/></svg></div>
         <h3>三平台搜索</h3>
         <p>一次搜索，网易云、QQ、酷狗的结果并列呈现；歌曲、歌手、专辑都在同一页。</p>
       </article>
-      <article class="card small">
+      <article class="card half">
         <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v14H4z"/><path d="M8 9h8M8 13h5"/></svg></div>
         <h3>滚动歌词</h3>
         <p>逐行滚动、带翻译，支持自定义字体与字号；播放页可以换成黑胶或封面。</p>
       </article>
-      <article class="card small">
+      <article class="card half">
         <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18M5 8v8M19 8v8M8.5 6v12M15.5 6v12"/></svg></div>
         <h3>均衡器 + 音质</h3>
         <p>10 段均衡器，多档音质随时切换；第三方 LX 脚本音源可以导入，支持 MusicFree 订阅。</p>
